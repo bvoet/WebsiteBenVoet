@@ -57,18 +57,15 @@ function initCrate() {
     // Flipped toward you, tipping over the front wall.
     const f = Math.min(-d, 1);
     const extra = Math.max(-d - 1, 0);
-    // They slide to the cabinet's front wall and lean out over it, like
-    // records flipped forward in a bin. At 60deg their top edge projects just
-    // below the front record's bottom edge (worked out against the camera
-    // above the crate), so they lie across the cabinet front and never over
-    // the front cover. Older flips sit further out and lower, shingled.
+    // They tip toward you and come to rest just past flat, out of sight
+    // behind the cabinet's front wall.
     const ease = f * f * (3 - 2 * f);
-    const angle = 8 - ease * 68;
-    const y = extra * size * 0.035;
-    const z = ease * size * 0.15 + extra * size * 0.06;
+    const angle = 8 - ease * 100;
+    const y = 0;
+    const z = ease * size * 0.1 + extra * size * 0.035;
     return {
       transform: `translate3d(0, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${angle.toFixed(2)}deg)`,
-      shade: f * 0.3 + Math.min(extra, 3) * 0.06,
+      shade: f * 0.45 + Math.min(extra, 3) * 0.05,
     };
   }
 

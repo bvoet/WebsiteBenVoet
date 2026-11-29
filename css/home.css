@@ -414,8 +414,7 @@ a {
   margin: 0;
   padding: 0;
   list-style: none;
-  /* Over the cabinet's front layer: flipped records lean out over it. */
-  z-index: 3;
+  z-index: 1;
   /* One camera for every record, but no shared 3D context: each record
      is a flat layer stacked by js (Safari can't depth-sort nested 3D). */
   perspective: calc(var(--S) * 3.8); /* scales with the sleeve, so every screen sees the same crate */
@@ -563,7 +562,7 @@ a {
   position: absolute;
   bottom: 0;
   left: calc(50% - var(--S) * 0.12);
-  z-index: 4;
+  z-index: 3;
   margin: 0;
   color: var(--faint);
   font-size: 12px;
