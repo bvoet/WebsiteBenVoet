@@ -74,7 +74,7 @@ function init(root) {
     if (led) led.classList.toggle('unit__led--on', playing);
 
     if (!np) {
-      statusEl.textContent = failed ? 'NO SIGNAL' : 'OFF AIR';
+      statusEl.textContent = failed ? 'Not connected' : 'Nothing playing';
       trackText.textContent = '—';
       artistEl.textContent = failed ? 'Spotify is not answering' : 'Nothing played yet';
       albumEl.textContent = '';
@@ -87,9 +87,9 @@ function init(root) {
     }
 
     const when = ago(np.when);
-    if (playing) statusEl.textContent = 'ON AIR';
-    else if (np.paused) statusEl.textContent = 'PAUSED';
-    else statusEl.textContent = when ? `LAST PLAYED · ${when}` : 'LAST PLAYED';
+    if (playing) statusEl.textContent = 'Now playing';
+    else if (np.paused) statusEl.textContent = 'Paused';
+    else statusEl.textContent = when ? `Last played · ${when}` : 'Last played';
 
     trackText.textContent = np.name || 'Unknown track';
     artistEl.textContent = np.artist;
@@ -107,13 +107,9 @@ function init(root) {
     if (src) {
       img.hidden = false;
       img.src = src;
-      // Tints the widget behind the cover (css/home.css). safeArt() already
-      // limited src to known https hosts; JSON quoting keeps it one CSS string.
-      root.style.setProperty('--np-art', `url(${JSON.stringify(src)})`);
     } else {
       img.hidden = true;
       img.removeAttribute('src');
-      root.style.removeProperty('--np-art');
     }
   }
 
@@ -279,12 +275,12 @@ function mmss(ms) {
 function ago(ms) {
   if (!ms) return '';
   const s = Math.max(0, (Date.now() - ms) / 1000);
-  if (s < 90) return 'JUST NOW';
+  if (s < 90) return 'just now';
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} MIN AGO`;
+  if (m < 60) return `${m} min ago`;
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} H AGO`;
+  if (h < 24) return `${h} h ago`;
   const d = Math.round(h / 24);
-  if (d < 7) return d === 1 ? '1 DAY AGO' : `${d} DAYS AGO`;
-  return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
+  if (d < 7) return d === 1 ? '1 day ago' : `${d} days ago`;
+  return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }

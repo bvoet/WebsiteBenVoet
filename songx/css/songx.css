@@ -3,10 +3,10 @@
 /* On body, not :root, so var(--c) picks up the page colour (../css/site.css). */
 body {
   --bg-page: var(--ground);
-  --bg-card: var(--glass-tint);
+  --bg-card: var(--tile);
   --bg-card-hover: rgba(255, 255, 255, 0.11);
   --bg-meta: rgba(255, 255, 255, 0.1);
-  --bg-bar: var(--glass-bg);
+  --bg-bar: var(--bar);
   --border: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.18);
   --text-main: var(--ink);
@@ -103,11 +103,10 @@ body {
   top: var(--bar-space);
   z-index: 50;
   background: var(--bg-bar);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--bar-blur);
+  -webkit-backdrop-filter: var(--bar-blur);
   padding: 0.75rem 1rem;
-  border-radius: 20px;
+  border-radius: 18px;
   margin-bottom: 1.75rem;
 }
 

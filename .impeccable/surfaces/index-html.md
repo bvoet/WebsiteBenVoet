@@ -10,20 +10,20 @@ related_targets: []
 Mode: Experience. The tools are the work and lead from the first viewport.
 Audience: Ben and friends, coming back to open a tool. Job: reach the tool in one click.
 Content kept: name + lead, now-playing (js/now-playing.js ids unchanged), six tools with their real descriptions, signal chain gear, GitHub, share-link redirect.
-History: rack, pale catalogue and loud label catalogue all rejected. 2026-11-29: Ben asked for a from-scratch Apple redesign of the whole site ("forget everything else built"): whole look replaced, tool pages share it through css/site.css.
+History: rack, pale catalogue, loud label catalogue rejected. 2026-11-29: Apple redesign shipped, then a glass round (blob wallpaper, glass on everything, fake Mac window frames, pointer glow) was rejected as "so AI". Ben chose "Apple, done right" with all six tools on the first screen.
 
 ## Direction contract
 
-THESIS: Present Ben's tools the way Apple presents a product: his name huge on a black stage, the real Synth Lab interface as the hero image, and a grid of tiles that each show the actual tool. It refuses colour-coded catalogues, illustrated stand-ins and card grids of icons.
+THESIS: A launcher in Apple's restraint: all six tools on the first screen as tiles that show the real interface, nothing decorative between the visitor and a tool. It refuses gradient wallpapers, glass panels, fake window chrome, cursor glows and the centred name-plus-two-pills hero.
 
-OWN-WORLD: Black ground, #f5f5f7 ink, #a1a1a6 grey second voice, one accent #2997ff with black text on fills. #1c1c1e tiles at 28px radius, pill buttons and chips, translucent site bar, system type (SF Pro / Segoe UI Variable). Real screenshots from images/tools/ are the only imagery.
+OWN-WORLD: Flat #000 ground, #161617 tiles at 18px radius with no border or shadow, #f5f5f7 ink, #a1a1a6 grey (the shared --muted token every tool page uses), one accent #2997ff for links and the one button. The only translucent surface is the sticky 48px nav bar. Screenshots sit flush in the tiles, cropped off the tile's bottom-right edge with a 10px top-left radius. System type.
 
-STORY: You see "Ben Voet", "Guitarist. Synth tinkerer." and what he is listening to; one button opens Synth Lab. Scrolling settles the Synth Lab shot into place, then six tiles show each tool with an Open link. Below: the signal chain as a spec list and a directory footer.
+STORY: Ben's name and one line, what he's listening to, six tools to open. Below: Synth Lab at full size with what it does, then the signal chain as a spec table, then a one-line footer (copyright, GitHub, Last.fm).
 
-FIRST VIEWPORT: Site bar (Ben Voet, six tools). Centred: name at 96px, two-tone lead at 30px, accent "Open Synth Lab" pill plus "All six tools ›", the now-playing capsule, then the top of the Synth Lab screenshot.
+FIRST VIEWPORT: Nav bar. Left-aligned intro row: "Ben Voet" 56px and a one-line lead; now-playing as a compact flat row on the right. Then a 4-column tile grid, two rows: Synth Lab (2 wide), SongX, Tuner / Kana, Matchups, Fretboard (2 wide). All six fully visible at 1440x900. On a phone the six become a 2 x 3 grid of the same tiles (names only, screenshots at 0.45 scale), all visible on the first screen, with now playing moved below them. A grouped list was dropped: at thumbnail size the screenshots stop reading as the tools.
 
-FORM: seed: none (pinned): "Can you totally redesign the landing page from the ground up using that skill", "redesign from the ground up forget everything else built", answers "Dark and bold", "System font", "Whole look", "Whole site". Signature interaction: the hero shot tilts up and settles as it scrolls in (animation-timeline: view()), tiles rise into place, press feedback on pointer-down everywhere. Motion grammar: scroll-linked and press-driven only; off under reduced motion.
+FORM: seed: none (pinned): "Apple, done right" (keep the Apple feel, the restrained version: flat black, big real screenshots, no effects), first screen "All six tools". Signature interaction: tiles press to 0.98 on pointer-down; on hover the screenshot slides 6px up-left out of its crop. No scroll-linked motion.
 
-TYPE: System stack, Display family 20px and up, Text family below; tracking -0.04em at the hero to -0.01em in body.
+TYPE: System stack (pinned), Display family 20px and up; tracking -0.03em at 56px, -0.01em body.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

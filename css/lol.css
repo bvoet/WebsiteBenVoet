@@ -5,7 +5,7 @@
 /* On body, not :root, so var(--c) picks up the page colour (css/site.css). */
 body {
   --room: var(--ground);
-  --panel: var(--glass-tint);
+  --panel: var(--tile);
   --panel-2: rgba(255, 255, 255, 0.11);
   --edge: rgba(255, 255, 255, 0.12);
   --ink-dim: var(--muted);
@@ -79,11 +79,10 @@ img.is-missing {
   align-items: center;
   margin: 0 0 16px;
   padding: 10px;
-  border-radius: 20px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+  background: var(--bar);
+  -webkit-backdrop-filter: var(--bar-blur);
+  backdrop-filter: var(--bar-blur);
 }
 
 .search {
@@ -230,11 +229,8 @@ img.is-missing {
   scroll-margin-top: 80px;
   margin-bottom: 24px;
   padding: 18px;
-  border-radius: 28px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+  background: var(--tile);
 }
 
 .detail__head {

@@ -1,8 +1,8 @@
 /* ───────────────────────────────────────────────────────────────────────
    Landing page. Loads after css/site.css (tokens, the site bar).
-   A centred hero with the now-playing pill and a big Synth Lab shot that
-   settles into place as you scroll, a grid of tool tiles with real
-   screenshots, the signal chain as a spec list, and a directory footer.
+   A short intro with the now-playing row, all six tools as tiles on the
+   first screen, Synth Lab at full size, the signal chain and a footer.
+   Flat black, solid tiles, real screenshots; nothing decorative.
    ─────────────────────────────────────────────────────────────────────── */
 
 *,
@@ -12,7 +12,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   scroll-padding-top: 64px;
 }
 
@@ -25,208 +24,67 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The landing page turns the wallpaper up. */
-body::before {
-  background:
-    radial-gradient(64vmax 52vmax at 4% 0%, rgba(10, 132, 255, 0.6), transparent 70%),
-    radial-gradient(54vmax 48vmax at 100% 6%, rgba(191, 90, 242, 0.52), transparent 70%),
-    radial-gradient(60vmax 52vmax at 92% 100%, rgba(255, 55, 95, 0.4), transparent 70%),
-    radial-gradient(54vmax 46vmax at 0% 96%, rgba(100, 210, 255, 0.36), transparent 70%),
-    radial-gradient(70vmax 46vmax at 50% 55%, rgba(94, 92, 230, 0.3), transparent 72%);
-}
-
 a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .site-bar,
-.hero,
-.tools,
-.gear,
+main > section,
 .foot {
-  width: min(100% - 44px, 1180px);
+  width: min(100% - 48px, 1180px);
   margin-inline: auto;
 }
 
-/* ── Hero ────────────────────────────────────────────────────────────── */
+/* ── Intro: name, one line, what's playing ───────────────────────────── */
 
-.hero {
+.intro {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: clamp(48px, 9svh, 104px);
-  text-align: center;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  padding: clamp(28px, 5svh, 48px) 0 24px;
 }
 
-.hero__title {
+.intro__title {
   margin: 0;
-  font: 700 clamp(56px, 9vw, 96px)/1 var(--display);
-  letter-spacing: -0.04em;
+  font: 600 56px/1.05 var(--display);
+  letter-spacing: -0.03em;
 }
 
-.hero__lead {
-  max-width: 28ch;
-  margin: 16px 0 0;
-  font: 600 clamp(22px, 2.4vw, 30px)/1.22 var(--display);
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.hero__lead span {
-  display: block;
+.intro__lead {
+  margin: 6px 0 0;
   color: var(--muted);
+  font: 400 21px/1.38 var(--display);
+  letter-spacing: -0.015em;
 }
 
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 14px 28px;
-  margin-top: 30px;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 22px;
-  border-radius: 980px;
-  background: var(--accent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.15),
-    0 8px 24px rgba(10, 132, 255, 0.35);
-  color: var(--black);
-  font: 600 17px/1 var(--font);
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  transition: transform 300ms var(--ease), filter 200ms var(--ease);
-}
-
-.btn:active {
-  transform: scale(0.96);
-  transition-duration: 100ms;
-}
-
-.btn:focus-visible {
-  border-radius: 980px;
-}
-
-.more {
-  min-height: 44px;
-  padding: 0 16px 0 22px;
-  border-radius: 980px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
-  transition: transform 300ms var(--ease);
-}
-
-.more:active {
-  transform: scale(0.96);
-  transition-duration: 100ms;
-}
-
-.more:focus-visible {
-  border-radius: 980px;
-}
-
-.more,
-.tile__open {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--accent);
-  font: 400 17px/1.2 var(--font);
-  letter-spacing: -0.01em;
-  text-decoration: none;
-}
-
-.more::after,
-.tile__open::after {
-  content: '';
-  width: 16px;
-  height: 16px;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3.5 10.5 8 6 12.5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3.5 10.5 8 6 12.5' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  transition: transform 300ms var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn:hover {
-    filter: brightness(1.1);
-  }
-
-
-  .more:hover::after,
-  .tile a:hover .tile__open::after {
-    transform: translateX(3px);
-  }
-}
-
-/* Now playing: a capsule tinted by the blurred cover. js/now-playing.js
-   toggles .is-playing / .has-progress and sets --np-art. */
+/* Now playing. js/now-playing.js toggles .is-playing / .has-progress. */
 .np {
-  position: relative;
-  isolation: isolate;
   display: flex;
+  flex: 0 1 340px;
   align-items: center;
   gap: 12px;
-  width: min(100%, 400px);
-  margin-top: 36px;
-  padding: 8px 20px 8px 8px;
-  overflow: hidden;
-  border-radius: 34px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
-  color: rgba(245, 245, 247, 0.75);
-  text-align: left;
+  min-width: 0;
+  padding: 8px 16px 8px 8px;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--muted);
   text-decoration: none;
-  transition: transform 300ms var(--ease);
-}
-
-.np::before {
-  content: '';
-  position: absolute;
-  inset: -40px;
-  z-index: -2;
-  background: var(--np-art, none) center / cover;
-  filter: blur(32px) saturate(1.6);
-  opacity: 0.4;
-}
-
-.np::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: rgba(0, 0, 0, 0.28);
+  transition: transform 160ms var(--ease), background-color 200ms ease;
 }
 
 .np:active {
-  transform: scale(0.97);
-  transition-duration: 100ms;
-}
-
-.np:focus-visible {
-  border-radius: 34px;
+  transform: scale(0.98);
 }
 
 .np__cover {
-  flex: 0 0 52px;
-  height: 52px;
+  flex: 0 0 48px;
+  height: 48px;
   overflow: hidden;
-  border-radius: 26px;
-  background:
-    radial-gradient(circle, #3a3a3c 0 9%, #000 10% 13%, transparent 14%),
-    #1c1c1e;
+  border-radius: 6px;
+  background: var(--surface-2);
 }
 
 .np__cover img {
@@ -249,11 +107,10 @@ a:focus-visible {
 
 .np__top {
   display: flex;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1.5;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .np__status {
@@ -284,8 +141,8 @@ a:focus-visible {
 
 .np__track {
   color: var(--ink);
-  font: 600 15px/1.3 var(--font);
-  letter-spacing: -0.015em;
+  font: 600 15px/1.33 var(--font);
+  letter-spacing: -0.01em;
 }
 
 .np__track.is-long {
@@ -320,14 +177,11 @@ a:focus-visible {
 
 .np__prog {
   display: none;
-  position: absolute;
-  left: 30px;
-  right: 30px;
-  bottom: 0;
   height: 2px;
+  margin-top: 6px;
   overflow: hidden;
   border-radius: 1px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--surface-2);
 }
 
 .has-progress .np__prog {
@@ -338,16 +192,17 @@ a:focus-visible {
   display: block;
   width: 0;
   height: 100%;
-  background: var(--ink);
+  background: var(--muted);
   transition: width 1s linear;
 }
 
+/* The playing indicator: three to five bars, only while a track plays. */
 .np__bars {
   display: none;
   flex: none;
-  align-items: center;
-  gap: 2px;
-  height: 16px;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
 }
 
 .is-playing .np__bars {
@@ -355,9 +210,9 @@ a:focus-visible {
 }
 
 .np__bars i {
-  width: 3px;
-  height: 4px;
-  border-radius: 2px;
+  width: 2px;
+  height: 3px;
+  border-radius: 1px;
   background: var(--accent);
   animation: np-eq 0.9s ease-in-out infinite alternate;
 }
@@ -368,8 +223,8 @@ a:focus-visible {
 .np__bars i:nth-child(5) { animation-duration: 0.95s; animation-delay: -0.7s; }
 
 @keyframes np-eq {
-  from { height: 4px; }
-  to { height: 16px; }
+  from { height: 3px; }
+  to { height: 10px; }
 }
 
 @keyframes np-scroll {
@@ -377,269 +232,215 @@ a:focus-visible {
   85%, 100% { transform: translateX(var(--np-shift, 0)); }
 }
 
-/* ── Mac windows around the screenshots ──────────────────────────────── */
+/* ── The six tools ───────────────────────────────────────────────────── */
 
-.win {
-  display: block;
-  overflow: hidden;
-  border-radius: 14px;
-  background: #1c1c1e;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 2px 6px rgba(0, 0, 0, 0.3),
-    0 30px 80px rgba(0, 0, 0, 0.55);
-}
-
-.win__bar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 14px;
-  background: linear-gradient(#3b3b40, #2f2f34);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 0 rgba(0, 0, 0, 0.6);
-}
-
-.win__lights {
-  display: flex;
-  gap: 8px;
-}
-
-.win__lights i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #ff5f57;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25);
-}
-
-.win__lights i:nth-child(2) {
-  background: #febc2e;
-}
-
-.win__lights i:nth-child(3) {
-  background: #28c840;
-}
-
-.win__title {
-  position: absolute;
-  inset: 0 90px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  color: rgba(245, 245, 247, 0.6);
-  font: 600 13px/1 var(--font);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-.win img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-/* The product shot: Synth Lab itself, settling into place as it scrolls in. */
-.hero__shot {
-  width: 100%;
-  margin-top: clamp(48px, 7svh, 80px);
-  border-radius: 16px;
-  transform-origin: 50% 0;
-}
-
-.hero__shot .win__bar {
-  height: 40px;
-}
-
-/* ── Section titles ──────────────────────────────────────────────────── */
-
-.section-title {
-  max-width: 30ch;
-  margin: 0 0 clamp(32px, 5svh, 56px);
-  font: 700 clamp(36px, 5vw, 56px)/1.07 var(--display);
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-
-.section-title span {
-  color: var(--muted);
-}
-
-/* ── Tools: a grid of tiles, each a real shot of the tool ────────────── */
-
-.tools {
-  padding-top: clamp(96px, 16svh, 168px);
-}
-
+/* Two rows that together fit the rest of the first screen. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: clamp(250px, calc((100svh - 230px) / 2), 380px);
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tile {
-  grid-column: span 5;
-}
-
 .tile--wide {
-  grid-column: span 7;
-}
-
-.tile--half {
-  grid-column: span 6;
+  grid-column: span 2;
 }
 
 .tile a {
   position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
+  display: block;
   height: 100%;
-  padding: clamp(28px, 3vw, 40px) clamp(28px, 3vw, 40px) 0;
+  padding: 24px 28px;
   overflow: hidden;
-  border-radius: 28px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
+  border-radius: 18px;
+  background: var(--tile);
   color: var(--ink);
   text-decoration: none;
-  transition: transform 450ms var(--ease);
-}
-
-/* Light catching the glass where the pointer is (js/home.js sets --mx/--my). */
-.tile a::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.12), transparent 65%);
-  opacity: 0;
-  transition: opacity 400ms var(--ease);
-  pointer-events: none;
+  transition: transform 160ms var(--ease);
 }
 
 .tile a:active {
   transform: scale(0.98);
-  transition-duration: 120ms;
 }
 
 .tile a:focus-visible {
-  border-radius: 28px;
+  border-radius: 18px;
 }
 
-.tile__title {
+.tile__name {
   margin: 0;
-  font: 700 clamp(24px, 2.3vw, 30px)/1.16 var(--display);
-  letter-spacing: -0.025em;
-  text-wrap: balance;
+  font: 600 21px/1.2 var(--display);
+  letter-spacing: -0.02em;
 }
 
-.tile__title span {
+.tile__line {
+  max-width: 34ch;
+  margin: 4px 0 0;
   color: var(--muted);
-}
-
-.tile__desc {
-  max-width: 46ch;
-  margin: 12px 0 0;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.47;
+  font-size: 14px;
+  line-height: 1.43;
   letter-spacing: -0.01em;
 }
 
-.tile__open {
-  margin: 16px 0 32px;
+/* The screenshot runs off the tile's bottom-right edge, so the tool reads
+   at a real size instead of shrunk to fit. --sw sets how large, --sx/--sy
+   which part of it shows. */
+.tile__shot {
+  position: absolute;
+  top: 116px;
+  left: 28px;
+  right: -8px;
+  bottom: -8px;
+  overflow: hidden;
+  border-radius: 10px 0 0 0;
+  background: var(--surface);
+  transition: transform 400ms var(--ease);
 }
 
-.tile__win {
-  margin-top: auto; /* the window sits on the tile's bottom edge */
-  border-radius: 12px 12px 0 0;
-  transition: transform 600ms var(--ease);
+.tile__shot img {
+  position: absolute;
+  top: var(--sy, 0);
+  left: var(--sx, 0);
+  width: var(--sw, 640px);
+  max-width: none;
+  height: auto;
 }
 
-.tile__win .win__bar {
-  height: 30px;
-  padding: 0 12px;
+.tile--wide .tile__line {
+  max-width: 60ch;
 }
 
-.tile__win .win__lights i {
-  width: 11px;
-  height: 11px;
+.tile--wide .tile__shot {
+  top: 96px;
 }
 
-.tile__win img {
-  height: clamp(200px, 22vw, 290px);
-  object-fit: cover;
-  object-position: left top;
-}
+/* Every capture renders at 0.65 of its size, so all six tools read at
+   one scale; each crop sits on the tool's own content. */
+.tile--lab { --sw: 832px; --sx: -14px; --sy: -20px; }
+.tile--songx { --sw: 694px; --sx: -3px; --sy: -138px; }
+.tile--tuner { --sw: 694px; --sx: -189px; --sy: -119px; }
+.tile--kana { --sw: 694px; --sx: -215px; --sy: -148px; }
+.tile--lol { --sw: 720px; --sx: -10px; --sy: -66px; }
+.tile--fret { --sw: 694px; --sx: -6px; --sy: -110px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .tile a:hover {
-    transform: scale(1.012);
+  .tile a:hover .tile__shot {
+    transform: translate(-6px, -6px);
   }
+}
 
-  .tile a:hover::before {
-    opacity: 1;
-  }
+/* ── Synth Lab at full size ──────────────────────────────────────────── */
 
-  .tile a:hover .tile__win {
-    transform: translateY(-8px);
-  }
+.feature {
+  padding: clamp(96px, 14svh, 144px) 0 0;
+}
 
-  .tile a:hover:active {
-    transform: scale(0.98);
-  }
+.feature__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 48px;
+}
+
+.section-title {
+  margin: 0;
+  font: 600 40px/1.1 var(--display);
+  letter-spacing: -0.025em;
+}
+
+.feature__lead {
+  grid-column: 1;
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 19px;
+  line-height: 1.47;
+  letter-spacing: -0.012em;
+}
+
+.feature .btn {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: end;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 980px;
+  background: var(--accent);
+  color: var(--black);
+  font: 500 17px/1 var(--font);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 160ms var(--ease), background-color 200ms ease;
+}
+
+.btn:hover {
+  background: #4aa8ff;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn:focus-visible {
+  border-radius: 980px;
+}
+
+.feature__shot {
+  display: block;
+  margin-top: 40px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--tile);
+}
+
+.feature__shot img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* ── Signal chain ────────────────────────────────────────────────────── */
 
 .gear {
-  padding: clamp(96px, 16svh, 168px) 0 clamp(72px, 12svh, 128px);
+  padding: clamp(96px, 14svh, 144px) 0 clamp(72px, 10svh, 112px);
 }
 
 .gear__list {
-  margin: 0;
-  padding: 8px clamp(24px, 3vw, 40px);
-  border-radius: 28px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
+  margin: 28px 0 0;
 }
 
 .gear__list > div {
   display: grid;
   grid-template-columns: minmax(120px, 1fr) 3fr;
   column-gap: 32px;
-  padding: 22px 0 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.gear__list > div:first-child {
-  border-top: 0;
+  padding: 20px 0 22px;
+  border-top: 1px solid var(--rule);
 }
 
 .gear__list dt {
-  grid-row: 1 / span 9;
-  padding-top: 4px;
   color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 17px;
 }
 
 .gear__list dd {
   grid-column: 2;
   margin: 0;
-  font: 600 clamp(19px, 1.8vw, 24px)/1.3 var(--display);
-  letter-spacing: -0.02em;
+  color: var(--ink);
+  font: 600 19px/1.35 var(--display);
+  letter-spacing: -0.015em;
 }
 
 .gear__list dd + dd {
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .gear__list dd span {
@@ -660,34 +461,22 @@ a:focus-visible {
   text-underline-offset: 4px;
 }
 
-/* ── Footer directory ────────────────────────────────────────────────── */
+/* ── Footer: one line ────────────────────────────────────────────────── */
 
 .foot {
-  padding: 28px 0 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 20px 0 40px;
   border-top: 1px solid var(--rule);
   color: var(--faint);
   font-size: 12px;
   letter-spacing: 0;
 }
 
-.foot__cols {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-}
-
-.foot__cols div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.foot h2 {
-  margin: 0 0 4px;
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 600;
+.foot p {
+  margin: 0;
+  margin-right: auto;
 }
 
 .foot a {
@@ -700,118 +489,164 @@ a:focus-visible {
   text-decoration: underline;
 }
 
-.foot__legal {
-  margin: 28px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule);
-}
+/* ── Smaller screens ─────────────────────────────────────────────────── */
 
-/* ── Scroll-linked motion, where the browser supports it ─────────────── */
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 300px;
+  }
 
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .hero__shot {
-      animation: settle linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 45%;
-    }
-
-    .tile {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 200px;
-    }
+  .tile--wide {
+    grid-column: span 2;
   }
 }
 
-@keyframes settle {
-  from { transform: perspective(1600px) rotateX(14deg) scale(0.9); }
-  to { transform: none; }
-}
+@media (max-width: 760px) {
+  .intro {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
 
-@keyframes rise {
-  from { opacity: 0.2; transform: translateY(48px) scale(0.97); }
-  to { opacity: 1; transform: none; }
-}
+  .np {
+    flex-basis: auto;
+  }
 
-/* ── Small screens ───────────────────────────────────────────────────── */
+  .feature__text {
+    display: block;
+  }
 
-@media (max-width: 860px) {
-  .tile,
-  .tile--wide,
-  .tile--half {
-    grid-column: 1 / -1;
+  .feature__lead {
+    margin-top: 12px;
+  }
+
+  .feature .btn {
+    margin-top: 24px;
   }
 }
 
+/* Phones: the six tiles as a 2 x 3 launcher that fits the first screen;
+   now playing moves below it. */
 @media (max-width: 600px) {
-  .hero__shot {
-    border-radius: 12px;
+  .site-bar,
+  main > section,
+  .intro__text,
+  .np,
+  .foot {
+    width: min(100% - 32px, 1180px);
+    margin-inline: auto;
   }
 
-  .hero__shot .win__bar,
-  .tile__win .win__bar {
-    height: 26px;
+  main {
+    display: flex;
+    flex-direction: column;
   }
 
-  .win__lights {
-    gap: 6px;
+  .intro {
+    display: contents;
   }
 
-  .win__lights i,
-  .tile__win .win__lights i {
-    width: 10px;
-    height: 10px;
+  .intro__text {
+    padding: 20px 0 18px;
+  }
+
+  .np {
+    order: 1;
+    flex: none;
+    margin-top: 10px;
+  }
+
+  .feature,
+  .gear {
+    order: 2;
+  }
+
+  .intro__title {
+    font-size: 34px;
+    letter-spacing: -0.025em;
+  }
+
+  .intro__lead {
+    font-size: 17px;
+  }
+
+  .grid {
+    gap: 10px;
+    grid-auto-rows: clamp(120px, calc((100svh - 210px) / 3), 180px);
+  }
+
+  .tile--wide {
+    grid-column: auto;
   }
 
   .tile a {
-    border-radius: 24px;
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .tile__name {
+    font-size: 17px;
+  }
+
+  .tile__line {
+    display: none;
+  }
+
+  .tile__shot,
+  .tile--wide .tile__shot {
+    top: 52px;
+    left: 16px;
+  }
+
+  /* 0.45 of capture size on phones. */
+  .tile--lab { --sw: 576px; --sx: -9px; --sy: -14px; }
+  .tile--songx { --sw: 481px; --sx: -2px; --sy: -95px; }
+  .tile--tuner { --sw: 481px; --sx: -140px; --sy: -50px; }
+  .tile--kana { --sw: 481px; --sx: -158px; --sy: -120px; }
+  .tile--lol { --sw: 499px; --sx: -8px; --sy: -48px; }
+  .tile--fret { --sw: 481px; --sx: -29px; --sy: -130px; }
+
+  .section-title {
+    font-size: 30px;
+  }
+
+  .feature__lead {
+    font-size: 17px;
+  }
+
+  .feature__shot {
+    border-radius: 12px;
   }
 
   .gear__list > div {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
     row-gap: 6px;
-  }
-
-  .gear__list dt {
-    grid-row: auto;
   }
 
   .gear__list dd {
     grid-column: 1;
-  }
-
-  .foot__cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* ── Preferences ─────────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+  .np__bars i,
+  .np__track.is-long span {
+    animation: none;
   }
 
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .np::before,
-  .tile a::before {
-    display: none;
+  .tile__shot {
+    transition: none;
   }
 }
 
 @media (prefers-contrast: more) {
   .np,
   .tile a,
-  .hero__shot {
-    border: 1px solid var(--ink);
+  .feature__shot {
+    outline: 1px solid var(--ink);
+    outline-offset: -1px;
   }
 }
