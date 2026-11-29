@@ -9,22 +9,21 @@ related_targets: []
 
 Mode: Experience. The tools are the work and lead from the first viewport.
 Audience: Ben and friends, coming back to open a tool. Job: reach the tool in one click.
-Content kept: name + one-line lead, now-playing (js/now-playing.js ids unchanged), six tools with their real descriptions, Synth Lab waveform morph (js/home.js), signal chain gear, GitHub, share-link redirect.
-Removed by Ben: theme switcher, webring/88x31/link-to-me band, "Built with plain HTML" line. Rejected: the hardware rack (too much) and the quiet pale catalogue (too boring). Ben chose "same layout, more punch" (2026-11-27): dark ground, huge bold type, a strong colour per tool, more live motion in the plates.
-Next surfaces: roll the system out to songx, tuner, fretboard, kana, lol, lab; each tool page takes its catalogue colour.
+Content kept: name + lead, now-playing (js/now-playing.js ids unchanged), six tools with their real descriptions, signal chain gear, GitHub, share-link redirect.
+History: rack, pale catalogue and loud label catalogue all rejected. 2026-11-29: Ben asked for a from-scratch Apple redesign of the whole site ("forget everything else built"): whole look replaced, tool pages share it through css/site.css.
 
 ## Direction contract
 
-THESIS: A loud label catalogue: every tool is a numbered release (BV 01-06) with its own colour, the huge index is the launcher, and the entry you are on floods the big plate with its colour. It refuses the dark dev-portfolio card grid, the hardware rack, and the quiet pale catalogue.
+THESIS: Present Ben's tools the way Apple presents a product: his name huge on a black stage, the real Synth Lab interface as the hero image, and a grid of tiles that each show the actual tool. It refuses colour-coded catalogues, illustrated stand-ins and card grids of icons.
 
-OWN-WORLD: Near-black ground (#111214), off-white ink. One saturated colour per tool, used as a full flood, never as a trim: Synth Lab #ff5a1f, SongX #f2c230, Tuner #35d07f, Fretboard #9b6bff, Kana #ff4f9a, Matchups #22c3d6. Plate art is printed in black on the flood with print grain; photos become duotones by multiply. Bricolage Grotesque 800 condensed uppercase for display, Hanken Grotesk for text. Buttons are solid colour blocks with black condensed caps.
+OWN-WORLD: Black ground, #f5f5f7 ink, #a1a1a6 grey second voice, one accent #2997ff with black text on fills. #1c1c1e tiles at 28px radius, pill buttons and chips, translucent site bar, system type (SF Pro / Segoe UI Variable). Real screenshots from images/tools/ are the only imagery.
 
-STORY: You see Ben's name and what he is playing, then six releases set huge; hovering one turns it its colour, shows its one-liner and sweeps its plate in; one click opens it. Below: liner-note credits for the signal chain and code.
+STORY: You see "Ben Voet", "Guitarist. Synth tinkerer." and what he is listening to; one button opens Synth Lab. Scrolling settles the Synth Lab shot into place, then six tiles show each tool with an Open link. Below: the signal chain as a spec list and a directory footer.
 
-FIRST VIEWPORT: Top line: BEN VOET left, now-playing right. Left half: short lead, then the six names stacked at 40-84px. Right half: the active plate as a big colour field with the live art, caption, description and a solid Open button. Synth Lab (orange) active by default.
+FIRST VIEWPORT: Site bar (Ben Voet, six tools). Centred: name at 96px, two-tone lead at 30px, accent "Open Synth Lab" pill plus "All six tools ›", the now-playing capsule, then the top of the Synth Lab screenshot.
 
-FORM: Label catalogue, amplified ("same layout, more punch", Ben's choice after the quiet version). seed:4b443015bae8515d. Signature interaction: hover or focus on an entry recolours it, reveals its one-liner and sweeps the plate in with clip-path in the tool's colour. Motion grammar: plates are alive (waveform morph, drifting covers, needle settling, the scale playing note by note, kana flipping); everything stops under reduced motion.
+FORM: seed: none (pinned): "Can you totally redesign the landing page from the ground up using that skill", "redesign from the ground up forget everything else built", answers "Dark and bold", "System font", "Whole look", "Whole site". Signature interaction: the hero shot tilts up and settles as it scrolls in (animation-timeline: view()), tiles rise into place, press feedback on pointer-down everywhere. Motion grammar: scroll-linked and press-driven only; off under reduced motion.
 
-TYPE: Display is Bricolage Grotesque 800 at wdth 75; Hanken Grotesk for running text.
+TYPE: System stack, Display family 20px and up, Text family below; tracking -0.04em at the hero to -0.01em in body.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

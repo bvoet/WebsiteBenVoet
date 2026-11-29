@@ -5,228 +5,160 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Ben Voet</title>
   <meta name="description" content="Ben Voet: guitarist and builder of browser instruments. Home of Synth Lab, the SongX Neil Young songbook and more." />
-  <meta name="theme-color" content="#111214" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ff5a1f'/%3E%3Cpath d='M4 17 C9 5 12 5 16 16 S23 27 28 15' fill='none' stroke='%23111214' stroke-width='2.4'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232997ff'/%3E%3Cpath d='M5 17 C9.5 6 12 6 16 16 S22.5 26 27 15' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
   <script>
     // Share links used to live on the root (#fm2=...). Forward them to the lab.
     if (/^#[a-z]{2}\d=/.test(location.hash)) location.replace('lab/' + location.hash);
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Hanken+Grotesk:wght@300..700&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&text=%E3%81%82%E3%82%AB%E3%81%95%E3%83%8A&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/home.css?v=20261128a" />
+  <link rel="stylesheet" href="css/site.css?v=20261129a" />
+  <link rel="stylesheet" href="css/home.css?v=20261129c" />
 </head>
 <body>
-  <header class="top">
-    <h1 class="brand">Ben Voet</h1>
-
-    <!-- Now playing (js/now-playing.js) -->
-    <a class="np" id="np" href="https://www.last.fm/user/manassas777" target="_blank" rel="noopener noreferrer">
-      <span class="np__cover">
-        <img id="np-img" alt="" width="96" height="96" referrerpolicy="no-referrer" hidden />
-      </span>
-      <span class="np__info">
-        <span class="np__top">
-          <span class="np__status" id="np-status">TUNING IN…</span>
-          <span class="np__bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="np__time" id="np-time"></span>
-        </span>
-        <span class="np__track" id="np-track"><span>—</span></span>
-        <span class="np__sub"><span class="np__artist" id="np-artist"></span><span class="np__album" id="np-album"></span></span>
-        <span class="np__prog" aria-hidden="true"><i id="np-prog"></i></span>
-      </span>
-    </a>
+  <header class="site-bar">
+    <a class="site-bar__home" href="./">Ben Voet</a>
+    <nav class="site-bar__tools" aria-label="Tools">
+      <a href="lab/">Synth Lab</a>
+      <a href="songx/">SongX</a>
+      <a href="tuner/">Tuner</a>
+      <a href="fretboard/">Fretboard</a>
+      <a href="kana/">Kana</a>
+      <a href="lol/">Matchups</a>
+    </nav>
   </header>
 
-  <main class="cat" id="top">
-    <p class="lead">Guitarist. Synth tinkerer. I build instruments and music tools that run in your browser.</p>
+  <main>
+    <section class="hero">
+      <h1 class="hero__title">Ben Voet</h1>
+      <p class="hero__lead">Guitarist. Synth tinkerer. <span>I build instruments and music tools that run in your browser.</span></p>
 
-    <ol class="index">
-      <li class="entry is-active" style="--c:#ff5a1f">
-        <a class="entry__link" href="lab/" aria-describedby="d-lab">
-          <span class="entry__no">BV 01</span>
-          <span class="entry__name">Synth Lab</span>
-          <span class="entry__sub">Five synthesizers, a step sequencer and an arpeggiator</span>
-          <svg class="entry__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-        </a>
-        <figure class="plate">
-          <div class="plate__art art-lab" aria-hidden="true">
-            <canvas id="wave"></canvas>
-            <span class="art-lab__read"><b id="lcd-model">SL-1</b> <span id="lcd-type">SUBTRACTIVE</span></span>
-          </div>
-          <figcaption class="plate__cap"><span>Five synthesizers, a step sequencer and an arpeggiator</span><span>SL-1 &middot; FM-2 &middot; AD-3 &middot; WT-4 &middot; DR-5</span></figcaption>
-          <p class="plate__desc" id="d-lab">A rack of browser synthesizers, each a different kind of synthesis. Tweak the knobs, play with your keyboard or a MIDI controller, build a beat in the step sequencer and share your patch as a link.</p>
-          <a class="plate__open" href="lab/" tabindex="-1">Open Synth Lab <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg></a>
-        </figure>
-      </li>
+      <div class="hero__actions">
+        <a class="btn" href="lab/">Open Synth Lab</a>
+        <a class="more" href="#tools">All six tools</a>
+      </div>
 
-      <li class="entry" style="--c:#f2c230">
-        <a class="entry__link" href="songx/" aria-describedby="d-songx">
-          <span class="entry__no">BV 02</span>
-          <span class="entry__name">SongX</span>
-          <span class="entry__sub">The Neil Young songbook, 625+ songs</span>
-          <svg class="entry__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-        </a>
-        <figure class="plate">
-          <div class="plate__art art-songx" aria-hidden="true">
-            <div class="drift">
-            <img src="songx/images/covers/b25419cf-71bf-3a54-8cd4-2161c61056a0.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/b6a3952b-9977-351c-a80a-73e023143858.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/a710c7c7-46e6-36ca-9c3c-87c8e79f8daf.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/13b7462a-0764-3ece-946e-314aa01079cf.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/f4174531-b783-3786-b75f-4fe61a8f6333.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/f61603ab-ef6b-386b-a5e0-aaefc00543f1.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/b25419cf-71bf-3a54-8cd4-2161c61056a0.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/b6a3952b-9977-351c-a80a-73e023143858.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/a710c7c7-46e6-36ca-9c3c-87c8e79f8daf.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/13b7462a-0764-3ece-946e-314aa01079cf.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/f4174531-b783-3786-b75f-4fe61a8f6333.jpg" alt="" width="120" height="120" loading="lazy" />
-            <img src="songx/images/covers/f61603ab-ef6b-386b-a5e0-aaefc00543f1.jpg" alt="" width="120" height="120" loading="lazy" />
-            </div>
-          </div>
-          <figcaption class="plate__cap"><span>The Neil Young songbook, 625+ songs</span><span>625+ songs &middot; chords &amp; tabs</span></figcaption>
-          <p class="plate__desc" id="d-songx">The Neil Young songbook: chords and tabs for 625+ songs. Browse by album in tracklist order, filter by tuning, transpose, and hover a chord to see how to play it.</p>
-          <a class="plate__open" href="songx/" tabindex="-1">Open the songbook <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg></a>
-        </figure>
-      </li>
+      <!-- Now playing (js/now-playing.js) -->
+      <a class="np" id="np" href="https://www.last.fm/user/manassas777" target="_blank" rel="noopener noreferrer">
+        <span class="np__cover">
+          <img id="np-img" alt="" width="96" height="96" referrerpolicy="no-referrer" hidden />
+        </span>
+        <span class="np__info">
+          <span class="np__top"><span class="np__status" id="np-status">TUNING IN…</span><span class="np__time" id="np-time"></span></span>
+          <span class="np__track" id="np-track"><span>—</span></span>
+          <span class="np__sub"><span class="np__artist" id="np-artist"></span><span class="np__album" id="np-album"></span></span>
+        </span>
+        <span class="np__bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="np__prog" aria-hidden="true"><i id="np-prog"></i></span>
+      </a>
 
-      <li class="entry" style="--c:#35d07f">
-        <a class="entry__link" href="tuner/" aria-describedby="d-tuner">
-          <span class="entry__no">BV 03</span>
-          <span class="entry__name">Tuner</span>
-          <span class="entry__sub">A needle tuner through the mic</span>
-          <svg class="entry__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-        </a>
-        <figure class="plate">
-          <div class="plate__art art-tuner" aria-hidden="true">
-            <svg class="meter" viewBox="0 0 200 112">
-              <path d="M27.3 62.0 A84 84 0 0 1 172.7 62.0" class="mm-arc" />
-              <g class="mm-ticks">
-                <line x1="37.6" y1="68.0" x2="27.3" y2="62.0" class="is-major" /><line x1="41.8" y1="55.1" x2="35.7" y2="50.0" /><line x1="51.1" y1="45.8" x2="46.0" y2="39.7" /><line x1="64.0" y1="41.6" x2="58.0" y2="31.3" class="is-major" /><line x1="74.0" y1="32.6" x2="71.3" y2="25.1" /><line x1="86.8" y1="29.2" x2="85.4" y2="21.3" /><line x1="100.0" y1="32.0" x2="100.0" y2="20.0" class="is-major" /><line x1="113.2" y1="29.2" x2="114.6" y2="21.3" /><line x1="126.0" y1="32.6" x2="128.7" y2="25.1" /><line x1="136.0" y1="41.6" x2="142.0" y2="31.3" class="is-major" /><line x1="148.9" y1="45.8" x2="154.0" y2="39.7" /><line x1="158.2" y1="55.1" x2="164.3" y2="50.0" /><line x1="162.4" y1="68.0" x2="172.7" y2="62.0" class="is-major" />
-              </g>
-              <line x1="100" y1="104" x2="100" y2="26" class="mm-needle" />
-              <circle cx="100" cy="104" r="4" class="mm-hub" />
-            </svg>
-            <span class="art-tuner__note">E<sub>2</sub></span>
-          </div>
-          <figcaption class="plate__cap"><span>A needle tuner through the mic</span><span>A4 calibration &middot; drop &amp; open tunings</span></figcaption>
-          <p class="plate__desc" id="d-tuner">A needle tuner for your guitar, through the mic. Reference tones per string, A4 calibration, and drop and open tunings, including the ones from SongX.</p>
-          <a class="plate__open" href="tuner/" tabindex="-1">Open the tuner <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg></a>
-        </figure>
-      </li>
+      <a class="hero__shot" href="lab/" tabindex="-1" aria-hidden="true">
+        <img src="images/tools/lab.jpg" width="1288" height="700" alt="" />
+      </a>
+    </section>
 
-      <li class="entry" style="--c:#9b6bff">
-        <a class="entry__link" href="fretboard/" aria-describedby="d-fret">
-          <span class="entry__no">BV 04</span>
-          <span class="entry__name">Fretboard</span>
-          <span class="entry__sub">Scales and chords in any tuning</span>
-          <svg class="entry__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-        </a>
-        <figure class="plate">
-          <div class="plate__art art-fret" aria-hidden="true">
-            <svg class="neck" viewBox="0 0 300 124">
-              <line x1="10" y1="6" x2="10" y2="112" class="nm-fret" />
-              <text x="80.5" y="120" class="nm-fr">5fr</text>
-              <line x1="57" y1="6" x2="57" y2="112" class="nm-fret" />
-              <line x1="104" y1="6" x2="104" y2="112" class="nm-fret" />
-              <line x1="151" y1="6" x2="151" y2="112" class="nm-fret" />
-              <line x1="198" y1="6" x2="198" y2="112" class="nm-fret" />
-              <line x1="245" y1="6" x2="245" y2="112" class="nm-fret" />
-              <line x1="292" y1="6" x2="292" y2="112" class="nm-fret" />
-              <line x1="10" y1="104" x2="294" y2="104" class="nm-string" style="stroke-width:1.6" />
-              <line x1="10" y1="86" x2="294" y2="86" class="nm-string" style="stroke-width:1.4" />
-              <line x1="10" y1="68" x2="294" y2="68" class="nm-string" style="stroke-width:1.2" />
-              <line x1="10" y1="50" x2="294" y2="50" class="nm-string" style="stroke-width:1" />
-              <line x1="10" y1="32" x2="294" y2="32" class="nm-string" style="stroke-width:0.8" />
-              <line x1="10" y1="14" x2="294" y2="14" class="nm-string" style="stroke-width:0.6" />
-              <circle cx="80.5" cy="104" r="6.5" class="nm-dot nm-dot--root" />
-              <circle cx="221.5" cy="104" r="6.5" class="nm-dot" />
-              <circle cx="80.5" cy="86" r="6.5" class="nm-dot" />
-              <circle cx="174.5" cy="86" r="6.5" class="nm-dot" />
-              <circle cx="80.5" cy="68" r="6.5" class="nm-dot" />
-              <circle cx="174.5" cy="68" r="6.5" class="nm-dot nm-dot--root" />
-              <circle cx="80.5" cy="50" r="6.5" class="nm-dot" />
-              <circle cx="174.5" cy="50" r="6.5" class="nm-dot" />
-              <circle cx="80.5" cy="32" r="6.5" class="nm-dot" />
-              <circle cx="221.5" cy="32" r="6.5" class="nm-dot" />
-              <circle cx="80.5" cy="14" r="6.5" class="nm-dot nm-dot--root" />
-              <circle cx="221.5" cy="14" r="6.5" class="nm-dot" />
-            </svg>
-          </div>
-          <figcaption class="plate__cap"><span>Scales and chords in any tuning</span><span>A minor pentatonic &middot; box 1</span></figcaption>
-          <p class="plate__desc" id="d-fret">Any scale or chord on the neck, in any tuning. Notes or intervals, the chords in each key, common shapes, and every note playable through Synth Lab.</p>
-          <a class="plate__open" href="fretboard/" tabindex="-1">Open the fretboard <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg></a>
-        </figure>
-      </li>
+    <section class="tools" id="tools" aria-labelledby="tools-title">
+      <h2 class="section-title" id="tools-title">Six tools. <span>Pick one and play.</span></h2>
 
-      <li class="entry" style="--c:#ff4f9a">
-        <a class="entry__link" href="kana/" aria-describedby="d-kana">
-          <span class="entry__no">BV 05</span>
-          <span class="entry__name">Kana</span>
-          <span class="entry__sub">A hiragana and katakana trainer</span>
-          <svg class="entry__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-        </a>
-        <figure class="plate">
-          <div class="plate__art art-kana" aria-hidden="true">
-            <span class="kana__roll" lang="ja"><span>あ</span><span>カ</span><span>さ</span><span>ナ</span></span>
-            <span class="kana__roll kana__roll--r"><span>a</span><span>ka</span><span>sa</span><span>na</span></span>
-          </div>
-          <figcaption class="plate__cap"><span>A hiragana and katakana trainer</span><span>Chart &middot; drill &middot; quiz &middot; words</span></figcaption>
-          <p class="plate__desc" id="d-kana">Learn hiragana and katakana. A chart to study from, a drill that keeps serving the ones you miss, and a scored quiz. Type the romaji or pick from look-alikes.</p>
-          <a class="plate__open" href="kana/" tabindex="-1">Open the kana trainer <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg></a>
-        </figure>
-      </li>
+      <ul class="grid">
+        <li class="tile tile--wide">
+          <a href="lab/">
+            <h3 class="tile__title">Synth Lab. <span>Five synthesizers, a step sequencer and an arpeggiator.</span></h3>
+            <p class="tile__desc">A rack of browser synthesizers, each a different kind of synthesis. Tweak the knobs, play with your keyboard or a MIDI controller, build a beat in the step sequencer and share your patch as a link.</p>
+            <span class="tile__open">Open Synth Lab</span>
+            <img class="tile__shot" src="images/tools/lab-fm2.jpg" width="1280" height="700" alt="" loading="lazy" />
+          </a>
+        </li>
+        <li class="tile">
+          <a href="songx/">
+            <h3 class="tile__title">SongX. <span>The Neil Young songbook, 625+ songs.</span></h3>
+            <p class="tile__desc">Chords and tabs for 625+ songs. Browse by album in tracklist order, filter by tuning, transpose, and hover a chord to see how to play it.</p>
+            <span class="tile__open">Open the songbook</span>
+            <img class="tile__shot" src="images/tools/songx.jpg" width="1068" height="700" alt="" loading="lazy" />
+          </a>
+        </li>
+        <li class="tile">
+          <a href="tuner/">
+            <h3 class="tile__title">Tuner. <span>A needle tuner through the mic.</span></h3>
+            <p class="tile__desc">Reference tones per string, A4 calibration, and drop and open tunings, including the ones from SongX.</p>
+            <span class="tile__open">Open the tuner</span>
+            <img class="tile__shot" src="images/tools/tuner.jpg" width="1068" height="700" alt="" loading="lazy" />
+          </a>
+        </li>
+        <li class="tile tile--wide">
+          <a href="fretboard/">
+            <h3 class="tile__title">Fretboard. <span>Scales and chords in any tuning.</span></h3>
+            <p class="tile__desc">Any scale or chord on the neck. Notes or intervals, the chords in each key, common shapes, and every note playable through Synth Lab.</p>
+            <span class="tile__open">Open the fretboard</span>
+            <img class="tile__shot" src="images/tools/fretboard.jpg" width="1068" height="700" alt="" loading="lazy" />
+          </a>
+        </li>
+        <li class="tile tile--half">
+          <a href="kana/">
+            <h3 class="tile__title">Kana. <span>A hiragana and katakana trainer.</span></h3>
+            <p class="tile__desc">A chart to study from, a drill that keeps serving the ones you miss, and a scored quiz. Type the romaji or pick from look-alikes.</p>
+            <span class="tile__open">Open the kana trainer</span>
+            <img class="tile__shot" src="images/tools/kana.jpg" width="1068" height="700" alt="" loading="lazy" />
+          </a>
+        </li>
+        <li class="tile tile--half">
+          <a href="lol/">
+            <h3 class="tile__title">Top Lane Matchups. <span>76 matchups, made for champ select.</span></h3>
+            <p class="tile__desc">Olaf or Illaoi? Type the enemy champion and get the pick, summoner spells, build and lane tips.</p>
+            <span class="tile__open">Open the matchups</span>
+            <img class="tile__shot" src="images/tools/lol.jpg" width="1108" height="700" alt="" loading="lazy" />
+          </a>
+        </li>
+      </ul>
+    </section>
 
-      <li class="entry" style="--c:#22c3d6">
-        <a class="entry__link" href="lol/" aria-describedby="d-lol">
-          <span class="entry__no">BV 06</span>
-          <span class="entry__name">Top Lane Matchups</span>
-          <span class="entry__sub">76 matchups, made for champ select</span>
-          <svg class="entry__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-        </a>
-        <figure class="plate">
-          <div class="plate__art art-lol" aria-hidden="true">
-            <img src="https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/Olaf.png" alt="" width="120" height="120" loading="lazy" />
-            <span class="art-lol__or">or</span>
-            <img src="https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/Illaoi.png" alt="" width="120" height="120" loading="lazy" />
-          </div>
-          <figcaption class="plate__cap"><span>76 matchups, made for champ select</span><span>Olaf &middot; Illaoi</span></figcaption>
-          <p class="plate__desc" id="d-lol">Olaf or Illaoi? Type the enemy champion and get the pick, summoner spells, build and lane tips. Made for champ select.</p>
-          <a class="plate__open" href="lol/" tabindex="-1">Open the matchups <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg></a>
-        </figure>
-      </li>
-    </ol>
+    <section class="gear" id="gear" aria-labelledby="gear-title">
+      <h2 class="section-title" id="gear-title">Signal chain. <span>What I actually play through.</span></h2>
+      <dl class="gear__list">
+        <div>
+          <dt>Guitars</dt>
+          <dd>Epiphone Les Paul Standard <span>with a Bigsby B7 vibrato</span></dd>
+          <dd>Fender American Vintage II Telecaster Thinline <span>semi-hollow, f-hole</span></dd>
+        </div>
+        <div>
+          <dt>Effects</dt>
+          <dd>Valeton GP-200 <span>multi-effects and amp modeler</span></dd>
+        </div>
+        <div>
+          <dt>Amp</dt>
+          <dd>Vox Pathfinder 15 <span>V9168, 15-watt combo</span></dd>
+        </div>
+        <div>
+          <dt>Code</dt>
+          <dd><a href="https://github.com/bvoet" target="_blank" rel="noopener noreferrer">github.com/bvoet</a> <span>everything on this site</span></dd>
+        </div>
+      </dl>
+    </section>
   </main>
 
-  <!-- Liner-note credits -->
-  <section class="credits" id="gear" aria-labelledby="gear-title">
-    <h2 class="credits__title" id="gear-title">Signal chain</h2>
-    <p class="credits__sub">What I actually play through.</p>
-    <dl class="credits__list">
+  <footer class="foot">
+    <nav class="foot__cols" aria-label="Site">
       <div>
-        <dt>Guitars</dt>
-        <dd>Epiphone Les Paul Standard <span>with a Bigsby B7 vibrato</span></dd>
-        <dd>Fender American Vintage II Telecaster Thinline <span>semi-hollow, f-hole</span></dd>
+        <h2>Instruments</h2>
+        <a href="lab/">Synth Lab</a>
+        <a href="tuner/">Tuner</a>
+        <a href="fretboard/">Fretboard</a>
       </div>
       <div>
-        <dt>Effects</dt>
-        <dd>Valeton GP-200 <span>multi-effects and amp modeler</span></dd>
+        <h2>Learn and look up</h2>
+        <a href="songx/">SongX</a>
+        <a href="kana/">Kana</a>
+        <a href="lol/">Top Lane Matchups</a>
       </div>
       <div>
-        <dt>Amp</dt>
-        <dd>Vox Pathfinder 15 <span>V9168, 15-watt combo</span></dd>
+        <h2>Elsewhere</h2>
+        <a href="https://github.com/bvoet" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.last.fm/user/manassas777" target="_blank" rel="noopener noreferrer">Last.fm</a>
       </div>
-      <div>
-        <dt>Code</dt>
-        <dd><a href="https://github.com/bvoet" target="_blank" rel="noopener noreferrer">github.com/bvoet</a> <span>everything on this site</span></dd>
-      </div>
-    </dl>
-  </section>
+    </nav>
+    <p class="foot__legal">&copy; <span id="year">2026</span> Ben Voet</p>
+  </footer>
 
-  <footer class="foot">&copy; <span id="year">2026</span> Ben Voet</footer>
-
-  <script type="module" src="js/home.js?v=20261128a"></script>
-  <script type="module" src="js/now-playing.js?v=20261128a"></script>
+  <script type="module" src="js/home.js?v=20261129b"></script>
+  <script type="module" src="js/now-playing.js?v=20261129b"></script>
 </body>
 </html>

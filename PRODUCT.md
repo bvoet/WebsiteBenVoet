@@ -37,8 +37,8 @@ Every tool is hand-built by a guitarist for his own use, with plain HTML, CSS an
 ## Brand Commitments
 
 - Name: Ben Voet, domain benvoet.be.
-- Visual identity: **bold**. Rejected so far (2026-11-27): the stacked rack-unit look, and a pale minimal label-catalogue ("way too sleek, boring as hell"). Ben wants bold: colour, expressive type, moving parts. Not boring, not stacked boxes.
-- All pages must read as one site. Today each tool looks like a different site.
+- Visual identity: **Apple-style, dark and bold** (Ben's choice, 2026-11-29: "redesign from the ground up" with the apple-design skill, system font, whole site). Rejected before that: the stacked rack-unit look, a pale minimal label-catalogue ("way too sleek, boring as hell"), and the loud label catalogue with one colour per tool. Not boring, not stacked boxes.
+- All pages must read as one site: they share `css/site.css` (tokens, the site bar, the page title).
 
 ## Evidence on Hand
 

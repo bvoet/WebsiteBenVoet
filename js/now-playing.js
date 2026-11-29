@@ -107,9 +107,13 @@ function init(root) {
     if (src) {
       img.hidden = false;
       img.src = src;
+      // Tints the widget behind the cover (css/home.css). safeArt() already
+      // limited src to known https hosts; JSON quoting keeps it one CSS string.
+      root.style.setProperty('--np-art', `url(${JSON.stringify(src)})`);
     } else {
       img.hidden = true;
       img.removeAttribute('src');
+      root.style.removeProperty('--np-art');
     }
   }
 

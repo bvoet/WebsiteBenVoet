@@ -84,30 +84,27 @@ a {
 .device__face {
   flex: 1;
   min-width: 0;
-  padding: 18px 24px 24px;
+  padding: 22px 28px 28px;
+  border-radius: 28px;
   background: var(--surface);
-  border-top: 3px solid var(--c);
 }
 
 .device__label {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .device__model {
-  color: var(--c);
+  color: var(--ink);
   font-family: var(--display);
-  font-size: 18px;
-  font-weight: 800;
-  font-stretch: 75%;
-  letter-spacing: 0.02em;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .led {
@@ -115,17 +112,11 @@ a {
   height: 8px;
   flex: none;
   border-radius: 50%;
-  background: #3a3b40;
+  background: #3a3a3c;
 }
 
 .led.is-on {
   background: var(--c);
-}
-
-/* Readouts use the condensed display face. */
-.screen,
-.select {
-  font-stretch: 75%;
 }
 
 /* ── Controls ──────────────────────────────────────────────────────── */
@@ -135,19 +126,17 @@ a {
   align-items: center;
   gap: 12px;
   min-height: 48px;
-  padding: 8px 22px;
+  padding: 8px 24px 8px 20px;
   border: 0;
-  border-radius: 0;
+  border-radius: 980px;
   background: var(--c);
   color: var(--black);
-  font-family: var(--display);
-  font-size: 19px;
-  font-weight: 800;
-  font-stretch: 75%;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   cursor: pointer;
-  transition: transform 90ms var(--ease), filter 160ms;
+  transition: transform 300ms var(--ease), filter 160ms;
 }
 
 .power-btn:hover {
@@ -155,7 +144,8 @@ a {
 }
 
 .power-btn:active {
-  transform: translateY(2px);
+  transform: scale(0.96);
+  transition-duration: 100ms;
 }
 
 .power-btn__led {
@@ -172,25 +162,25 @@ a {
 
 .chip {
   min-height: 36px;
-  padding: 4px 12px;
-  border: 1px solid #3a3b40;
-  border-radius: 0;
+  padding: 4px 16px;
+  border: 1px solid transparent;
+  border-radius: 980px;
   background: var(--surface-2);
-  color: var(--muted);
-  font: 700 13px var(--font);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.8);
+  font: 600 14px var(--font);
+  letter-spacing: -0.01em;
   cursor: pointer;
-  transition: color 120ms, border-color 120ms;
+  transition: color 160ms var(--ease), background-color 160ms var(--ease), transform 300ms var(--ease);
 }
 
 .chip:hover {
   color: var(--ink);
-  border-color: var(--muted);
+  background: #3a3a3c;
 }
 
 .chip:active {
-  transform: translateY(1px);
+  transform: scale(0.95);
+  transition-duration: 100ms;
 }
 
 .chip.is-on,
@@ -209,32 +199,31 @@ a {
 
 .field__label {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .select {
   min-height: 40px;
   max-width: 100%;
-  padding: 4px 30px 4px 10px;
-  border: 1px solid #3a3b40;
-  border-radius: 0;
+  padding: 4px 32px 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
   background:
     linear-gradient(45deg, transparent 50%, var(--c) 50%) calc(100% - 15px) 50% / 6px 6px no-repeat,
     linear-gradient(-45deg, transparent 50%, var(--c) 50%) calc(100% - 9px) 50% / 6px 6px no-repeat,
-    #0b0b0c;
+    var(--surface-2);
   color: var(--ink);
-  font-family: var(--display);
-  font-size: 19px;
-  font-weight: 700;
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   appearance: none;
   cursor: pointer;
 }
 
 .select:hover {
-  border-color: var(--muted);
+  border-color: #48484a;
 }
 
 .select option,
@@ -250,6 +239,12 @@ button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--c);
   outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.chip:focus-visible,
+.power-btn:focus-visible {
+  border-radius: 980px;
 }
 
 /* ── Footer ────────────────────────────────────────────────────────── */
@@ -273,7 +268,8 @@ a:focus-visible {
 
 @media (max-width: 600px) {
   .device__face {
-    padding: 14px 14px 18px;
+    padding: 16px 16px 20px;
+    border-radius: 22px;
   }
 }
 

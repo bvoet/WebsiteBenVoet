@@ -92,7 +92,7 @@ img.is-missing {
   min-height: 44px;
   padding: 6px 14px;
   border: 1px solid #3a3b40;
-  border-radius: 0;
+  border-radius: 14px;
   background: #0b0b0c;
   box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.8);
   color: var(--lcd-fg);
@@ -119,13 +119,12 @@ img.is-missing {
   min-height: 36px;
   padding: 4px 12px;
   border: 1px solid #3a3b40;
-  border-radius: 0;
+  border-radius: 980px;
   background: var(--surface-2);
   box-shadow: none;
   color: var(--ink-dim);
   font: 600 14px var(--font-panel);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
   cursor: pointer;
 }
 
@@ -164,7 +163,7 @@ img.is-missing {
   width: 100%;
   padding: 10px 6px 8px;
   border: 1px solid #3a3b40;
-  border-radius: 0;
+  border-radius: 18px;
   background: var(--panel);
   color: var(--ink);
   font: inherit;
@@ -183,7 +182,7 @@ img.is-missing {
 .tile__img {
   width: 64px;
   height: 64px;
-  border-radius: 0;
+  border-radius: 12px;
   box-shadow: 0 0 0 2px #0b0a08;
 }
 
@@ -199,12 +198,11 @@ img.is-missing {
   align-items: center;
   gap: 5px;
   padding: 2px 8px 2px 2px;
-  border-radius: 0;
+  border-radius: 980px;
   background: rgba(0, 0, 0, 0.35);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
 
 .tile__pick--olaf { color: var(--olaf); }
@@ -230,7 +228,7 @@ img.is-missing {
   scroll-margin-top: 80px;
   margin-bottom: 24px;
   padding: 18px;
-  border-top: 3px solid var(--c);
+  border-radius: 28px;
   background: var(--panel);
 }
 
@@ -246,7 +244,7 @@ img.is-missing {
 .detail__img {
   width: 96px;
   height: 96px;
-  border-radius: 0;
+  border-radius: 18px;
   box-shadow: 0 0 0 3px #0b0a08;
 }
 
@@ -255,17 +253,14 @@ img.is-missing {
   color: var(--ink-faint);
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
 
 .detail__name {
   margin: 0;
   font-size: 44px;
-  font-stretch: 75%;
   font-weight: 800;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .detail__close {
@@ -275,7 +270,7 @@ img.is-missing {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 0;
+  border-radius: 980px;
   background: transparent;
   color: var(--ink-dim);
   font-size: 28px;
@@ -294,7 +289,7 @@ img.is-missing {
   margin-left: auto;
   padding: 8px 16px 8px 8px;
   border: 2px solid currentColor;
-  border-radius: 0;
+  border-radius: 18px;
   background: rgba(0, 0, 0, 0.3);
 }
 
@@ -315,16 +310,13 @@ img.is-missing {
 .verdict__label {
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
 
 .verdict__name {
   font-size: 32px;
-  font-stretch: 75%;
   font-weight: 800;
   line-height: 1;
-  text-transform: uppercase;
 }
 
 .verdict__line {
@@ -342,7 +334,7 @@ img.is-missing {
 .card {
   padding: 14px;
   border: 1px solid var(--edge);
-  border-radius: 0;
+  border-radius: 20px;
   background: rgba(0, 0, 0, 0.22);
 }
 
@@ -366,37 +358,33 @@ img.is-missing {
 .card__head h3 {
   margin: 0;
   font-size: 26px;
-  font-stretch: 75%;
   font-weight: 800;
-  text-transform: uppercase;
 }
 
 .card__img {
   width: 48px;
   height: 48px;
-  border-radius: 0;
+  border-radius: 10px;
   box-shadow: 0 0 0 2px #0b0a08;
 }
 
 .stamp {
   padding: 1px 8px;
-  border-radius: 0;
+  border-radius: 980px;
   background: var(--orange);
   color: var(--black);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
 
 .badge {
   margin-left: auto;
   padding: 2px 10px;
-  border-radius: 0;
+  border-radius: 980px;
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
 
 .badge--easier { background: #2d4a22; color: var(--green); }
@@ -449,8 +437,7 @@ img.is-missing {
   color: var(--ink-faint);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
 
 .row dd {
@@ -479,7 +466,7 @@ img.is-missing {
 .item {
   width: 32px;
   height: 32px;
-  border-radius: 0;
+  border-radius: 14px;
   box-shadow: 0 0 0 1px #0b0a08;
 }
 

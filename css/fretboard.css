@@ -264,9 +264,8 @@
   color: var(--ink-faint);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: -0.01em;
   text-align: center;
-  text-transform: uppercase;
 }
 
 /* ── Extras ────────────────────────────────────────────────────────── */
@@ -283,8 +282,7 @@
   color: var(--ink-faint);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }
 
 .diatonic[hidden],
@@ -330,7 +328,7 @@
 .chord-svg {
   display: block;
   padding: 4px;
-  border-radius: 0;
+  border-radius: 14px;
   background: #efe6d0;
 }
 
