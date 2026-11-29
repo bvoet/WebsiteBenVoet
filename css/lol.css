@@ -4,7 +4,6 @@
 
 /* On body, not :root, so var(--c) picks up the page colour (css/site.css). */
 body {
-  --room: var(--ground);
   --panel: var(--tile);
   --panel-2: rgba(255, 255, 255, 0.11);
   --edge: rgba(255, 255, 255, 0.12);

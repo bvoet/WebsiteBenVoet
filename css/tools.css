@@ -7,7 +7,6 @@
 
 /* On body, not :root, so var(--c) picks up the page's t-<tool> colour. */
 body {
-  --room: var(--ground);
   --panel: var(--surface);
   --panel-2: var(--surface-2);
   --edge: #3a3b40;
@@ -19,7 +18,7 @@ body {
   --green: var(--good);
   --lcd-bg: #0b0b0c;
   --lcd-fg: var(--c);
-  --lcd-dim: color-mix(in srgb, var(--c) 50%, #0b0b0c);
+  --lcd-dim: color-mix(in srgb, var(--c) 80%, #0b0b0c);
   --metal-1: var(--surface-2);
   --metal-2: var(--surface);
   --font-panel: var(--font);

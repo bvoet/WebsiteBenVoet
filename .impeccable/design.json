@@ -1,149 +1,659 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T12:00:00+00:00",
+  "generatedAt": "2026-11-29T12:00:00+01:00",
   "title": "Design System: Ben Voet",
   "extensions": {
     "colorMeta": {
-      "ground": { "role": "neutral", "displayName": "Ground Black", "canonical": "#000000", "tonalRamp": ["#000000", "#161617", "#2c2c2e", "#48484a", "#6e6e73", "#a1a1a6", "#d2d2d7", "#f5f5f7"] },
-      "tile": { "role": "neutral", "displayName": "Tile", "canonical": "#161617", "tonalRamp": ["#0b0b0c", "#161617", "#2c2c2e", "#48484a", "#6e6e73", "#a1a1a6", "#d2d2d7", "#f5f5f7"] },
-      "surface": { "role": "neutral", "displayName": "Surface", "canonical": "#1c1c1e", "tonalRamp": ["#0b0b0c", "#1c1c1e", "#2c2c2e", "#48484a", "#6e6e73", "#a1a1a6", "#d2d2d7", "#f5f5f7"] },
-      "surface-2": { "role": "neutral", "displayName": "Control Grey", "canonical": "#2c2c2e", "tonalRamp": ["#0b0b0c", "#1c1c1e", "#2c2c2e", "#3a3a3c", "#6e6e73", "#a1a1a6", "#d2d2d7", "#f5f5f7"] },
-      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#f5f5f7", "tonalRamp": ["#1d1d1f", "#38383a", "#58585c", "#86868b", "#a1a1a6", "#c7c7cc", "#e8e8ed", "#f5f5f7"] },
-      "muted": { "role": "neutral", "displayName": "Muted Grey", "canonical": "#a1a1a6", "tonalRamp": ["#1d1d1f", "#38383a", "#58585c", "#86868b", "#a1a1a6", "#c7c7cc", "#e8e8ed", "#f5f5f7"] },
-      "faint": { "role": "neutral", "displayName": "Faint Grey", "canonical": "#86868b", "tonalRamp": ["#1d1d1f", "#38383a", "#58585c", "#86868b", "#a1a1a6", "#c7c7cc", "#e8e8ed", "#f5f5f7"] },
-      "rule": { "role": "neutral", "displayName": "Hairline", "canonical": "#38383a", "tonalRamp": ["#0b0b0c", "#1c1c1e", "#2c2c2e", "#38383a", "#6e6e73", "#a1a1a6", "#d2d2d7", "#f5f5f7"] },
-      "black": { "role": "neutral", "displayName": "Text on Accent", "canonical": "#000000", "tonalRamp": ["#000000", "#161617", "#2c2c2e", "#48484a", "#6e6e73", "#a1a1a6", "#d2d2d7", "#f5f5f7"] },
-      "bar": { "role": "neutral", "displayName": "Toolbar Material", "canonical": "rgba(22, 22, 23, 0.8)", "tonalRamp": ["#000000", "#161617", "#2c2c2e", "#48484a", "#6e6e73", "#a1a1a6", "#d2d2d7", "#f5f5f7"] },
-      "accent": { "role": "primary", "displayName": "Signal Blue", "canonical": "#2997ff", "tonalRamp": ["#001a33", "#00315f", "#004a8f", "#0066cc", "#0a84ff", "#2997ff", "#7cbfff", "#d6ebff"] },
-      "accent-hover": { "role": "primary", "displayName": "Signal Blue Hover", "canonical": "#4aa8ff", "tonalRamp": ["#001a33", "#00315f", "#004a8f", "#0066cc", "#0a84ff", "#4aa8ff", "#7cbfff", "#d6ebff"] },
-      "good": { "role": "semantic", "displayName": "Good", "canonical": "#30d158", "tonalRamp": ["#04140a", "#0a3318", "#11552a", "#18783b", "#239c4c", "#30d158", "#7fe59a", "#d9f7e1"] },
-      "bad": { "role": "semantic", "displayName": "Bad", "canonical": "#ff453a", "tonalRamp": ["#1a0504", "#4a0d09", "#7a1610", "#a91f17", "#d72f25", "#ff453a", "#ff8f87", "#ffe0dd"] }
+      "accent": {
+        "role": "primary",
+        "displayName": "Live Album Accent",
+        "canonical": "oklch(70.2% 0.196 41)",
+        "tonalRamp": [
+          "#200000",
+          "#431100",
+          "#6f2300",
+          "#9e3805",
+          "#d54e09",
+          "#fa7a4a",
+          "#ffb79d",
+          "#fee9e2"
+        ]
+      },
+      "accent-lab": {
+        "role": "primary",
+        "displayName": "Synth Lab Orange",
+        "canonical": "oklch(70.2% 0.196 41)",
+        "tonalRamp": [
+          "#200000",
+          "#431100",
+          "#6f2300",
+          "#9e3805",
+          "#d54e09",
+          "#fa7a4a",
+          "#ffb79d",
+          "#fee9e2"
+        ]
+      },
+      "accent-songx": {
+        "role": "primary",
+        "displayName": "SongX Marigold",
+        "canonical": "oklch(80.6% 0.147 81)",
+        "tonalRamp": [
+          "#150800",
+          "#322000",
+          "#543b03",
+          "#79570c",
+          "#a47715",
+          "#cd9b3a",
+          "#eec378",
+          "#ffeccd"
+        ]
+      },
+      "accent-tuner": {
+        "role": "primary",
+        "displayName": "Tuner Teal",
+        "canonical": "oklch(79.4% 0.128 185)",
+        "tonalRamp": [
+          "#00100d",
+          "#002b27",
+          "#014b44",
+          "#0b6c63",
+          "#139488",
+          "#3ebbad",
+          "#80ded2",
+          "#b9fff4"
+        ]
+      },
+      "accent-fret": {
+        "role": "primary",
+        "displayName": "Fretboard Violet",
+        "canonical": "oklch(71.1% 0.166 292)",
+        "tonalRamp": [
+          "#0e0128",
+          "#27154f",
+          "#432f79",
+          "#6249a6",
+          "#8568d9",
+          "#a892f6",
+          "#cbc1fd",
+          "#eeecfe"
+        ]
+      },
+      "accent-kana": {
+        "role": "primary",
+        "displayName": "Kana Blossom",
+        "canonical": "oklch(76.6% 0.154 358)",
+        "tonalRamp": [
+          "#20000b",
+          "#440824",
+          "#6b1f40",
+          "#95375e",
+          "#c55280",
+          "#e67fa5",
+          "#feb1ca",
+          "#ffe8ee"
+        ]
+      },
+      "accent-lol": {
+        "role": "primary",
+        "displayName": "Matchups Red",
+        "canonical": "oklch(68.6% 0.203 29)",
+        "tonalRamp": [
+          "#220000",
+          "#4b0001",
+          "#7c0403",
+          "#aa2018",
+          "#e03b2f",
+          "#ff7262",
+          "#ffb5aa",
+          "#ffe9e5"
+        ]
+      },
+      "room": {
+        "role": "neutral",
+        "displayName": "Listening Room",
+        "canonical": "color-mix(in oklab, var(--accent) 7%, #0b0b0c)",
+        "tonalRamp": [
+          "#0e0a09",
+          "#292220",
+          "#463e3b",
+          "#655b58",
+          "#8a7d79",
+          "#ada29e",
+          "#d2c8c5",
+          "#f5ecea"
+        ],
+        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #170e0b)."
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "color-mix(in oklab, var(--accent) 6%, #19191b)",
+        "tonalRamp": [
+          "#0e0a09",
+          "#282321",
+          "#453e3c",
+          "#645c58",
+          "#887e7a",
+          "#aca29f",
+          "#d1c8c5",
+          "#f4edea"
+        ],
+        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #221a17)."
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Surface 2",
+        "canonical": "color-mix(in oklab, var(--accent) 8%, #262629)",
+        "tonalRamp": [
+          "#0e0a09",
+          "#292220",
+          "#463d3b",
+          "#665b58",
+          "#8a7d79",
+          "#aea19e",
+          "#d3c8c5",
+          "#f5ecea"
+        ],
+        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #302522)."
+      },
+      "crate-wall": {
+        "role": "neutral",
+        "displayName": "Crate Wall",
+        "canonical": "color-mix(in oklab, var(--accent) 7%, #141415)",
+        "tonalRamp": [
+          "#0e0a09",
+          "#282321",
+          "#463e3b",
+          "#655b58",
+          "#897d79",
+          "#ada29e",
+          "#d2c8c5",
+          "#f5ecea"
+        ],
+        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #1e1512)."
+      },
+      "bar": {
+        "role": "neutral",
+        "displayName": "Bar Material",
+        "canonical": "color-mix(in oklab, var(--room) 78%, transparent)",
+        "tonalRamp": [
+          "#0e0a09",
+          "#292220",
+          "#463e3b",
+          "#655b58",
+          "#8a7d79",
+          "#ada29e",
+          "#d2c8c5",
+          "#f5ecea"
+        ],
+        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #170e0b)."
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "color-mix(in oklab, #f4f1ec 13%, transparent)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#252423",
+          "#413f3e",
+          "#605d5c",
+          "#837f7e",
+          "#a7a4a3",
+          "#cdcac9",
+          "#f0eeed"
+        ],
+        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #2d2a29)."
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Warm Ink",
+        "canonical": "oklch(95.9% 0.007 81)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252422",
+          "#413f3d",
+          "#5f5d5a",
+          "#82807b",
+          "#a7a4a0",
+          "#cccac7",
+          "#f0eeeb"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Stone",
+        "canonical": "oklch(72.4% 0.013 80)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262420",
+          "#423f3a",
+          "#615d57",
+          "#847f78",
+          "#a8a49d",
+          "#cecac4",
+          "#f1eee9"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint Stone",
+        "canonical": "oklch(61.9% 0.012 77)",
+        "tonalRamp": [
+          "#0d0b09",
+          "#262420",
+          "#423f3b",
+          "#615d57",
+          "#847f78",
+          "#a8a49e",
+          "#cecac4",
+          "#f1eee9"
+        ]
+      },
+      "black": {
+        "role": "neutral",
+        "displayName": "Text on Accent",
+        "canonical": "oklch(14.5% 0.002 286)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242425",
+          "#404040",
+          "#5d5d5f",
+          "#808081",
+          "#a4a4a6",
+          "#cacacb",
+          "#eeeeef"
+        ]
+      },
+      "vinyl": {
+        "role": "neutral",
+        "displayName": "Vinyl Black",
+        "canonical": "oklch(15.0% 0.002 286)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242425",
+          "#404040",
+          "#5d5d5f",
+          "#808081",
+          "#a4a4a6",
+          "#cacacb",
+          "#eeeeef"
+        ]
+      },
+      "shade": {
+        "role": "neutral",
+        "displayName": "Shade",
+        "canonical": "oklch(11.5% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "good": {
+        "role": "semantic",
+        "displayName": "In Tune Green",
+        "canonical": "oklch(76.4% 0.178 154)",
+        "tonalRamp": [
+          "#001003",
+          "#002d13",
+          "#054d28",
+          "#12703e",
+          "#1d9856",
+          "#44c076",
+          "#83e3a3",
+          "#c6ffd6"
+        ]
+      },
+      "bad": {
+        "role": "semantic",
+        "displayName": "Out of Tune Red",
+        "canonical": "oklch(68.6% 0.203 29)",
+        "tonalRamp": [
+          "#220000",
+          "#4b0001",
+          "#7c0403",
+          "#aa2018",
+          "#e03b2f",
+          "#ff7262",
+          "#ffb5aa",
+          "#ffe9e5"
+        ]
+      }
     },
     "typographyMeta": {
-      "intro-title": { "displayName": "Intro Title", "purpose": "\"Ben Voet\" on the landing page; 34px on phones." },
-      "page-title": { "displayName": "Page Title", "purpose": "The tool name at the top of each tool page." },
-      "section-title": { "displayName": "Section Title", "purpose": "Landing sections below the fold; 30px on phones." },
-      "page-lead": { "displayName": "Page Lead", "purpose": "One muted line under a tool page title, 46ch." },
-      "intro-lead": { "displayName": "Intro Lead", "purpose": "The muted line under Ben's name." },
-      "tile-title": { "displayName": "Tile Title", "purpose": "Tool names in the landing grid; 17px on phones." },
-      "body": { "displayName": "Body", "purpose": "Running text; feature lead at 19px, 62ch." },
-      "caption": { "displayName": "Caption", "purpose": "Tile descriptions, 34ch (60ch on wide tiles)." },
-      "label": { "displayName": "Label", "purpose": "Field labels on tool pages, sentence case." },
-      "small": { "displayName": "Small", "purpose": "Site-bar links, now-playing status, footer." }
+      "intro-title": {
+        "displayName": "Intro Title",
+        "purpose": "\"Ben Voet\" on the landing page."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "Tool name in each tool page band; balanced wrap."
+      },
+      "note-title": {
+        "displayName": "Note Title",
+        "purpose": "Front record title in the landing liner notes."
+      },
+      "section-title": {
+        "displayName": "Section Title",
+        "purpose": "Credits heading below the crate."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Muted line under a page title, 48ch; landing intro lead 400/17px, liner line 16px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and credit lines (16px)."
+      },
+      "track": {
+        "displayName": "Track",
+        "purpose": "Tracklist rows; the Play pill label at 700."
+      },
+      "bar-home": {
+        "displayName": "Bar Name",
+        "purpose": "\"Ben Voet\" in the site bar."
+      },
+      "bar-link": {
+        "displayName": "Bar Link",
+        "purpose": "Tool names beside mini sleeves at 70% ink; visually hidden below 760px."
+      },
+      "side-number": {
+        "displayName": "Side Number",
+        "purpose": "A1-B3 tracklist positions in the accent, tabular."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Now-playing status, catalogue numbers, crate hint, footer (12-13px)."
+      },
+      "sleeve-lab": {
+        "displayName": "Synth Lab Sleeve",
+        "purpose": "Archivo at 125% width, on the Synth Lab sleeve only."
+      },
+      "sleeve-songx": {
+        "displayName": "SongX Sleeve",
+        "purpose": "Shrikhand, on the SongX sleeve only."
+      },
+      "sleeve-tuner": {
+        "displayName": "Tuner Sleeve",
+        "purpose": "Big Shoulders Display 900, on the Tuner sleeve only."
+      },
+      "sleeve-fret": {
+        "displayName": "Fretboard Sleeve",
+        "purpose": "Bowlby One, on the Fretboard sleeve only."
+      },
+      "sleeve-kana": {
+        "displayName": "Kana Sleeve",
+        "purpose": "Noto Sans JP 900 kana and Yellowtail script, on the Kana sleeve only."
+      },
+      "sleeve-lol": {
+        "displayName": "Matchups Sleeve",
+        "purpose": "Metal Mania, on the Matchups sleeve only."
+      }
     },
     "shadows": [
-      { "name": "none", "value": "none", "purpose": "Tiles, panels and device faces at rest." },
-      { "name": "float", "value": "0 8px 24px rgba(0, 0, 0, 0.45)", "purpose": "SongX popovers and hover panels that genuinely float." },
-      { "name": "ring", "value": "0 0 0 2px #0b0a08", "purpose": "Separation and selection outlines on Matchups portraits and cards; an outline, not elevation." },
-      { "name": "toolbar-material", "value": "background: rgba(22, 22, 23, 0.8); backdrop-filter: saturate(180%) blur(20px)", "purpose": "Sticky toolbars only (site bar, SongX search, Matchups controls). Solid under prefers-reduced-transparency, black under prefers-contrast: more." }
+      {
+        "name": "mini-sleeve",
+        "value": "0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(255 255 255 / 0.08)",
+        "purpose": "Mini sleeves in the site bar."
+      },
+      {
+        "name": "mini-sleeve-current",
+        "value": "0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 1.5px var(--accent)",
+        "purpose": "The current page's mini sleeve."
+      },
+      {
+        "name": "band-sleeve",
+        "value": "0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -12px rgb(0 0 0 / 0.7)",
+        "purpose": "Tool page header sleeve."
+      },
+      {
+        "name": "crate-sleeve",
+        "value": "0 1px 1px rgb(0 0 0 / 0.35), 0 24px 48px -16px rgb(0 0 0 / 0.75)",
+        "purpose": "Records in the landing crate."
+      },
+      {
+        "name": "sleeve-sheen",
+        "value": "background: linear-gradient(125deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 34%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07)",
+        "purpose": "Printed-sleeve light catch overlaid on crate records."
+      },
+      {
+        "name": "crate-wall",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 -18px 30px -12px rgb(0 0 0 / 0.7)",
+        "purpose": "Front wall of the crate, shading the records behind it."
+      },
+      {
+        "name": "np-cover",
+        "value": "0 1px 2px rgb(0 0 0 / 0.5)",
+        "purpose": "Now-playing cover."
+      },
+      {
+        "name": "site-bar-edge",
+        "value": "0 1px 0 color-mix(in oklab, var(--ink) 7%, transparent)",
+        "purpose": "Hairline under the site bar material."
+      }
     ],
     "motion": [
-      { "name": "ease", "value": "cubic-bezier(0.25, 1, 0.5, 1)", "purpose": "Press, hover and colour transitions; no overshoot." },
-      { "name": "press", "value": "transform: scale(0.98) over 160ms", "purpose": "Tiles and now playing on pointer-down; button 0.97, power button 0.96, chip 0.95." },
-      { "name": "state", "value": "200ms", "purpose": "Colour and background changes on links and buttons." },
-      { "name": "shot-slide", "value": "transform: translate(-6px, -6px) over 400ms", "purpose": "Tile screenshot slides out of its crop on hover, fine pointers only." },
-      { "name": "reduced-motion", "value": "animation: none; transition: none", "purpose": "Everything stops under prefers-reduced-motion." }
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default for every state transition and view transition."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Symmetric moves."
+      },
+      {
+        "name": "crate-spring",
+        "value": "stiffness 190, damping ratio 1 (0.78 for a bouncing flick)",
+        "purpose": "The crate position spring; any input catches it mid-flight."
+      },
+      {
+        "name": "room-fade",
+        "value": "800ms var(--ease)",
+        "purpose": "Room and crate wall following a new front record."
+      },
+      {
+        "name": "vinyl-slide",
+        "value": "700ms var(--ease)",
+        "purpose": "Vinyl peeking in and out of sleeves."
+      },
+      {
+        "name": "vinyl-pull",
+        "value": "560ms, translateX(78%) rotate(260deg)",
+        "purpose": "Pulling the front record before navigating."
+      },
+      {
+        "name": "view-transition",
+        "value": "460ms groups, 260ms root",
+        "purpose": "Sleeve morph from crate to tool page band (view-transition-name: sleeve)."
+      },
+      {
+        "name": "note-in",
+        "value": "opacity 240ms, transform 420ms from translateY(8px)",
+        "purpose": "Liner notes arriving."
+      },
+      {
+        "name": "note-out",
+        "value": "160ms, blur(4px), translateY(8px)",
+        "purpose": "Liner notes leaving."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.97) 160ms; chips 0.95, power 0.96, mini sleeves 0.92 at 100ms",
+        "purpose": "Press feedback."
+      },
+      {
+        "name": "mini-hover",
+        "value": "translateY(-2px) rotate(-5deg), 320ms",
+        "purpose": "Mini sleeve lift in the bar."
+      },
+      {
+        "name": "np-spin",
+        "value": "3.6s linear infinite",
+        "purpose": "Now-playing vinyl while a track plays."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Stops view transitions, the room fade, vinyl moves, note transitions, spins, bars and title scroll."
+      }
     ],
     "breakpoints": [
-      { "name": "tablet", "value": "1023px", "purpose": "Landing grid drops to two columns at 300px rows." },
-      { "name": "narrow", "value": "760px", "purpose": "Intro and feature text stack." },
-      { "name": "bar", "value": "700px", "purpose": "Site-bar tool row scrolls and fades under the edge." },
-      { "name": "phone", "value": "600px", "purpose": "2 x 3 tile launcher, 16px gutters, now playing below the grid." }
+      {
+        "name": "shop-stack",
+        "value": "960px"
+      },
+      {
+        "name": "bar-compact",
+        "value": "760px"
+      },
+      {
+        "name": "phone",
+        "value": "560px"
+      }
     ]
   },
   "components": [
     {
-      "name": "Primary Button",
+      "name": "Play Pill",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "The one accent pill per page; black text on Signal Blue.",
-      "html": "<a class=\"ds-btn\" href=\"#\">Open Synth Lab</a>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 980px; background: #2997ff; color: #000; font: 500 17px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; transition: transform 160ms cubic-bezier(0.25, 1, 0.5, 1), background-color 200ms ease; } .ds-btn:hover { background: #4aa8ff; } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid #2997ff; outline-offset: 3px; }"
+      "refersTo": "button-play",
+      "description": "The way into a tool from the liner notes: accent pill with an inline SVG play triangle, followed by the faint catalogue number.",
+      "html": "<p class=\"ds-foot\"><a class=\"ds-play\" href=\"#\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z\"/></svg>Open Synth Lab</a><span class=\"ds-cat\">BV 01</span></p>",
+      "css": ".ds-foot { --accent: #ff6a2b; display: flex; align-items: center; gap: 16px; margin: 0; } .ds-play { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 20px 0 16px; border-radius: 999px; background: var(--accent); color: #0a0a0b; font: 700 15px/1 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.01em; text-decoration: none; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-play svg { width: 14px; height: 14px; fill: currentColor; } .ds-play:hover { background: color-mix(in oklab, var(--accent) 86%, #fff); } .ds-play:active { transform: scale(0.97); } .ds-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } .ds-cat { color: #8a857e; font: 600 13px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Power Button",
+      "kind": "button",
+      "refersTo": "power-button",
+      "description": "Tool-page on/off pill with a flat LED dot; the lit state is a fill, never a glow.",
+      "html": "<button class=\"ds-power\" aria-pressed=\"true\"><span class=\"ds-led\"></span>Power</button>",
+      "css": ".ds-power { --accent: #3ad6c6; display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 24px 8px 20px; border: 0; border-radius: 999px; background: var(--accent); color: #0a0a0b; font: 600 16px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; cursor: pointer; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-power:hover { filter: brightness(1.08); } .ds-power:active { transform: scale(0.96); transition-duration: 100ms; } .ds-power:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } .ds-led { width: 9px; height: 9px; border-radius: 50%; background: rgba(0, 0, 0, 0.35); } .ds-power[aria-pressed=\"true\"] .ds-led { background: #0a0a0b; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.2); }"
     },
     {
       "name": "Chip",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Grey pill toggle; accent fill with black text when on.",
-      "html": "<div style=\"display:flex;gap:8px\"><button class=\"ds-chip\">Hiragana</button><button class=\"ds-chip\" aria-pressed=\"true\">Katakana</button></div>",
-      "css": ".ds-chip { min-height: 36px; padding: 4px 16px; border: 1px solid transparent; border-radius: 980px; background: #2c2c2e; color: rgba(245, 245, 247, 0.8); font: 600 14px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.01em; cursor: pointer; transition: color 160ms cubic-bezier(0.25, 1, 0.5, 1), background-color 160ms cubic-bezier(0.25, 1, 0.5, 1), transform 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-chip:hover { color: #f5f5f7; background: #3a3a3c; } .ds-chip:active { transform: scale(0.95); transition-duration: 100ms; } .ds-chip[aria-pressed='true'] { border-color: #2997ff; background: #2997ff; color: #000; } .ds-chip:focus-visible { outline: 2px solid #2997ff; outline-offset: 2px; }"
+      "description": "Tool-page option chips on surface 2; the on-state takes the album accent with black text.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Standard</button><button class=\"ds-chip\">Drop D</button><button class=\"ds-chip\">Open G</button></div>",
+      "css": ".ds-chips { --accent: #3ad6c6; display: flex; gap: 8px; } .ds-chip { min-height: 36px; padding: 4px 16px; border: 1px solid transparent; border-radius: 999px; background: color-mix(in oklab, var(--accent) 8%, #262629); color: #f4f1ec; font: 600 14px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.01em; cursor: pointer; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-chip:hover { background: color-mix(in oklab, var(--accent) 12%, #303033); } .ds-chip:active { transform: scale(0.95); transition-duration: 100ms; } .ds-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } .ds-chip[aria-pressed=\"true\"] { border-color: var(--accent); background: var(--accent); color: #0a0a0b; }"
     },
     {
       "name": "Select",
       "kind": "input",
       "refersTo": "select",
-      "description": "Grey 12px-radius select with an accent chevron and a muted label above.",
-      "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">Tuning</span><select class=\"ds-select\"><option>Standard E</option><option>Open G</option></select></label>",
-      "css": ".ds-field { display: inline-flex; flex-direction: column; gap: 4px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; } .ds-field__label { color: #a1a1a6; font-size: 13px; font-weight: 600; } .ds-select { min-height: 40px; padding: 4px 32px 4px 12px; border: 1px solid transparent; border-radius: 12px; appearance: none; background: linear-gradient(45deg, transparent 50%, #2997ff 50%) calc(100% - 15px) 50% / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, #2997ff 50%) calc(100% - 9px) 50% / 6px 6px no-repeat, #2c2c2e; color: #f5f5f7; font-family: inherit; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer; } .ds-select:hover { border-color: #48484a; } .ds-select:focus-visible { outline: 2px solid #2997ff; outline-offset: 2px; }"
+      "description": "Tool-page select on surface 2 with a chevron drawn in the accent; label above in muted.",
+      "html": "<label class=\"ds-field\"><span>Tuning</span><select class=\"ds-select\"><option>Standard (EADGBE)</option><option>Drop D</option></select></label>",
+      "css": ".ds-field { --accent: #a68bff; display: inline-flex; flex-direction: column; gap: 6px; color: #aaa59d; font: 600 13px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-select { min-height: 40px; padding: 4px 32px 4px 12px; border: 1px solid transparent; border-radius: 12px; background: linear-gradient(45deg, transparent 50%, var(--accent) 50%) calc(100% - 15px) 50% / 6px 6px no-repeat, color-mix(in oklab, var(--accent) 8%, #262629); color: #f4f1ec; font: 600 16px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; appearance: none; } .ds-select:hover { border-color: color-mix(in oklab, #f4f1ec 20%, transparent); } .ds-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
     },
     {
       "name": "Site Bar",
       "kind": "nav",
       "refersTo": "site-bar",
-      "description": "48px translucent sticky bar: name left, six tools right, current page in full ink.",
-      "html": "<header class=\"ds-bar\"><a class=\"ds-bar__home\" href=\"#\">Ben Voet</a><nav class=\"ds-bar__tools\"><a href=\"#\">Synth Lab</a><a href=\"#\">SongX</a><a href=\"#\" aria-current=\"page\">Tuner</a><a href=\"#\">Fretboard</a><a href=\"#\">Kana</a><a href=\"#\">Matchups</a></nav></header>",
-      "css": ".ds-bar { display: flex; align-items: center; gap: 24px; height: 48px; padding: 0 16px; background: rgba(22, 22, 23, 0.8); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; } .ds-bar__home { color: #f5f5f7; font: 600 17px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.02em; text-decoration: none; } .ds-bar__tools { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; } .ds-bar__tools a { padding: 14px 10px; color: rgba(245, 245, 247, 0.72); font-size: 12px; letter-spacing: -0.01em; text-decoration: none; transition: color 200ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-bar__tools a:hover, .ds-bar__tools a[aria-current='page'] { color: #f5f5f7; } .ds-bar a:focus-visible { outline: 2px solid #2997ff; outline-offset: 2px; border-radius: 6px; }"
+      "description": "Sticky bar: name left, the albums as mini sleeves right; the current page rings its sleeve in the accent.",
+      "html": "<nav class=\"ds-bar\"><a class=\"ds-home\" href=\"#\">Ben Voet</a><span class=\"ds-tools\"><a href=\"#\"><i class=\"ds-mini\" style=\"background:#ff5a1f\"></i><span>Synth Lab</span></a><a href=\"#\"><i class=\"ds-mini\" style=\"background:#0f2419\"></i><span>SongX</span></a><a href=\"#\" aria-current=\"page\"><i class=\"ds-mini\" style=\"background:#0f6a61\"></i><span>Tuner</span></a><a href=\"#\"><i class=\"ds-mini\" style=\"background:#5b2fe0\"></i><span>Fretboard</span></a></span></nav>",
+      "css": ".ds-bar { --accent: #3ad6c6; display: flex; align-items: center; gap: 24px; height: 52px; padding: 0 16px; background: color-mix(in oklab, color-mix(in oklab, var(--accent) 7%, #0b0b0c) 78%, transparent); backdrop-filter: saturate(160%) blur(20px); box-shadow: 0 1px 0 color-mix(in oklab, #f4f1ec 7%, transparent); font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-home { color: #f4f1ec; font-size: 17px; font-weight: 750; letter-spacing: -0.03em; text-decoration: none; } .ds-tools { display: flex; gap: 2px; margin-left: auto; } .ds-tools a { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 10px; color: color-mix(in oklab, #f4f1ec 70%, transparent); font-size: 13px; font-weight: 550; text-decoration: none; transition: color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-mini { display: block; width: 22px; height: 22px; border-radius: 2px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(255 255 255 / 0.08); transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-tools a:hover { color: #f4f1ec; } .ds-tools a:hover .ds-mini { transform: translateY(-2px) rotate(-5deg); } .ds-tools a:active .ds-mini { transform: scale(0.92); transition-duration: 100ms; } .ds-tools a:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; } .ds-tools a[aria-current=\"page\"] { color: #f4f1ec; } .ds-tools a[aria-current=\"page\"] .ds-mini { box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 1.5px var(--accent); }"
     },
     {
-      "name": "Tool Tile",
-      "kind": "card",
-      "refersTo": "tile",
-      "description": "Landing tile: name, one grey line, and a real screenshot cropped off the bottom-right edge that slides 6px out on hover.",
-      "html": "<a class=\"ds-tile\" href=\"#\"><h2 class=\"ds-tile__name\">Tuner</h2><p class=\"ds-tile__line\">A needle tuner with drop and open tunings.</p><span class=\"ds-tile__shot\"></span></a>",
-      "css": ".ds-tile { position: relative; display: block; width: 320px; height: 300px; padding: 24px 28px; overflow: hidden; border-radius: 18px; background: #161617; color: #f5f5f7; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-tile:active { transform: scale(0.98); } .ds-tile:focus-visible { outline: 2px solid #2997ff; outline-offset: 3px; } .ds-tile__name { margin: 0; font: 600 21px/1.2 -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.02em; } .ds-tile__line { max-width: 34ch; margin: 4px 0 0; color: #a1a1a6; font-size: 14px; line-height: 1.43; letter-spacing: -0.01em; } .ds-tile__shot { position: absolute; top: 116px; left: 28px; right: -8px; bottom: -8px; border-radius: 10px 0 0 0; background: #1c1c1e; transition: transform 400ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-tile:hover .ds-tile__shot { transform: translate(-6px, -6px); }"
+      "name": "Tracklist",
+      "kind": "custom",
+      "refersTo": "tracklist-row",
+      "description": "Liner-note tracklist: A1-B3 side numbers in the accent, rows ruled with 1px hairlines.",
+      "html": "<ol class=\"ds-tracks\"><li><span>A1</span>SL-1 Subtractive</li><li><span>A2</span>FM-2 Frequency modulation</li><li><span>B1</span>WT-4 Wavetable</li></ol>",
+      "css": ".ds-tracks { --accent: #ff6a2b; margin: 0; padding: 0; list-style: none; color: #f4f1ec; font: 400 15px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-tracks li { display: grid; grid-template-columns: 34px 1fr; align-items: baseline; padding: 7px 0; border-top: 1px solid color-mix(in oklab, #f4f1ec 13%, transparent); } .ds-tracks li:last-child { border-bottom: 1px solid color-mix(in oklab, #f4f1ec 13%, transparent); } .ds-tracks span { color: var(--accent); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Band Sleeve",
+      "kind": "custom",
+      "refersTo": "band-sleeve",
+      "description": "Tool page head: the album sleeve with its vinyl peeking out in the accent label colour; hover slides the record further and turns it.",
+      "html": "<div class=\"ds-band\"><span class=\"ds-rec\"><svg class=\"ds-vinyl\" viewBox=\"0 0 600 600\" aria-hidden=\"true\"><circle cx=\"300\" cy=\"300\" r=\"298\" fill=\"#0b0b0c\"/><circle cx=\"300\" cy=\"300\" r=\"294\" fill=\"none\" stroke=\"#3a3a40\" stroke-width=\"7\"/><circle cx=\"300\" cy=\"300\" r=\"250\" fill=\"none\" stroke=\"#1b1b1e\" stroke-width=\"2\"/><circle cx=\"300\" cy=\"300\" r=\"200\" fill=\"none\" stroke=\"#1b1b1e\" stroke-width=\"2\"/><circle cx=\"300\" cy=\"300\" r=\"100\" fill=\"currentColor\"/><circle cx=\"300\" cy=\"300\" r=\"8\" fill=\"#0b0b0c\"/></svg><span class=\"ds-sleeve\"></span></span><div><h1 class=\"ds-title\">Tuner</h1><p class=\"ds-lead\">Power on, play a string, follow the needle.</p></div></div>",
+      "css": ".ds-band { --accent: #3ad6c6; display: flex; align-items: center; gap: 24px; font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-rec { position: relative; flex: none; width: 104px; aspect-ratio: 1; margin-right: 48px; } .ds-sleeve, .ds-vinyl { position: absolute; inset: 0; width: 100%; height: 100%; } .ds-sleeve { border-radius: 3px; background: #0f6a61; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -12px rgb(0 0 0 / 0.7); } .ds-vinyl { inset: 4%; width: 92%; height: 92%; color: var(--accent); transform: translateX(46%); transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-rec:hover .ds-vinyl { transform: translateX(56%) rotate(70deg); } .ds-title { margin: 0; color: #f4f1ec; font-size: 48px; font-weight: 800; line-height: 1.02; letter-spacing: -0.045em; } .ds-lead { margin: 10px 0 0; color: #aaa59d; font-size: 17px; font-weight: 500; line-height: 1.4; } @media (prefers-reduced-motion: reduce) { .ds-vinyl { transition: none; } }"
     },
     {
       "name": "Now Playing",
       "kind": "custom",
-      "refersTo": "now-playing",
-      "description": "Compact flat row: cover, accent status with playing bars, track, artist and album, progress line.",
-      "html": "<a class=\"ds-np\" href=\"#\"><span class=\"ds-np__cover\"></span><span class=\"ds-np__info\"><span class=\"ds-np__top\"><span class=\"ds-np__bars\"><i></i><i></i><i></i></span><span class=\"ds-np__status\">Now playing</span><span class=\"ds-np__time\">1:42</span></span><span class=\"ds-np__track\">Cortez the Killer</span><span class=\"ds-np__sub\">Neil Young · Zuma</span><span class=\"ds-np__prog\"><i></i></span></span></a>",
-      "css": ".ds-np { display: flex; align-items: center; gap: 12px; width: 340px; padding: 8px 16px 8px 8px; border-radius: 14px; background: #161617; color: #a1a1a6; text-decoration: none; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-np:active { transform: scale(0.98); } .ds-np:focus-visible { outline: 2px solid #2997ff; outline-offset: 3px; } .ds-np__cover { flex: 0 0 48px; height: 48px; border-radius: 6px; background: #2c2c2e; } .ds-np__info { display: flex; flex: 1; flex-direction: column; min-width: 0; } .ds-np__top { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.4; } .ds-np__status { color: #2997ff; } .ds-np__time { margin-left: auto; font-variant-numeric: tabular-nums; } .ds-np__bars { display: flex; align-items: flex-end; gap: 1.5px; height: 10px; } .ds-np__bars i { width: 2px; height: 3px; border-radius: 1px; background: #2997ff; animation: ds-eq 0.9s ease-in-out infinite alternate; } .ds-np__bars i:nth-child(2) { animation-duration: 0.62s; } .ds-np__bars i:nth-child(3) { animation-duration: 1.1s; } @keyframes ds-eq { to { height: 10px; } } .ds-np__track { color: #f5f5f7; font-size: 15px; font-weight: 600; line-height: 1.33; letter-spacing: -0.01em; } .ds-np__sub { font-size: 13px; line-height: 1.35; } .ds-np__prog { display: block; height: 2px; margin-top: 6px; border-radius: 1px; background: #2c2c2e; } .ds-np__prog i { display: block; width: 40%; height: 100%; background: #a1a1a6; } @media (prefers-reduced-motion: reduce) { .ds-np__bars i { animation: none; } }"
-    },
-    {
-      "name": "Spec Table",
-      "kind": "custom",
-      "description": "Signal chain as a definition list: muted terms, ink values with a muted note, 1px rules between rows.",
-      "html": "<dl class=\"ds-spec\"><div><dt>Amp</dt><dd>Vox Pathfinder 15 <span>V9168, 15-watt combo</span></dd></div><div><dt>Code</dt><dd><a href=\"#\">github.com/bvoet</a> <span>everything on this site</span></dd></div></dl>",
-      "css": ".ds-spec { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; } .ds-spec > div { display: grid; grid-template-columns: minmax(120px, 1fr) 3fr; column-gap: 32px; padding: 20px 0 22px; border-top: 1px solid #38383a; } .ds-spec dt { color: #a1a1a6; font-size: 17px; } .ds-spec dd { margin: 0; color: #f5f5f7; font: 600 19px/1.35 -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.015em; } .ds-spec dd span { display: block; margin-top: 2px; color: #a1a1a6; font: 400 15px/1.4 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; } .ds-spec a { color: #2997ff; text-decoration: none; } .ds-spec a:hover { text-decoration: underline; text-underline-offset: 4px; } .ds-spec a:focus-visible { outline: 2px solid #2997ff; outline-offset: 3px; border-radius: 6px; }"
+      "refersTo": "",
+      "description": "Ben's turntable row: cover with the vinyl peeking out and spinning, accent status, track, artist and a progress line. No container.",
+      "html": "<a class=\"ds-np\" href=\"#\"><span class=\"ds-cover\"><span class=\"ds-cv\"></span><span class=\"ds-art\"></span></span><span class=\"ds-info\"><span class=\"ds-top\">Now playing</span><span class=\"ds-track\">Cortez the Killer</span><span class=\"ds-sub\">Neil Young, Zuma</span><span class=\"ds-prog\"><i></i></span></span></a>",
+      "css": ".ds-np { --accent: #f0b43c; display: flex; align-items: center; gap: 14px; max-width: 400px; color: #f4f1ec; text-decoration: none; font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-cover { position: relative; flex: none; width: 52px; height: 52px; margin-right: 18px; } .ds-cv { position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle, var(--accent) 0 30%, #0b0b0c 31%); transform: translateX(16px); animation: ds-spin 3.6s linear infinite; } .ds-art { position: absolute; inset: 0; border-radius: 3px; background: color-mix(in oklab, var(--accent) 8%, #262629); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5); } @keyframes ds-spin { from { transform: translateX(16px) rotate(0deg); } to { transform: translateX(16px) rotate(360deg); } } .ds-info { display: grid; gap: 2px; flex: 1; min-width: 0; } .ds-top { color: var(--accent); font-size: 12px; font-weight: 600; } .ds-track { font-size: 15px; font-weight: 650; transition: color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-sub { color: #aaa59d; font-size: 13px; } .ds-prog { height: 2px; margin-top: 6px; border-radius: 1px; background: color-mix(in oklab, #f4f1ec 13%, transparent); overflow: hidden; } .ds-prog i { display: block; width: 40%; height: 100%; background: var(--accent); } .ds-np:hover .ds-track { color: var(--accent); } .ds-np:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { .ds-cv { animation: none; } }"
     }
   ],
   "narrative": {
-    "northStar": "Apple, Done Right",
-    "overview": "**Creative North Star: \"Apple, Done Right\"**\n\nThe restrained version of Apple's product pages: a flat black ground, solid near-black tiles, the platform's own type, and the real tools as the only imagery. Nothing decorative sits between the visitor and a tool. The landing page is a launcher: Ben's name and one line, what he is listening to, then all six tools as tiles on the first screen, each showing a real screenshot of itself cropped off the tile's bottom-right edge.\n\nColour is spent once, on a single blue accent for the one button, links, chip on-states, live state and focus. The tools bring their own colour through their screenshots and content (album covers, the fretboard, champion portraits), so the chrome stays neutral. Depth comes from tone (black ground, `#161617` tiles, `#2c2c2e` controls), never from shadows, glass or lighting effects.\n\nRebuilt 2026-11-29 (\"Apple, done right\"). It replaces \"The Dark Studio\" and its glass round, which Ben rejected as AI-looking: gradient wallpaper, frosted panels, fake Mac window frames, a pointer glow and two-tone headings. None of those apply anywhere.",
+    "northStar": "The Record Crate",
+    "overview": "The site is Ben's record crate in a dark listening room. Every tool is an album with its own designed sleeve, and each sleeve is loud in its own era: a 70s electronic orange for Synth Lab, folk-rock silkscreen for SongX, a modernist needle meter for the Tuner, op-art for the Fretboard, city pop for Kana, heavy-metal lettering for Matchups. The shell around them is quiet on purpose: one warm off-white ink, one grotesk, flat tinted ground, hairline rules. The sleeves are the only imagery; nothing decorative competes with them.\n\nThe room follows the record. One accent is live at a time and it is always the current album's colour: the landing page sets `--accent` from the front record of the crate, and each tool page wears its own album's colour through the `t-<tool>` class on `<body>`. The ground, surfaces, crate wall, links, focus rings, tracklist side numbers, on-states and the vinyl's centre label all derive from that one value. Flip the crate and the whole room fades (800ms) to the new album.\n\nMotion is physical and interruptible: the crate flips on one continuous position driven by a critically damped spring, the vinyl slides out of its sleeve when you pull a record, and the sleeve morphs into the tool page's header sleeve through a cross-document view transition. It replaces the \"Apple, Done Right\" tile launcher entirely; the screenshot tiles, the single blue accent, the system font and the no-per-tool-colour rule are retired.",
     "keyCharacteristics": [
-      "Flat `#000` ground, solid `#161617` tiles at 18px radius with no border and no shadow.",
-      "One accent, `#2997ff`, with black text on it (7:1).",
-      "System type only: SF Pro on Apple devices, Segoe UI Variable on Windows.",
-      "Real screenshots from `images/tools/`, flush in their tiles, never framed.",
-      "The sticky toolbars are the only translucent surfaces.",
-      "Motion is feedback only: press scale, a 6px screenshot slide on hover. No scroll-linked motion."
+      "Six loud SVG sleeves in `images/covers.svg`, each with its own palette and lettering face; a quiet shell around them.",
+      "One accent at a time, always the current album's colour, with near-black text on it.",
+      "A dark room tinted 7% toward the accent; surfaces tinted 6-8%, mixed in OKLab.",
+      "Hanken Grotesk for every word outside a sleeve, heavy (800) and tightly tracked at display sizes.",
+      "Sleeves and the crate wall are physical objects and cast shadows; panels and the page do not.",
+      "Real black vinyl with grooves and the album colour as centre label, peeking from every sleeve."
     ],
     "rules": [
-      { "name": "The One Accent Rule", "body": "`#2997ff` is the only brand colour on every page. The `t-<tool>` body classes no longer change it. Tools add colour through their content, never through chrome.", "section": "colors" },
-      { "name": "The Body-Scoped Mapping Rule", "body": "Tool stylesheets map their old variable names onto the tokens on `body`, not `:root`, so anything that references `var(--c)` resolves after `site.css` has set it.", "section": "colors" },
-      { "name": "The Plain Heading Rule", "body": "A heading is one colour and one phrase. No two-tone \"Name. Grey line.\" headings, no eyebrow or kicker labels, no uppercase tracked caps. The lead underneath carries the second voice.", "section": "typography" },
-      { "name": "The System Font Rule", "body": "No webfonts, except where a script or format needs one: kana glyphs (Klee One, Noto Sans JP, DotGothic16) and SongX's monospace tabs (Anonymous Pro).", "section": "typography" },
-      { "name": "The Flat Stage Rule", "body": "A surface either sits flat on the ground or is a sticky toolbar. No resting drop shadows, no frosted panels, no glow.", "section": "elevation" }
+      {
+        "name": "The Room Follows the Record Rule",
+        "body": "Exactly one album colour is live on a screen. The room, surfaces, wall and every accent use derive from `--accent` with `color-mix(in oklab, ...)`; never hard-code a tinted surface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Body-Scoped Mapping Rule",
+        "body": "Derived tokens live on `body`, not `:root`, so they follow the body's `t-<tool>` accent. Tool stylesheets map their old names (`--orange`, `--mustard`, `--lcd-fg`, `--panel`) onto these tokens on `body`, after `css/site.css`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Loud Sleeve, Quiet Shell Rule",
+        "body": "Sleeve palettes stay inside the sleeves. The shell never borrows a sleeve's secondary colours; it gets the album's one accent and nothing else.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Shell Face Rule",
+        "body": "Every word outside a sleeve is Hanken Grotesk. Period faces belong to their sleeve and never set shell text. Kana glyph faces (Klee One, Noto Sans JP, DotGothic16) are content inside the kana trainer.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plain Heading Rule",
+        "body": "A heading is one colour and one phrase, sentence case. No eyebrow or kicker labels above it, no two-tone headings, no uppercase tracked caps in the shell. Uppercase tracked lettering is sleeve art only.",
+        "section": "typography"
+      },
+      {
+        "name": "The Objects Cast, the Shell Doesn't Rule",
+        "body": "Only things you could hold (a sleeve, a record, the crate) get a shadow. Panels, tiles, cards and the page stay flat.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Whole Front Cover Rule",
+        "body": "A flipped record tips toward the viewer and comes to rest behind the crate's front wall; the front cover is always shown whole, never a resting sliver of flipped sleeves.",
+        "section": "elevation"
+      }
     ],
     "dos": [
-      "**Do** keep every page on `#000` with `#161617` tiles at 18px radius, no border, no shadow.",
-      "**Do** use `#2997ff` as the only accent, with black text on it, for buttons, links, on-states and 2px focus rings.",
-      "**Do** show tools through real screenshots from `images/tools/`, cropped off the tile edge, and recapture them when a tool changes.",
-      "**Do** keep all six tools visible on the first screen of the landing page, on desktop and on phones.",
-      "**Do** use `cubic-bezier(0.25, 1, 0.5, 1)` for press and hover feedback (160ms press, 200ms colour, 400ms screenshot slide), and stop all of it under `prefers-reduced-motion: reduce`.",
-      "**Do** use `good` and `bad` for right/wrong and in/out of tune, never the accent.",
-      "**Do** declare tool-page token mappings on `body`, after `css/site.css`."
+      "**Do** give every tool its own album sleeve in `images/covers.svg` with its own era palette and lettering face, drawn from plain shapes.",
+      "**Do** keep exactly one album colour live per screen and derive the room, surfaces and wall from it with `color-mix(in oklab, ...)` on `body`.",
+      "**Do** set all shell text in Hanken Grotesk, headings at 800 with tight negative tracking.",
+      "**Do** keep panels flat and tonal; give shadows only to sleeves, records and the crate wall.",
+      "**Do** keep crate motion on one continuous, interruptible spring and use `cubic-bezier(0.22, 1, 0.36, 1)` for state transitions; stop the room fade, vinyl moves, spins and view transitions under `prefers-reduced-motion: reduce`.",
+      "**Do** use `good` and `bad` only for right/wrong and in/out of tune, never the accent.",
+      "**Do** add new sleeve glyphs to the subset Google Fonts `text=` link on every page."
     ],
     "donts": [
-      "**Don't** add gradient wallpaper or any decorative gradient fill behind the page or a panel.",
-      "**Don't** frost panels or tiles with backdrop blur; translucency belongs to the sticky toolbars only.",
-      "**Don't** wrap screenshots in fake window frames (title bars, traffic-light dots).",
-      "**Don't** add pointer glows, spotlights or scroll-linked motion.",
-      "**Don't** set headings in two tones (\"Name. Grey line.\"), or add eyebrow labels above them.",
-      "**Don't** bring back per-tool colours, condensed display type, uppercase tracked labels or square controls.",
-      "**Don't** add resting drop shadows to tiles or panels.",
-      "**Don't** load fonts except for scripts the system font can't cover."
+      "**Don't** add gradient or blob wallpaper behind the page or a panel.",
+      "**Don't** frost panels with backdrop blur; the site bar is the only translucent material.",
+      "**Don't** draw fake window chrome (title bars, traffic-light dots) around anything.",
+      "**Don't** add pointer glows, spotlights or LED glows; lit states are flat fills.",
+      "**Don't** let the shell get loud: sleeves may be loud, the room and controls around them stay flat.",
+      "**Don't** put eyebrow or kicker labels above headings, or set shell labels in uppercase tracked caps.",
+      "**Don't** use side-tab borders (a thick coloured edge on one side of a card or row).",
+      "**Don't** use unicode glyphs as icons; icons are inline SVG.",
+      "**Don't** bring back the tile launcher, tool screenshots as imagery, or a single fixed site-wide accent.",
+      "**Don't** use clipPath, mask or gradient references in sleeve art; Safari drops them through external `<use>`."
     ]
   }
 }

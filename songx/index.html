@@ -11,31 +11,40 @@
   <link rel="apple-touch-icon" href="images/icon_ipryl.png" />
   <link rel="shortcut icon" href="images/favicon.ico" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="../css/site.css?v=20261129e" />
-  <link rel="stylesheet" href="css/songx.css?v=20261129e" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&amp;display=swap" />
+  <!-- Lettering on the album sleeves (images/covers.svg), subset to the glyphs they use. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;125,800&amp;family=Big+Shoulders+Display:wght@900&amp;family=Bowlby+One&amp;family=Metal+Mania&amp;family=Noto+Sans+JP:wght@900&amp;family=Shrikhand&amp;family=Yellowtail&amp;text=%20%2B-01234567%3DABCDEFGHIKLMNOPRSTUVWXYZaceghinoprstuvyz%C2%B7%E2%85%93%E2%88%92%E3%81%8B%E3%81%8C%E3%81%AA%E3%81%B2%E3%82%89%E3%82%AB%E3%82%BF%E3%83%8A%E3%83%BB&amp;display=block" />
+  <link rel="stylesheet" href="../css/site.css?v=20261130a" />
+  <link rel="stylesheet" href="css/songx.css?v=20261130a" />
 </head>
 <body class="t-songx">
 
+  <header class="site-bar">
+    <a class="site-bar__home" href="../">Ben Voet</a>
+    <nav class="site-bar__tools" aria-label="Tools">
+      <a href="../lab/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#lab" /></svg><span>Synth Lab</span></a>
+      <a href="../songx/" aria-current="page"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#songx" /></svg><span>SongX</span></a>
+      <a href="../tuner/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#tuner" /></svg><span>Tuner</span></a>
+      <a href="../fretboard/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#fretboard" /></svg><span>Fretboard</span></a>
+      <a href="../kana/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#kana" /></svg><span>Kana</span></a>
+      <a href="../lol/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#lol" /></svg><span>Matchups</span></a>
+    </nav>
+  </header>
   <div class="container">
-    <header class="site-bar">
-      <a class="site-bar__home" href="../">Ben Voet</a>
-      <nav class="site-bar__tools" aria-label="Tools">
-        <a class="t-lab" href="../lab/">Synth Lab</a>
-        <a class="t-songx" href="../songx/" aria-current="page">SongX</a>
-        <a class="t-tuner" href="../tuner/">Tuner</a>
-        <a class="t-fret" href="../fretboard/">Fretboard</a>
-        <a class="t-kana" href="../kana/">Kana</a>
-        <a class="t-lol" href="../lol/">Matchups</a>
-      </nav>
-    </header>
 
     <section class="band">
-      <h1 class="band__title">SongX</h1>
-      <p class="band__lead">The Neil Young songbook: chords and tabs for 625+ songs.</p>
+      <a class="band__record" href="../#songx" aria-label="Back to the crate">
+        <svg class="band__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#vinyl" /></svg>
+        <svg class="band__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#songx" /></svg>
+      </a>
+      <div class="band__text">
+        <h1 class="band__title">SongX</h1>
+        <p class="band__lead">The Neil Young songbook: chords and tabs for 625+ songs.</p>
+      </div>
     </section>
 
     <!-- Main Browse Area (Albums, Search, A-Z) -->

@@ -1,51 +1,71 @@
 /* ───────────────────────────────────────────────────────────────────────
-   Shared by every page: tokens, the translucent site bar with the
-   tool switcher, and the large page title. Loads before each page's own
-   stylesheet, which maps its old variable names onto these tokens.
-   The landing page uses css/home.css with the same tokens.
+   Shared by every page: tokens, the site bar of mini sleeves, the page
+   head with the tool's own sleeve, and the page transitions.
+
+   The site is a record crate. Every tool is an album (images/covers.svg)
+   and its page takes the album's colour as --accent: the room, panels,
+   links and on-states all derive from it. Tool stylesheets map their
+   old variable names onto these tokens on `body`.
    ─────────────────────────────────────────────────────────────────────── */
 
+@view-transition {
+  navigation: auto;
+}
+
 :root {
-  --ground: #000;
-  --surface: #1c1c1e;
-  --surface-2: #2c2c2e;
-  --ink: #f5f5f7;
-  --muted: #a1a1a6;
-  --faint: #86868b;
-  --rule: #38383a;
-  --black: #000; /* text on an accent fill */
-  --good: #30d158;
-  --bad: #ff453a;
+  --accent: #ff6a2b; /* the landing page sets it from js; tool pages below */
+  --font: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --display: var(--font);
 
-  /* One accent for the whole site. Black text on it reads at 7:1. */
-  --accent: #2997ff;
-  --c: var(--accent);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* San Francisco on Apple devices, Segoe UI Variable on Windows; each
-     picks its optical size from the family name. */
-  --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --ink: #f4f1ec;
+  --muted: #aaa59d;
+  --faint: #8a857e;
+  --black: #0a0a0b; /* text on an accent fill */
+  --good: #34d27b;
+  --bad: #ff5a4a;
 
-  /* Panels are solid. The sticky toolbars (site bar, SongX search,
-     Matchups search) are the only translucent surfaces. */
-  --tile: #161617;
-  --bar: rgba(22, 22, 23, 0.8);
-  --bar-blur: saturate(180%) blur(20px);
-  --bar-space: 48px; /* sticky toolbars dock under the site bar */
+  --bar-space: 52px; /* sticky toolbars dock under the site bar */
+  --bar-blur: saturate(160%) blur(20px);
 
   color-scheme: dark;
-  scrollbar-color: #3a3a3c var(--ground);
+}
+
+/* Album colours. The class is on <body> of each tool page. */
+.t-lab { --accent: #ff6a2b; }
+.t-songx { --accent: #f0b43c; }
+.t-tuner { --accent: #3ad6c6; }
+.t-fret { --accent: #a68bff; }
+.t-kana { --accent: #ff86b3; }
+.t-lol { --accent: #ff5a4a; }
+
+/* Derived on body, not :root, so they follow body's --accent. */
+body {
+  --c: var(--accent);
+  --room: color-mix(in oklab, var(--accent) 7%, #0b0b0c);
+  --ground: var(--room);
+  --surface: color-mix(in oklab, var(--accent) 6%, #19191b);
+  --surface-2: color-mix(in oklab, var(--accent) 8%, #262629);
+  --tile: var(--surface);
+  --rule: color-mix(in oklab, var(--ink) 13%, transparent);
+  --bar: color-mix(in oklab, var(--room) 78%, transparent);
+
+  margin: 0;
+  background-color: var(--room);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.005em;
+  scrollbar-color: color-mix(in oklab, var(--ink) 22%, transparent) var(--room);
 }
 
 html {
   overflow-x: clip; /* the bar's material reaches past the column */
-}
-
-body {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.01em;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
@@ -53,7 +73,12 @@ body {
   color: var(--black);
 }
 
-/* ── Site bar: a thin translucent bar the page scrolls under ───────── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ── Site bar: the crate's six records as mini sleeves ───────────────── */
 
 .site-bar {
   position: sticky;
@@ -62,12 +87,14 @@ body {
   display: flex;
   align-items: center;
   gap: 24px;
-  height: 48px;
+  /* One column on every page, so the bar never shifts between pages. */
+  width: min(100% - 48px, 1280px);
+  height: var(--bar-space);
+  margin-inline: auto;
   font-family: var(--font);
 }
 
-/* The bar's material runs to the viewport edges while its content stays
-   on the page's column. */
+/* The material runs to the viewport edges; content stays on the column. */
 .site-bar::before {
   content: '';
   position: absolute;
@@ -76,13 +103,15 @@ body {
   background: var(--bar);
   -webkit-backdrop-filter: var(--bar-blur);
   backdrop-filter: var(--bar-blur);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--ink) 7%, transparent);
 }
 
 .site-bar__home {
   flex: none;
   color: var(--ink);
-  font: 600 17px/1 var(--display);
-  letter-spacing: -0.02em;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
   text-decoration: none;
 }
 
@@ -100,81 +129,214 @@ body {
 }
 
 .site-bar__tools a {
+  display: flex;
   flex: none;
-  padding: 14px 10px;
-  color: rgba(245, 245, 247, 0.72);
-  font-size: 12px;
-  letter-spacing: -0.01em;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: color-mix(in oklab, var(--ink) 70%, transparent);
+  font-size: 13px;
+  font-weight: 550;
   text-decoration: none;
   transition: color 200ms var(--ease);
 }
 
-.site-bar__tools a:hover {
-  color: var(--ink);
+.mini {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(255 255 255 / 0.08);
+  transition: transform 320ms var(--ease);
+}
+
+@media (hover: hover) {
+  .site-bar__tools a:hover {
+    color: var(--ink);
+  }
+
+  .site-bar__tools a:hover .mini {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+}
+
+.site-bar__tools a:active .mini {
+  transform: scale(0.92);
+  transition-duration: 100ms;
 }
 
 .site-bar__tools a[aria-current='page'] {
   color: var(--ink);
 }
 
-.site-bar a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 6px;
+.site-bar__tools a[aria-current='page'] .mini {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 1.5px var(--accent);
 }
 
-/* ── Page title ──────────────────────────────────────────────────────── */
+.site-bar a:focus-visible {
+  outline-offset: 0;
+  border-radius: 10px;
+}
+
+/* ── Page head: the tool's sleeve with its record peeking out ────────── */
 
 .band {
-  margin: 0 0 32px;
-  padding: clamp(32px, 6vw, 72px) 0 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 28px);
+  margin: 0 0 clamp(24px, 3vw, 36px);
+  padding: clamp(24px, 4.5vw, 56px) 0 0;
+}
+
+.band__record {
+  position: relative;
+  flex: none;
+  width: clamp(84px, 10vw, 132px);
+  aspect-ratio: 1;
+  margin-right: clamp(38px, 4.6vw, 60px); /* room for the vinyl */
+  border-radius: 3px;
+}
+
+.band__sleeve,
+.band__vinyl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.band__sleeve {
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -12px rgb(0 0 0 / 0.7);
+  view-transition-name: sleeve;
+}
+
+.band__vinyl {
+  inset: 4%;
+  width: 92%;
+  height: 92%;
+  color: var(--accent);
+  transform: translateX(46%) rotate(0deg);
+  transition: transform 700ms var(--ease);
+}
+
+@media (hover: hover) {
+  .band__record:hover .band__vinyl {
+    transform: translateX(56%) rotate(70deg);
+  }
+}
+
+.band__text {
+  min-width: 0;
 }
 
 .band__title {
   margin: 0;
   color: var(--ink);
-  font: 700 clamp(44px, 6.4vw, 80px)/1.04 var(--display);
-  letter-spacing: -0.04em;
-}
-
-.band__lead {
-  max-width: 46ch;
-  margin: 12px 0 0;
-  color: var(--muted);
-  font: 600 clamp(19px, 2vw, 26px)/1.3 var(--display);
-  letter-spacing: -0.022em;
+  font-size: clamp(36px, 5.4vw, 68px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
-/* ── Small screens: the tool row scrolls and fades under the edge ────── */
+.band__lead {
+  max-width: 48ch;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: clamp(16px, 1.6vw, 20px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
 
-@media (max-width: 700px) {
+/* ── Page transitions (Chrome, Edge, Safari 18.2+) ───────────────────── */
+
+::view-transition-group(*) {
+  animation-duration: 460ms;
+  animation-timing-function: var(--ease);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+
+/* Synth Lab has no page head: its mini sleeve in the bar catches the morph. */
+.t-lab .site-bar__tools a[aria-current='page'] .mini {
+  view-transition-name: sleeve;
+}
+
+/* ── Small screens: sleeves only; names stay for screen readers ──────── */
+
+@media (max-width: 760px) {
+  :root {
+    --bar-space: 52px;
+  }
+
   .site-bar {
     gap: 12px;
+    width: min(100% - 32px, 1280px);
   }
 
   .site-bar__tools {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    padding-right: 20px;
+    gap: 0;
+  }
+
+  .site-bar__tools a {
+    padding: 8px 6px;
+  }
+
+  .site-bar__tools a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .mini {
+    width: 26px;
+    height: 26px;
+  }
+
+  .band {
+    gap: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  .mini,
+  .band__vinyl {
+    transition: none;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  :root {
-    --bar: #161617;
-    --bar-blur: none;
+  body {
+    --bar: var(--room);
+  }
+
+  .site-bar::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
 @media (prefers-contrast: more) {
   :root {
-    --muted: #c7c7cc;
-    --rule: #6e6e73;
+    --muted: #cfcac2;
+    --faint: #aaa59d;
   }
 
-  :root {
-    --bar: #000;
-    --bar-blur: none;
+  body {
+    --rule: color-mix(in oklab, var(--ink) 35%, transparent);
   }
 }

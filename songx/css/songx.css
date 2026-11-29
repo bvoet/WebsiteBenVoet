@@ -656,10 +656,10 @@ body {
 }
 
 .notes-box {
-  background: var(--bg-page);
-  border-left: 3px solid var(--accent);
+  background: color-mix(in oklab, var(--accent) 9%, var(--bg-page));
+  border: 1px solid color-mix(in oklab, var(--accent) 28%, transparent);
   padding: 0.85rem 1.25rem;
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-radius: var(--radius-sm);
   margin-bottom: 1.5rem;
   font-size: 0.95rem;
   color: var(--text-muted);

@@ -163,7 +163,6 @@ body:not([data-mode='quiz']) .only-quiz {
 
 .say:hover {
   border-color: var(--lcd-fg);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 30%, transparent);
 }
 
 .say svg {

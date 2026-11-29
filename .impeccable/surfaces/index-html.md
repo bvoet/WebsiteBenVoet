@@ -2,28 +2,26 @@
 version: 1
 slug: "index-html"
 primary_target: "index.html"
-related_targets: []
+related_targets: ["lab/index.html","songx/index.html","tuner/index.html","fretboard/index.html","kana/index.html","lol/index.html"]
 ---
 
-# Landing page (index.html)
+# Landing page (index.html) and the tool pages that wear its sleeves
 
-Mode: Experience. The tools are the work and lead from the first viewport.
-Audience: Ben and friends, coming back to open a tool. Job: reach the tool in one click.
-Content kept: name + lead, now-playing (js/now-playing.js ids unchanged), six tools with their real descriptions, signal chain gear, GitHub, share-link redirect.
-History: rack, pale catalogue, loud label catalogue rejected. 2026-11-29: Apple redesign shipped, then a glass round (blob wallpaper, glass on everything, fake Mac window frames, pointer glow) was rejected as "so AI". Ben chose "Apple, done right" with all six tools on the first screen.
+Mode: Experience. The six tools are the records; the crate leads from the first viewport.
+Audience: Ben and friends, coming back to open a tool. Job: reach the tool in one click (front record, or any link in the site bar).
+Content kept: name + lead, now-playing (js/now-playing.js ids and is-playing / has-progress / is-long hooks unchanged), six tools with their real descriptions, signal chain gear (as album credits), GitHub, Last.fm, share-link redirect script. The separate Synth Lab feature section folds into Synth Lab's liner notes.
+History: rack, pale catalogue, loud label catalogue, glass round (blob wallpaper, glass everywhere, fake window chrome, glows: "so AI") and the flat "Apple, done right" tile launcher all rejected. 2026-11-29: Ben asked to rebuild the visual layer from scratch as a vinyl cabinet.
 
 ## Direction contract
 
-THESIS: A launcher in Apple's restraint: all six tools on the first screen as tiles that show the real interface, nothing decorative between the visitor and a tool. It refuses gradient wallpapers, glass panels, fake window chrome, cursor glows and the centred name-plus-two-pills hero.
+THESIS: The site is Ben's record crate. Each tool is an album with its own designed sleeve; you flip through the crate and the record standing up front shows its cover and liner notes. It refuses the tile grid, the launcher-of-screenshots and every hero template.
 
-OWN-WORLD: Flat #000 ground, #161617 tiles at 18px radius with no border or shadow, #f5f5f7 ink, #a1a1a6 grey (the shared --muted token every tool page uses), one accent #2997ff for links and the one button. The only translucent surface is the sticky 48px nav bar. Screenshots sit flush in the tiles, cropped off the tile's bottom-right edge with a 10px top-left radius. System type.
+OWN-WORLD: A dark listening room whose flat ground takes a deep tint of the front album (Apple Music's lesson: the room follows the record). Six loud SVG sleeves, each its own era (70s electronic, folk-rock silkscreen, modernist jazz, op-art, city pop, heavy metal); the shell around them stays quiet: Hanken Grotesk, warm off-white ink, one accent that is always the current album's colour, no glass panels, no glows, no gradients behind the page. Vinyl is real black vinyl with grooves and the album's centre label.
 
-STORY: Ben's name and one line, what he's listening to, six tools to open. Below: Synth Lab at full size with what it does, then the signal chain as a spec table, then a one-line footer (copyright, GitHub, Last.fm).
+STORY: Ben's name, one line, what is on his turntable now. Flip the crate to see six records; the front one's liner notes give the title, a line, a tracklist of what the tool does. Click it: the vinyl slides out and the tool opens. Below: credits (guitars, effects, amp, code), footer.
 
-FIRST VIEWPORT: Nav bar. Left-aligned intro row: "Ben Voet" 56px and a one-line lead; now-playing as a compact flat row on the right. Then a 4-column tile grid, two rows: Synth Lab (2 wide), SongX, Tuner / Kana, Matchups, Fretboard (2 wide). All six fully visible at 1440x900. On a phone the six become a 2 x 3 grid of the same tiles (names only, screenshots at 0.45 scale), all visible on the first screen, with now playing moved below them. A grouped list was dropped: at thumbnail size the screenshots stop reading as the tools.
+FIRST VIEWPORT: Site bar (Ben Voet left; six mini sleeves with names right). Left column ~38%: name + lead, now-playing row, then liner notes of the front record (title 48-64px, line, numbered tracklist, Play link). Right ~62%: the crate in perspective, front sleeve ~440px with its vinyl peeking out the right edge, the records behind showing their top edges; a flipped record tips toward the viewer and comes to rest behind the crate's front wall, so the front cover is always whole (changed after the finish review: a resting sliver of flipped sleeves read as an unreadable band and clipped bottom wordmarks). Phone: crate on top (~78vw sleeve), liner notes below, horizontal swipe.
 
-FORM: seed: none (pinned): "Apple, done right" (keep the Apple feel, the restrained version: flat black, big real screenshots, no effects), first screen "All six tools". Signature interaction: tiles press to 0.98 on pointer-down; on hover the screenshot slides 6px up-left out of its crop. No scroll-linked motion.
-
-TYPE: System stack (pinned), Display family 20px and up; tracking -0.03em at 56px, -0.01em body.
+FORM: seed: none (pinned): "can you make it like a vinyl cabinet where all the features are albums (so design album like covers) and you cycle through them with the selected one showing the cover art, the same feeling as flipping through a record cabinet"; answers: "Eclectic crate", "Pull it out, then open", "Each page wears its sleeve". Signature interaction: the 3D crate flip driven by one continuous position (drag 1:1, wheel and trackpad, arrows, spring snap, interruptible); clicking the front sleeve pulls the vinyl out, then navigates, the sleeve morphing into the tool page's header sleeve via a cross-document view transition where supported. Tool pages: the album's sleeve and colour in a compact header, accent and room tint from the album; Synth Lab keeps its rack at the top (sleeve stays compact).
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
