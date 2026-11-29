@@ -17,8 +17,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&amp;display=swap" />
   <!-- Lettering on the album sleeves (images/covers.svg), subset to the glyphs they use. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;125,800&amp;family=Big+Shoulders+Display:wght@900&amp;family=Bowlby+One&amp;family=Metal+Mania&amp;family=Noto+Sans+JP:wght@900&amp;family=Shrikhand&amp;family=Yellowtail&amp;text=%20%2B-01234567%3DABCDEFGHIKLMNOPRSTUVWXYZaceghinoprstuvyz%C2%B7%E2%85%93%E2%88%92%E3%81%8B%E3%81%8C%E3%81%AA%E3%81%B2%E3%82%89%E3%82%AB%E3%82%BF%E3%83%8A%E3%83%BB&amp;display=block" />
-  <link rel="stylesheet" href="css/site.css?v=20261130a" />
-  <link rel="stylesheet" href="css/home.css?v=20261130a" />
+  <link rel="stylesheet" href="css/site.css?v=20261130b" />
+  <link rel="stylesheet" href="css/home.css?v=20261130b" />
 </head>
 <body class="t-home">
     <header class="site-bar">
@@ -152,6 +152,7 @@
       </div>
 
       <div class="crate" id="crate">
+        <svg class="cabinet cabinet--back" aria-hidden="true"></svg>
         <ol class="crate__records" aria-label="Records">
           <li class="record" data-id="lab" data-accent="#ff6a2b" style="--accent: #ff6a2b">
             <a class="record__link" href="lab/">
@@ -208,6 +209,7 @@
             </a>
           </li>
         </ol>
+        <svg class="cabinet cabinet--front" aria-hidden="true"></svg>
         <p class="crate__hint" aria-hidden="true">Drag, scroll or use the arrow keys to flip</p>
         <p class="sr-only" id="crate-status" aria-live="polite"></p>
       </div>
@@ -231,7 +233,7 @@
     <a href="https://www.last.fm/user/manassas777" target="_blank" rel="noopener noreferrer">Last.fm</a>
   </footer>
 
-  <script type="module" src="js/home.js?v=20261130a"></script>
+  <script type="module" src="js/home.js?v=20261130b"></script>
   <script type="module" src="js/now-playing.js?v=20261130a"></script>
 </body>
 </html>

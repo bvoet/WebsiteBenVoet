@@ -12,7 +12,13 @@ colors:
   room: "color-mix(in oklab, var(--accent) 7%, #0b0b0c)"
   surface: "color-mix(in oklab, var(--accent) 6%, #19191b)"
   surface-2: "color-mix(in oklab, var(--accent) 8%, #262629)"
-  crate-wall: "color-mix(in oklab, var(--accent) 7%, #141415)"
+  walnut-face: "#714a2d"
+  walnut-face-low: "#4a2d1a"
+  walnut-rim: "#a26f48"
+  walnut-edge: "#c4915f"
+  walnut-inside: "#3a2415"
+  brass: "#c9a25a"
+  inner-sleeve: "#d8d1c2"
   bar: "color-mix(in oklab, var(--room) 78%, transparent)"
   rule: "color-mix(in oklab, #f4f1ec 13%, transparent)"
   ink: "#f4f1ec"
@@ -101,7 +107,6 @@ typography:
 rounded:
   mini: "2px"
   sleeve: "3px"
-  crate-wall: "8px 8px 0 0"
   bar-link: "10px"
   control: "12px"
   pill: "999px"
@@ -165,9 +170,8 @@ components:
   record-sleeve:
     rounded: "{rounded.sleeve}"
     size: "{spacing.sleeve-desktop}"
-  crate-wall:
-    backgroundColor: "{colors.crate-wall}"
-    rounded: "{rounded.crate-wall}"
+  cabinet-face:
+    backgroundColor: "{colors.walnut-face}"
   tracklist-row:
     textColor: "{colors.ink}"
     typography: "{typography.track}"
@@ -182,7 +186,7 @@ components:
 
 The site is Ben's record crate in a dark listening room. Every tool is an album with its own designed sleeve, and each sleeve is loud in its own era: a 70s electronic orange for Synth Lab, folk-rock silkscreen for SongX, a modernist needle meter for the Tuner, op-art for the Fretboard, city pop for Kana, heavy-metal lettering for Matchups. The shell around them is quiet on purpose: one warm off-white ink, one grotesk, flat tinted ground, hairline rules. The sleeves are the only imagery; nothing decorative competes with them.
 
-The room follows the record. One accent is live at a time and it is always the current album's colour: the landing page sets `--accent` from the front record of the crate, and each tool page wears its own album's colour through the `t-<tool>` class on `<body>`. The ground, surfaces, crate wall, links, focus rings, tracklist side numbers, on-states and the vinyl's centre label all derive from that one value. Flip the crate and the whole room fades (800ms) to the new album.
+The room follows the record. One accent is live at a time and it is always the current album's colour: the landing page sets `--accent` from the front record of the crate, and each tool page wears its own album's colour through the `t-<tool>` class on `<body>`. The ground, surfaces, links, focus rings, tracklist side numbers, on-states and the vinyl's centre label all derive from that one value. Flip the crate and the whole room fades (800ms) to the new album.
 
 Motion is physical and interruptible: the crate flips on one continuous position driven by a critically damped spring, the vinyl slides out of its sleeve when you pull a record, and the sleeve morphs into the tool page's header sleeve through a cross-document view transition. It replaces the "Apple, Done Right" tile launcher entirely; the screenshot tiles, the single blue accent, the system font and the no-per-tool-colour rule are retired.
 
@@ -191,7 +195,7 @@ Motion is physical and interruptible: the crate flips on one continuous position
 - One accent at a time, always the current album's colour, with near-black text on it.
 - A dark room tinted 7% toward the accent; surfaces tinted 6-8%, mixed in OKLab.
 - Hanken Grotesk for every word outside a sleeve, heavy (800) and tightly tracked at display sizes.
-- Sleeves and the crate wall are physical objects and cast shadows; panels and the page do not.
+- Sleeves, records and the walnut cabinet are physical objects and cast shadows; panels and the page do not.
 - Real black vinyl with grooves and the album colour as centre label, peeking from every sleeve.
 
 ## Colors
@@ -204,7 +208,8 @@ A warm near-black room and warm off-white ink, with six album colours of which e
 ### Neutral
 - **Listening Room** (`room`): the page ground, 7% accent into `#0b0b0c`. Also `--ground`.
 - **Surface / Surface 2** (`surface`, `surface-2`): tool device faces and panels, then chips, selects and the now-playing cover well on top of them. Also `--tile`.
-- **Crate Wall** (`crate-wall`): the front wall of the landing crate, 7% accent into `#141415`.
+- **Walnut** (`walnut-face` falling to `walnut-face-low`, `walnut-rim`, `walnut-edge`, `walnut-inside`) and **Brass** (`brass`): the record cabinet on the landing page. Fixed colours: the cabinet is furniture and does not follow the album tint.
+- **Inner Sleeve** (`inner-sleeve`): the paper sleeve between jacket and disc.
 - **Bar** (`bar`): the sticky site bar's material, the room at 78% over a blur.
 - **Rule** (`rule`): 1px hairlines between tracklist rows, credit lines and above the footer.
 - **Warm Ink** (`ink`): titles and primary text.
@@ -248,13 +253,13 @@ A warm near-black room and warm off-white ink, with six album colours of which e
 
 One centred column, `column` (`min(100% - 48px, 1280px)`; `column-phone` below 560px), shared by the site bar, every page body and the footer, so nothing shifts between pages. The bar's material runs to the viewport edges while its content stays on the column.
 
-The landing first screen is a two-column shop (`minmax(320px, 400px)` liner side, `1fr` crate, `shop-gap`) filling `100svh` minus the bar. The left side stacks intro, now-playing and the front record's liner notes at `side-gap`. The crate scales everything from one sleeve size `--S` (`sleeve-desktop`): its height is 1.46 S, its perspective 3.8 S from origin 46% -30%, records sit 0.18 S left of centre, the wall is 1.6 S wide and 0.13 S tall. Below 960px the shop becomes one column in the order intro, now-playing, crate (`sleeve-tablet`), liner notes with the Play pill before the tracklist; below 560px the crate bleeds to the screen edges (`sleeve-phone`). Without JS the crate is a plain three-column grid of sleeves.
+The landing first screen is a two-column shop (`minmax(320px, 400px)` liner side, `1fr` crate, `shop-gap`) filling `100svh` minus the bar. The left side stacks intro, now-playing and the front record's liner notes at `side-gap`. The crate scales everything from one sleeve size `--S` (`sleeve-desktop`): its height is 1.74 S, its perspective 3.8 S from origin 46% -30%, records stand 0.36 S above the stage bottom (the cabinet floor) and 0.12 S left of centre (centred below 560px). Below 960px the shop becomes one column in the order intro, now-playing, crate (`sleeve-tablet`), liner notes with the Play pill before the tracklist; below 560px the crate bleeds to the screen edges (`sleeve-phone`). Without JS the crate is a plain three-column grid of sleeves.
 
 Tool pages open with the band: the compact sleeve (clamp(84px, 10vw, 132px)) with its vinyl peeking right, then title and lead, `band-top` above and clamp(24px, 3vw, 36px) below. Synth Lab has no band; its rack stays at the top. Credits sit `credits` below the shop as a two-column list (`columns: 2 420px`, 56px gap).
 
 ## Elevation & Depth
 
-Hybrid, and strictly split: the shell is flat and tonal (room, surface, surface 2), while physical objects (sleeves, the crate wall, the vinyl) cast real shadows and stack in depth. The crate is real 3D: one perspective camera, but each record is a flat layer stacked by z-index from js, because Safari cannot depth-sort nested 3D. Records further back are darkened by an opacity-driven `shade` layer, not by blur.
+Hybrid, and strictly split: the shell is flat and tonal (room, surface, surface 2), while physical objects (sleeves, the vinyl, the walnut cabinet) cast real shadows and stack in depth. The crate is real 3D: one perspective camera, but each record is a flat layer stacked by z-index from js, because Safari cannot depth-sort nested 3D. Records further back are darkened by an opacity-driven `shade` layer, not by blur.
 
 The site bar is the one translucent material (`bar` with `saturate(160%) blur(20px)`); it turns solid under `prefers-reduced-transparency`. Under `prefers-contrast: more`, muted and faint lift and rules go to 35% ink.
 
@@ -262,16 +267,16 @@ The site bar is the one translucent material (`bar` with `saturate(160%) blur(20
 - **Mini Sleeve** (`box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(255 255 255 / 0.08)`): the bar's mini sleeves; the current page adds a 1.5px accent ring.
 - **Band Sleeve** (`box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -12px rgb(0 0 0 / 0.7)`): a tool page's header sleeve.
 - **Crate Sleeve** (`box-shadow: 0 1px 1px rgb(0 0 0 / 0.35), 0 24px 48px -16px rgb(0 0 0 / 0.75)`): records in the crate, plus a printed-sleeve sheen (a 125deg white 9%-to-0 highlight and a 1px inset 7% white edge).
-- **Crate Wall** (`box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 -18px 30px -12px rgb(0 0 0 / 0.7)`): the wall throws shade up onto the records behind it.
+- **Cabinet contact shadow**: a blurred black ellipse (55%) on the room floor under the cabinet's legs.
 
 ### Named Rules
-**The Objects Cast, the Shell Doesn't Rule.** Only things you could hold (a sleeve, a record, the crate) get a shadow. Panels, tiles, cards and the page stay flat.
+**The Objects Cast, the Shell Doesn't Rule.** Only things you could hold or stand in a room (a sleeve, a record, the cabinet) get a shadow. Panels, tiles, cards and the page stay flat.
 
-**The Whole Front Cover Rule.** A flipped record tips toward the viewer and comes to rest behind the crate's front wall; the front cover is always shown whole, never a resting sliver of flipped sleeves.
+**The Whole Front Cover Rule.** A flipped record tips toward the viewer and comes to rest behind the cabinet's front wall (the records list is clipped at the cabinet's base, so nothing shows between the legs); the front cover is always shown whole, never a resting sliver of flipped sleeves.
 
 ## Shapes
 
-Sleeves are square with barely softened corners (3px; the bar's mini sleeves 2px), like printed card. The crate wall has 8px top corners only. Shell controls are soft: full pills (999px; tool stylesheets use 980px) for the Play pill, power button and chips; 12px for selects and fields; 10px for the bar's link hit areas. Vinyl, LEDs, dots and portraits are circles. Sleeve art is plain shapes only: no clipPath, mask or gradient references, which Safari drops through an external `<use>`.
+Sleeves are square with barely softened corners (3px; the bar's mini sleeves 2px), like printed card. Shell controls are soft: full pills (999px; tool stylesheets use 980px) for the Play pill, power button and chips; 12px for selects and fields; 10px for the bar's link hit areas. Vinyl, LEDs, dots and portraits are circles. Sleeve art is plain shapes only: no clipPath, mask or gradient references, which Safari drops through an external `<use>`.
 
 ## Components
 
@@ -293,13 +298,19 @@ Sleeves are square with barely softened corners (3px; the bar's mini sleeves 2px
 - **Site bar:** sticky, 52px, on the column. "Ben Voet" left; right, the six albums as 22px mini sleeves with their names (13px/550 at 70% ink). Hover lifts the sleeve 2px and tilts it -5deg (320ms) and brings the name to full ink; press scales the sleeve to 0.92; the current page shows full ink and an accent ring on its sleeve. Below 760px names are visually hidden and sleeves grow to 26px; the row scrolls sideways.
 
 ### The Crate (signature)
-The landing's six records in perspective, the front one standing up with its vinyl out 40% and turned -20deg (on hover 50% / 40deg). One continuous position drives every record: drag 1:1, wheel, trackpad and arrows, released into a spring (k 190, damping ratio 1; 0.78 when a flick should bounce), catchable mid-flight. Only the front record takes the pointer; js resolves clicks on records behind. Clicking the front sleeve pulls the vinyl out (78%, 260deg, 560ms), then navigates, and the sleeve morphs into the tool page's band sleeve (`view-transition-name: sleeve`; Synth Lab's mini sleeve catches it). A faint hint under the wall disappears after first use.
+The landing's six records in perspective, standing in a walnut cabinet, the front one upright with its disc lifted up and out of the jacket's open edge (34% right, 19% up, -20deg; on hover 42% / 25% / 40deg) and the paper inner sleeve showing a thin edge (5% / 3%). One continuous position drives every record: drag 1:1, wheel, trackpad and arrows, released into a spring (k 190, damping ratio 1; 0.78 when a flick should bounce), catchable mid-flight. Only the front record takes the pointer; js resolves clicks on records behind. Clicking the front sleeve pulls the disc up and out (58% right, 48% up, 260deg, 560ms), then navigates, and the sleeve morphs into the tool page's band sleeve (`view-transition-name: sleeve`; Synth Lab's mini sleeve catches it). A faint hint under the cabinet disappears after first use. A wheel gesture belongs to the crate or to the page, never both: an uncancellable event (the page already owns the gesture) never flips; a gesture the crate owns keeps blocking page scroll until 250ms without wheel events, even past the last record; only a fresh vertical gesture at either end scrolls the page; sideways wheel never does.
+
+### Cabinet
+A mid-century walnut record cabinet drawn in SVG by js through the records' own camera (perspective and origin read from the list's computed style; a point lands at origin + (point - origin) * P / (P - z)). Inner width 1.2 S, walls 0.045 S thick, sides rising from 0.11 S above the floor at the front (just hiding where the records stand) to 0.62 S at the back, the floor rising toward the back at the records' own slope. Flat-shaded faces, no texture: lit rims with a lighter front edge, a darker interior, a front face falling from `walnut-face` to `walnut-face-low` with a reveal line under the top rail, a brass label holder with a "BEN VOET" card, two tapered legs with brass shoes, a contact shadow. A back layer (floor, back wall, everything behind the front record's plane) sits under the records; a front layer (near side walls, rims, front face, legs) over them; both ignore the pointer.
+
+### Record Jacket
+Every sleeve, on the landing and in the page heads, is dressed as a printed card jacket over the art in `covers.svg` (never inside it): a laminate sheen, faint ring wear where the disc presses through (a white 10% ring at 46% radius and a label-sized disc), a soft inner edge, and the card's top edge catching the light (`0 -1.5px 0` warm paper at 60%) so the records further back show their edges. A paper inner sleeve (`inner-sleeve`) sits between jacket and disc.
 
 ### Liner Notes
 The front record's notes, crossfaded in place: note title, a muted line, a numbered tracklist (A1-B3 side numbers in the accent, rows ruled top and bottom with 1px `rule`), then the Play pill and catalogue number. Entering notes fade and rise 8px (240ms opacity, 420ms transform); leaving ones blur 4px and drop (160ms).
 
 ### Band (tool page head)
-The tool's sleeve with its record peeking 46% to the right in the accent label colour; hover slides it to 56% and turns it 70deg (700ms). Title and lead beside it. The sleeve links back to its place in the crate.
+The tool's sleeve, dressed as a jacket, with its paper inner sleeve (14%) and record peeking 46% to the right in the accent label colour; hover slides it to 56% and turns it 70deg (700ms). Title and lead beside it. The sleeve links back to its place in the crate.
 
 ### Now Playing
 Ben's turntable: a 52px cover with the vinyl peeking 16px and spinning (3.6s linear) while a track plays, a 12px status line in the accent with five animated accent bars and tabular elapsed time, the track at 15px/650 (long titles scroll back and forth), artist and album at 13px muted, and a 2px progress line. No container; it sits flat on the room.
@@ -313,7 +324,7 @@ Liner-note credit lines: the item in 650 ink, a muted detail, the role last in 1
 - **Do** give every tool its own album sleeve in `images/covers.svg` with its own era palette and lettering face, drawn from plain shapes.
 - **Do** keep exactly one album colour live per screen and derive the room, surfaces and wall from it with `color-mix(in oklab, ...)` on `body`.
 - **Do** set all shell text in Hanken Grotesk, headings at 800 with tight negative tracking.
-- **Do** keep panels flat and tonal; give shadows only to sleeves, records and the crate wall.
+- **Do** keep panels flat and tonal; give shadows only to sleeves, records and the cabinet.
 - **Do** keep crate motion on one continuous, interruptible spring and use `cubic-bezier(0.22, 1, 0.36, 1)` for state transitions; stop the room fade, vinyl moves, spins and view transitions under `prefers-reduced-motion: reduce`.
 - **Do** use `good` and `bad` only for right/wrong and in/out of tune, never the accent.
 - **Do** add new sleeve glyphs to the subset Google Fonts `text=` link on every page.

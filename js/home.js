@@ -31,6 +31,12 @@ function initCrate() {
     li.querySelector('.record__face').append(s);
     return s;
   });
+  // The paper inner sleeve sits between the disc and the jacket.
+  records.forEach((li) => {
+    const inner = document.createElement('span');
+    inner.className = 'record__inner';
+    li.querySelector('.record__sleeve').before(inner);
+  });
   notes.forEach((n) => n.removeAttribute('hidden'));
   if (hint && coarse.matches) hint.textContent = 'Swipe to flip';
 
@@ -200,13 +206,26 @@ function initCrate() {
   crate.addEventListener('dragstart', (e) => e.preventDefault());
 
   // ── Wheel and trackpad: flip, but hand the page back at either end ───
+  // A wheel gesture belongs either to the crate or to the page, never both.
+  // Chrome only lets the first event of a gesture be cancelled, so a
+  // gesture the page already owns must not flip the crate; one the crate
+  // owns keeps blocking page scroll until it pauses, even after it reaches
+  // the last record, so a trackpad's momentum tail can't scroll the page.
   let snapTimer = 0;
+  let ownedUntil = 0;
   crate.addEventListener('wheel', (e) => {
-    if (e.ctrlKey) return; // pinch zoom
+    if (e.ctrlKey || !e.cancelable) return; // pinch zoom, or the page owns it
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
-    const delta = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit;
-    if ((target <= 0 && delta < 0) || (target >= last && delta > 0)) return;
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    const delta = (sideways ? e.deltaX : e.deltaY) * unit;
+    const owned = e.timeStamp < ownedUntil;
+    const atEnd = (target <= 0 && delta < 0) || (target >= last && delta > 0);
+    // A fresh vertical gesture at an end scrolls the page. Sideways never
+    // does: there is no sideways page scroll, only history swipes.
+    if (atEnd && !owned && !sideways) return;
     e.preventDefault();
+    ownedUntil = e.timeStamp + 250;
+    if (atEnd) return;
     target = clamp(target + delta / 170, 0, last);
     damping = 1;
     crate.classList.add('is-used');
@@ -309,8 +328,109 @@ function initCrate() {
   new ResizeObserver(() => {
     size = records[0].offsetWidth || size;
     render();
+    drawCabinet();
   }).observe(crate);
 
   size = records[0].offsetWidth || size;
   render();
+  drawCabinet();
+
+  // ── The walnut cabinet ───────────────────────────────────────────────
+  // Drawn flat in SVG through the records' own camera: CSS owns the
+  // perspective distance and origin, and a point (x, y, z) in the list's
+  // box lands at origin + (point - origin) * P / (P - z). Everything behind
+  // the front record's plane goes in the back layer, the rest in front.
+  function drawCabinet() {
+    const back = crate.querySelector('.cabinet--back');
+    const front = crate.querySelector('.cabinet--front');
+    const list = crate.querySelector('.crate__records');
+    if (!back || !front) return;
+    const cs = getComputedStyle(list);
+    const P = parseFloat(cs.perspective);
+    const [ox, oy] = cs.perspectiveOrigin.split(' ').map(parseFloat);
+    if (!P) return;
+    const S = size;
+    const rec = records[0];
+    const cx = rec.offsetLeft + S / 2;
+    const floor = rec.offsetTop + S; // where the front record stands
+    const pt = (x, y, z) => {
+      const k = P / (P - z);
+      return `${(ox + (x - ox) * k).toFixed(1)},${(oy + (y - oy) * k).toFixed(1)}`;
+    };
+    const shape = (pts, fill, extra = '') => `<polygon points="${pts.map((p) => pt(...p)).join(' ')}" fill="${fill}"${extra}/>`;
+
+    // The box, in units of a sleeve. Records further back stand higher
+    // (js place()), so the floor rises toward the back at the same slope.
+    const hw = 0.6 * S;
+    const t = 0.045 * S;
+    const zf = 0.15 * S;
+    const zfo = zf + t;
+    const zb = -1.2 * S;
+    const zbo = zb - t;
+    const floorAt = (z) => floor + z * (0.05 / 0.19);
+    const topFront = floor - 0.11 * S; // just hides where the records stand
+    const topBack = floor - 0.62 * S;
+    const topAt = (z) => topBack + (topFront - topBack) * ((z - zb) / (zf - zb));
+    const base = floor + 0.13 * S;
+    const legs = base + 0.07 * S;
+    const L = cx - hw;
+    const R = cx + hw;
+
+    const WALNUT = { rim: '#a26f48', edge: '#c4915f', left: '#3a2415', right: '#4d301d', back: '#2c1b10', floor: '#20140c' };
+    const side = (x, z0, z1, fill) => shape([[x, floorAt(z0), z0], [x, floorAt(z1), z1], [x, topAt(z1), z1], [x, topAt(z0), z0]], fill);
+    const rim = (x, out, z0, z1) => shape([[x, topAt(z0), z0], [x, topAt(z1), z1], [out, topAt(z1), z1], [out, topAt(z0), z0]], WALNUT.rim);
+
+    const shadowY = legs;
+    back.innerHTML = [
+      '<defs><filter id="cab-blur" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="' + (0.03 * S).toFixed(1) + '"/></filter></defs>',
+      // Contact shadow on the room's floor.
+      `<ellipse cx="${pt(cx, shadowY, zfo).split(',')[0]}" cy="${pt(cx, shadowY, zfo).split(',')[1]}" rx="${(0.78 * S).toFixed(1)}" ry="${(0.045 * S).toFixed(1)}" fill="#000" opacity=".55" filter="url(#cab-blur)"/>`,
+      shape([[L, floorAt(zb), zb], [R, floorAt(zb), zb], [R, floorAt(zf), zf], [L, floorAt(zf), zf]], WALNUT.floor),
+      shape([[L, floorAt(zb), zb], [R, floorAt(zb), zb], [R, topBack, zb], [L, topBack, zb]], WALNUT.back),
+      side(L, zb, 0, WALNUT.left),
+      side(R, zb, 0, WALNUT.right),
+      shape([[L - t, topBack, zbo], [R + t, topBack, zbo], [R + t, topBack, zb], [L - t, topBack, zb]], WALNUT.rim),
+      rim(L, L - t, zb, 0),
+      rim(R, R + t, zb, 0),
+    ].join('');
+
+    // Front face: a gentle fall-off toward the floor, a reveal line under
+    // the top rail, two tapered legs with brass shoes, a brass label.
+    const [, fy0] = pt(L - t, topFront, zfo).split(',').map(Number);
+    const [, fy1] = pt(L - t, base, zfo).split(',').map(Number);
+    const leg = (x) => {
+      const w0 = 0.032 * S;
+      const w1 = 0.018 * S;
+      const shoe = 0.014 * S;
+      const z = zfo - 0.05 * S;
+      return shape([[x - w0, base, z], [x + w0, base, z], [x + w1, legs - shoe, z], [x - w1, legs - shoe, z]], '#3b2516')
+        + shape([[x - w1, legs - shoe, z], [x + w1, legs - shoe, z], [x + w1 * 0.9, legs, z], [x - w1 * 0.9, legs, z]], '#c9a25a');
+    };
+    const lw = 0.12 * S;
+    const ly0 = floor + 0.02 * S;
+    const ly1 = floor + 0.085 * S;
+    const [labelX, labelY] = pt(cx, (ly0 + ly1) / 2, zfo).split(',').map(Number);
+    front.innerHTML = [
+      `<defs><linearGradient id="cab-face" gradientUnits="userSpaceOnUse" x1="0" y1="${fy0}" x2="0" y2="${fy1}"><stop offset="0" stop-color="#714a2d"/><stop offset="1" stop-color="#4a2d1a"/></linearGradient></defs>`,
+      leg(L + 0.07 * S),
+      leg(R - 0.07 * S),
+      side(L, 0, zf, WALNUT.left),
+      side(R, 0, zf, WALNUT.right),
+      rim(L, L - t, 0, zfo),
+      rim(R, R + t, 0, zfo),
+      shape([[L - t, topFront, zf], [R + t, topFront, zf], [R + t, topFront, zfo], [L - t, topFront, zfo]], WALNUT.rim),
+      shape([[L - t, topFront, zfo], [R + t, topFront, zfo], [R + t, base, zfo], [L - t, base, zfo]], 'url(#cab-face)'),
+      // Lit front edge of the top rail, and the reveal line under it.
+      shape([[L - t, topFront, zfo], [R + t, topFront, zfo], [R + t, topFront + 0.006 * S, zfo], [L - t, topFront + 0.006 * S, zfo]], WALNUT.edge),
+      shape([[L - t, floor - 0.01 * S, zfo], [R + t, floor - 0.01 * S, zfo], [R + t, floor - 0.004 * S, zfo], [L - t, floor - 0.004 * S, zfo]], '#2a190e'),
+      // Brass label holder with a card.
+      shape([[cx - lw, ly0, zfo], [cx + lw, ly0, zfo], [cx + lw, ly1, zfo], [cx - lw, ly1, zfo]], '#b8914c'),
+      shape([[cx - lw + 0.008 * S, ly0 + 0.008 * S, zfo], [cx + lw - 0.008 * S, ly0 + 0.008 * S, zfo], [cx + lw - 0.008 * S, ly1 - 0.006 * S, zfo], [cx - lw + 0.008 * S, ly1 - 0.006 * S, zfo]], '#efe8d8'),
+      `<text x="${labelX}" y="${labelY + 0.011 * S}" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="${(0.03 * S).toFixed(1)}" letter-spacing="${(0.006 * S).toFixed(1)}" fill="#4a3320">BEN VOET</text>`,
+    ].join('');
+
+    // Nothing of the records may show below the cabinet's base (between
+    // the legs), whatever pose a flip is in.
+    list.style.clipPath = `polygon(-100% -100%, 200% -100%, 200% ${fy1}px, -100% ${fy1}px)`;
+  }
 }

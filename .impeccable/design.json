@@ -157,22 +157,6 @@
         ],
         "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #302522)."
       },
-      "crate-wall": {
-        "role": "neutral",
-        "displayName": "Crate Wall",
-        "canonical": "color-mix(in oklab, var(--accent) 7%, #141415)",
-        "tonalRamp": [
-          "#0e0a09",
-          "#282321",
-          "#463e3b",
-          "#655b58",
-          "#897d79",
-          "#ada29e",
-          "#d2c8c5",
-          "#f5ecea"
-        ],
-        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #1e1512)."
-      },
       "bar": {
         "role": "neutral",
         "displayName": "Bar Material",
@@ -324,6 +308,34 @@
           "#ffb5aa",
           "#ffe9e5"
         ]
+      },
+      "walnut-face": {
+        "canonical": "#714a2d",
+        "purpose": "Cabinet front face, top of its fall-off."
+      },
+      "walnut-face-low": {
+        "canonical": "#4a2d1a",
+        "purpose": "Cabinet front face at the base."
+      },
+      "walnut-rim": {
+        "canonical": "#a26f48",
+        "purpose": "Lit top rims of the cabinet walls."
+      },
+      "walnut-edge": {
+        "canonical": "#c4915f",
+        "purpose": "Front edge of the top rail."
+      },
+      "walnut-inside": {
+        "canonical": "#3a2415",
+        "purpose": "Cabinet interior walls."
+      },
+      "brass": {
+        "canonical": "#c9a25a",
+        "purpose": "Leg shoes and the label holder."
+      },
+      "inner-sleeve": {
+        "canonical": "#d8d1c2",
+        "purpose": "Paper inner sleeve between jacket and disc."
       }
     },
     "typographyMeta": {
@@ -423,9 +435,9 @@
         "purpose": "Printed-sleeve light catch overlaid on crate records."
       },
       {
-        "name": "crate-wall",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 -18px 30px -12px rgb(0 0 0 / 0.7)",
-        "purpose": "Front wall of the crate, shading the records behind it."
+        "name": "cabinet-contact",
+        "value": "blurred black ellipse, 55% opacity, under the cabinet legs",
+        "purpose": "The cabinet stands on the room floor."
       },
       {
         "name": "np-cover",
@@ -457,7 +469,7 @@
       {
         "name": "room-fade",
         "value": "800ms var(--ease)",
-        "purpose": "Room and crate wall following a new front record."
+        "purpose": "Room and walnut cabinet following a new front record."
       },
       {
         "name": "vinyl-slide",
@@ -588,13 +600,13 @@
   ],
   "narrative": {
     "northStar": "The Record Crate",
-    "overview": "The site is Ben's record crate in a dark listening room. Every tool is an album with its own designed sleeve, and each sleeve is loud in its own era: a 70s electronic orange for Synth Lab, folk-rock silkscreen for SongX, a modernist needle meter for the Tuner, op-art for the Fretboard, city pop for Kana, heavy-metal lettering for Matchups. The shell around them is quiet on purpose: one warm off-white ink, one grotesk, flat tinted ground, hairline rules. The sleeves are the only imagery; nothing decorative competes with them.\n\nThe room follows the record. One accent is live at a time and it is always the current album's colour: the landing page sets `--accent` from the front record of the crate, and each tool page wears its own album's colour through the `t-<tool>` class on `<body>`. The ground, surfaces, crate wall, links, focus rings, tracklist side numbers, on-states and the vinyl's centre label all derive from that one value. Flip the crate and the whole room fades (800ms) to the new album.\n\nMotion is physical and interruptible: the crate flips on one continuous position driven by a critically damped spring, the vinyl slides out of its sleeve when you pull a record, and the sleeve morphs into the tool page's header sleeve through a cross-document view transition. It replaces the \"Apple, Done Right\" tile launcher entirely; the screenshot tiles, the single blue accent, the system font and the no-per-tool-colour rule are retired.",
+    "overview": "The site is Ben's record crate in a dark listening room. Every tool is an album with its own designed sleeve, and each sleeve is loud in its own era: a 70s electronic orange for Synth Lab, folk-rock silkscreen for SongX, a modernist needle meter for the Tuner, op-art for the Fretboard, city pop for Kana, heavy-metal lettering for Matchups. The shell around them is quiet on purpose: one warm off-white ink, one grotesk, flat tinted ground, hairline rules. The sleeves are the only imagery; nothing decorative competes with them.\n\nThe room follows the record. One accent is live at a time and it is always the current album's colour: the landing page sets `--accent` from the front record of the crate, and each tool page wears its own album's colour through the `t-<tool>` class on `<body>`. The ground, surfaces, walnut cabinet, links, focus rings, tracklist side numbers, on-states and the vinyl's centre label all derive from that one value. Flip the crate and the whole room fades (800ms) to the new album.\n\nMotion is physical and interruptible: the crate flips on one continuous position driven by a critically damped spring, the vinyl slides out of its sleeve when you pull a record, and the sleeve morphs into the tool page's header sleeve through a cross-document view transition. It replaces the \"Apple, Done Right\" tile launcher entirely; the screenshot tiles, the single blue accent, the system font and the no-per-tool-colour rule are retired.",
     "keyCharacteristics": [
       "Six loud SVG sleeves in `images/covers.svg`, each with its own palette and lettering face; a quiet shell around them.",
       "One accent at a time, always the current album's colour, with near-black text on it.",
       "A dark room tinted 7% toward the accent; surfaces tinted 6-8%, mixed in OKLab.",
       "Hanken Grotesk for every word outside a sleeve, heavy (800) and tightly tracked at display sizes.",
-      "Sleeves and the crate wall are physical objects and cast shadows; panels and the page do not.",
+      "Sleeves and the walnut cabinet are physical objects and cast shadows; panels and the page do not.",
       "Real black vinyl with grooves and the album colour as centre label, peeking from every sleeve."
     ],
     "rules": [
@@ -638,7 +650,7 @@
       "**Do** give every tool its own album sleeve in `images/covers.svg` with its own era palette and lettering face, drawn from plain shapes.",
       "**Do** keep exactly one album colour live per screen and derive the room, surfaces and wall from it with `color-mix(in oklab, ...)` on `body`.",
       "**Do** set all shell text in Hanken Grotesk, headings at 800 with tight negative tracking.",
-      "**Do** keep panels flat and tonal; give shadows only to sleeves, records and the crate wall.",
+      "**Do** keep panels flat and tonal; give shadows only to sleeves, records and the walnut cabinet.",
       "**Do** keep crate motion on one continuous, interruptible spring and use `cubic-bezier(0.22, 1, 0.36, 1)` for state transitions; stop the room fade, vinyl moves, spins and view transitions under `prefers-reduced-motion: reduce`.",
       "**Do** use `good` and `bad` only for right/wrong and in/out of tune, never the accent.",
       "**Do** add new sleeve glyphs to the subset Google Fonts `text=` link on every page."
