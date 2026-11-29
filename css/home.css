@@ -414,7 +414,8 @@ a {
   margin: 0;
   padding: 0;
   list-style: none;
-  z-index: 1;
+  /* Over the cabinet's front layer: flipped records lean out over it. */
+  z-index: 3;
   /* One camera for every record, but no shared 3D context: each record
      is a flat layer stacked by js (Safari can't depth-sort nested 3D). */
   perspective: calc(var(--S) * 3.8); /* scales with the sleeve, so every screen sees the same crate */
@@ -481,6 +482,16 @@ a {
 }
 
 /* Printed sleeves catch a little light at the top-left. */
+.record__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: linear-gradient(125deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 34%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+
 /* Records further back sit in the shade (opacity written by js). */
 .record__shade {
   position: absolute;
@@ -507,27 +518,14 @@ a {
   transform: translate(34%, -19%) rotate(-20deg);
 }
 
-.record.is-front .record__inner {
-  transform: translate(5%, -3%);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .record.is-front .record__link:hover .record__vinyl {
     transform: translate(42%, -25%) rotate(40deg);
-  }
-
-  .record.is-front .record__link:hover .record__inner {
-    transform: translate(8%, -5%);
   }
 }
 
 .record.is-pulling .record__vinyl {
   transform: translate(58%, -48%) rotate(260deg);
-  transition-duration: 560ms;
-}
-
-.record.is-pulling .record__inner {
-  transform: translate(16%, -12%);
   transition-duration: 560ms;
 }
 
@@ -565,7 +563,7 @@ a {
   position: absolute;
   bottom: 0;
   left: calc(50% - var(--S) * 0.12);
-  z-index: 3;
+  z-index: 4;
   margin: 0;
   color: var(--faint);
   font-size: 12px;
@@ -595,7 +593,6 @@ html:not(.js) .crate {
 }
 
 html:not(.js) .cabinet,
-html:not(.js) .record__inner,
 html:not(.js) .crate__hint,
 html:not(.js) .record__vinyl {
   display: none;
@@ -795,7 +792,6 @@ html:not(.js) .record {
 
 @media (prefers-reduced-motion: reduce) {
   .t-home,
-  .record__inner,
   .js .note,
   .js .note:not(.is-current),
   .record__vinyl {

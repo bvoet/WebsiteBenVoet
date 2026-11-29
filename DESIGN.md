@@ -18,7 +18,6 @@ colors:
   walnut-edge: "#c4915f"
   walnut-inside: "#3a2415"
   brass: "#c9a25a"
-  inner-sleeve: "#d8d1c2"
   bar: "color-mix(in oklab, var(--room) 78%, transparent)"
   rule: "color-mix(in oklab, #f4f1ec 13%, transparent)"
   ink: "#f4f1ec"
@@ -209,7 +208,6 @@ A warm near-black room and warm off-white ink, with six album colours of which e
 - **Listening Room** (`room`): the page ground, 7% accent into `#0b0b0c`. Also `--ground`.
 - **Surface / Surface 2** (`surface`, `surface-2`): tool device faces and panels, then chips, selects and the now-playing cover well on top of them. Also `--tile`.
 - **Walnut** (`walnut-face` falling to `walnut-face-low`, `walnut-rim`, `walnut-edge`, `walnut-inside`) and **Brass** (`brass`): the record cabinet on the landing page. Fixed colours: the cabinet is furniture and does not follow the album tint.
-- **Inner Sleeve** (`inner-sleeve`): the paper sleeve between jacket and disc.
 - **Bar** (`bar`): the sticky site bar's material, the room at 78% over a blur.
 - **Rule** (`rule`): 1px hairlines between tracklist rows, credit lines and above the footer.
 - **Warm Ink** (`ink`): titles and primary text.
@@ -272,7 +270,7 @@ The site bar is the one translucent material (`bar` with `saturate(160%) blur(20
 ### Named Rules
 **The Objects Cast, the Shell Doesn't Rule.** Only things you could hold or stand in a room (a sleeve, a record, the cabinet) get a shadow. Panels, tiles, cards and the page stay flat.
 
-**The Whole Front Cover Rule.** A flipped record tips toward the viewer and comes to rest behind the cabinet's front wall (the records list is clipped at the cabinet's base, so nothing shows between the legs); the front cover is always shown whole, never a resting sliver of flipped sleeves.
+**The Whole Front Cover Rule.** A flipped record slides to the cabinet's front wall and leans out over it at 60deg, its top edge just below the front record's bottom edge, so it lies across the cabinet front and never over the front cover; older flips sit further out and lower, shingled (the records list draws over the cabinet's front layer, and is clipped at the cabinet's base so nothing shows between the legs); the front cover is always shown whole, never a resting sliver of flipped sleeves.
 
 ## Shapes
 
@@ -298,19 +296,16 @@ Sleeves are square with barely softened corners (3px; the bar's mini sleeves 2px
 - **Site bar:** sticky, 52px, on the column. "Ben Voet" left; right, the six albums as 22px mini sleeves with their names (13px/550 at 70% ink). Hover lifts the sleeve 2px and tilts it -5deg (320ms) and brings the name to full ink; press scales the sleeve to 0.92; the current page shows full ink and an accent ring on its sleeve. Below 760px names are visually hidden and sleeves grow to 26px; the row scrolls sideways.
 
 ### The Crate (signature)
-The landing's six records in perspective, standing in a walnut cabinet, the front one upright with its disc lifted up and out of the jacket's open edge (34% right, 19% up, -20deg; on hover 42% / 25% / 40deg) and the paper inner sleeve showing a thin edge (5% / 3%). One continuous position drives every record: drag 1:1, wheel, trackpad and arrows, released into a spring (k 190, damping ratio 1; 0.78 when a flick should bounce), catchable mid-flight. Only the front record takes the pointer; js resolves clicks on records behind. Clicking the front sleeve pulls the disc up and out (58% right, 48% up, 260deg, 560ms), then navigates, and the sleeve morphs into the tool page's band sleeve (`view-transition-name: sleeve`; Synth Lab's mini sleeve catches it). A faint hint under the cabinet disappears after first use. A wheel gesture belongs to the crate or to the page, never both: an uncancellable event (the page already owns the gesture) never flips; a gesture the crate owns keeps blocking page scroll until 250ms without wheel events, even past the last record; only a fresh vertical gesture at either end scrolls the page; sideways wheel never does.
+The landing's six records in perspective, standing in a walnut cabinet, the front one upright with its disc lifted up and out of the sleeve's open edge (34% right, 19% up, -20deg; on hover 42% / 25% / 40deg). One continuous position drives every record: drag 1:1, wheel, trackpad and arrows, released into a spring (k 190, damping ratio 1; 0.78 when a flick should bounce), catchable mid-flight. Only the front record takes the pointer; js resolves clicks on records behind. Clicking the front sleeve pulls the disc up and out (58% right, 48% up, 260deg, 560ms), then navigates, and the sleeve morphs into the tool page's band sleeve (`view-transition-name: sleeve`; Synth Lab's mini sleeve catches it). A faint hint under the cabinet disappears after first use. A wheel gesture belongs to the crate or to the page, never both: an uncancellable event (the page already owns the gesture) never flips; a gesture the crate owns keeps blocking page scroll until 250ms without wheel events, even past the last record; only a fresh vertical gesture at either end scrolls the page; sideways wheel never does.
 
 ### Cabinet
-A mid-century walnut record cabinet drawn in SVG by js through the records' own camera (perspective and origin read from the list's computed style; a point lands at origin + (point - origin) * P / (P - z)). Inner width 1.2 S, walls 0.045 S thick, sides rising from 0.11 S above the floor at the front (just hiding where the records stand) to 0.62 S at the back, the floor rising toward the back at the records' own slope. Flat-shaded faces, no texture: lit rims with a lighter front edge, a darker interior, a front face falling from `walnut-face` to `walnut-face-low` with a reveal line under the top rail, a brass label holder with a "BEN VOET" card, two tapered legs with brass shoes, a contact shadow. A back layer (floor, back wall, everything behind the front record's plane) sits under the records; a front layer (near side walls, rims, front face, legs) over them; both ignore the pointer.
-
-### Record Jacket
-Every sleeve, on the landing and in the page heads, is dressed as a printed card jacket over the art in `covers.svg` (never inside it): a laminate sheen, faint ring wear where the disc presses through (a white 10% ring at 46% radius and a label-sized disc), a soft inner edge, and the card's top edge catching the light (`0 -1.5px 0` warm paper at 60%) so the records further back show their edges. A paper inner sleeve (`inner-sleeve`) sits between jacket and disc.
+A mid-century walnut record cabinet drawn in SVG by js through the records' own camera (perspective and origin read from the list's computed style; a point lands at origin + (point - origin) * P / (P - z)). Inner width 1.2 S, walls 0.045 S thick, sides rising from 0.095 S above the floor at the front (just hiding where the records stand) to 0.62 S at the back, the floor rising toward the back at the records' own slope. Flat-shaded faces, no texture: lit rims with a lighter front edge, a darker interior, a front face falling from `walnut-face` to `walnut-face-low` with a reveal line under the top rail (no label), two tapered legs with brass shoes, a contact shadow. A back layer (floor, back wall, everything behind the front record's plane) sits under the records; a front layer (near side walls, rims, front face, legs) sits under them too, so flipped records can lean out over it; both ignore the pointer.
 
 ### Liner Notes
 The front record's notes, crossfaded in place: note title, a muted line, a numbered tracklist (A1-B3 side numbers in the accent, rows ruled top and bottom with 1px `rule`), then the Play pill and catalogue number. Entering notes fade and rise 8px (240ms opacity, 420ms transform); leaving ones blur 4px and drop (160ms).
 
 ### Band (tool page head)
-The tool's sleeve, dressed as a jacket, with its paper inner sleeve (14%) and record peeking 46% to the right in the accent label colour; hover slides it to 56% and turns it 70deg (700ms). Title and lead beside it. The sleeve links back to its place in the crate.
+The tool's sleeve with its record peeking 46% to the right in the accent label colour; hover slides it to 56% and turns it 70deg (700ms). Title and lead beside it. The sleeve links back to its place in the crate.
 
 ### Now Playing
 Ben's turntable: a 52px cover with the vinyl peeking 16px and spinning (3.6s linear) while a track plays, a 12px status line in the accent with five animated accent bars and tabular elapsed time, the track at 15px/650 (long titles scroll back and forth), artist and album at 13px muted, and a 2px progress line. No container; it sits flat on the room.

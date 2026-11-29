@@ -31,12 +31,6 @@ function initCrate() {
     li.querySelector('.record__face').append(s);
     return s;
   });
-  // The paper inner sleeve sits between the disc and the jacket.
-  records.forEach((li) => {
-    const inner = document.createElement('span');
-    inner.className = 'record__inner';
-    li.querySelector('.record__sleeve').before(inner);
-  });
   notes.forEach((n) => n.removeAttribute('hidden'));
   if (hint && coarse.matches) hint.textContent = 'Swipe to flip';
 
@@ -63,17 +57,18 @@ function initCrate() {
     // Flipped toward you, tipping over the front wall.
     const f = Math.min(-d, 1);
     const extra = Math.max(-d - 1, 0);
-    // They tip toward you and come to rest just past flat, behind the
-    // crate's front wall. Past flat they fold below their own bottom edge,
-    // so they stay out of the front cover in every renderer, even one that
-    // draws without perspective.
+    // They slide to the cabinet's front wall and lean out over it, like
+    // records flipped forward in a bin. At 60deg their top edge projects just
+    // below the front record's bottom edge (worked out against the camera
+    // above the crate), so they lie across the cabinet front and never over
+    // the front cover. Older flips sit further out and lower, shingled.
     const ease = f * f * (3 - 2 * f);
-    const angle = 8 - ease * 100;
-    const y = 0;
-    const z = ease * size * 0.1 + extra * size * 0.035;
+    const angle = 8 - ease * 68;
+    const y = extra * size * 0.035;
+    const z = ease * size * 0.15 + extra * size * 0.06;
     return {
       transform: `translate3d(0, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${angle.toFixed(2)}deg)`,
-      shade: f * 0.45 + Math.min(extra, 3) * 0.05,
+      shade: f * 0.3 + Math.min(extra, 3) * 0.06,
     };
   }
 
@@ -368,7 +363,7 @@ function initCrate() {
     const zb = -1.2 * S;
     const zbo = zb - t;
     const floorAt = (z) => floor + z * (0.05 / 0.19);
-    const topFront = floor - 0.11 * S; // just hides where the records stand
+    const topFront = floor - 0.095 * S; // its rail lands just under the front record
     const topBack = floor - 0.62 * S;
     const topAt = (z) => topBack + (topFront - topBack) * ((z - zb) / (zf - zb));
     const base = floor + 0.13 * S;
@@ -395,7 +390,7 @@ function initCrate() {
     ].join('');
 
     // Front face: a gentle fall-off toward the floor, a reveal line under
-    // the top rail, two tapered legs with brass shoes, a brass label.
+    // the top rail, two tapered legs with brass shoes.
     const [, fy0] = pt(L - t, topFront, zfo).split(',').map(Number);
     const [, fy1] = pt(L - t, base, zfo).split(',').map(Number);
     const leg = (x) => {
@@ -406,10 +401,6 @@ function initCrate() {
       return shape([[x - w0, base, z], [x + w0, base, z], [x + w1, legs - shoe, z], [x - w1, legs - shoe, z]], '#3b2516')
         + shape([[x - w1, legs - shoe, z], [x + w1, legs - shoe, z], [x + w1 * 0.9, legs, z], [x - w1 * 0.9, legs, z]], '#c9a25a');
     };
-    const lw = 0.12 * S;
-    const ly0 = floor + 0.02 * S;
-    const ly1 = floor + 0.085 * S;
-    const [labelX, labelY] = pt(cx, (ly0 + ly1) / 2, zfo).split(',').map(Number);
     front.innerHTML = [
       `<defs><linearGradient id="cab-face" gradientUnits="userSpaceOnUse" x1="0" y1="${fy0}" x2="0" y2="${fy1}"><stop offset="0" stop-color="#714a2d"/><stop offset="1" stop-color="#4a2d1a"/></linearGradient></defs>`,
       leg(L + 0.07 * S),
@@ -423,10 +414,6 @@ function initCrate() {
       // Lit front edge of the top rail, and the reveal line under it.
       shape([[L - t, topFront, zfo], [R + t, topFront, zfo], [R + t, topFront + 0.006 * S, zfo], [L - t, topFront + 0.006 * S, zfo]], WALNUT.edge),
       shape([[L - t, floor - 0.01 * S, zfo], [R + t, floor - 0.01 * S, zfo], [R + t, floor - 0.004 * S, zfo], [L - t, floor - 0.004 * S, zfo]], '#2a190e'),
-      // Brass label holder with a card.
-      shape([[cx - lw, ly0, zfo], [cx + lw, ly0, zfo], [cx + lw, ly1, zfo], [cx - lw, ly1, zfo]], '#b8914c'),
-      shape([[cx - lw + 0.008 * S, ly0 + 0.008 * S, zfo], [cx + lw - 0.008 * S, ly0 + 0.008 * S, zfo], [cx + lw - 0.008 * S, ly1 - 0.006 * S, zfo], [cx - lw + 0.008 * S, ly1 - 0.006 * S, zfo]], '#efe8d8'),
-      `<text x="${labelX}" y="${labelY + 0.011 * S}" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="${(0.03 * S).toFixed(1)}" letter-spacing="${(0.006 * S).toFixed(1)}" fill="#4a3320">BEN VOET</text>`,
     ].join('');
 
     // Nothing of the records may show below the cabinet's base (between
