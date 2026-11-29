@@ -86,7 +86,10 @@ a {
   min-width: 0;
   padding: 22px 28px 28px;
   border-radius: 28px;
-  background: var(--surface);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
 }
 
 .device__label {

@@ -3,12 +3,12 @@
 /* On body, not :root, so var(--c) picks up the page colour (../css/site.css). */
 body {
   --bg-page: var(--ground);
-  --bg-card: var(--surface);
-  --bg-card-hover: var(--surface-2);
-  --bg-meta: var(--surface-2);
-  --bg-bar: rgba(17, 18, 20, 0.95);
-  --border: var(--rule);
-  --border-strong: #3a3b40;
+  --bg-card: var(--glass-tint);
+  --bg-card-hover: rgba(255, 255, 255, 0.11);
+  --bg-meta: rgba(255, 255, 255, 0.1);
+  --bg-bar: var(--glass-bg);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
   --text-main: var(--ink);
   --text-muted: var(--muted);
   --text-dim: var(--faint);
@@ -22,9 +22,9 @@ body {
   --font-mono: 'Anonymous Pro', 'Courier New', monospace;
   --shadow-sm: none;
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
 }
 
 * {
@@ -100,13 +100,14 @@ body {
 /* Search & Toolbar */
 .toolbar {
   position: sticky;
-  top: 0;
+  top: var(--bar-space);
   z-index: 50;
   background: var(--bg-bar);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--border);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  padding: 0.75rem 1rem;
+  border-radius: 20px;
   margin-bottom: 1.75rem;
 }
 

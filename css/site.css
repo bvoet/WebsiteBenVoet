@@ -27,12 +27,39 @@
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --ease: cubic-bezier(0.25, 1, 0.5, 1);
 
+  /* Glass: a dark frosted material over the wallpaper. The top edge
+     catches light, a hairline rim holds the shape, a soft shadow lifts it. */
+  --glass-bg: rgba(40, 40, 46, 0.4);
+  --glass-tint: rgba(255, 255, 255, 0.06); /* for many small panels: no blur */
+  --glass-blur: saturate(180%) blur(28px);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 18px 50px rgba(0, 0, 0, 0.42);
+  --bar-space: 74px; /* room a sticky toolbar leaves for the floating site bar */
+
   color-scheme: dark;
   scrollbar-color: #3a3a3c var(--ground);
 }
 
 html {
   overflow-x: clip; /* the bar's backdrop reaches the viewport edges */
+}
+
+/* The wallpaper: soft colour fields behind every page, so the glass has
+   something to frost. Fixed, so panels slide over it as you scroll. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 50vmax at 6% 2%, rgba(10, 132, 255, 0.4), transparent 70%),
+    radial-gradient(52vmax 46vmax at 98% 8%, rgba(191, 90, 242, 0.34), transparent 70%),
+    radial-gradient(58vmax 50vmax at 90% 98%, rgba(255, 55, 95, 0.24), transparent 70%),
+    radial-gradient(52vmax 44vmax at 4% 94%, rgba(100, 210, 255, 0.22), transparent 70%),
+    radial-gradient(70vmax 46vmax at 50% 55%, rgba(94, 92, 230, 0.2), transparent 72%);
 }
 
 body {
@@ -46,27 +73,24 @@ body {
   color: var(--black);
 }
 
-/* ── Site bar: a translucent layer the page scrolls under ────────────── */
+/* ── Site bar: a floating glass toolbar the page scrolls under ──────── */
 
 .site-bar {
   position: sticky;
-  top: 0;
-  z-index: 50;
+  top: 10px;
+  z-index: 100;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
   height: 52px;
+  margin-top: 10px;
+  padding: 0 8px 0 20px;
+  border-radius: 18px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
   font-family: var(--font);
-}
-
-.site-bar::before {
-  content: '';
-  position: absolute;
-  inset: 0 calc(50% - 50vw);
-  z-index: -1;
-  background: rgba(22, 22, 23, 0.72);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
 }
 
 .site-bar__home {
@@ -79,7 +103,7 @@ body {
 
 .site-bar__tools {
   display: flex;
-  gap: 22px;
+  gap: 2px;
   min-width: 0;
   margin-left: auto;
   overflow-x: auto;
@@ -92,21 +116,26 @@ body {
 
 .site-bar__tools a {
   flex: none;
-  padding: 16px 0;
-  color: rgba(245, 245, 247, 0.72);
+  padding: 7px 12px;
+  border-radius: 10px;
+  color: rgba(245, 245, 247, 0.75);
   font-size: 13px;
   letter-spacing: -0.005em;
   text-decoration: none;
-  transition: color 200ms var(--ease);
+  transition: color 200ms var(--ease), background-color 200ms var(--ease);
 }
 
 .site-bar__tools a:hover {
   color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
 }
 
+/* The current page sits in a lighter glass pill, like a selected segment. */
 .site-bar__tools a[aria-current='page'] {
   color: var(--ink);
   font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .site-bar a:focus-visible {
@@ -142,21 +171,27 @@ body {
 
 @media (max-width: 700px) {
   .site-bar {
-    gap: 18px;
+    gap: 12px;
+    padding-left: 16px;
   }
 
   .site-bar__tools {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    padding-right: 24px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    padding-right: 20px;
   }
 }
 
+/* Less transparency: solid panels, no wallpaper showing through. */
 @media (prefers-reduced-transparency: reduce) {
-  .site-bar::before {
-    background: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  :root {
+    --glass-bg: var(--surface);
+    --glass-tint: var(--surface);
+    --glass-blur: none;
+  }
+
+  body::before {
+    display: none;
   }
 }
 
@@ -166,8 +201,9 @@ body {
     --rule: #6e6e73;
   }
 
-  .site-bar::before {
-    background: var(--ground);
-    border-bottom: 1px solid var(--ink);
+  :root {
+    --glass-bg: #000;
+    --glass-blur: none;
+    --glass-shadow: inset 0 0 0 1px var(--ink);
   }
 }

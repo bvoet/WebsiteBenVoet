@@ -5,9 +5,9 @@
 /* On body, not :root, so var(--c) picks up the page colour (css/site.css). */
 body {
   --room: var(--ground);
-  --panel: var(--surface);
-  --panel-2: var(--surface-2);
-  --edge: #3a3b40;
+  --panel: var(--glass-tint);
+  --panel-2: rgba(255, 255, 255, 0.11);
+  --edge: rgba(255, 255, 255, 0.12);
   --ink-dim: var(--muted);
   --ink-faint: var(--faint);
   --orange: var(--c);
@@ -71,16 +71,19 @@ img.is-missing {
 
 .controls {
   position: sticky;
-  top: 0;
+  top: var(--bar-space);
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
   gap: 10px 16px;
   align-items: center;
-  margin: 0 -16px 16px;
-  padding: 10px 16px;
-  background: rgba(21, 18, 14, 0.92);
-  backdrop-filter: blur(6px);
+  margin: 0 0 16px;
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
 }
 
 .search {
@@ -91,10 +94,9 @@ img.is-missing {
   width: 100%;
   min-height: 44px;
   padding: 6px 14px;
-  border: 1px solid #3a3b40;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
-  background: #0b0b0c;
-  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.35);
   color: var(--lcd-fg);
   font-family: var(--font-lcd);
   font-size: 26px;
@@ -229,7 +231,10 @@ img.is-missing {
   margin-bottom: 24px;
   padding: 18px;
   border-radius: 28px;
-  background: var(--panel);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
 }
 
 .detail__head {

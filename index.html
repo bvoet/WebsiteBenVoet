@@ -11,8 +11,8 @@
     // Share links used to live on the root (#fm2=...). Forward them to the lab.
     if (/^#[a-z]{2}\d=/.test(location.hash)) location.replace('lab/' + location.hash);
   </script>
-  <link rel="stylesheet" href="css/site.css?v=20261129a" />
-  <link rel="stylesheet" href="css/home.css?v=20261129c" />
+  <link rel="stylesheet" href="css/site.css?v=20261129d" />
+  <link rel="stylesheet" href="css/home.css?v=20261129d" />
 </head>
 <body>
   <header class="site-bar">
@@ -51,7 +51,8 @@
         <span class="np__prog" aria-hidden="true"><i id="np-prog"></i></span>
       </a>
 
-      <a class="hero__shot" href="lab/" tabindex="-1" aria-hidden="true">
+      <a class="hero__shot win" href="lab/" tabindex="-1" aria-hidden="true">
+        <span class="win__bar"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title">Synth Lab</span></span>
         <img src="images/tools/lab.jpg" width="1288" height="700" alt="" />
       </a>
     </section>
@@ -65,7 +66,7 @@
             <h3 class="tile__title">Synth Lab. <span>Five synthesizers, a step sequencer and an arpeggiator.</span></h3>
             <p class="tile__desc">A rack of browser synthesizers, each a different kind of synthesis. Tweak the knobs, play with your keyboard or a MIDI controller, build a beat in the step sequencer and share your patch as a link.</p>
             <span class="tile__open">Open Synth Lab</span>
-            <img class="tile__shot" src="images/tools/lab-fm2.jpg" width="1280" height="700" alt="" loading="lazy" />
+            <span class="tile__win win"><span class="win__bar"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title">benvoet.be/lab/</span></span><img src="images/tools/lab-fm2.jpg" width="1280" height="700" alt="" loading="lazy" /></span>
           </a>
         </li>
         <li class="tile">
@@ -73,7 +74,7 @@
             <h3 class="tile__title">SongX. <span>The Neil Young songbook, 625+ songs.</span></h3>
             <p class="tile__desc">Chords and tabs for 625+ songs. Browse by album in tracklist order, filter by tuning, transpose, and hover a chord to see how to play it.</p>
             <span class="tile__open">Open the songbook</span>
-            <img class="tile__shot" src="images/tools/songx.jpg" width="1068" height="700" alt="" loading="lazy" />
+            <span class="tile__win win"><span class="win__bar"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title">benvoet.be/songx/</span></span><img src="images/tools/songx.jpg" width="1068" height="700" alt="" loading="lazy" /></span>
           </a>
         </li>
         <li class="tile">
@@ -81,7 +82,7 @@
             <h3 class="tile__title">Tuner. <span>A needle tuner through the mic.</span></h3>
             <p class="tile__desc">Reference tones per string, A4 calibration, and drop and open tunings, including the ones from SongX.</p>
             <span class="tile__open">Open the tuner</span>
-            <img class="tile__shot" src="images/tools/tuner.jpg" width="1068" height="700" alt="" loading="lazy" />
+            <span class="tile__win win"><span class="win__bar"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title">benvoet.be/tuner/</span></span><img src="images/tools/tuner.jpg" width="1068" height="700" alt="" loading="lazy" /></span>
           </a>
         </li>
         <li class="tile tile--wide">
@@ -89,7 +90,7 @@
             <h3 class="tile__title">Fretboard. <span>Scales and chords in any tuning.</span></h3>
             <p class="tile__desc">Any scale or chord on the neck. Notes or intervals, the chords in each key, common shapes, and every note playable through Synth Lab.</p>
             <span class="tile__open">Open the fretboard</span>
-            <img class="tile__shot" src="images/tools/fretboard.jpg" width="1068" height="700" alt="" loading="lazy" />
+            <span class="tile__win win"><span class="win__bar"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title">benvoet.be/fretboard/</span></span><img src="images/tools/fretboard.jpg" width="1068" height="700" alt="" loading="lazy" /></span>
           </a>
         </li>
         <li class="tile tile--half">
@@ -97,7 +98,7 @@
             <h3 class="tile__title">Kana. <span>A hiragana and katakana trainer.</span></h3>
             <p class="tile__desc">A chart to study from, a drill that keeps serving the ones you miss, and a scored quiz. Type the romaji or pick from look-alikes.</p>
             <span class="tile__open">Open the kana trainer</span>
-            <img class="tile__shot" src="images/tools/kana.jpg" width="1068" height="700" alt="" loading="lazy" />
+            <span class="tile__win win"><span class="win__bar"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title">benvoet.be/kana/</span></span><img src="images/tools/kana.jpg" width="1068" height="700" alt="" loading="lazy" /></span>
           </a>
         </li>
         <li class="tile tile--half">
@@ -105,7 +106,7 @@
             <h3 class="tile__title">Top Lane Matchups. <span>76 matchups, made for champ select.</span></h3>
             <p class="tile__desc">Olaf or Illaoi? Type the enemy champion and get the pick, summoner spells, build and lane tips.</p>
             <span class="tile__open">Open the matchups</span>
-            <img class="tile__shot" src="images/tools/lol.jpg" width="1108" height="700" alt="" loading="lazy" />
+            <span class="tile__win win"><span class="win__bar"><span class="win__lights"><i></i><i></i><i></i></span><span class="win__title">benvoet.be/lol/</span></span><img src="images/tools/lol.jpg" width="1108" height="700" alt="" loading="lazy" /></span>
           </a>
         </li>
       </ul>
@@ -158,7 +159,7 @@
     <p class="foot__legal">&copy; <span id="year">2026</span> Ben Voet</p>
   </footer>
 
-  <script type="module" src="js/home.js?v=20261129b"></script>
+  <script type="module" src="js/home.js?v=20261129d"></script>
   <script type="module" src="js/now-playing.js?v=20261129b"></script>
 </body>
 </html>
