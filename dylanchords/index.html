@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dylanchords - The Bob Dylan Songbook</title>
+  <meta name="description" content="The Bob Dylan Songbook (Dylanchords): chords, tabs, tunings and lyrics for 865+ songs. Search by album, lyrics, transpose chords, and auto-scroll." />
+  <meta name="keywords" content="Bob Dylan, chords, tabs, songbook, guitar, lyrics, Dylanchords, Eyolf Østrem, open tuning, Bootleg Series" />
+  <meta name="author" content="Eyolf Østrem" />
+
+  <link rel="apple-touch-icon" href="images/favicon.png" />
+  <link rel="shortcut icon" href="images/favicon.png" type="image/png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700&family=Karma:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/dylanchords.css" />
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="top-bar">
+        <a href="../" class="back-home">
+          <span>←</span> benvoet.be
+        </a>
+        <div class="header-actions">
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark/light theme">
+            🌙 Dark
+          </button>
+        </div>
+      </div>
+
+      <div class="header-hero">
+        <a href="./">
+          <img src="images/dylanchords_logo.png" alt="Dylanchords - The Bob Dylan Songbook" class="site-logo" />
+        </a>
+        <h1 class="site-title">The Bob Dylan Songbook</h1>
+        <p class="site-subtitle">Guitar Chords, Tabs &amp; Lyrics Archive</p>
+
+        <p class="site-intro">
+          Eyolf Østrem's comprehensive archive of Bob Dylan guitar chords, alternate tunings, and transcriptions.<br />
+          <em>“Fantastically Geeky!” — Rolling Stone</em>
+        </p>
+
+        <nav class="community-links" aria-label="External community links">
+          <a target="_blank" rel="noopener noreferrer" href="https://dylanchords.com/">Dylanchords.com ↗</a>
+          <a target="_blank" rel="noopener noreferrer" href="https://www.bobdylan.com/">Bob Dylan Official ↗</a>
+          <a target="_blank" rel="noopener noreferrer" href="https://www.expectingrain.com/">Expecting Rain ↗</a>
+          <a target="_blank" rel="noopener noreferrer" href="https://lennonchords.com/">Lennonchords ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Browse Area (Albums, Search, A-Z) -->
+    <main id="main-browse-area">
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search 865 songs, albums, lyrics, chords, tuning... (Press '/' to focus)"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="search-clear" class="search-clear" type="button" aria-label="Clear search">×</button>
+          <span class="search-hint" aria-hidden="true">/</span>
+        </div>
+
+        <div class="filter-row">
+          <div class="tab-group" role="tablist" aria-label="Browse Modes">
+            <button class="tab-btn active" data-tab="album" type="button" role="tab">📁 By Album</button>
+            <button class="tab-btn" data-tab="az" type="button" role="tab">🔤 A–Z Index</button>
+          </div>
+
+          <div class="tab-group" role="group" aria-label="Filter Categories">
+            <button class="tab-btn active" data-filter="all" type="button">All</button>
+            <button class="tab-btn" data-filter="studio" type="button">Studio Albums</button>
+            <button class="tab-btn" data-filter="unreleased" type="button">Bootlegs &amp; Live</button>
+            <button class="tab-btn" data-filter="cover" type="button">Covers</button>
+            <button class="tab-btn" data-filter="latest" type="button">Latest Added</button>
+          </div>
+
+          <label class="tuning-filter">
+            <span>Tuning</span>
+            <select id="tuning-filter" aria-label="Filter by tuning">
+              <option value="all">All tunings</option>
+            </select>
+          </label>
+
+          <span id="count-badge" class="count-badge">865 songs</span>
+        </div>
+      </div>
+
+      <!-- Alphabet Jump Bar (active in A-Z mode) -->
+      <nav id="alpha-bar" class="alpha-bar" style="display: none;" aria-label="Alphabetical jump"></nav>
+
+      <!-- View 1: Albums -->
+      <section id="album-view" class="view-panel active"></section>
+
+      <!-- View 1b: One album, in tracklist order -->
+      <section id="album-detail" class="album-detail" style="display: none;"></section>
+
+      <!-- View 2: A-Z Song List -->
+      <section id="az-view" class="view-panel"></section>
+
+      <!-- View 3: Live Search Results -->
+      <section id="search-view" class="view-panel"></section>
+
+      <p class="data-credit">
+        Chords, transcriptions and album art from <a href="https://dylanchords.com/" target="_blank" rel="noopener noreferrer">Dylanchords</a> by Eyolf Østrem.
+      </p>
+    </main>
+
+    <!-- Song Sheet Detail View (Single Song) -->
+    <article id="song-view-container" class="song-view-container" aria-live="polite">
+      <!-- Sticky Song Controls Bar -->
+      <div class="song-top-bar">
+        <div class="song-bar-content">
+          <button id="btn-back-to-browse" class="btn-back" type="button">
+            <span>←</span> All Songs
+          </button>
+
+          <div class="song-controls-group">
+            <!-- Transpose -->
+            <div class="transpose-box" title="Transpose chords up or down by semitone">
+              <span class="transpose-label">Transpose</span>
+              <button id="btn-transpose-down" class="transpose-btn" type="button" aria-label="Transpose down semitone">−</button>
+              <span id="transpose-val" class="transpose-val">0</span>
+              <button id="btn-transpose-up" class="transpose-btn" type="button" aria-label="Transpose up semitone">+</button>
+            </div>
+            <button id="btn-transpose-reset" class="ctrl-btn" type="button" title="Reset transposition to original key">Reset</button>
+
+            <!-- Auto Scroll -->
+            <button id="btn-autoscroll" class="ctrl-btn" type="button" title="Hands-free auto-scroll while playing">
+              ▶ Auto Scroll
+            </button>
+
+            <!-- Font Size -->
+            <div class="transpose-box" title="Adjust font size">
+              <button id="btn-font-down" class="transpose-btn" type="button" aria-label="Smaller font">A−</button>
+              <button id="btn-font-up" class="transpose-btn" type="button" aria-label="Larger font">A+</button>
+            </div>
+
+            <!-- Copy Chords -->
+            <button id="btn-copy" class="ctrl-btn" type="button" title="Copy chords to clipboard">
+              📋 Copy
+            </button>
+
+            <!-- Print -->
+            <button id="btn-print" class="ctrl-btn" type="button" title="Print friendly sheet">
+              🖨 Print
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Sheet Content -->
+      <div class="song-sheet">
+        <header class="song-header-area">
+          <h2 id="song-title" class="song-title-large"></h2>
+          <div id="song-album-badge" class="song-album-badge"></div>
+        </header>
+
+        <!-- Meta Grid (Written By, Tuning, Capo, Tabbed By) -->
+        <div id="song-meta-grid" class="song-meta-grid"></div>
+
+        <!-- Notes Block -->
+        <div id="song-notes-box" class="notes-box" style="display: none;"></div>
+
+        <!-- Chord Fingerings Chart -->
+        <div id="song-chords-box" class="chord-chart-box" style="display: none;">
+          <div class="chord-chart-title">Chord Fingerings</div>
+          <div id="song-chord-defs" class="chord-defs-list"></div>
+        </div>
+
+        <!-- Preformatted Chords and Lyrics -->
+        <pre id="chords-display" class="chords-display"></pre>
+      </div>
+    </article>
+  </div>
+
+  <!-- Toast Message -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Chord diagram popover -->
+  <div id="chord-pop" class="chord-pop" role="tooltip" hidden></div>
+
+  <!-- App Script -->
+  <script type="module" src="js/dylanchords.js"></script>
+</body>
+</html>

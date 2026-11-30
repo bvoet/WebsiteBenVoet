@@ -24,6 +24,7 @@ const azView = document.getElementById('az-view');
 const searchView = document.getElementById('search-view');
 const songViewContainer = document.getElementById('song-view-container');
 const mainBrowseArea = document.getElementById('main-browse-area');
+const themeToggleBtn = document.getElementById('theme-toggle');
 const toastEl = document.getElementById('toast');
 
 // Song View elements
@@ -39,6 +40,30 @@ const btnAutoScroll = document.getElementById('btn-autoscroll');
 const albumDetailView = document.getElementById('album-detail');
 const tuningSelect = document.getElementById('tuning-filter');
 const chordPop = document.getElementById('chord-pop');
+
+// Init Theme
+function initTheme() {
+  let stored = null;
+  try { stored = localStorage.getItem('songx_theme'); } catch { /* storage blocked */ }
+  const savedTheme = stored ||
+    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  setTheme(savedTheme);
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      setTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  }
+}
+
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem('songx_theme', theme); } catch { /* storage blocked */ }
+  if (themeToggleBtn) {
+    themeToggleBtn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+  }
+}
 
 function showToast(msg) {
   if (!toastEl) return;
@@ -99,7 +124,6 @@ window.addEventListener('popstate', () => {
 // ─── Albums ──────────────────────────────────────────────────────────────
 
 const COVER_URL = (mbid, size = 250) => `https://coverartarchive.org/release-group/${mbid}/front-${size}`;
-const LOCAL_COVER = (mbid) => `images/covers/${mbid}.jpg`;
 
 function albumSlug(name) {
   return name.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -144,29 +168,15 @@ function albumCover(album, size, cls) {
   fallback.className = 'album-cover-fallback';
   fallback.textContent = album.name;
   wrap.appendChild(fallback);
-  const mbid = album.meta?.mbid;
-  if (mbid) {
-    // Local 250 px thumbnail first (fast); the Cover Art Archive is the fallback,
-    // and supplies the sharper 500 px version for the big album header.
+  if (album.meta?.mbid) {
     const img = document.createElement('img');
+    img.src = COVER_URL(album.meta.mbid, size);
     img.alt = `${album.name} cover`;
-    img.loading = size > 250 ? 'eager' : 'lazy';
+    img.loading = 'lazy';
     img.decoding = 'async';
-    let triedRemote = false;
     img.addEventListener('load', () => wrap.classList.add('has-img'));
-    img.addEventListener('error', () => {
-      if (triedRemote) return img.remove();
-      triedRemote = true;
-      img.src = COVER_URL(mbid, size);
-    });
-    img.src = LOCAL_COVER(mbid);
+    img.addEventListener('error', () => img.remove());
     wrap.appendChild(img);
-
-    if (size > 250) {
-      const big = new Image();
-      big.addEventListener('load', () => { img.src = big.src; triedRemote = true; });
-      big.src = COVER_URL(mbid, size);
-    }
   }
   return wrap;
 }
@@ -627,14 +637,6 @@ function openSong(song, pushState = true) {
   songMetaGridEl.innerHTML = '';
   if (song.tuning) {
     addMetaItem('Tuning', song.tuning, true);
-    // Open the tuner set to this tuning (six-note tunings only).
-    if (/^(?:[A-G][#b]?){6}$/.test(song.tuning)) {
-      const tune = document.createElement('a');
-      tune.className = 'meta-tune';
-      tune.href = `../tuner/?tuning=${encodeURIComponent(song.tuning)}`;
-      tune.textContent = 'Tune up →';
-      songMetaGridEl.lastElementChild.appendChild(tune);
-    }
   }
   if (song.capo) {
     addMetaItem('Capo', song.capo, false);
@@ -1021,6 +1023,7 @@ function setupEvents() {
 
 // Startup
 document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
   setupEvents();
   loadData();
 });

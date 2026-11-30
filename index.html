@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Ben Voet</title>
-  <meta name="description" content="Ben Voet: guitarist and builder of browser instruments. Flip through the crate: Synth Lab, the SongX Neil Young songbook, a tuner, a fretboard, kana and more." />
+  <meta name="description" content="Ben Voet: guitarist and builder of browser instruments. Flip through the crate: Synth Lab, the SongX Neil Young songbook, the Dylanchords Bob Dylan songbook, a tuner, a fretboard, kana and more." />
   <meta name="theme-color" content="#0b0b0c" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15.5' fill='%230b0b0c'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%232a2a2e' stroke-width='1'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%232a2a2e' stroke-width='1'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f4f1ec'/%3E%3Ccircle cx='16' cy='16' r='1.3' fill='%230b0b0c'/%3E%3C/svg%3E" />
   <script>
@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&amp;display=swap" />
   <!-- Lettering on the album sleeves (images/covers.svg), subset to the glyphs they use. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;125,800&amp;family=Big+Shoulders+Display:wght@900&amp;family=Bowlby+One&amp;family=Metal+Mania&amp;family=Noto+Sans+JP:wght@900&amp;family=Shrikhand&amp;family=Yellowtail&amp;text=%20%2B-01234567%3DABCDEFGHIKLMNOPRSTUVWXYZaceghinoprstuvyz%C2%B7%E2%85%93%E2%88%92%E3%81%8B%E3%81%8C%E3%81%AA%E3%81%B2%E3%82%89%E3%82%AB%E3%82%BF%E3%83%8A%E3%83%BB&amp;display=block" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;125,800&amp;family=Big+Shoulders+Display:wght@900&amp;family=Bowlby+One&amp;family=Metal+Mania&amp;family=Noto+Sans+JP:wght@900&amp;family=Shrikhand&amp;family=Yellowtail&amp;text=%20%2B-012345678%3DABCDEFGHIKLMNOPRSTUVWXYZacdeghilnoprstuvyz%C2%B7%E2%85%93%E2%88%92%E3%81%8B%E3%81%8C%E3%81%AA%E3%81%B2%E3%82%89%E3%82%AB%E3%82%BF%E3%83%8A%E3%83%BB&amp;display=block" />
   <link rel="stylesheet" href="css/site.css?v=20261130c" />
   <link rel="stylesheet" href="css/home.css?v=20261130d" />
 </head>
@@ -26,6 +26,7 @@
       <nav class="site-bar__tools" aria-label="Tools">
         <a href="lab/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#lab" /></svg><span>Synth Lab</span></a>
         <a href="songx/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#songx" /></svg><span>SongX</span></a>
+        <a href="dylanchords/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#dylanchords" /></svg><span>Dylanchords</span></a>
         <a href="tuner/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#tuner" /></svg><span>Tuner</span></a>
         <a href="fretboard/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#fretboard" /></svg><span>Fretboard</span></a>
         <a href="kana/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#kana" /></svg><span>Kana</span></a>
@@ -86,6 +87,22 @@
           <p class="note__foot">
             <a class="play" href="songx/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open SongX</a>
             <span class="note__cat">BV 02</span>
+          </p>
+        </article>
+        <article class="note" data-for="dylanchords" hidden>
+          <h2 class="note__title">Dylanchords</h2>
+          <p class="note__line">Chords and tabs for 865+ Bob Dylan songs.</p>
+          <ol class="note__tracks">
+            <li><span class="note__side">A1</span>Every album, song by song</li>
+            <li><span class="note__side">A2</span>Chords, bass runs and tabs</li>
+            <li><span class="note__side">A3</span>Transpose by semitone</li>
+            <li><span class="note__side">B1</span>Chord fingerings</li>
+            <li><span class="note__side">B2</span>Open &amp; drop tunings</li>
+            <li><span class="note__side">B3</span>Bootlegs and covers</li>
+          </ol>
+          <p class="note__foot">
+            <a class="play" href="dylanchords/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Dylanchords</a>
+            <span class="note__cat">BV 03</span>
           </p>
         </article>
         <article class="note" data-for="tuner" hidden>
@@ -170,6 +187,15 @@
                 <svg class="record__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#songx" /></svg>
               </span>
               <span class="record__name">SongX</span>
+            </a>
+          </li>
+          <li class="record" data-id="dylanchords" data-accent="#4ea8de" style="--accent: #4ea8de">
+            <a class="record__link" href="dylanchords/">
+              <span class="record__face">
+                <svg class="record__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#vinyl" /></svg>
+                <svg class="record__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#dylanchords" /></svg>
+              </span>
+              <span class="record__name">Dylanchords</span>
             </a>
           </li>
           <li class="record" data-id="tuner" data-accent="#3ad6c6" style="--accent: #3ad6c6">

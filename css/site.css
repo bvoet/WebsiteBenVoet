@@ -36,6 +36,7 @@
 /* Album colours. The class is on <body> of each tool page. */
 .t-lab { --accent: #ff6a2b; }
 .t-songx { --accent: #f0b43c; }
+.t-dylanchords { --accent: #4ea8de; }
 .t-tuner { --accent: #3ad6c6; }
 .t-fret { --accent: #a68bff; }
 .t-kana { --accent: #ff86b3; }

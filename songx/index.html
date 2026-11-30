@@ -11,48 +11,55 @@
   <link rel="apple-touch-icon" href="images/icon_ipryl.png" />
   <link rel="shortcut icon" href="images/favicon.ico" />
 
-  <link href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
-
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&amp;display=swap" />
-  <!-- Lettering on the album sleeves (images/covers.svg), subset to the glyphs they use. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;125,800&amp;family=Big+Shoulders+Display:wght@900&amp;family=Bowlby+One&amp;family=Metal+Mania&amp;family=Noto+Sans+JP:wght@900&amp;family=Shrikhand&amp;family=Yellowtail&amp;text=%20%2B-01234567%3DABCDEFGHIKLMNOPRSTUVWXYZaceghinoprstuvyz%C2%B7%E2%85%93%E2%88%92%E3%81%8B%E3%81%8C%E3%81%AA%E3%81%B2%E3%82%89%E3%82%AB%E3%82%BF%E3%83%8A%E3%83%BB&amp;display=block" />
-  <link rel="stylesheet" href="../css/site.css?v=20261130c" />
-  <link rel="stylesheet" href="css/songx.css?v=20261130a" />
+  <link href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700&family=Karma:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/songx.css" />
 </head>
-<body class="t-songx">
+<body>
 
-  <header class="site-bar">
-    <a class="site-bar__home" href="../">Ben Voet</a>
-    <nav class="site-bar__tools" aria-label="Tools">
-      <a href="../lab/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#lab" /></svg><span>Synth Lab</span></a>
-      <a href="../songx/" aria-current="page"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#songx" /></svg><span>SongX</span></a>
-      <a href="../tuner/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#tuner" /></svg><span>Tuner</span></a>
-      <a href="../fretboard/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#fretboard" /></svg><span>Fretboard</span></a>
-      <a href="../kana/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#kana" /></svg><span>Kana</span></a>
-      <a href="../lol/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#lol" /></svg><span>Matchups</span></a>
-    </nav>
-  </header>
   <div class="container">
-
-    <section class="band">
-      <a class="band__record" href="../#songx" aria-label="Back to the crate">
-        <svg class="band__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#vinyl" /></svg>
-        <svg class="band__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg#songx" /></svg>
-      </a>
-      <div class="band__text">
-        <h1 class="band__title">SongX</h1>
-        <p class="band__lead">The Neil Young songbook: chords and tabs for 625+ songs.</p>
+    <!-- Header -->
+    <header class="site-header">
+      <div class="top-bar">
+        <a href="../" class="back-home">
+          <span>←</span> benvoet.be
+        </a>
+        <div class="header-actions">
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark/light theme">
+            🌙 Dark
+          </button>
+        </div>
       </div>
-    </section>
+
+      <div class="header-hero">
+        <a href="./">
+          <img src="images/songx_logo.png" alt="SongX.se - The Neil Young Songbook" class="site-logo" />
+        </a>
+        <h1 class="site-title">The Neil Young Songbook</h1>
+        <p class="site-subtitle">Guitar Chords, Tabs &amp; Lyrics Archive</p>
+
+        <p class="site-intro">
+          The Rustie community has together made this collection of guitar chords and tabs possible, special thanks to Roel, Robert &amp; Fredrik Johansson.<br />
+          <em>Powered by Rust, sponsored by Nobody!</em>
+        </p>
+
+        <nav class="community-links" aria-label="External community links">
+          <a target="_blank" rel="noopener noreferrer" href="https://www.neilyoungarchives.com">Neil Young Archives ↗</a>
+          <a target="_blank" rel="noopener noreferrer" href="http://www.rustradio.org">Rust Radio ↗</a>
+          <a target="_blank" rel="noopener noreferrer" href="http://www.sugarmtn.org/">Sugar Mountain ↗</a>
+          <a target="_blank" rel="noopener noreferrer" href="http://neilyoungnews.thrasherswheat.org/">Thrasher's Wheat ↗</a>
+        </nav>
+      </div>
+    </header>
 
     <!-- Main Browse Area (Albums, Search, A-Z) -->
     <main id="main-browse-area">
       <!-- Toolbar -->
       <div class="toolbar">
         <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
+          <span class="search-icon" aria-hidden="true">🔍</span>
           <input
             type="search"
             id="search-input"
@@ -67,8 +74,8 @@
 
         <div class="filter-row">
           <div class="tab-group" role="tablist" aria-label="Browse Modes">
-            <button class="tab-btn active" data-tab="album" type="button" role="tab">By Album</button>
-            <button class="tab-btn" data-tab="az" type="button" role="tab">A–Z Index</button>
+            <button class="tab-btn active" data-tab="album" type="button" role="tab">📁 By Album</button>
+            <button class="tab-btn" data-tab="az" type="button" role="tab">🔤 A–Z Index</button>
           </div>
 
           <div class="tab-group" role="group" aria-label="Filter Categories">
@@ -143,12 +150,12 @@
 
             <!-- Copy Chords -->
             <button id="btn-copy" class="ctrl-btn" type="button" title="Copy chords to clipboard">
-              Copy
+              📋 Copy
             </button>
 
             <!-- Print -->
             <button id="btn-print" class="ctrl-btn" type="button" title="Print friendly sheet">
-              Print
+              🖨 Print
             </button>
           </div>
         </div>

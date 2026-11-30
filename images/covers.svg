@@ -29,6 +29,19 @@
   <g transform="translate(494 104) rotate(-14)"><circle r="58" fill="#f4ecdb"/><circle r="51" fill="none" stroke="#c95a2c" stroke-width="2"/><text y="6" font-family="Shrikhand" font-size="34" fill="#c95a2c" text-anchor="middle">625+</text><text y="30" font-family="Hanken Grotesk" font-weight="800" font-size="13" letter-spacing="2" fill="#0f2419" text-anchor="middle">SONGS</text></g>
   <text x="40" y="74" font-family="Hanken Grotesk" font-weight="800" font-size="17" letter-spacing="3" fill="#f4ecdb">THE NEIL YOUNG SONGBOOK</text>
 </symbol>
+<symbol id="dylanchords" viewBox="0 0 600 600">
+  <rect width="600" height="600" fill="#16293d"/>
+  <circle cx="300" cy="280" r="196" fill="none" stroke="#4ea8de" stroke-width="3"/>
+  <circle cx="300" cy="280" r="158" fill="#4ea8de"/>
+  <path d="M0 368 L90 340 L180 364 L270 326 L360 356 L470 324 L600 358 L600 600 L0 600 Z" fill="#23415f"/>
+  <path d="M0 418 L140 396 L280 422 L420 390 L600 418 L600 600 L0 600 Z" fill="#d46a34"/>
+  <path d="M0 462 L180 448 L360 468 L600 448 L600 600 L0 600 Z" fill="#0d1824"/>
+  <path d="M276 462 L324 462 L410 600 L190 600 Z" fill="#16293d"/>
+  <path d="M300 468 L300 600" stroke="#f4ecdb" stroke-width="4" stroke-dasharray="14 14" opacity=".7"/>
+  <text x="38" y="556" font-family="Shrikhand" font-size="82" fill="#4ea8de">Dylanchords</text>
+  <g transform="translate(494 104) rotate(-14)"><circle r="58" fill="#f4ecdb"/><circle r="51" fill="none" stroke="#d46a34" stroke-width="2"/><text y="6" font-family="Shrikhand" font-size="34" fill="#d46a34" text-anchor="middle">865+</text><text y="30" font-family="Hanken Grotesk" font-weight="800" font-size="13" letter-spacing="2" fill="#0d1824" text-anchor="middle">SONGS</text></g>
+  <text x="40" y="74" font-family="Hanken Grotesk" font-weight="800" font-size="17" letter-spacing="3" fill="#f4ecdb">THE BOB DYLAN SONGBOOK</text>
+</symbol>
 <symbol id="tuner" viewBox="0 0 600 600">
   <rect width="600" height="600" fill="#0f6a61"/>
   <line x1="114.7" y1="313" x2="69.6" y2="287" stroke="#f2ece0" stroke-width="7" stroke-linecap="round"/>
