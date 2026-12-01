@@ -112,33 +112,6 @@ body {
   border-color: var(--accent);
 }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.theme-toggle {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  color: var(--text-main);
-  font-size: 1rem;
-  padding: 0.35rem 0.75rem;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  transition: all 0.15s ease;
-}
-
-.theme-toggle:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 .header-hero {
   text-align: center;
   padding: 0.5rem 0 1rem;
@@ -1156,8 +1129,6 @@ body {
   .site-header,
   .toolbar,
   .song-top-bar,
-  .header-actions,
-  .theme-toggle,
   .btn-back,
   .song-controls-group,
   .toast {
