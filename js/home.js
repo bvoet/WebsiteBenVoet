@@ -1,9 +1,11 @@
-// Landing page: the record crate. js/now-playing.js runs the now-playing row.
+// Landing page: Ben's record player. js/now-playing.js runs the now-playing row.
 //
-// One continuous position `pos` drives every record: 0 = first record up
-// front, 1 = it has been flipped forward and the second stands up front.
-// Dragging writes pos 1:1; releasing, the wheel and the keys hand it to a
-// spring, so any input can catch a flip mid-flight.
+// The album on the platter is a tool and its tracklist is what the tool
+// does. Point at a track (hover, focus, tap, ↑/↓ in the list) and the
+// tonearm swings to the start of that track's band on the record. Switch
+// albums from the shelf, ←/→ or a swipe across the player: the arm parks,
+// the record slides off, the next one slides out of its sleeve and the
+// arm drops on A1.
 
 const yearEl = document.getElementById('year');
 if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -11,410 +13,317 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 // iOS only shows :active press states when a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
-const crate = document.getElementById('crate');
-const records = crate ? [...crate.querySelectorAll('.record')] : [];
-if (records.length) initCrate();
+const deck = document.getElementById('deck');
+if (deck) initDeck();
 
-function initCrate() {
-  const notes = [...document.querySelectorAll('.note')];
-  const status = document.getElementById('crate-status');
-  const hint = crate.querySelector('.crate__hint');
+function initDeck() {
+  const player = document.getElementById('player');
+  const platter = document.getElementById('platter');
+  const slot = platter.querySelector('.disc-slot');
+  const disc = platter.querySelector('.disc');
+  const bandsSvg = platter.querySelector('.disc__bands');
+  const label = platter.querySelector('.disc__label');
+  const sleeve = deck.querySelector('.deck__sleeve');
+  const arms = [...player.querySelectorAll('.arm__rot')];
+  const keys = [...player.querySelectorAll('.player__key')];
+  const speeds = [...player.querySelectorAll('.player__speed')];
+  const shelfItems = [...deck.querySelectorAll('.shelf__item')];
+  const steps = [...deck.querySelectorAll('.shelf__step')];
+  const notes = [...document.querySelectorAll('#notes .note')];
+  const status = document.getElementById('deck-status');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const coarse = matchMedia('(pointer: coarse)');
-  const last = records.length - 1;
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const ease = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
-  const links = records.map((li) => li.querySelector('.record__link'));
-  const shades = records.map((li) => {
-    const s = document.createElement('span');
-    s.className = 'record__shade';
-    li.querySelector('.record__face').append(s);
-    return s;
-  });
-  notes.forEach((n) => n.removeAttribute('hidden'));
-  if (hint && coarse.matches) hint.textContent = 'Swipe to flip';
+  const albums = notes.map((n) => ({
+    id: n.dataset.for,
+    accent: n.dataset.accent,
+    note: n,
+    title: n.querySelector('.note__title').textContent,
+    line: n.querySelector('.note__line').textContent,
+    href: n.querySelector('.play').getAttribute('href'),
+    speed: n.querySelector('.note__meta').dataset.speed,
+    rows: [...n.querySelectorAll('.note__tracks a')],
+  }));
 
-  const fromHash = records.findIndex((li) => `#${li.dataset.id}` === location.hash);
-  let pos = Math.max(0, fromHash);
-  let target = pos;
-  let vel = 0; // records per second
-  let damping = 1; // damping ratio: 1 = no bounce
-  let raf = 0;
-  let lastT = 0;
-  let front = -1;
-  let size = 400;
+  // ── Geometry, in the player's 1000 × 740 units ───────────────────────
+  // Spindle C, arm pivot P, pivot-to-stylus length L. The grooves run from
+  // radius OUT in to IN; tracks are equal bands with a quiet gap between.
+  const C = { x: 405, y: 370 };
+  const P = { x: 850, y: 150 };
+  const L = 500;
+  const OUT = 316;
+  const IN = 152;
+  const GAP = 6;
 
-  // ── Geometry: where record i sits for a distance d = i - pos ─────────
-  function place(d) {
-    if (d >= 0) {
-      // Standing, leaning back on the next one, deeper in the crate.
-      const t = Math.min(d, 6);
-      return {
-        transform: `translate3d(0, ${(-t * size * 0.05).toFixed(2)}px, ${(-t * size * 0.19).toFixed(2)}px) rotateX(8deg)`,
-        shade: Math.min(0.62, t * 0.16),
-      };
-    }
-    // Flipped toward you, tipping over the front wall.
-    const f = Math.min(-d, 1);
-    const extra = Math.max(-d - 1, 0);
-    // They tip toward you and come to rest just past flat, out of sight
-    // behind the cabinet's front wall.
-    const ease = f * f * (3 - 2 * f);
-    const angle = 8 - ease * 100;
-    const y = 0;
-    const z = ease * size * 0.1 + extra * size * 0.035;
-    return {
-      transform: `translate3d(0, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${angle.toFixed(2)}deg)`,
-      shade: f * 0.45 + Math.min(extra, 3) * 0.05,
-    };
-  }
-
-  function render() {
-    for (let i = 0; i < records.length; i++) {
-      const d = i - pos;
-      const p = place(d);
-      records[i].style.transform = p.transform;
-      // Flat layers, stacked by hand: flipped records in front, the rest
-      // deeper the further back they stand.
-      records[i].style.zIndex = String(d < 0 ? 200 + Math.round(-d * 10) : 100 - Math.round(d * 10));
-      shades[i].style.opacity = p.shade.toFixed(3);
-    }
-    const next = clamp(Math.round(pos), 0, last);
-    if (next !== front) setFront(next);
-  }
-
-  function setFront(i) {
-    const first = front === -1;
-    if (front >= 0) {
-      records[front].classList.remove('is-front');
-      links[front].removeAttribute('aria-current');
-    }
-    front = i;
-    const li = records[i];
-    li.classList.add('is-front');
-    links[i].setAttribute('aria-current', 'true');
-    notes.forEach((n) => n.classList.toggle('is-current', n.dataset.for === li.dataset.id));
-    document.body.style.setProperty('--accent', li.dataset.accent);
-    if (!first) {
-      status.textContent = `${li.querySelector('.record__name').textContent}, record ${i + 1} of ${records.length}`;
-      history.replaceState(null, '', `#${li.dataset.id}`);
-    }
-  }
-
-  // ── Spring ───────────────────────────────────────────────────────────
-  function tick(now) {
-    const dt = Math.min((now - lastT) / 1000, 1 / 30);
-    lastT = now;
-    const k = 190;
-    const c = 2 * Math.sqrt(k) * damping;
-    vel += (k * (target - pos) - c * vel) * dt;
-    pos += vel * dt;
-    if (Math.abs(target - pos) < 0.0005 && Math.abs(vel) < 0.002) {
-      pos = target;
-      vel = 0;
-      raf = 0;
-      render();
-      return;
-    }
-    render();
-    raf = requestAnimationFrame(tick);
-  }
-
-  function animate() {
-    if (reduce.matches) {
-      pos = target;
-      vel = 0;
-      render();
-      return;
-    }
-    if (!raf) {
-      lastT = performance.now();
-      raf = requestAnimationFrame(tick);
-    }
-  }
-
-  function go(i, { bounce = false } = {}) {
-    target = clamp(Math.round(i), 0, last);
-    damping = bounce ? 0.78 : 1;
-    crate.classList.add('is-used');
-    animate();
-  }
-
-  // ── Drag: pull toward you or swipe sideways ──────────────────────────
-  let drag = null;
-  let dragged = false;
-
-  crate.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || pulling) return;
-    dragged = false;
-    drag = { x: e.clientX, y: e.clientY, pos0: pos, axis: null, samples: [[e.timeStamp, pos]], id: e.pointerId };
-  });
-
-  crate.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x;
-    const dy = e.clientY - drag.y;
-    if (!drag.axis) {
-      if (Math.hypot(dx, dy) < 6) return;
-      // Touch: vertical belongs to page scroll (touch-action: pan-y).
-      drag.axis = Math.abs(dx) > Math.abs(dy) || e.pointerType === 'mouse' ? 'x' : 'y';
-      if (drag.axis === 'y' && e.pointerType !== 'mouse') {
-        drag = null;
-        return;
-      }
-      dragged = true;
-      crate.setPointerCapture(e.pointerId);
-      crate.classList.add('is-dragging', 'is-used');
-      cancelAnimationFrame(raf);
-      raf = 0;
-      vel = 0;
-    }
-    // Pulling down or swiping left flips forward. A record per ~0.45 S.
-    const travel = Math.abs(dx) > Math.abs(dy) ? -dx : dy;
-    let p = drag.pos0 + travel / (size * 0.45);
-    if (p < 0) p *= 0.25; // rubber band past the first record
-    if (p > last) p = last + (p - last) * 0.25; // and past the last
-    pos = p;
-    target = p;
-    drag.samples.push([e.timeStamp, p]);
-    if (drag.samples.length > 6) drag.samples.shift();
-    render();
-  });
-
-  function endDrag(e) {
-    if (!drag || e.pointerId !== drag.id) return;
-    const s = drag.samples;
-    drag = null;
-    crate.classList.remove('is-dragging');
-    if (!dragged) return;
-    const [t0, p0] = s[0];
-    const [t1, p1] = s[s.length - 1];
-    vel = t1 > t0 ? ((p1 - p0) / (t1 - t0)) * 1000 : 0;
-    if (reduce.matches) vel = 0;
-    go(pos + clamp(vel * 0.16, -2.5, 2.5), { bounce: true });
-  }
-  crate.addEventListener('pointerup', endDrag);
-  crate.addEventListener('pointercancel', endDrag);
-  crate.addEventListener('dragstart', (e) => e.preventDefault());
-
-  // ── Wheel and trackpad: flip, but hand the page back at either end ───
-  // A wheel gesture belongs either to the crate or to the page, never both.
-  // Chrome only lets the first event of a gesture be cancelled, so a
-  // gesture the page already owns must not flip the crate; one the crate
-  // owns keeps blocking page scroll until it pauses, even after it reaches
-  // the last record, so a trackpad's momentum tail can't scroll the page.
-  let snapTimer = 0;
-  let ownedUntil = 0;
-  crate.addEventListener('wheel', (e) => {
-    if (e.ctrlKey || !e.cancelable) return; // pinch zoom, or the page owns it
-    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
-    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-    const delta = (sideways ? e.deltaX : e.deltaY) * unit;
-    const owned = e.timeStamp < ownedUntil;
-    const atEnd = (target <= 0 && delta < 0) || (target >= last && delta > 0);
-    // A fresh vertical gesture at an end scrolls the page. Sideways never
-    // does: there is no sideways page scroll, only history swipes.
-    if (atEnd && !owned && !sideways) return;
-    e.preventDefault();
-    ownedUntil = e.timeStamp + 250;
-    if (atEnd) return;
-    target = clamp(target + delta / 170, 0, last);
-    damping = 1;
-    crate.classList.add('is-used');
-    animate();
-    clearTimeout(snapTimer);
-    snapTimer = setTimeout(() => go(target), 120);
-  }, { passive: false });
-
-  // ── Keys ─────────────────────────────────────────────────────────────
-  function step(by) {
-    go(clamp(Math.round(target) + by, 0, last));
-    if (crate.contains(document.activeElement)) links[clamp(Math.round(target), 0, last)].focus({ preventScroll: true });
-  }
-
-  crate.addEventListener('keydown', (e) => {
-    const map = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-    if (e.key in map) {
-      e.preventDefault();
-      step(map[e.key]);
-    } else if (e.key === 'Home' || e.key === 'End') {
-      e.preventDefault();
-      step(e.key === 'Home' ? -last : last);
-    }
-  });
-
-  // Left and right work anywhere on the page that isn't a control.
-  document.addEventListener('keydown', (e) => {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (document.activeElement !== document.body) return;
-    if (e.key === 'ArrowRight') step(1);
-    else if (e.key === 'ArrowLeft') step(-1);
-  });
-
-  // ── Clicks: a record behind flips forward; the front one plays ───────
-  let pointerFocus = false;
-  crate.addEventListener('pointerdown', () => { pointerFocus = true; }, true);
-  addEventListener('pointerup', () => { pointerFocus = false; });
-
-  links.forEach((link, i) => {
-    link.addEventListener('focus', () => {
-      if (!pointerFocus) go(i);
+  function bands(n) {
+    const w = (OUT - IN - (n - 1) * GAP) / n;
+    return Array.from({ length: n }, (_, i) => {
+      const o = OUT - i * (w + GAP);
+      return { o, i: o - w };
     });
-
-    link.addEventListener('click', (e) => {
-      if (dragged) {
-        e.preventDefault();
-        dragged = false;
-        return;
-      }
-      if (i !== front) {
-        e.preventDefault();
-        go(i);
-        return;
-      }
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (reduce.matches) return;
-      e.preventDefault();
-      pull(i);
-    });
-  });
-
-  // A click on the top edge of a record further back flips to it: the
-  // front-most projected box under the pointer wins.
-  crate.addEventListener('click', (e) => {
-    if (e.target.closest('.record__link')) return;
-    if (dragged) {
-      dragged = false;
-      return;
-    }
-    const hit = records
-      .map((li, i) => ({ i, d: i - pos, r: li.querySelector('.record__sleeve').getBoundingClientRect() }))
-      .filter(({ d, r }) => d > 0.5 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)
-      .sort((a, b) => a.d - b.d)[0];
-    if (hit) go(hit.i);
-  });
-
-  // Pull the vinyl out of the sleeve, then open the tool. The sleeve
-  // morphs into the tool page's sleeve where view transitions exist.
-  let pulling = false;
-  function pull(i) {
-    if (pulling) return;
-    pulling = true;
-    const li = records[i];
-    li.classList.add('is-pulling');
-    li.querySelector('.record__sleeve').style.viewTransitionName = 'sleeve';
-    setTimeout(() => { location.href = links[i].href; }, 440);
   }
 
-  // Coming back through the history cache: put the record away again.
+  // Clockwise turn from the rest (arm pointing straight down) that puts
+  // the stylus at radius r. The stylus moves inward as the angle grows.
+  function armAngle(r) {
+    let lo = 0;
+    let hi = 1.1;
+    for (let k = 0; k < 32; k++) {
+      const m = (lo + hi) / 2;
+      const d = Math.hypot(P.x - L * Math.sin(m) - C.x, P.y + L * Math.cos(m) - C.y);
+      if (d > r) lo = m;
+      else hi = m;
+    }
+    return (lo * 180) / Math.PI;
+  }
+
+  function drawBands(n) {
+    const b = bands(n);
+    let s = '<circle r="323" fill="none" stroke="rgb(255 255 255 / .07)" stroke-width="1.5"/>';
+    let g = '';
+    for (let r = OUT - 2; r > IN + 2; r -= 3.5) g += `<circle r="${r.toFixed(1)}"/>`;
+    s += `<g fill="none" stroke="rgb(255 255 255 / .045)" stroke-width=".8">${g}</g>`;
+    b.forEach((band) => {
+      s += `<circle class="disc__band" r="${((band.o + band.i) / 2).toFixed(1)}" fill="none" stroke-width="${(band.o - band.i).toFixed(1)}"/>`;
+    });
+    for (let k = 1; k < n; k++) {
+      const r = b[k].o + GAP / 2;
+      s += `<circle r="${r.toFixed(1)}" fill="none" stroke="#050505" stroke-width="${GAP - 1}"/>`;
+      s += `<circle r="${(r + GAP / 2).toFixed(1)}" fill="none" stroke="rgb(255 255 255 / .1)" stroke-width="1"/>`;
+    }
+    s += `<circle r="${IN - 2}" fill="none" stroke="rgb(255 255 255 / .06)" stroke-width="1"/>`;
+    bandsSvg.innerHTML = s;
+    return [...bandsSvg.querySelectorAll('.disc__band')];
+  }
+
+  // ── State ────────────────────────────────────────────────────────────
+  let album = 0;
+  let track = 0;
+  let gen = 0;
+  let bandEls = [];
+  let rows = [];
+  let cursor = null;
+
+  function setArm(deg) {
+    arms.forEach((a) => { a.style.transform = `rotate(${deg.toFixed(2)}deg)`; });
+  }
+
+  function setSpeed(speed) {
+    const is45 = speed === '45';
+    keys.forEach((k) => k.classList.toggle('is-on', k.classList.contains(is45 ? 'player__key--45' : 'player__key--33')));
+    speeds.forEach((t) => t.classList.toggle('is-on', t.dataset.speed === speed));
+    disc.classList.toggle('is-45', is45);
+  }
+
+  function needleTo(i) {
+    track = i;
+    const band = bands(bandEls.length)[i];
+    setArm(armAngle(band.o - 6)); // the start of the track
+    bandEls.forEach((e, k) => e.classList.toggle('is-on', k === i));
+    rows.forEach((a, k) => a.classList.toggle('is-on', k === i));
+    moveCursor();
+  }
+
+  function moveCursor() {
+    const row = rows[track];
+    if (!cursor || !row) return;
+    const top = row.getBoundingClientRect().top - cursor.parentElement.getBoundingClientRect().top;
+    cursor.style.height = `${row.offsetHeight}px`;
+    cursor.style.transform = `translateY(${top}px)`;
+  }
+
+  function makeCursor(note) {
+    const c = document.createElement('span');
+    c.className = 'note__cursor';
+    c.setAttribute('aria-hidden', 'true');
+    note.prepend(c);
+    return c;
+  }
+
+  // Rows answer the pointer, focus and ↑/↓.
+  function wireRows(list) {
+    list.forEach((a, k) => {
+      a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') needleTo(k); });
+      a.addEventListener('pointerdown', (e) => {
+        a.dataset.armed = String(e.pointerType === 'mouse' || a.classList.contains('is-on'));
+        needleTo(k);
+      });
+      a.addEventListener('focus', () => needleTo(k));
+      a.addEventListener('keydown', (e) => {
+        const to = e.key === 'ArrowDown' ? k + 1 : e.key === 'ArrowUp' ? k - 1 : -1;
+        if (to < 0 || to >= list.length) return;
+        e.preventDefault();
+        list[to].focus();
+      });
+      a.addEventListener('click', (e) => {
+        // On touch the first tap shows where the needle lands; the next opens.
+        if (a.dataset.armed === 'false') {
+          a.dataset.armed = 'true';
+          e.preventDefault();
+          return;
+        }
+        markMorph();
+      });
+    });
+  }
+
+  // The sleeve that morphs into the tool page's header sleeve.
+  function markMorph() {
+    const shown = getComputedStyle(sleeve).display !== 'none';
+    const el = shown ? sleeve : shelfItems[album]?.querySelector('svg');
+    if (el) el.style.viewTransitionName = 'sleeve';
+  }
+
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
-    pulling = false;
-    records.forEach((li) => {
-      li.classList.remove('is-pulling');
-      li.querySelector('.record__sleeve').style.viewTransitionName = '';
+    document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => { el.style.viewTransitionName = ''; });
+  });
+
+  // ── The shelf switches records ───────────────────────────────────────
+  function showAlbum(i) {
+    const a = albums[i];
+    album = i;
+    notes.forEach((n, k) => {
+      n.hidden = k !== i;
+      n.classList.toggle('is-current', k === i);
+    });
+    rows = a.rows;
+    cursor = a.note.querySelector('.note__cursor');
+    document.body.style.setProperty('--accent', a.accent);
+    shelfItems.forEach((s, k) => {
+      if (k === i) s.setAttribute('aria-current', 'true');
+      else s.removeAttribute('aria-current');
+    });
+    steps[0].disabled = i === 0;
+    steps[1].disabled = i === albums.length - 1;
+    platter.href = a.href;
+    platter.setAttribute('aria-label', `Open ${a.title}`);
+  }
+
+  function loadRecord(i) {
+    const a = albums[i];
+    label.querySelector('use').setAttribute('href', `images/covers.svg#${a.id}`);
+    sleeve.querySelector('use').setAttribute('href', `images/covers.svg#${a.id}`);
+    bandEls = drawBands(a.rows.length);
+    setSpeed(a.speed);
+  }
+
+  function selectAlbum(i) {
+    if (i === album || i < 0 || i >= albums.length) return;
+    const g = ++gen;
+    showAlbum(i);
+    status.textContent = `${albums[i].title}, album ${i + 1} of ${albums.length}`;
+    history.replaceState(null, '', `${location.search}#${albums[i].id}`);
+
+    if (reduce.matches) {
+      loadRecord(i);
+      needleTo(0);
+      return;
+    }
+
+    // Lift and park the arm; the record and its sleeve leave.
+    player.classList.add('is-lifted');
+    setArm(0);
+    slot.getAnimations().forEach((x) => x.cancel());
+    sleeve.getAnimations().forEach((x) => x.cancel());
+    slot.animate(
+      [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '0.97' }],
+      { duration: 220, delay: 140, easing: 'ease-out', fill: 'forwards' },
+    );
+    sleeve.animate(
+      [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '-6% 0' }],
+      { duration: 240, easing: 'ease-out', fill: 'forwards' },
+    );
+
+    // The next record slides out of its sleeve onto the platter.
+    setTimeout(() => {
+      if (g !== gen) return;
+      loadRecord(i);
+      slot.getAnimations().forEach((x) => x.cancel());
+      sleeve.getAnimations().forEach((x) => x.cancel());
+      slot.animate(
+        [{ opacity: 0, translate: '-24% 0', rotate: '-40deg' }, { opacity: 1, translate: '0 0', rotate: '0deg' }],
+        { duration: 520, easing: ease },
+      );
+      sleeve.animate(
+        [{ opacity: 0, translate: '12% 0' }, { opacity: 1, translate: '0 0' }],
+        { duration: 520, easing: ease },
+      );
+    }, 380);
+
+    // The arm comes over and drops on A1.
+    setTimeout(() => { if (g === gen) needleTo(0); }, 820);
+    setTimeout(() => { if (g === gen) player.classList.remove('is-lifted'); }, 1400);
+  }
+
+  // ── Input ────────────────────────────────────────────────────────────
+  function step(dir) {
+    selectAlbum(album + dir);
+  }
+
+  steps.forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
+
+  shelfItems.forEach((s, k) => {
+    s.addEventListener('click', (e) => {
+      if (k === album) { markMorph(); return; } // the one playing opens
+      e.preventDefault();
+      selectAlbum(k);
     });
   });
 
-  // ── Size ─────────────────────────────────────────────────────────────
-  new ResizeObserver(() => {
-    size = records[0].offsetWidth || size;
-    render();
-    drawCabinet();
-  }).observe(crate);
+  platter.addEventListener('click', (e) => {
+    if (swiped) { e.preventDefault(); swiped = false; return; }
+    markMorph();
+  });
 
-  size = records[0].offsetWidth || size;
-  render();
-  drawCabinet();
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    step(e.key === 'ArrowLeft' ? -1 : 1);
+  });
 
-  // ── The walnut cabinet ───────────────────────────────────────────────
-  // Drawn flat in SVG through the records' own camera: CSS owns the
-  // perspective distance and origin, and a point (x, y, z) in the list's
-  // box lands at origin + (point - origin) * P / (P - z). Everything behind
-  // the front record's plane goes in the back layer, the rest in front.
-  function drawCabinet() {
-    const back = crate.querySelector('.cabinet--back');
-    const front = crate.querySelector('.cabinet--front');
-    const list = crate.querySelector('.crate__records');
-    if (!back || !front) return;
-    const cs = getComputedStyle(list);
-    const P = parseFloat(cs.perspective);
-    const [ox, oy] = cs.perspectiveOrigin.split(' ').map(parseFloat);
-    if (!P) return;
-    const S = size;
-    const rec = records[0];
-    const cx = rec.offsetLeft + S / 2;
-    const floor = rec.offsetTop + S; // where the front record stands
-    const pt = (x, y, z) => {
-      const k = P / (P - z);
-      return `${(ox + (x - ox) * k).toFixed(1)},${(oy + (y - oy) * k).toFixed(1)}`;
+  // A sideways swipe across the player switches records.
+  let sx = 0;
+  let sy = 0;
+  let swiped = false;
+  player.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    sx = e.clientX;
+    sy = e.clientY;
+    swiped = false;
+  });
+  player.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const dx = e.clientX - sx;
+    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.5) {
+      swiped = true;
+      step(dx < 0 ? 1 : -1);
+    }
+  });
+
+  new ResizeObserver(() => moveCursor()).observe(document.getElementById('notes'));
+
+  // ── Start: the arm rests, then drops on the first track ──────────────
+  const fromHash = albums.findIndex((a) => `#${a.id}` === location.hash);
+  player.classList.add('is-still', 'is-lifted');
+  setArm(0);
+
+  albums.forEach((a) => {
+    makeCursor(a.note);
+    wireRows(a.rows);
+  });
+  showAlbum(Math.max(0, fromHash));
+  loadRecord(album);
+
+  requestAnimationFrame(() => {
+    player.classList.remove('is-still');
+    const drop = () => {
+      needleTo(0);
+      setTimeout(() => player.classList.remove('is-lifted'), reduce.matches ? 0 : 620);
     };
-    const shape = (pts, fill, extra = '') => `<polygon points="${pts.map((p) => pt(...p)).join(' ')}" fill="${fill}"${extra}/>`;
-
-    // The box, in units of a sleeve. Records further back stand higher
-    // (js place()), so the floor rises toward the back at the same slope.
-    const hw = 0.6 * S;
-    const t = 0.045 * S;
-    const zf = 0.15 * S;
-    const zfo = zf + t;
-    const zb = -1.2 * S;
-    const zbo = zb - t;
-    const floorAt = (z) => floor + z * (0.05 / 0.19);
-    const topFront = floor - 0.095 * S; // its rail lands just under the front record
-    const topBack = floor - 0.62 * S;
-    const topAt = (z) => topBack + (topFront - topBack) * ((z - zb) / (zf - zb));
-    const base = floor + 0.13 * S;
-    const legs = base + 0.07 * S;
-    const L = cx - hw;
-    const R = cx + hw;
-
-    const WALNUT = { rim: '#a26f48', edge: '#c4915f', left: '#3a2415', right: '#4d301d', back: '#2c1b10', floor: '#20140c' };
-    const side = (x, z0, z1, fill) => shape([[x, floorAt(z0), z0], [x, floorAt(z1), z1], [x, topAt(z1), z1], [x, topAt(z0), z0]], fill);
-    const rim = (x, out, z0, z1) => shape([[x, topAt(z0), z0], [x, topAt(z1), z1], [out, topAt(z1), z1], [out, topAt(z0), z0]], WALNUT.rim);
-
-    const shadowY = legs;
-    back.innerHTML = [
-      '<defs><filter id="cab-blur" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="' + (0.03 * S).toFixed(1) + '"/></filter></defs>',
-      // Contact shadow on the room's floor.
-      `<ellipse cx="${pt(cx, shadowY, zfo).split(',')[0]}" cy="${pt(cx, shadowY, zfo).split(',')[1]}" rx="${(0.78 * S).toFixed(1)}" ry="${(0.045 * S).toFixed(1)}" fill="#000" opacity=".55" filter="url(#cab-blur)"/>`,
-      shape([[L, floorAt(zb), zb], [R, floorAt(zb), zb], [R, floorAt(zf), zf], [L, floorAt(zf), zf]], WALNUT.floor),
-      shape([[L, floorAt(zb), zb], [R, floorAt(zb), zb], [R, topBack, zb], [L, topBack, zb]], WALNUT.back),
-      side(L, zb, 0, WALNUT.left),
-      side(R, zb, 0, WALNUT.right),
-      shape([[L - t, topBack, zbo], [R + t, topBack, zbo], [R + t, topBack, zb], [L - t, topBack, zb]], WALNUT.rim),
-      rim(L, L - t, zb, 0),
-      rim(R, R + t, zb, 0),
-    ].join('');
-
-    // Front face: a gentle fall-off toward the floor, a reveal line under
-    // the top rail, two tapered legs with brass shoes.
-    const [, fy0] = pt(L - t, topFront, zfo).split(',').map(Number);
-    const [, fy1] = pt(L - t, base, zfo).split(',').map(Number);
-    const leg = (x) => {
-      const w0 = 0.032 * S;
-      const w1 = 0.018 * S;
-      const shoe = 0.014 * S;
-      const z = zfo - 0.05 * S;
-      return shape([[x - w0, base, z], [x + w0, base, z], [x + w1, legs - shoe, z], [x - w1, legs - shoe, z]], '#3b2516')
-        + shape([[x - w1, legs - shoe, z], [x + w1, legs - shoe, z], [x + w1 * 0.9, legs, z], [x - w1 * 0.9, legs, z]], '#c9a25a');
-    };
-    front.innerHTML = [
-      `<defs><linearGradient id="cab-face" gradientUnits="userSpaceOnUse" x1="0" y1="${fy0}" x2="0" y2="${fy1}"><stop offset="0" stop-color="#714a2d"/><stop offset="1" stop-color="#4a2d1a"/></linearGradient></defs>`,
-      leg(L + 0.07 * S),
-      leg(R - 0.07 * S),
-      side(L, 0, zf, WALNUT.left),
-      side(R, 0, zf, WALNUT.right),
-      rim(L, L - t, 0, zfo),
-      rim(R, R + t, 0, zfo),
-      shape([[L - t, topFront, zf], [R + t, topFront, zf], [R + t, topFront, zfo], [L - t, topFront, zfo]], WALNUT.rim),
-      shape([[L - t, topFront, zfo], [R + t, topFront, zfo], [R + t, base, zfo], [L - t, base, zfo]], 'url(#cab-face)'),
-      // Lit front edge of the top rail, and the reveal line under it.
-      shape([[L - t, topFront, zfo], [R + t, topFront, zfo], [R + t, topFront + 0.006 * S, zfo], [L - t, topFront + 0.006 * S, zfo]], WALNUT.edge),
-      shape([[L - t, floor - 0.01 * S, zfo], [R + t, floor - 0.01 * S, zfo], [R + t, floor - 0.004 * S, zfo], [L - t, floor - 0.004 * S, zfo]], '#2a190e'),
-    ].join('');
-
-    // Nothing of the records may show below the cabinet's base (between
-    // the legs), whatever pose a flip is in.
-    list.style.clipPath = `polygon(-100% -100%, 200% -100%, 200% ${fy1}px, -100% ${fy1}px)`;
-  }
+    if (reduce.matches) drop();
+    else setTimeout(drop, 450);
+  });
 }

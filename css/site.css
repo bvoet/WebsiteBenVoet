@@ -14,15 +14,15 @@
 
 :root {
   --accent: #ff6a2b; /* the landing page sets it from js; tool pages below */
-  --font: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --display: var(--font);
 
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --ink: #f4f1ec;
-  --muted: #aaa59d;
-  --faint: #8a857e;
+  --ink: #ecebe7;
+  --muted: #a5a39d;
+  --faint: #8a8883;
   --black: #0a0a0b; /* text on an accent fill */
   --good: #34d27b;
   --bad: #ff5a4a;
@@ -45,12 +45,12 @@
 /* Derived on body, not :root, so they follow body's --accent. */
 body {
   --c: var(--accent);
-  --room: color-mix(in oklab, var(--accent) 7%, #0b0b0c);
+  --room: color-mix(in oklab, var(--accent) 4%, #111111);
   --ground: var(--room);
-  --surface: color-mix(in oklab, var(--accent) 6%, #19191b);
-  --surface-2: color-mix(in oklab, var(--accent) 8%, #262629);
+  --surface: color-mix(in oklab, var(--accent) 4%, #1a1a1a);
+  --surface-2: color-mix(in oklab, var(--accent) 5%, #252525);
   --tile: var(--surface);
-  --rule: color-mix(in oklab, var(--ink) 13%, transparent);
+  --rule: color-mix(in oklab, var(--ink) 12%, transparent);
   --bar: color-mix(in oklab, var(--room) 78%, transparent);
 
   margin: 0;
@@ -59,7 +59,7 @@ body {
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.003em;
   scrollbar-color: color-mix(in oklab, var(--ink) 22%, transparent) var(--room);
 }
 
@@ -110,9 +110,9 @@ html {
 .site-bar__home {
   flex: none;
   color: var(--ink);
-  font-size: 17px;
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
 
@@ -135,10 +135,10 @@ html {
   align-items: center;
   gap: 9px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 6px;
   color: color-mix(in oklab, var(--ink) 70%, transparent);
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
   text-decoration: none;
   transition: color 200ms var(--ease);
 }
@@ -177,7 +177,7 @@ html {
 
 .site-bar a:focus-visible {
   outline-offset: 0;
-  border-radius: 10px;
+  border-radius: 6px;
 }
 
 /* ── Page head: the tool's sleeve with its record peeking out ────────── */
@@ -235,10 +235,10 @@ html {
 .band__title {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(36px, 5.4vw, 68px);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.045em;
+  font-size: clamp(34px, 4.8vw, 60px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
@@ -247,9 +247,9 @@ html {
   margin: 10px 0 0;
   color: var(--muted);
   font-size: clamp(16px, 1.6vw, 20px);
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: -0.012em;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
   text-wrap: pretty;
 }
 

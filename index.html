@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Ben Voet</title>
-  <meta name="description" content="Ben Voet: guitarist and builder of browser instruments. Flip through the crate: Synth Lab, the SongX Neil Young songbook, the Dylanchords Bob Dylan songbook, a tuner, a fretboard, kana and more." />
+  <meta name="description" content="Ben Voet: guitarist and builder of browser instruments. Put a record on: Synth Lab, the SongX Neil Young songbook, the Dylanchords Bob Dylan songbook, a tuner, a fretboard, kana and more." />
   <meta name="theme-color" content="#0b0b0c" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15.5' fill='%230b0b0c'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%232a2a2e' stroke-width='1'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%232a2a2e' stroke-width='1'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f4f1ec'/%3E%3Ccircle cx='16' cy='16' r='1.3' fill='%230b0b0c'/%3E%3C/svg%3E" />
   <script>
@@ -14,11 +14,11 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&amp;display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&amp;display=swap" />
   <!-- Lettering on the album sleeves (images/covers.svg), subset to the glyphs they use. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,700;125,800&amp;family=Big+Shoulders+Display:wght@900&amp;family=Bowlby+One&amp;family=Metal+Mania&amp;family=Noto+Sans+JP:wght@900&amp;family=Shrikhand&amp;family=Special+Elite&amp;family=Yellowtail&amp;text=%20%2B-0123456789%3DABCDEFGHIKLMNOPRSTUVWXYZabcdeghiklmnoprstuvyz%C2%B7%E2%85%93%E2%88%92%E3%81%8B%E3%81%8C%E3%81%AA%E3%81%B2%E3%82%89%E3%82%AB%E3%82%BF%E3%83%8A%E3%83%BB&amp;display=block" />
-  <link rel="stylesheet" href="css/site.css?v=20261130c" />
-  <link rel="stylesheet" href="css/home.css?v=20261130d" />
+  <link rel="stylesheet" href="css/site.css?v=20261209a" />
+  <link rel="stylesheet" href="css/home.css?v=20261209a" />
 </head>
 <body class="t-home">
     <header class="site-bar">
@@ -56,188 +56,214 @@
           </span>
         </a>
 
+        <!-- The album on the platter. js/home.js shows one at a time. -->
         <div class="notes" id="notes">
-        <article class="note" data-for="lab">
+        <article class="note" data-for="lab" data-accent="#ff6a2b">
           <h2 class="note__title">Synth Lab</h2>
           <p class="note__line">Five synthesizers, a step sequencer and an arpeggiator. Play them with your computer keyboard or a MIDI controller and share a patch as a link.</p>
           <ol class="note__tracks">
-            <li><span class="note__side">A1</span>SL-1 Subtractive</li>
-            <li><span class="note__side">A2</span>FM-2 Frequency modulation</li>
-            <li><span class="note__side">A3</span>AD-3 Additive</li>
-            <li><span class="note__side">B1</span>WT-4 Wavetable</li>
-            <li><span class="note__side">B2</span>DR-5 Drums</li>
-            <li><span class="note__side">B3</span>Step sequencer and arpeggiator</li>
+            <li><a href="lab/"><span class="note__side">A1</span>SL-1 Subtractive</a></li>
+            <li><a href="lab/"><span class="note__side">A2</span>FM-2 Frequency modulation</a></li>
+            <li><a href="lab/"><span class="note__side">A3</span>AD-3 Additive</a></li>
+            <li><a href="lab/"><span class="note__side">B1</span>WT-4 Wavetable</a></li>
+            <li><a href="lab/"><span class="note__side">B2</span>DR-5 Drums</a></li>
+            <li><a href="lab/"><span class="note__side">B3</span>Step sequencer and arpeggiator</a></li>
           </ol>
-          <p class="note__foot">
-            <a class="play" href="lab/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Synth Lab</a>
-            <span class="note__cat">BV 01</span>
-          </p>
+          <p class="note__foot"><a class="play" href="lab/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Synth Lab</a><span class="note__meta" data-speed="33⅓"><span class="note__cat">BV 01</span> · 6 tracks</span></p>
         </article>
-        <article class="note" data-for="songx" hidden>
+        <article class="note" data-for="songx" data-accent="#f0b43c" hidden>
           <h2 class="note__title">SongX</h2>
           <p class="note__line">Chords and tabs for 625+ Neil Young songs.</p>
           <ol class="note__tracks">
-            <li><span class="note__side">A1</span>Every album, song by song</li>
-            <li><span class="note__side">A2</span>Chords and tabs</li>
-            <li><span class="note__side">A3</span>Transpose by semitone</li>
-            <li><span class="note__side">B1</span>Chord fingerings</li>
-            <li><span class="note__side">B2</span>Alternate tunings, one tap to the tuner</li>
-            <li><span class="note__side">B3</span>Rarities and covers</li>
+            <li><a href="songx/"><span class="note__side">A1</span>Every album, song by song</a></li>
+            <li><a href="songx/"><span class="note__side">A2</span>Chords and tabs</a></li>
+            <li><a href="songx/"><span class="note__side">A3</span>Transpose by semitone</a></li>
+            <li><a href="songx/"><span class="note__side">B1</span>Chord fingerings</a></li>
+            <li><a href="songx/"><span class="note__side">B2</span>Alternate tunings, one tap to the tuner</a></li>
+            <li><a href="songx/"><span class="note__side">B3</span>Rarities and covers</a></li>
           </ol>
-          <p class="note__foot">
-            <a class="play" href="songx/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open SongX</a>
-            <span class="note__cat">BV 02</span>
-          </p>
+          <p class="note__foot"><a class="play" href="songx/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open SongX</a><span class="note__meta" data-speed="33⅓"><span class="note__cat">BV 02</span> · 6 tracks</span></p>
         </article>
-        <article class="note" data-for="dylanchords" hidden>
+        <article class="note" data-for="dylanchords" data-accent="#4ea8de" hidden>
           <h2 class="note__title">Dylanchords</h2>
           <p class="note__line">Chords and tabs for 865+ Bob Dylan songs.</p>
           <ol class="note__tracks">
-            <li><span class="note__side">A1</span>Every album, song by song</li>
-            <li><span class="note__side">A2</span>Chords, bass runs and tabs</li>
-            <li><span class="note__side">A3</span>Transpose by semitone</li>
-            <li><span class="note__side">B1</span>Chord fingerings</li>
-            <li><span class="note__side">B2</span>Open &amp; drop tunings</li>
-            <li><span class="note__side">B3</span>Bootlegs and covers</li>
+            <li><a href="dylanchords/"><span class="note__side">A1</span>Every album, song by song</a></li>
+            <li><a href="dylanchords/"><span class="note__side">A2</span>Chords, bass runs and tabs</a></li>
+            <li><a href="dylanchords/"><span class="note__side">A3</span>Transpose by semitone</a></li>
+            <li><a href="dylanchords/"><span class="note__side">B1</span>Chord fingerings</a></li>
+            <li><a href="dylanchords/"><span class="note__side">B2</span>Open &amp; drop tunings</a></li>
+            <li><a href="dylanchords/"><span class="note__side">B3</span>Bootlegs and covers</a></li>
           </ol>
-          <p class="note__foot">
-            <a class="play" href="dylanchords/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Dylanchords</a>
-            <span class="note__cat">BV 03</span>
-          </p>
+          <p class="note__foot"><a class="play" href="dylanchords/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Dylanchords</a><span class="note__meta" data-speed="33⅓"><span class="note__cat">BV 03</span> · 6 tracks</span></p>
         </article>
-        <article class="note" data-for="tuner" hidden>
+        <article class="note" data-for="tuner" data-accent="#3ad6c6" hidden>
           <h2 class="note__title">Tuner</h2>
           <p class="note__line">A needle tuner with drop and open tunings.</p>
           <ol class="note__tracks">
-            <li><span class="note__side">A1</span>Needle meter, ±50 cents</li>
-            <li><span class="note__side">A2</span>Standard, drop and open tunings</li>
-            <li><span class="note__side">A3</span>A reference tone for every string</li>
-            <li><span class="note__side">B1</span>Finds the string you play</li>
-            <li><span class="note__side">B2</span>A4 calibration</li>
+            <li><a href="tuner/"><span class="note__side">A1</span>Needle meter, ±50 cents</a></li>
+            <li><a href="tuner/"><span class="note__side">A2</span>Standard, drop and open tunings</a></li>
+            <li><a href="tuner/"><span class="note__side">A3</span>A reference tone for every string</a></li>
+            <li><a href="tuner/"><span class="note__side">B1</span>Finds the string you play</a></li>
+            <li><a href="tuner/"><span class="note__side">B2</span>A4 calibration</a></li>
           </ol>
-          <p class="note__foot">
-            <a class="play" href="tuner/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Tuner</a>
-            <span class="note__cat">BV 03</span>
-          </p>
+          <p class="note__foot"><a class="play" href="tuner/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Tuner</a><span class="note__meta" data-speed="45"><span class="note__cat">BV 04</span> · 5 tracks</span></p>
         </article>
-        <article class="note" data-for="fretboard" hidden>
+        <article class="note" data-for="fretboard" data-accent="#a68bff" hidden>
           <h2 class="note__title">Fretboard</h2>
           <p class="note__line">Any scale or chord on the neck, in any tuning, played through Synth Lab.</p>
           <ol class="note__tracks">
-            <li><span class="note__side">A1</span>Scales and chords</li>
-            <li><span class="note__side">A2</span>Notes or intervals on the neck</li>
-            <li><span class="note__side">A3</span>Any tuning</li>
-            <li><span class="note__side">B1</span>Chords in the key</li>
-            <li><span class="note__side">B2</span>Click a note to hear it</li>
+            <li><a href="fretboard/"><span class="note__side">A1</span>Scales and chords</a></li>
+            <li><a href="fretboard/"><span class="note__side">A2</span>Notes or intervals on the neck</a></li>
+            <li><a href="fretboard/"><span class="note__side">A3</span>Any tuning</a></li>
+            <li><a href="fretboard/"><span class="note__side">B1</span>Chords in the key</a></li>
+            <li><a href="fretboard/"><span class="note__side">B2</span>Click a note to hear it</a></li>
           </ol>
-          <p class="note__foot">
-            <a class="play" href="fretboard/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Fretboard</a>
-            <span class="note__cat">BV 04</span>
-          </p>
+          <p class="note__foot"><a class="play" href="fretboard/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Fretboard</a><span class="note__meta" data-speed="33⅓"><span class="note__cat">BV 05</span> · 5 tracks</span></p>
         </article>
-        <article class="note" data-for="kana" hidden>
+        <article class="note" data-for="kana" data-accent="#ff86b3" hidden>
           <h2 class="note__title">Kana</h2>
           <p class="note__line">Hiragana and katakana: a chart, a drill and a quiz.</p>
           <ol class="note__tracks">
-            <li><span class="note__side">A1</span>The chart</li>
-            <li><span class="note__side">A2</span>Drill: what you miss comes back</li>
-            <li><span class="note__side">A3</span>Quiz</li>
-            <li><span class="note__side">B1</span>Whole words</li>
-            <li><span class="note__side">B2</span>Spoken in Japanese</li>
+            <li><a href="kana/"><span class="note__side">A1</span>The chart</a></li>
+            <li><a href="kana/"><span class="note__side">A2</span>Drill: what you miss comes back</a></li>
+            <li><a href="kana/"><span class="note__side">A3</span>Quiz</a></li>
+            <li><a href="kana/"><span class="note__side">B1</span>Whole words</a></li>
+            <li><a href="kana/"><span class="note__side">B2</span>Spoken in Japanese</a></li>
           </ol>
-          <p class="note__foot">
-            <a class="play" href="kana/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Kana</a>
-            <span class="note__cat">BV 05</span>
-          </p>
+          <p class="note__foot"><a class="play" href="kana/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Kana</a><span class="note__meta" data-speed="45"><span class="note__cat">BV 06</span> · 5 tracks</span></p>
         </article>
-        <article class="note" data-for="lol" hidden>
+        <article class="note" data-for="lol" data-accent="#ff5a4a" hidden>
           <h2 class="note__title">Top Lane Matchups</h2>
           <p class="note__line">The pick, spells, build and lane tips for 76 matchups.</p>
           <ol class="note__tracks">
-            <li><span class="note__side">A1</span>Type the enemy champion</li>
-            <li><span class="note__side">A2</span>Olaf or Illaoi: the pick</li>
-            <li><span class="note__side">A3</span>Summoner spells</li>
-            <li><span class="note__side">B1</span>The build</li>
-            <li><span class="note__side">B2</span>Lane tips</li>
+            <li><a href="lol/"><span class="note__side">A1</span>Type the enemy champion</a></li>
+            <li><a href="lol/"><span class="note__side">A2</span>Olaf or Illaoi: the pick</a></li>
+            <li><a href="lol/"><span class="note__side">A3</span>Summoner spells</a></li>
+            <li><a href="lol/"><span class="note__side">B1</span>The build</a></li>
+            <li><a href="lol/"><span class="note__side">B2</span>Lane tips</a></li>
           </ol>
-          <p class="note__foot">
-            <a class="play" href="lol/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Top Lane Matchups</a>
-            <span class="note__cat">BV 06</span>
-          </p>
+          <p class="note__foot"><a class="play" href="lol/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z" /></svg>Open Top Lane Matchups</a><span class="note__meta" data-speed="45"><span class="note__cat">BV 07</span> · 5 tracks</span></p>
         </article>
         </div>
       </div>
 
-      <div class="crate" id="crate">
-        <svg class="cabinet cabinet--back" aria-hidden="true"></svg>
-        <ol class="crate__records" aria-label="Records">
-          <li class="record" data-id="lab" data-accent="#ff6a2b" style="--accent: #ff6a2b">
-            <a class="record__link" href="lab/">
-              <span class="record__face">
-                <svg class="record__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#vinyl" /></svg>
-                <svg class="record__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#lab" /></svg>
+      <!-- The record player, seen from above. js/home.js swings the arm. -->
+      <div class="deck" id="deck">
+        <svg class="deck__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#lab" /></svg>
+
+        <div class="player" id="player">
+          <svg class="player__body" viewBox="0 0 1000 740" aria-hidden="true">
+            <defs>
+              <linearGradient id="pl-top" x1="0" y1="0" x2="0.35" y2="1">
+                <stop offset="0" stop-color="#ecebe6" />
+                <stop offset="1" stop-color="#d6d4cd" />
+              </linearGradient>
+              <radialGradient id="pl-ring" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0.9" stop-color="#9c9b96" />
+                <stop offset="0.955" stop-color="#d4d3ce" />
+                <stop offset="1" stop-color="#8e8d88" />
+              </radialGradient>
+              <radialGradient id="pl-base" cx="0.4" cy="0.35" r="0.7">
+                <stop offset="0" stop-color="#f4f3ef" />
+                <stop offset="1" stop-color="#b9b8b2" />
+              </radialGradient>
+            </defs>
+            <rect width="1000" height="740" rx="22" fill="url(#pl-top)" />
+            <rect x="1.5" y="1.5" width="997" height="737" rx="20.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" />
+            <!-- platter: an aluminium ring around the record -->
+            <circle cx="405" cy="370" r="349" fill="#c8c7c1" />
+            <circle cx="405" cy="370" r="346" fill="url(#pl-ring)" />
+            <circle cx="405" cy="370" r="333" fill="#1a1a1b" />
+            <!-- tonearm base and its scale -->
+            <circle cx="850" cy="150" r="62" fill="none" stroke="#bdbbb4" stroke-width="1.5" />
+            <g stroke="#8f8d87" stroke-width="2">
+              <path d="M850 78v-10M886 88l5-8.7M912 114l8.7-5M922 150h10M912 186l8.7 5M886 212l5 8.7" />
+            </g>
+            <circle cx="850" cy="150" r="48" fill="url(#pl-base)" stroke="#a9a7a0" stroke-width="1.5" />
+            <!-- arm rest -->
+            <rect x="838" y="540" width="24" height="30" rx="5" fill="#bdbbb4" />
+            <rect x="842" y="546" width="16" height="12" rx="3" fill="#2a2a2b" />
+            <!-- cue lever -->
+            <rect x="926" y="300" width="18" height="58" rx="9" fill="#c4c2bb" stroke="#a9a7a0" stroke-width="1.5" />
+            <circle class="player__cue" cx="935" cy="340" r="5" fill="#6f6e69" />
+            <!-- speed keys and the start key -->
+            <g font-family="Schibsted Grotesk, sans-serif" font-size="17" font-weight="600" fill="#55534e">
+              <rect x="772" y="642" width="52" height="40" rx="6" fill="#e9e8e3" stroke="#bdbbb4" stroke-width="1.5" />
+              <rect x="832" y="642" width="52" height="40" rx="6" fill="#e9e8e3" stroke="#bdbbb4" stroke-width="1.5" />
+              <text class="player__speed" data-speed="33⅓" x="798" y="706" text-anchor="middle">33</text>
+              <text class="player__speed" data-speed="45" x="858" y="706" text-anchor="middle">45</text>
+              <rect class="player__key player__key--33" x="776" y="646" width="44" height="32" rx="4" fill="#dcdad4" />
+              <rect class="player__key player__key--45" x="836" y="646" width="44" height="32" rx="4" fill="#dcdad4" />
+              <rect class="player__start" x="896" y="642" width="64" height="40" rx="6" />
+              <text x="928" y="706" text-anchor="middle">start</text>
+              <text x="40" y="700" font-size="19" font-weight="700" fill="#55534e" letter-spacing="-.2">ben voet</text>
+            </g>
+          </svg>
+
+          <a class="player__platter" id="platter" href="lab/" aria-label="Open Synth Lab">
+            <span class="disc-slot">
+              <span class="disc">
+                <svg class="disc__bands" viewBox="-330 -330 660 660" aria-hidden="true"></svg>
+                <span class="disc__label">
+                  <svg viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#lab" /></svg>
+                </span>
               </span>
-              <span class="record__name">Synth Lab</span>
-            </a>
-          </li>
-          <li class="record" data-id="songx" data-accent="#f0b43c" style="--accent: #f0b43c">
-            <a class="record__link" href="songx/">
-              <span class="record__face">
-                <svg class="record__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#vinyl" /></svg>
-                <svg class="record__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#songx" /></svg>
-              </span>
-              <span class="record__name">SongX</span>
-            </a>
-          </li>
-          <li class="record" data-id="dylanchords" data-accent="#4ea8de" style="--accent: #4ea8de">
-            <a class="record__link" href="dylanchords/">
-              <span class="record__face">
-                <svg class="record__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#vinyl" /></svg>
-                <svg class="record__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#dylanchords" /></svg>
-              </span>
-              <span class="record__name">Dylanchords</span>
-            </a>
-          </li>
-          <li class="record" data-id="tuner" data-accent="#3ad6c6" style="--accent: #3ad6c6">
-            <a class="record__link" href="tuner/">
-              <span class="record__face">
-                <svg class="record__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#vinyl" /></svg>
-                <svg class="record__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#tuner" /></svg>
-              </span>
-              <span class="record__name">Tuner</span>
-            </a>
-          </li>
-          <li class="record" data-id="fretboard" data-accent="#a68bff" style="--accent: #a68bff">
-            <a class="record__link" href="fretboard/">
-              <span class="record__face">
-                <svg class="record__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#vinyl" /></svg>
-                <svg class="record__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#fretboard" /></svg>
-              </span>
-              <span class="record__name">Fretboard</span>
-            </a>
-          </li>
-          <li class="record" data-id="kana" data-accent="#ff86b3" style="--accent: #ff86b3">
-            <a class="record__link" href="kana/">
-              <span class="record__face">
-                <svg class="record__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#vinyl" /></svg>
-                <svg class="record__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#kana" /></svg>
-              </span>
-              <span class="record__name">Kana</span>
-            </a>
-          </li>
-          <li class="record" data-id="lol" data-accent="#ff5a4a" style="--accent: #ff5a4a">
-            <a class="record__link" href="lol/">
-              <span class="record__face">
-                <svg class="record__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#vinyl" /></svg>
-                <svg class="record__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#lol" /></svg>
-              </span>
-              <span class="record__name">Top Lane Matchups</span>
-            </a>
-          </li>
-        </ol>
-        <svg class="cabinet cabinet--front" aria-hidden="true"></svg>
-        <p class="crate__hint" aria-hidden="true">Drag, scroll or use the arrow keys to flip</p>
-        <p class="sr-only" id="crate-status" aria-live="polite"></p>
+            </span>
+            <span class="disc__sheen" aria-hidden="true"></span>
+            <span class="disc__spindle" aria-hidden="true"></span>
+          </a>
+
+          <svg class="player__arm" viewBox="0 0 1000 740" aria-hidden="true">
+            <defs>
+              <filter id="arm-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" /></filter>
+              <linearGradient id="arm-tube" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#9d9c97" />
+                <stop offset=".45" stop-color="#f2f1ec" />
+                <stop offset="1" stop-color="#a7a6a1" />
+              </linearGradient>
+            </defs>
+            <g class="arm__shadow-off">
+              <g class="arm__rot" filter="url(#arm-blur)" fill="#000" fill-opacity=".34">
+                <rect x="828" y="54" width="44" height="58" rx="8" />
+                <rect x="845.5" y="140" width="9" height="465" rx="4.5" />
+                <rect x="833" y="588" width="34" height="74" rx="5" transform="rotate(20 850 650)" />
+              </g>
+            </g>
+            <g class="arm__rot">
+              <!-- counterweight -->
+              <rect x="828" y="54" width="44" height="58" rx="8" fill="#2b2b2c" />
+              <rect x="828" y="70" width="44" height="3" fill="#4a4a4c" />
+              <rect x="828" y="92" width="44" height="3" fill="#4a4a4c" />
+              <!-- tube -->
+              <rect x="845.5" y="110" width="9" height="495" rx="4.5" fill="url(#arm-tube)" />
+              <!-- headshell, cartridge and finger lift, offset toward the record -->
+              <g transform="rotate(20 850 650)">
+                <rect x="836" y="586" width="28" height="22" rx="3" fill="#c9c8c2" />
+                <rect x="833" y="604" width="34" height="52" rx="5" fill="#1f1f20" />
+                <rect x="842" y="612" width="16" height="7" rx="2" class="arm__mark" />
+                <path d="M864 596h22" stroke="#bdbcb6" stroke-width="5" stroke-linecap="round" />
+              </g>
+              <circle cx="850" cy="150" r="22" fill="#e7e6e1" stroke="#9f9d97" stroke-width="2" />
+              <circle cx="850" cy="150" r="7" fill="#7d7b75" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="shelf" id="shelf" role="group" aria-label="Albums">
+          <button class="shelf__step" type="button" data-step="-1" aria-label="Previous album"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+          <div class="shelf__row">
+            <a class="shelf__item" href="lab/" data-id="lab"><svg viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#lab" /></svg><span class="sr-only">Synth Lab</span></a>
+            <a class="shelf__item" href="songx/" data-id="songx"><svg viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#songx" /></svg><span class="sr-only">SongX</span></a>
+            <a class="shelf__item" href="dylanchords/" data-id="dylanchords"><svg viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#dylanchords" /></svg><span class="sr-only">Dylanchords</span></a>
+            <a class="shelf__item" href="tuner/" data-id="tuner"><svg viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#tuner" /></svg><span class="sr-only">Tuner</span></a>
+            <a class="shelf__item" href="fretboard/" data-id="fretboard"><svg viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#fretboard" /></svg><span class="sr-only">Fretboard</span></a>
+            <a class="shelf__item" href="kana/" data-id="kana"><svg viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#kana" /></svg><span class="sr-only">Kana</span></a>
+            <a class="shelf__item" href="lol/" data-id="lol"><svg viewBox="0 0 600 600" aria-hidden="true"><use href="images/covers.svg#lol" /></svg><span class="sr-only">Top Lane Matchups</span></a>
+          </div>
+          <button class="shelf__step" type="button" data-step="1" aria-label="Next album"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+        </div>
+        <p class="sr-only" id="deck-status" aria-live="polite"></p>
       </div>
     </section>
 
@@ -259,7 +285,7 @@
     <a href="https://www.last.fm/user/manassas777" target="_blank" rel="noopener noreferrer">Last.fm</a>
   </footer>
 
-  <script type="module" src="js/home.js?v=20261130d"></script>
+  <script type="module" src="js/home.js?v=20261209a"></script>
   <script type="module" src="js/now-playing.js?v=20261130a"></script>
 </body>
 </html>

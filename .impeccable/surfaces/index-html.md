@@ -2,26 +2,26 @@
 version: 1
 slug: "index-html"
 primary_target: "index.html"
-related_targets: ["lab/index.html","songx/index.html","tuner/index.html","fretboard/index.html","kana/index.html","lol/index.html"]
+related_targets: ["lab/index.html","songx/index.html","dylanchords/index.html","tuner/index.html","fretboard/index.html","kana/index.html","lol/index.html"]
 ---
 
 # Landing page (index.html) and the tool pages that wear its sleeves
 
-Mode: Experience. The six tools are the records; the crate leads from the first viewport.
-Audience: Ben and friends, coming back to open a tool. Job: reach the tool in one click (front record, or any link in the site bar).
-Content kept: name + lead, now-playing (js/now-playing.js ids and is-playing / has-progress / is-long hooks unchanged), six tools with their real descriptions, signal chain gear (as album credits), GitHub, Last.fm, share-link redirect script. The separate Synth Lab feature section folds into Synth Lab's liner notes.
-History: rack, pale catalogue, loud label catalogue, glass round (blob wallpaper, glass everywhere, fake window chrome, glows: "so AI") and the flat "Apple, done right" tile launcher all rejected. 2026-11-29: Ben asked to rebuild the visual layer from scratch as a vinyl cabinet.
+Mode: Experience. The tools are records; the turntable leads from the first viewport.
+Audience: Ben and friends, coming back to open a tool. Job: reach the tool in one click (a track, the Play key, or the site bar).
+Content kept: name + lead, now-playing (js/now-playing.js ids and is-playing / has-progress / is-long hooks unchanged), the tools with their real descriptions and feature tracklists, credits, GitHub, Last.fm, share-link redirect script.
+History: rack, pale catalogue, loud label catalogue, glass round, flat tile launcher rejected. 2026-11-30 record crate in a walnut cabinet. 2026-12-09: Ben asked to replace the cabinet with a turntable whose needle moves to the track in the list, in a more professional theme with crisp motion; he chose the Braun hi-fi direction and wants to see both switching models (album-per-tool with a sleeve shelf, and one record with every tool as a track).
 
 ## Direction contract
 
-THESIS: The site is Ben's record crate. Each tool is an album with its own designed sleeve; you flip through the crate and the record standing up front shows its cover and liner notes. It refuses the tile grid, the launcher-of-screenshots and every hero template.
+THESIS: The landing page is Ben's record player. The album on the platter is a tool; its tracklist is what the tool does, and the tonearm swings to the groove of the track you point at. It refuses the hero template, the tile grid and the crate-as-carousel.
 
-OWN-WORLD: A dark listening room whose flat ground takes a deep tint of the front album (Apple Music's lesson: the room follows the record). Six loud SVG sleeves, each its own era (70s electronic, folk-rock silkscreen, modernist jazz, op-art, city pop, heavy metal); the shell around them stays quiet: Hanken Grotesk, warm off-white ink, one accent that is always the current album's colour, no glass panels, no glows, no gradients behind the page. Vinyl is real black vinyl with grooves and the album's centre label.
+OWN-WORLD: Braun hi-fi, late 60s (PS 500 / SK 4 lineage) in a dark listening room: an off-white enamelled plinth, brushed aluminium platter ring and arm, black vinyl with visible track bands, a precise lowercase grotesk (Schibsted Grotesk) with tabular figures, hairline rules, small keys. Colour is functional only: the album's accent lights the start key, the active track and the primary action; the room keeps a faint tint of it. Sleeves stay loud, the shell stays quiet. No glass, no glows, no wallpaper.
 
-STORY: Ben's name, one line, what is on his turntable now. Flip the crate to see six records; the front one's liner notes give the title, a line, a tracklist of what the tool does. Click it: the vinyl slides out and the tool opens. Below: credits (guitars, effects, amp, code), footer.
+STORY: Ben's name, one line, what he is listening to now. On the platter: the current album's title, line and tracklist; point at a track and the needle moves to its band. Switch albums from the shelf of sleeves (or keys / swipe): the arm lifts and parks, the record slides off, the next one slides out of its sleeve onto the platter, the arm drops on A1. Click a track or Play to open the tool. Below: credits, footer.
 
-FIRST VIEWPORT: Site bar (Ben Voet left; six mini sleeves with names right). Left column ~38%: name + lead, now-playing row, then liner notes of the front record (title 48-64px, line, numbered tracklist, Play link). Right ~62%: the crate in perspective, standing in a walnut record cabinet (Ben's choice 2026-11-30: lit rims, sides rising to the back, tapered legs with brass shoes, no label; front wall no higher than the records' bottom edge), front sleeve ~440px with its disc lifted up and out of the open edge, the records behind showing their top edges; a flipped record tips toward the viewer and drops out of sight behind the cabinet's front wall, never over the front cover (Ben 2026-11-30: jacket dressing and the cabinet label removed at his request; flipped records leaning out over the cabinet front tried and rejected). Phone: crate on top (~78vw sleeve), liner notes below, horizontal swipe.
+FIRST VIEWPORT: Site bar. Left ~36%: name + lead, now-playing row, album meta line, title 40-52px, line, tracklist rows (side number, name), Play key. Right ~64%: the turntable seen from above, ~760px wide, the album's sleeve lying under its left edge, a shelf of seven mini sleeves beneath. Phone: name, now playing, turntable full width, shelf, tracklist.
 
-FORM: seed: none (pinned): "can you make it like a vinyl cabinet where all the features are albums (so design album like covers) and you cycle through them with the selected one showing the cover art, the same feeling as flipping through a record cabinet"; answers: "Eclectic crate", "Pull it out, then open", "Each page wears its sleeve". Signature interaction: the 3D crate flip driven by one continuous position (drag 1:1, wheel and trackpad, arrows, spring snap, interruptible); clicking the front sleeve pulls the vinyl out, then navigates, the sleeve morphing into the tool page's header sleeve via a cross-document view transition where supported. Tool pages: the album's sleeve and colour in a compact header, accent and room tint from the album; Synth Lab keeps its rack at the top (sleeve stays compact).
+FORM: seed: none (pinned): "Vervang rechts de record cabinet door een vinylspeler met een plaat erop. Als de gebruiker door de features heen gaat, moet de naald van de speler per feature verplaatsen naar de bijbehorende track in de lijst links"; theme answer: "Braun hi-fi". Signature interaction: tonearm geometry solved per band radius, CSS-transition swing that retargets mid-flight, lift shadow, record swap choreography ~1.2s.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
