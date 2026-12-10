@@ -86,7 +86,7 @@ a {
 .notes {
   position: relative;
   z-index: 1;
-  width: calc(100% - 16.4%); /* meets the obi's edge: one printed wrap */
+  width: calc(100% - 100% / 6); /* meets the obi's edge: one printed wrap */
   margin: -36% 0 0 auto;
   padding: clamp(20px, 2vw, 28px) clamp(20px, 2vw, 28px) clamp(18px, 1.8vw, 24px);
   border: 2px solid var(--ink);
@@ -232,12 +232,6 @@ a {
   transform: scale(0.97);
 }
 
-.note__meta {
-  color: var(--faint);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 
 /* A new album: its notes come in from just below, top to bottom. */
 .js .note.is-current > *,
@@ -264,9 +258,8 @@ a {
   }
 }
 
-/* Small pressings drop the obi's small print. */
+/* Small pressings drop the obi's catalogue number. */
 @container (max-width: 180px) {
-  .obi__latin,
   .obi__cat {
     display: none;
   }
@@ -279,10 +272,7 @@ a {
   align-items: center;
   gap: 14px;
   max-width: 440px;
-  margin-top: clamp(18px, 2.4svh, 28px);
-  padding: 12px 0;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--rule);
+  margin-top: clamp(20px, 3svh, 32px);
   color: var(--ink);
   text-decoration: none;
 }
@@ -476,7 +466,7 @@ a {
 
 .table {
   min-width: 0;
-  margin-top: clamp(14px, 2svh, 24px);
+  margin-top: clamp(24px, 3.4svh, 40px);
 }
 
 /* On a wide screen the big pressing is already in view. */
@@ -656,31 +646,30 @@ a {
   align-items: center;
   gap: 10px;
   max-width: 600px;
-  margin-top: clamp(8px, 1.4svh, 20px);
+  margin-top: clamp(12px, 2svh, 24px);
 }
 
 .shelf__row {
   display: flex;
   flex: 1;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   min-width: 0;
-  padding: 6px 2px 14px;
+  padding: 8px 0 14px;
 }
 
 .shelf__item {
   position: relative;
   flex: 0 1 68px;
   min-width: 0;
-  aspect-ratio: 1.14; /* a small pressing: obi strip beside the sleeve */
+  aspect-ratio: 1;
   transition: transform 240ms var(--ease);
 }
 
 .shelf__item svg {
   display: block;
-  width: calc(100% / 1.14);
+  width: 100%;
   height: 100%;
-  margin-left: auto;
   box-shadow: 0 0 0 1px rgb(18 18 18 / 0.3);
 }
 
@@ -689,7 +678,7 @@ a {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  width: calc(100% - 100% / 1.14 + 1.5%);
+  width: calc(100% / 6); /* lies on the sleeve's blank obi band */
   background: var(--obi);
   box-shadow: 1px 0 0 rgb(0 0 0 / 0.2);
 }
@@ -721,53 +710,16 @@ a {
   .shelf__item:not([aria-current='true']):hover {
     transform: translateY(-3px);
   }
-
-  .shelf__step:hover:not(:disabled) {
-    background: var(--ink);
-    color: var(--paper);
-  }
 }
 
 .shelf__item:active {
   transform: translateY(-1px) scale(0.96);
 }
 
-.shelf__step {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 2px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-  transition: background-color 160ms var(--ease), color 160ms var(--ease), transform 140ms var(--ease);
-}
 
-.shelf__step svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 
-.shelf__step:active:not(:disabled) {
-  transform: scale(0.94);
-}
 
-.shelf__step:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
 
-html:not(.js) .shelf__step {
-  display: none;
-}
 
 /* ── Credits ─────────────────────────────────────────────────────────── */
 
@@ -939,12 +891,7 @@ html:not(.js) .shelf__step {
   }
 
   .shelf__row {
-    gap: 4px;
-  }
-
-  .shelf__step {
-    width: 32px;
-    height: 32px;
+    gap: 6px;
   }
 
   .foot {

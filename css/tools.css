@@ -101,9 +101,7 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 18px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--ink);
+  margin-bottom: 20px;
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;

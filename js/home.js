@@ -13,6 +13,9 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 // iOS only shows :active press states when a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
+// The sleeves; bump the version with images/covers.svg (and in the HTML).
+const COVERS = 'images/covers.svg?v=20261211a';
+
 const deck = document.getElementById('deck');
 if (deck) initDeck();
 
@@ -28,14 +31,12 @@ function initDeck() {
     sleeve: el.querySelector('.pressing__sleeve'),
     obi: el.querySelector('.obi'),
     kana: el.querySelector('.obi__kana'),
-    latin: el.querySelector('.obi__latin'),
     cat: el.querySelector('.obi__cat'),
   }));
   const arms = [...player.querySelectorAll('.arm__rot')];
   const keys = [...player.querySelectorAll('.player__key')];
   const speeds = [...player.querySelectorAll('.player__speed')];
   const shelfItems = [...document.querySelectorAll('#shelf .shelf__item')];
-  const steps = [...document.querySelectorAll('#shelf .shelf__step')];
   const notes = [...document.querySelectorAll('#notes .note')];
   const status = document.getElementById('deck-status');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -46,13 +47,12 @@ function initDeck() {
     accent: n.dataset.accent,
     on: n.dataset.on,
     kana: n.dataset.kana,
-    latin: n.dataset.latin || n.querySelector('.note__title').textContent,
     cat: n.dataset.cat,
     note: n,
     title: n.querySelector('.note__title').textContent,
     line: n.querySelector('.note__line').textContent,
     href: n.querySelector('.play').getAttribute('href'),
-    speed: n.querySelector('.note__meta').dataset.speed,
+    speed: n.dataset.speed,
     rows: [...n.querySelectorAll('.note__tracks a')],
   }));
 
@@ -198,8 +198,6 @@ function initDeck() {
       if (k === i) s.setAttribute('aria-current', 'true');
       else s.removeAttribute('aria-current');
     });
-    steps[0].disabled = i === 0;
-    steps[1].disabled = i === albums.length - 1;
     platter.href = a.href;
     platter.setAttribute('aria-label', `Open ${a.title}`);
   }
@@ -219,15 +217,14 @@ function initDeck() {
 
   function loadRecord(i) {
     const a = albums[i];
-    label.querySelector('use').setAttribute('href', `images/covers.svg#${a.id}`);
+    label.querySelector('use').setAttribute('href', `${COVERS}#${a.id}`);
     // Each pressing keeps its own obi colour until its sleeve is swapped.
     pressings.forEach((p) => {
-      p.sleeve.querySelector('use').setAttribute('href', `images/covers.svg#${a.id}`);
+      p.sleeve.querySelector('use').setAttribute('href', `${COVERS}#${a.id}`);
       p.el.style.setProperty('--accent', a.accent);
       p.el.style.setProperty('--on-accent', a.on);
       p.kana.textContent = a.kana;
       p.kana.style.setProperty('--n', [...a.kana].length);
-      p.latin.textContent = a.latin;
       p.cat.textContent = a.cat;
     });
     bandEls = drawBands(a.rows.length);
@@ -301,7 +298,6 @@ function initDeck() {
     selectAlbum(album + dir);
   }
 
-  steps.forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
 
   shelfItems.forEach((s, k) => {
     s.addEventListener('click', (e) => {
