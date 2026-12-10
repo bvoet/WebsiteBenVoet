@@ -1,11 +1,13 @@
 /* ───────────────────────────────────────────────────────────────────────
-   Shared by every page: tokens, the site bar of mini sleeves, the page
-   head with the tool's own sleeve, and the page transitions.
+   Shared by every page: tokens, the site bar, the page head with the
+   tool's sleeve and obi, and the page transitions.
 
-   The site is a record crate. Every tool is an album (images/covers.svg)
-   and its page takes the album's colour as --accent: the room, panels,
-   links and on-states all derive from it. Tool stylesheets map their
-   old variable names onto these tokens on `body`.
+   The site is a shelf of Japanese pressings. Every tool is an album
+   (images/covers.svg) held by a paper obi in the tool's colour. Two
+   materials: paper (ground, lists, forms) and ink (type, rules and the
+   instrument hardware: synth panels, displays, the neck). The tool's
+   colour is a flat field of print ink, never a glow. Tool stylesheets
+   map their old variable names onto these tokens on `body`.
    ─────────────────────────────────────────────────────────────────────── */
 
 @view-transition {
@@ -13,80 +15,91 @@
 }
 
 :root {
-  --accent: #ff6a2b; /* the landing page sets it from js; tool pages below */
-  --font: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --accent: #ff5a1f; /* the landing page sets it from js; tool pages below */
+  --on-accent: #121212;
+  --font: 'M PLUS 1', 'Hiragino Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --display: var(--font);
 
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  --ink: #ecebe7;
-  --muted: #a5a39d;
-  --faint: #8a8883;
-  --black: #0a0a0b; /* text on an accent fill */
-  --good: #34d27b;
-  --bad: #ff5a4a;
+  /* Paper */
+  --ground: #e2e2de; /* the printed insert the record sits on */
+  --paper: #f7f7f4; /* coated obi stock */
+  --paper-2: #ecece8;
+  /* Ink */
+  --ink: #121212;
+  --muted: #4c4c47;
+  --faint: #62625c;
+  --ink-block: #161616; /* instrument hardware printed solid */
+  --on-ink: #f1f1ec;
+  --on-ink-muted: #a9a9a2;
+  --black: #121212; /* text on a light accent field */
 
-  --bar-space: 52px; /* sticky toolbars dock under the site bar */
-  --bar-blur: saturate(160%) blur(20px);
+  --good: #0b8a4f;
+  --bad: #c8261b;
 
-  color-scheme: dark;
+  --bar-space: 56px; /* sticky toolbars dock under the site bar */
+
+  color-scheme: light;
 }
 
-/* Album colours. The class is on <body> of each tool page. */
-.t-lab { --accent: #ff6a2b; }
-.t-songx { --accent: #f0b43c; }
-.t-dylanchords { --accent: #4ea8de; }
-.t-tuner { --accent: #3ad6c6; }
-.t-fret { --accent: #a68bff; }
-.t-kana { --accent: #ff86b3; }
-.t-lol { --accent: #ff5a4a; }
+/* Album colours: the obi's print ink, the ink that reads on it, and
+   --lit, the colour as lit segments on an instrument's black display. */
+.t-lab { --accent: #ff5a1f; --on-accent: #121212; --lit: #ff5a1f; }
+.t-songx { --accent: #f5b800; --on-accent: #121212; --lit: #f5b800; }
+.t-dylanchords { --accent: #1f4fd8; --on-accent: #ffffff; --lit: #7d9bff; }
+.t-tuner { --accent: #00a676; --on-accent: #121212; --lit: #19c98f; }
+.t-fret { --accent: #6b3fd4; --on-accent: #ffffff; --lit: #a98bff; }
+.t-kana { --accent: #ff6fa5; --on-accent: #121212; --lit: #ff6fa5; }
+.t-lol { --accent: #d8261c; --on-accent: #ffffff; --lit: #ff6b5e; }
 
 /* Derived on body, not :root, so they follow body's --accent. */
 body {
   --c: var(--accent);
-  --room: color-mix(in oklab, var(--accent) 4%, #111111);
-  --ground: var(--room);
-  --surface: color-mix(in oklab, var(--accent) 4%, #1a1a1a);
-  --surface-2: color-mix(in oklab, var(--accent) 5%, #252525);
+  --c-ink: color-mix(in oklab, var(--accent) 58%, #000); /* the colour as text on paper */
+  --room: var(--ground);
+  --surface: var(--paper);
+  --surface-2: var(--paper-2);
   --tile: var(--surface);
-  --rule: color-mix(in oklab, var(--ink) 12%, transparent);
-  --bar: color-mix(in oklab, var(--room) 78%, transparent);
+  --rule: rgb(18 18 18 / 0.16);
+  --rule-strong: var(--ink);
+  --bar: var(--paper);
 
   margin: 0;
   background-color: var(--room);
   color: var(--ink);
   font-family: var(--font);
+  font-feature-settings: 'palt' 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.003em;
-  scrollbar-color: color-mix(in oklab, var(--ink) 22%, transparent) var(--room);
+  scrollbar-color: rgb(18 18 18 / 0.35) var(--room);
 }
 
 html {
-  overflow-x: clip; /* the bar's material reaches past the column */
+  overflow-x: clip; /* the bar's paper reaches past the column */
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
   background: var(--accent);
-  color: var(--black);
+  color: var(--on-accent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
-/* ── Site bar: the crate's six records as mini sleeves ───────────────── */
+/* ── Site bar: printed across the top, the current tool on its obi ───── */
 
 .site-bar {
   position: sticky;
   top: 0;
   z-index: 100;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 24px;
   /* One column on every page, so the bar never shifts between pages. */
   width: min(100% - 48px, 1280px);
@@ -95,30 +108,30 @@ html {
   font-family: var(--font);
 }
 
-/* The material runs to the viewport edges; content stays on the column. */
+/* The paper runs to the viewport edges; content stays on the column. */
 .site-bar::before {
   content: '';
   position: absolute;
   inset: 0 calc(50% - 50vw);
   z-index: -1;
   background: var(--bar);
-  -webkit-backdrop-filter: var(--bar-blur);
-  backdrop-filter: var(--bar-blur);
-  box-shadow: 0 1px 0 color-mix(in oklab, var(--ink) 7%, transparent);
+  box-shadow: 0 2px 0 var(--ink);
 }
 
 .site-bar__home {
+  display: flex;
   flex: none;
+  align-items: center;
   color: var(--ink);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 
 .site-bar__tools {
   display: flex;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
   margin-left: auto;
   overflow-x: auto;
@@ -129,100 +142,193 @@ html {
   display: none;
 }
 
+/* Each tool's own obi colour, whichever page the bar is on. */
+.site-bar__tools a[href$='lab/'] { --obi: #ff5a1f; --on-obi: #121212; }
+.site-bar__tools a[href$='songx/'] { --obi: #f5b800; --on-obi: #121212; }
+.site-bar__tools a[href$='dylanchords/'] { --obi: #1f4fd8; --on-obi: #ffffff; }
+.site-bar__tools a[href$='tuner/'] { --obi: #00a676; --on-obi: #121212; }
+.site-bar__tools a[href$='fretboard/'] { --obi: #6b3fd4; --on-obi: #ffffff; }
+.site-bar__tools a[href$='kana/'] { --obi: #ff6fa5; --on-obi: #121212; }
+.site-bar__tools a[href$='lol/'] { --obi: #d8261c; --on-obi: #ffffff; }
+
 .site-bar__tools a {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
-  gap: 9px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  color: color-mix(in oklab, var(--ink) 70%, transparent);
-  font-size: 13px;
-  font-weight: 500;
+  gap: 10px;
+  padding: 0 14px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
-  transition: color 200ms var(--ease);
+  isolation: isolate;
+}
+
+/* The obi colour rises from the rule under the bar. */
+.site-bar__tools a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--obi);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 260ms var(--ease);
 }
 
 .mini {
   flex: none;
   width: 22px;
   height: 22px;
-  border-radius: 2px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(255 255 255 / 0.08);
-  transition: transform 320ms var(--ease);
+  box-shadow: 0 0 0 1px rgb(18 18 18 / 0.25);
 }
 
-@media (hover: hover) {
-  .site-bar__tools a:hover {
-    color: var(--ink);
-  }
-
-  .site-bar__tools a:hover .mini {
-    transform: translateY(-2px) rotate(-5deg);
+@media (hover: hover) and (pointer: fine) {
+  .site-bar__tools a:hover::before {
+    transform: scaleY(0.1);
   }
 }
 
-.site-bar__tools a:active .mini {
-  transform: scale(0.92);
+.site-bar__tools a:active::before {
+  transform: scaleY(0.16);
   transition-duration: 100ms;
 }
 
 .site-bar__tools a[aria-current='page'] {
-  color: var(--ink);
+  color: var(--on-obi);
 }
 
-.site-bar__tools a[aria-current='page'] .mini {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 1.5px var(--accent);
+.site-bar__tools a[aria-current='page']::before {
+  transform: none;
 }
 
 .site-bar a:focus-visible {
-  outline-offset: 0;
-  border-radius: 6px;
+  outline-offset: -4px;
 }
 
-/* ── Page head: the tool's sleeve with its record peeking out ────────── */
+/* ── The obi: a paper strip round the sleeve's left edge ─────────────── */
+
+/* Sized as a container, so one rule serves the landing page's big
+   pressing, the phone deck and the tool page head. The obi wraps the
+   sleeve's spine edge: most of it stands beside the art and only a thin
+   lip folds over the front, so no sleeve's lettering is covered. */
+.pressing {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 1.14;
+}
+
+.pressing__sleeve {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: block;
+  width: calc(100% / 1.14);
+  height: 100%;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 14px 28px -14px rgb(0 0 0 / 0.4);
+}
+
+.obi {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 16.4%;
+  padding: 6cqw 0 4.5cqw;
+  box-sizing: border-box;
+  background: var(--accent);
+  color: var(--on-accent);
+  /* the strip's thickness where it wraps the sleeve's edge */
+  box-shadow: 1px 0 0 rgb(0 0 0 / 0.2), 4px 0 8px -4px rgb(0 0 0 / 0.3);
+  overflow: hidden;
+  transition: background-color 400ms var(--ease), color 400ms var(--ease);
+}
+
+/* The fold where the strip goes round to the back. */
+.obi::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 1.6cqw;
+  width: 1px;
+  background: currentColor;
+  opacity: 0.22;
+}
+
+.obi__kana {
+  writing-mode: vertical-rl;
+  /* js sets --n, the number of kana, so long names still fit the strip */
+  font-size: min(8.4cqw, calc(38cqw / var(--n, 6)));
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.obi__latin {
+  margin-top: 4cqw;
+  writing-mode: vertical-rl;
+  font-size: 3.4cqw;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.obi__cat {
+  margin-top: auto;
+  font-size: 2.6cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Page head: the tool's pressing, its record peeking out ──────────── */
 
 .band {
   display: flex;
   align-items: center;
-  gap: clamp(16px, 2vw, 28px);
-  margin: 0 0 clamp(24px, 3vw, 36px);
-  padding: clamp(24px, 4.5vw, 56px) 0 0;
+  gap: clamp(20px, 2.4vw, 36px);
+  margin: 0 0 clamp(24px, 3vw, 40px);
+  padding: clamp(24px, 4vw, 48px) 0 clamp(20px, 2.4vw, 28px);
+  border-bottom: 2px solid var(--ink);
 }
 
 .band__record {
   position: relative;
   flex: none;
-  width: clamp(84px, 10vw, 132px);
-  aspect-ratio: 1;
-  margin-right: clamp(38px, 4.6vw, 60px); /* room for the vinyl */
-  border-radius: 3px;
+  width: clamp(110px, 12.6vw, 168px);
+  aspect-ratio: 1.14; /* the pressing: obi strip + square sleeve */
+  margin-right: clamp(40px, 5vw, 66px); /* room for the vinyl */
+  color: inherit;
 }
 
-.band__sleeve,
-.band__vinyl {
+.band__record .pressing {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
 }
 
-.band__sleeve {
-  border-radius: 3px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -12px rgb(0 0 0 / 0.7);
-  view-transition-name: sleeve;
-}
-
+/* Behind the sleeve (the right 1/1.14 of the pressing), 4% in. */
 .band__vinyl {
-  inset: 4%;
-  width: 92%;
+  position: absolute;
+  top: 4%;
+  left: 15.8%;
+  width: 80.7%;
   height: 92%;
   color: var(--accent);
   transform: translateX(46%) rotate(0deg);
   transition: transform 700ms var(--ease);
 }
 
-@media (hover: hover) {
+.band__record .pressing__sleeve {
+  view-transition-name: sleeve;
+}
+
+@media (hover: hover) and (pointer: fine) {
   .band__record:hover .band__vinyl {
     transform: translateX(56%) rotate(70deg);
   }
@@ -235,21 +341,20 @@ html {
 .band__title {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(34px, 4.8vw, 60px);
-  font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
 .band__lead {
   max-width: 48ch;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: var(--muted);
-  font-size: clamp(16px, 1.6vw, 20px);
+  font-size: clamp(16px, 1.5vw, 19px);
   font-weight: 400;
-  line-height: 1.45;
-  letter-spacing: -0.005em;
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
@@ -270,7 +375,22 @@ html {
   view-transition-name: sleeve;
 }
 
-/* ── Small screens: sleeves only; names stay for screen readers ──────── */
+/* ── Narrower screens: sleeves only; names stay for screen readers ───── */
+
+@media (max-width: 1180px) {
+  .site-bar__tools a {
+    padding: 0 10px;
+  }
+
+  .site-bar__tools a span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 @media (max-width: 760px) {
   :root {
@@ -282,26 +402,13 @@ html {
     width: min(100% - 32px, 1280px);
   }
 
-  .site-bar__tools {
-    gap: 0;
-  }
-
   .site-bar__tools a {
-    padding: 8px 6px;
-  }
-
-  .site-bar__tools a span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    padding: 0 8px;
   }
 
   .mini {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
   }
 
   .band {
@@ -314,30 +421,19 @@ html {
     navigation: none;
   }
 
-  .mini,
+  .site-bar__tools a::before,
   .band__vinyl {
     transition: none;
   }
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  body {
-    --bar: var(--room);
-  }
-
-  .site-bar::before {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
 @media (prefers-contrast: more) {
   :root {
-    --muted: #cfcac2;
-    --faint: #aaa59d;
+    --muted: #2e2e2a;
+    --faint: #3c3c37;
   }
 
   body {
-    --rule: color-mix(in oklab, var(--ink) 35%, transparent);
+    --rule: rgb(18 18 18 / 0.45);
   }
 }

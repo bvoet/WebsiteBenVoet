@@ -2,27 +2,36 @@
    Shared base for the small tool pages (tuner/, fretboard/, kana/).
    Loads after css/site.css. The old variable names are kept so the
    page stylesheets keep working; they now point at the site tokens:
-   screens are black glass with ink in the page's colour.
+   panels are printed paper, displays are the solid ink block with the
+   album's colour lit on them (--lit).
    ─────────────────────────────────────────────────────────────────────── */
 
 /* On body, not :root, so var(--c) picks up the page's t-<tool> colour. */
 body {
   --panel: var(--surface);
   --panel-2: var(--surface-2);
-  --edge: #3a3b40;
+  --edge: var(--ink);
   --ink-dim: var(--muted);
   --ink-faint: var(--faint);
-  --orange: var(--c);
-  --mustard: var(--c);
+  --orange: var(--c-ink); /* the colour as text on paper */
+  --mustard: var(--c-ink);
   --red: var(--bad);
   --green: var(--good);
-  --lcd-bg: #0b0b0c;
-  --lcd-fg: var(--c);
-  --lcd-dim: color-mix(in srgb, var(--c) 80%, #0b0b0c);
+  --lcd-bg: var(--ink-block);
+  --lcd-fg: var(--lit);
+  --lcd-dim: color-mix(in srgb, var(--lit) 70%, var(--ink-block));
   --metal-1: var(--surface-2);
   --metal-2: var(--surface);
   --font-panel: var(--font);
   --font-lcd: var(--display);
+}
+
+/* On the black displays the colour is lit, and a reveal reads white. */
+.screen,
+.readout,
+.chart {
+  --orange: var(--on-ink);
+  --mustard: var(--lit);
 }
 
 *,
@@ -52,7 +61,7 @@ select {
 }
 
 a {
-  color: var(--c);
+  color: var(--c-ink);
 }
 
 .sr-only {
@@ -70,7 +79,7 @@ a {
   padding: 0 20px 48px;
 }
 
-/* ── The tool panel ────────────────────────────────────────────────── */
+/* ── The tool panel: a printed card; its display is the ink block ──── */
 
 .device {
   display: flex;
@@ -84,8 +93,8 @@ a {
   flex: 1;
   min-width: 0;
   padding: 22px 28px 28px;
-  border-radius: 18px;
-  background: var(--tile);
+  border: 2px solid var(--ink);
+  background: var(--paper);
 }
 
 .device__label {
@@ -93,16 +102,18 @@ a {
   align-items: center;
   gap: 10px;
   margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
   color: var(--muted);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .device__model {
   color: var(--ink);
   font-family: var(--display);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
@@ -111,14 +122,15 @@ a {
   height: 8px;
   flex: none;
   border-radius: 50%;
-  background: #3a3a3c;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 
 .led.is-on {
-  background: var(--c);
+  background: var(--accent);
 }
 
-/* ── Controls ──────────────────────────────────────────────────────── */
+/* ── Controls: printed keys ────────────────────────────────────────── */
 
 .power-btn {
   display: inline-flex;
@@ -126,67 +138,58 @@ a {
   gap: 12px;
   min-height: 48px;
   padding: 8px 24px 8px 20px;
-  border: 0;
-  border-radius: 980px;
-  background: var(--c);
-  color: var(--black);
+  border: 2px solid var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   font-family: var(--font);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: -0.01em;
   cursor: pointer;
-  transition: transform 300ms var(--ease), filter 160ms;
-}
-
-.power-btn:hover {
-  filter: brightness(1.08);
+  transition: transform 140ms var(--ease);
 }
 
 .power-btn:active {
-  transform: scale(0.96);
-  transition-duration: 100ms;
+  transform: scale(0.97);
 }
 
 .power-btn__led {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 
 .power-btn[aria-pressed='true'] .power-btn__led {
-  background: var(--black);
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.2);
+  background: currentColor;
 }
 
 .chip {
   min-height: 36px;
-  padding: 4px 16px;
-  border: 1px solid transparent;
-  border-radius: 980px;
-  background: var(--surface-2);
-  color: rgba(245, 245, 247, 0.8);
-  font: 600 14px var(--font);
+  padding: 4px 14px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 14px var(--font);
   letter-spacing: -0.01em;
   cursor: pointer;
-  transition: color 160ms var(--ease), background-color 160ms var(--ease), transform 300ms var(--ease);
+  transition: color 160ms var(--ease), background-color 160ms var(--ease), transform 140ms var(--ease);
 }
 
-.chip:hover {
-  color: var(--ink);
-  background: #3a3a3c;
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover {
+    background: var(--paper-2);
+  }
 }
 
 .chip:active {
-  transform: scale(0.95);
-  transition-duration: 100ms;
+  transform: scale(0.96);
 }
 
 .chip.is-on,
 .chip[aria-pressed='true'] {
-  border-color: var(--c);
-  background: var(--c);
-  color: var(--black);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .field {
@@ -199,35 +202,37 @@ a {
 .field__label {
   color: var(--muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .select {
   min-height: 40px;
   max-width: 100%;
-  padding: 4px 32px 4px 12px;
-  border: 1px solid transparent;
-  border-radius: 12px;
+  padding: 4px 34px 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
   background:
-    linear-gradient(45deg, transparent 50%, var(--c) 50%) calc(100% - 15px) 50% / 6px 6px no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--c) 50%) calc(100% - 9px) 50% / 6px 6px no-repeat,
-    var(--surface-2);
+    linear-gradient(45deg, transparent 50%, var(--ink) 50%) calc(100% - 17px) 50% / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--ink) 50%) calc(100% - 11px) 50% / 6px 6px no-repeat,
+    var(--paper);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   letter-spacing: -0.01em;
   appearance: none;
   cursor: pointer;
 }
 
-.select:hover {
-  border-color: #48484a;
+@media (hover: hover) and (pointer: fine) {
+  .select:hover {
+    background-color: var(--paper-2);
+  }
 }
 
 .select option,
 .select optgroup {
-  background: #0b0b0c;
+  background: var(--paper);
   color: var(--ink);
 }
 
@@ -236,14 +241,8 @@ a {
 .select:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--c);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
-  border-radius: 12px;
-}
-
-.chip:focus-visible,
-.power-btn:focus-visible {
-  border-radius: 980px;
 }
 
 /* ── Footer ────────────────────────────────────────────────────────── */
@@ -251,7 +250,7 @@ a:focus-visible {
 .foot {
   margin-top: 36px;
   padding-top: 18px;
-  border-top: 1px solid var(--rule);
+  border-top: 2px solid var(--ink);
   color: var(--muted);
   font-size: 14px;
 }
@@ -268,7 +267,6 @@ a:focus-visible {
 @media (max-width: 600px) {
   .device__face {
     padding: 16px 16px 20px;
-    border-radius: 22px;
   }
 }
 

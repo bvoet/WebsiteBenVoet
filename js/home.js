@@ -1,11 +1,11 @@
-// Landing page: Ben's record player. js/now-playing.js runs the now-playing row.
+// Landing page: a shelf of pressings. js/now-playing.js runs the now-playing row.
 //
-// The album on the platter is a tool and its tracklist is what the tool
-// does. Point at a track (hover, focus, tap, ↑/↓ in the list) and the
-// tonearm swings to the start of that track's band on the record. Switch
-// albums from the shelf, ←/→ or a swipe across the player: the arm parks,
-// the record slides off, the next one slides out of its sleeve and the
-// arm drops on A1.
+// Every tool is an album in a sleeve with an obi, and its tracklist is what
+// the tool does. Point at a track (hover, focus, tap, ↑/↓ in the list) and
+// the tonearm swings to the start of that track's band on the record.
+// Switch albums from the shelf, ←/→ or a swipe across the player: the arm
+// parks, the obi comes off and the record leaves, the next sleeve arrives,
+// its obi slides back on and the arm drops on A1.
 
 const yearEl = document.getElementById('year');
 if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -23,12 +23,19 @@ function initDeck() {
   const disc = platter.querySelector('.disc');
   const bandsSvg = platter.querySelector('.disc__bands');
   const label = platter.querySelector('.disc__label');
-  const sleeve = deck.querySelector('.deck__sleeve');
+  const pressings = [...document.querySelectorAll('.press__big, .press__small')].map((el) => ({
+    el,
+    sleeve: el.querySelector('.pressing__sleeve'),
+    obi: el.querySelector('.obi'),
+    kana: el.querySelector('.obi__kana'),
+    latin: el.querySelector('.obi__latin'),
+    cat: el.querySelector('.obi__cat'),
+  }));
   const arms = [...player.querySelectorAll('.arm__rot')];
   const keys = [...player.querySelectorAll('.player__key')];
   const speeds = [...player.querySelectorAll('.player__speed')];
-  const shelfItems = [...deck.querySelectorAll('.shelf__item')];
-  const steps = [...deck.querySelectorAll('.shelf__step')];
+  const shelfItems = [...document.querySelectorAll('#shelf .shelf__item')];
+  const steps = [...document.querySelectorAll('#shelf .shelf__step')];
   const notes = [...document.querySelectorAll('#notes .note')];
   const status = document.getElementById('deck-status');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -37,6 +44,10 @@ function initDeck() {
   const albums = notes.map((n) => ({
     id: n.dataset.for,
     accent: n.dataset.accent,
+    on: n.dataset.on,
+    kana: n.dataset.kana,
+    latin: n.dataset.latin || n.querySelector('.note__title').textContent,
+    cat: n.dataset.cat,
     note: n,
     title: n.querySelector('.note__title').textContent,
     line: n.querySelector('.note__line').textContent,
@@ -84,7 +95,7 @@ function initDeck() {
     for (let r = OUT - 2; r > IN + 2; r -= 3.5) g += `<circle r="${r.toFixed(1)}"/>`;
     s += `<g fill="none" stroke="rgb(255 255 255 / .045)" stroke-width=".8">${g}</g>`;
     b.forEach((band) => {
-      s += `<circle class="disc__band" r="${((band.o + band.i) / 2).toFixed(1)}" fill="none" stroke-width="${(band.o - band.i).toFixed(1)}"/>`;
+      s += `<g class="disc__band" fill="none" stroke-width="2"><circle r="${(band.o - 1).toFixed(1)}"/><circle r="${(band.i + 1).toFixed(1)}"/></g>`;
     });
     for (let k = 1; k < n; k++) {
       const r = b[k].o + GAP / 2;
@@ -167,10 +178,10 @@ function initDeck() {
     });
   }
 
-  // The sleeve that morphs into the tool page's header sleeve.
+  // The sleeve in view morphs into the tool page's header sleeve.
   function markMorph() {
-    const shown = getComputedStyle(sleeve).display !== 'none';
-    const el = shown ? sleeve : shelfItems[album]?.querySelector('svg');
+    const shown = pressings.find((p) => p.sleeve.getClientRects().length);
+    const el = shown ? shown.sleeve : shelfItems[album]?.querySelector('svg');
     if (el) el.style.viewTransitionName = 'sleeve';
   }
 
@@ -183,13 +194,6 @@ function initDeck() {
   function showAlbum(i) {
     const a = albums[i];
     album = i;
-    notes.forEach((n, k) => {
-      n.hidden = k !== i;
-      n.classList.toggle('is-current', k === i);
-    });
-    rows = a.rows;
-    cursor = a.note.querySelector('.note__cursor');
-    document.body.style.setProperty('--accent', a.accent);
     shelfItems.forEach((s, k) => {
       if (k === i) s.setAttribute('aria-current', 'true');
       else s.removeAttribute('aria-current');
@@ -200,10 +204,32 @@ function initDeck() {
     platter.setAttribute('aria-label', `Open ${a.title}`);
   }
 
+  // The album's notes and colour: they change with the sleeve, not before.
+  function showNote(i) {
+    const a = albums[i];
+    notes.forEach((n, k) => {
+      n.hidden = k !== i;
+      n.classList.toggle('is-current', k === i);
+    });
+    rows = a.rows;
+    cursor = a.note.querySelector('.note__cursor');
+    document.body.style.setProperty('--accent', a.accent);
+    document.body.style.setProperty('--on-accent', a.on);
+  }
+
   function loadRecord(i) {
     const a = albums[i];
     label.querySelector('use').setAttribute('href', `images/covers.svg#${a.id}`);
-    sleeve.querySelector('use').setAttribute('href', `images/covers.svg#${a.id}`);
+    // Each pressing keeps its own obi colour until its sleeve is swapped.
+    pressings.forEach((p) => {
+      p.sleeve.querySelector('use').setAttribute('href', `images/covers.svg#${a.id}`);
+      p.el.style.setProperty('--accent', a.accent);
+      p.el.style.setProperty('--on-accent', a.on);
+      p.kana.textContent = a.kana;
+      p.kana.style.setProperty('--n', [...a.kana].length);
+      p.latin.textContent = a.latin;
+      p.cat.textContent = a.cat;
+    });
     bandEls = drawBands(a.rows.length);
     setSpeed(a.speed);
   }
@@ -216,39 +242,53 @@ function initDeck() {
     history.replaceState(null, '', `${location.search}#${albums[i].id}`);
 
     if (reduce.matches) {
+      showNote(i);
       loadRecord(i);
       needleTo(0);
       return;
     }
 
-    // Lift and park the arm; the record and its sleeve leave.
+    // Lift and park the arm; the obi comes off, the record and its sleeve leave.
     player.classList.add('is-lifted');
     setArm(0);
-    slot.getAnimations().forEach((x) => x.cancel());
-    sleeve.getAnimations().forEach((x) => x.cancel());
+    const moving = [slot, ...pressings.flatMap((p) => [p.sleeve, p.obi])];
+    moving.forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
     slot.animate(
       [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '0.97' }],
       { duration: 220, delay: 140, easing: 'ease-out', fill: 'forwards' },
     );
-    sleeve.animate(
-      [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '-6% 0' }],
-      { duration: 240, easing: 'ease-out', fill: 'forwards' },
-    );
+    pressings.forEach((p) => {
+      p.obi.animate(
+        [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '-70% 0' }],
+        { duration: 200, easing: ease, fill: 'forwards' },
+      );
+      p.sleeve.animate(
+        [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '-5% 0' }],
+        { duration: 240, delay: 100, easing: 'ease-out', fill: 'forwards' },
+      );
+    });
 
-    // The next record slides out of its sleeve onto the platter.
+    // The next sleeve arrives and its record slides onto the platter; the
+    // obi goes back on as the arm comes over.
     setTimeout(() => {
       if (g !== gen) return;
+      showNote(i);
       loadRecord(i);
-      slot.getAnimations().forEach((x) => x.cancel());
-      sleeve.getAnimations().forEach((x) => x.cancel());
+      moving.forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
       slot.animate(
         [{ opacity: 0, translate: '-24% 0', rotate: '-40deg' }, { opacity: 1, translate: '0 0', rotate: '0deg' }],
         { duration: 520, easing: ease },
       );
-      sleeve.animate(
-        [{ opacity: 0, translate: '12% 0' }, { opacity: 1, translate: '0 0' }],
-        { duration: 520, easing: ease },
-      );
+      pressings.forEach((p) => {
+        p.sleeve.animate(
+          [{ opacity: 0, translate: '6% 0' }, { opacity: 1, translate: '0 0' }],
+          { duration: 460, easing: ease },
+        );
+        p.obi.animate(
+          [{ opacity: 0, translate: '-70% 0' }, { opacity: 1, translate: '0 0' }],
+          { duration: 420, delay: 640, easing: ease, fill: 'backwards' }, // seats as the needle drops
+        );
+      });
     }, 380);
 
     // The arm comes over and drops on A1.
@@ -315,6 +355,7 @@ function initDeck() {
     wireRows(a.rows);
   });
   showAlbum(Math.max(0, fromHash));
+  showNote(album);
   loadRecord(album);
 
   requestAnimationFrame(() => {

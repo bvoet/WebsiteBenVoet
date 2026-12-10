@@ -1,526 +1,661 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T12:00:00+01:00",
+  "generatedAt": "2026-12-10T01:01:50+01:00",
   "title": "Design System: Ben Voet",
   "extensions": {
     "colorMeta": {
-      "accent": {
-        "role": "primary",
-        "displayName": "Live Album Accent",
-        "canonical": "oklch(70.2% 0.196 41)",
-        "tonalRamp": [
-          "#200000",
-          "#431100",
-          "#6f2300",
-          "#9e3805",
-          "#d54e09",
-          "#fa7a4a",
-          "#ffb79d",
-          "#fee9e2"
-        ]
-      },
-      "accent-lab": {
-        "role": "primary",
-        "displayName": "Synth Lab Orange",
-        "canonical": "oklch(70.2% 0.196 41)",
-        "tonalRamp": [
-          "#200000",
-          "#431100",
-          "#6f2300",
-          "#9e3805",
-          "#d54e09",
-          "#fa7a4a",
-          "#ffb79d",
-          "#fee9e2"
-        ]
-      },
-      "accent-songx": {
-        "role": "primary",
-        "displayName": "SongX Marigold",
-        "canonical": "oklch(80.6% 0.147 81)",
-        "tonalRamp": [
-          "#150800",
-          "#322000",
-          "#543b03",
-          "#79570c",
-          "#a47715",
-          "#cd9b3a",
-          "#eec378",
-          "#ffeccd"
-        ]
-      },
-      "accent-tuner": {
-        "role": "primary",
-        "displayName": "Tuner Teal",
-        "canonical": "oklch(79.4% 0.128 185)",
-        "tonalRamp": [
-          "#00100d",
-          "#002b27",
-          "#014b44",
-          "#0b6c63",
-          "#139488",
-          "#3ebbad",
-          "#80ded2",
-          "#b9fff4"
-        ]
-      },
-      "accent-fret": {
-        "role": "primary",
-        "displayName": "Fretboard Violet",
-        "canonical": "oklch(71.1% 0.166 292)",
-        "tonalRamp": [
-          "#0e0128",
-          "#27154f",
-          "#432f79",
-          "#6249a6",
-          "#8568d9",
-          "#a892f6",
-          "#cbc1fd",
-          "#eeecfe"
-        ]
-      },
-      "accent-kana": {
-        "role": "primary",
-        "displayName": "Kana Blossom",
-        "canonical": "oklch(76.6% 0.154 358)",
-        "tonalRamp": [
-          "#20000b",
-          "#440824",
-          "#6b1f40",
-          "#95375e",
-          "#c55280",
-          "#e67fa5",
-          "#feb1ca",
-          "#ffe8ee"
-        ]
-      },
-      "accent-lol": {
-        "role": "primary",
-        "displayName": "Matchups Red",
-        "canonical": "oklch(68.6% 0.203 29)",
-        "tonalRamp": [
-          "#220000",
-          "#4b0001",
-          "#7c0403",
-          "#aa2018",
-          "#e03b2f",
-          "#ff7262",
-          "#ffb5aa",
-          "#ffe9e5"
-        ]
-      },
-      "room": {
+      "paper": {
         "role": "neutral",
-        "displayName": "Listening Room",
-        "canonical": "color-mix(in oklab, var(--accent) 7%, #0b0b0c)",
+        "displayName": "Obi Paper",
+        "canonical": "#f7f7f4",
+        "oklch": "oklch(97.5% 0.004 106)",
         "tonalRamp": [
-          "#0e0a09",
-          "#292220",
-          "#463e3b",
-          "#655b58",
-          "#8a7d79",
-          "#ada29e",
-          "#d2c8c5",
-          "#f5ecea"
-        ],
-        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #170e0b)."
+          "#0b0b0a",
+          "#262625",
+          "#454543",
+          "#666664",
+          "#898987",
+          "#aeaeac",
+          "#d1d1cf",
+          "#eeeeed"
+        ]
       },
-      "surface": {
+      "paper-2": {
         "role": "neutral",
-        "displayName": "Surface",
-        "canonical": "color-mix(in oklab, var(--accent) 6%, #19191b)",
+        "displayName": "Paper Shade",
+        "canonical": "#ecece8",
+        "oklch": "oklch(94.2% 0.005 107)",
         "tonalRamp": [
-          "#0e0a09",
-          "#282321",
-          "#453e3c",
-          "#645c58",
-          "#887e7a",
-          "#aca29f",
-          "#d1c8c5",
-          "#f4edea"
-        ],
-        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #221a17)."
+          "#0b0b0a",
+          "#272625",
+          "#454543",
+          "#666663",
+          "#898986",
+          "#aeaeab",
+          "#d1d1cf",
+          "#eeeeed"
+        ]
       },
-      "surface-2": {
+      "ground": {
         "role": "neutral",
-        "displayName": "Surface 2",
-        "canonical": "color-mix(in oklab, var(--accent) 8%, #262629)",
+        "displayName": "Insert Grey",
+        "canonical": "#e2e2de",
+        "oklch": "oklch(91.2% 0.005 107)",
         "tonalRamp": [
-          "#0e0a09",
-          "#292220",
-          "#463d3b",
-          "#665b58",
-          "#8a7d79",
-          "#aea19e",
-          "#d3c8c5",
-          "#f5ecea"
-        ],
-        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #302522)."
-      },
-      "bar": {
-        "role": "neutral",
-        "displayName": "Bar Material",
-        "canonical": "color-mix(in oklab, var(--room) 78%, transparent)",
-        "tonalRamp": [
-          "#0e0a09",
-          "#292220",
-          "#463e3b",
-          "#655b58",
-          "#8a7d79",
-          "#ada29e",
-          "#d2c8c5",
-          "#f5ecea"
-        ],
-        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #170e0b)."
-      },
-      "rule": {
-        "role": "neutral",
-        "displayName": "Hairline",
-        "canonical": "color-mix(in oklab, #f4f1ec 13%, transparent)",
-        "tonalRamp": [
-          "#0c0b0a",
-          "#252423",
-          "#413f3e",
-          "#605d5c",
-          "#837f7e",
-          "#a7a4a3",
-          "#cdcac9",
-          "#f0eeed"
-        ],
-        "note": "Derived per page from the live accent; ramp shown at the Synth Lab accent (about #2d2a29)."
+          "#0b0b0a",
+          "#272725",
+          "#454543",
+          "#666663",
+          "#898986",
+          "#aeaeab",
+          "#d1d1cf",
+          "#eeeeed"
+        ]
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Warm Ink",
-        "canonical": "oklch(95.9% 0.007 81)",
+        "displayName": "Print Ink",
+        "canonical": "#121212",
+        "oklch": "oklch(18.2% 0.000 90)",
         "tonalRamp": [
-          "#0c0b09",
-          "#252422",
-          "#413f3d",
-          "#5f5d5a",
-          "#82807b",
-          "#a7a4a0",
-          "#cccac7",
-          "#f0eeeb"
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
         ]
       },
       "muted": {
         "role": "neutral",
-        "displayName": "Muted Stone",
-        "canonical": "oklch(72.4% 0.013 80)",
+        "displayName": "Muted Ink",
+        "canonical": "#4c4c47",
+        "oklch": "oklch(41.5% 0.008 107)",
         "tonalRamp": [
-          "#0c0b08",
-          "#262420",
-          "#423f3a",
-          "#615d57",
-          "#847f78",
-          "#a8a49d",
-          "#cecac4",
-          "#f1eee9"
+          "#0b0b09",
+          "#272724",
+          "#454541",
+          "#666661",
+          "#898984",
+          "#aeaeaa",
+          "#d1d1ce",
+          "#efefec"
         ]
       },
       "faint": {
         "role": "neutral",
-        "displayName": "Faint Stone",
-        "canonical": "oklch(61.9% 0.012 77)",
+        "displayName": "Faint Ink",
+        "canonical": "#62625c",
+        "oklch": "oklch(49.4% 0.009 107)",
         "tonalRamp": [
-          "#0d0b09",
-          "#262420",
-          "#423f3b",
-          "#615d57",
-          "#847f78",
-          "#a8a49e",
-          "#cecac4",
-          "#f1eee9"
+          "#0b0b09",
+          "#272723",
+          "#454541",
+          "#666661",
+          "#898984",
+          "#aeaea9",
+          "#d1d1cd",
+          "#efefeb"
         ]
       },
-      "black": {
+      "rule": {
         "role": "neutral",
-        "displayName": "Text on Accent",
-        "canonical": "oklch(14.5% 0.002 286)",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242425",
-          "#404040",
-          "#5d5d5f",
-          "#808081",
-          "#a4a4a6",
-          "#cacacb",
-          "#eeeeef"
-        ]
+        "displayName": "Hairline",
+        "canonical": "rgb(18 18 18 / 0.16)"
       },
-      "vinyl": {
+      "ink-block": {
         "role": "neutral",
-        "displayName": "Vinyl Black",
-        "canonical": "oklch(15.0% 0.002 286)",
-        "tonalRamp": [
-          "#0b0b0c",
-          "#242425",
-          "#404040",
-          "#5d5d5f",
-          "#808081",
-          "#a4a4a6",
-          "#cacacb",
-          "#eeeeef"
-        ]
-      },
-      "shade": {
-        "role": "neutral",
-        "displayName": "Shade",
-        "canonical": "oklch(11.5% 0.000 90)",
+        "displayName": "Ink Block",
+        "canonical": "#161616",
+        "oklch": "oklch(20.0% 0.000 90)",
         "tonalRamp": [
           "#0b0b0b",
-          "#242424",
-          "#404040",
-          "#5d5d5d",
-          "#808080",
-          "#a4a4a4",
-          "#cacaca",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
           "#eeeeee"
         ]
       },
-      "good": {
-        "role": "semantic",
-        "displayName": "In Tune Green",
-        "canonical": "oklch(76.4% 0.178 154)",
+      "on-ink": {
+        "role": "neutral",
+        "displayName": "Type on the Ink Block",
+        "canonical": "#f1f1ec",
+        "oklch": "oklch(95.7% 0.007 107)",
         "tonalRamp": [
-          "#001003",
-          "#002d13",
-          "#054d28",
-          "#12703e",
-          "#1d9856",
-          "#44c076",
-          "#83e3a3",
-          "#c6ffd6"
+          "#0b0b0a",
+          "#272724",
+          "#454542",
+          "#666662",
+          "#898985",
+          "#aeaeab",
+          "#d1d1ce",
+          "#efefec"
+        ]
+      },
+      "on-ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Type on the Ink Block",
+        "canonical": "#a9a9a2",
+        "oklch": "oklch(73.3% 0.010 107)",
+        "tonalRamp": [
+          "#0b0b09",
+          "#272723",
+          "#454541",
+          "#666660",
+          "#8a8a84",
+          "#aeaea9",
+          "#d1d1cd",
+          "#efefeb"
+        ]
+      },
+      "good": {
+        "role": "status",
+        "displayName": "Good",
+        "canonical": "#0b8a4f",
+        "oklch": "oklch(55.8% 0.135 155)",
+        "tonalRamp": [
+          "#001202",
+          "#003113",
+          "#00552a",
+          "#007b44",
+          "#429e68",
+          "#79c193",
+          "#a9e1bb",
+          "#cffbdd"
         ]
       },
       "bad": {
-        "role": "semantic",
-        "displayName": "Out of Tune Red",
-        "canonical": "oklch(68.6% 0.203 29)",
+        "role": "status",
+        "displayName": "Bad",
+        "canonical": "#c8261b",
+        "oklch": "oklch(54.0% 0.198 29)",
         "tonalRamp": [
-          "#220000",
-          "#4b0001",
-          "#7c0403",
-          "#aa2018",
-          "#e03b2f",
-          "#ff7262",
-          "#ffb5aa",
-          "#ffe9e5"
+          "#260000",
+          "#530000",
+          "#850704",
+          "#b92218",
+          "#e05545",
+          "#fc8877",
+          "#ffb4a5",
+          "#ffd8cc"
         ]
       },
-      "walnut-face": {
-        "canonical": "#714a2d",
-        "purpose": "Cabinet front face, top of its fall-off."
+      "obi-lab": {
+        "role": "primary",
+        "displayName": "Synth Lab Orange",
+        "canonical": "#ff5a1f",
+        "oklch": "oklch(68.2% 0.211 38)",
+        "tonalRamp": [
+          "#270000",
+          "#550000",
+          "#870200",
+          "#bc1e00",
+          "#e35323",
+          "#fe8863",
+          "#ffb497",
+          "#ffd9c0"
+        ]
       },
-      "walnut-face-low": {
-        "canonical": "#4a2d1a",
-        "purpose": "Cabinet front face at the base."
+      "obi-songx": {
+        "role": "primary",
+        "displayName": "SongX Yellow",
+        "canonical": "#f5b800",
+        "oklch": "oklch(81.6% 0.167 84)",
+        "tonalRamp": [
+          "#190500",
+          "#3d1e00",
+          "#653b00",
+          "#8f5a00",
+          "#b37f00",
+          "#d2a749",
+          "#efcc86",
+          "#ffebb4"
+        ]
       },
-      "walnut-rim": {
-        "canonical": "#a26f48",
-        "purpose": "Lit top rims of the cabinet walls."
+      "obi-dylanchords": {
+        "role": "primary",
+        "displayName": "Dylanchords Blue",
+        "canonical": "#1f4fd8",
+        "oklch": "oklch(49.1% 0.216 265)",
+        "tonalRamp": [
+          "#000133",
+          "#041b66",
+          "#15389d",
+          "#2858d8",
+          "#4d80fc",
+          "#7caaff",
+          "#a8d0ff",
+          "#ceeeff"
+        ]
       },
-      "walnut-edge": {
-        "canonical": "#c4915f",
-        "purpose": "Front edge of the top rail."
+      "obi-tuner": {
+        "role": "primary",
+        "displayName": "Tuner Green",
+        "canonical": "#00a676",
+        "oklch": "oklch(64.2% 0.137 164)",
+        "tonalRamp": [
+          "#001205",
+          "#00321b",
+          "#005635",
+          "#007c52",
+          "#29a075",
+          "#6dc29d",
+          "#a0e2c3",
+          "#c9fce3"
+        ]
       },
-      "walnut-inside": {
-        "canonical": "#3a2415",
-        "purpose": "Cabinet interior walls."
+      "obi-fret": {
+        "role": "primary",
+        "displayName": "Fretboard Violet",
+        "canonical": "#6b3fd4",
+        "oklch": "oklch(50.9% 0.214 290)",
+        "tonalRamp": [
+          "#0f0030",
+          "#2a0d60",
+          "#492896",
+          "#6a44cf",
+          "#8b6ef2",
+          "#ae9bff",
+          "#d0c3ff",
+          "#ede4ff"
+        ]
       },
-      "brass": {
-        "canonical": "#c9a25a",
-        "purpose": "Leg shoes and the label holder."
+      "obi-kana": {
+        "role": "primary",
+        "displayName": "Kana Pink",
+        "canonical": "#ff6fa5",
+        "oklch": "oklch(73.1% 0.182 359)",
+        "tonalRamp": [
+          "#22000a",
+          "#4d0025",
+          "#7c1343",
+          "#ae2b64",
+          "#d35887",
+          "#f188ac",
+          "#ffb4cf",
+          "#ffd8ed"
+        ]
+      },
+      "obi-lol": {
+        "role": "primary",
+        "displayName": "Top Lane Red",
+        "canonical": "#d8261c",
+        "oklch": "oklch(56.9% 0.213 29)",
+        "tonalRamp": [
+          "#280000",
+          "#560000",
+          "#880000",
+          "#be120c",
+          "#e54e3f",
+          "#ff8473",
+          "#ffb2a2",
+          "#ffd7c9"
+        ]
+      },
+      "on-obi-dark": {
+        "role": "primary",
+        "displayName": "Black Ink on a Light Obi",
+        "canonical": "#121212",
+        "oklch": "oklch(18.2% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "on-obi-light": {
+        "role": "primary",
+        "displayName": "White Ink on a Dark Obi",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "ink-lab": {
+        "role": "primary",
+        "displayName": "Synth Lab Orange as Text on Paper",
+        "canonical": "#7a2709",
+        "oklch": "oklch(39.6% 0.122 38)",
+        "tonalRamp": [
+          "#1d0200",
+          "#441607",
+          "#6e2f1c",
+          "#9c4b32",
+          "#c17158",
+          "#df9b85",
+          "#fbc2b0",
+          "#ffe3d4"
+        ],
+        "derivedFrom": "color-mix(in oklab, var(--accent) 58%, #000)"
+      },
+      "ink-songx": {
+        "role": "primary",
+        "displayName": "SongX Yellow as Text on Paper",
+        "canonical": "#755600",
+        "oklch": "oklch(47.3% 0.097 84)",
+        "tonalRamp": [
+          "#140900",
+          "#342300",
+          "#584107",
+          "#7f611d",
+          "#a28549",
+          "#c3ab7a",
+          "#e2cfa8",
+          "#fdedce"
+        ],
+        "derivedFrom": "color-mix(in oklab, var(--accent) 58%, #000)"
+      },
+      "ink-dylanchords": {
+        "role": "primary",
+        "displayName": "Dylanchords Blue as Text on Paper",
+        "canonical": "#092166",
+        "oklch": "oklch(28.4% 0.125 265)",
+        "tonalRamp": [
+          "#020923",
+          "#13244c",
+          "#2a4279",
+          "#4463a9",
+          "#6787cc",
+          "#91ade8",
+          "#bad1ff",
+          "#dcefff"
+        ],
+        "derivedFrom": "color-mix(in oklab, var(--accent) 58%, #000)"
+      },
+      "ink-tuner": {
+        "role": "primary",
+        "displayName": "Tuner Green as Text on Paper",
+        "canonical": "#004d35",
+        "oklch": "oklch(37.2% 0.079 164)",
+        "tonalRamp": [
+          "#001007",
+          "#092e20",
+          "#204f3c",
+          "#38745b",
+          "#5f977e",
+          "#8dbaa4",
+          "#b6dbc9",
+          "#daf7e8"
+        ],
+        "derivedFrom": "color-mix(in oklab, var(--accent) 58%, #000)"
+      },
+      "ink-fret": {
+        "role": "primary",
+        "displayName": "Fretboard Violet as Text on Paper",
+        "canonical": "#2f1964",
+        "oklch": "oklch(29.5% 0.124 290)",
+        "tonalRamp": [
+          "#0c0521",
+          "#271e48",
+          "#453a74",
+          "#6658a4",
+          "#897dc7",
+          "#ada4e3",
+          "#d0cafd",
+          "#ede9ff"
+        ],
+        "derivedFrom": "color-mix(in oklab, var(--accent) 58%, #000)"
+      },
+      "ink-kana": {
+        "role": "primary",
+        "displayName": "Kana Pink as Text on Paper",
+        "canonical": "#7a314d",
+        "oklch": "oklch(42.3% 0.106 359)",
+        "tonalRamp": [
+          "#1a020b",
+          "#3f1726",
+          "#683044",
+          "#934c65",
+          "#b87088",
+          "#d79aad",
+          "#f4c1d0",
+          "#ffe2ee"
+        ],
+        "derivedFrom": "color-mix(in oklab, var(--accent) 58%, #000)"
+      },
+      "ink-lol": {
+        "role": "primary",
+        "displayName": "Top Lane Red as Text on Paper",
+        "canonical": "#660c07",
+        "oklch": "oklch(32.9% 0.123 29)",
+        "tonalRamp": [
+          "#1d0101",
+          "#45140f",
+          "#702d25",
+          "#9e483d",
+          "#c36e62",
+          "#e1988d",
+          "#fcc0b6",
+          "#ffe1d9"
+        ],
+        "derivedFrom": "color-mix(in oklab, var(--accent) 58%, #000)"
+      },
+      "lit-dylanchords": {
+        "role": "primary",
+        "displayName": "Dylanchords Blue Lit on Black",
+        "canonical": "#7d9bff",
+        "oklch": "oklch(71.1% 0.150 270)",
+        "tonalRamp": [
+          "#030627",
+          "#152153",
+          "#2d3e83",
+          "#475eb6",
+          "#6983da",
+          "#93abf4",
+          "#bacfff",
+          "#dcedff"
+        ]
+      },
+      "lit-tuner": {
+        "role": "primary",
+        "displayName": "Tuner Green Lit on Black",
+        "canonical": "#19c98f",
+        "oklch": "oklch(74.1% 0.156 163)",
+        "tonalRamp": [
+          "#001303",
+          "#003418",
+          "#005831",
+          "#007f4d",
+          "#00a271",
+          "#62c49a",
+          "#99e4c0",
+          "#c4fee1"
+        ]
+      },
+      "lit-fret": {
+        "role": "primary",
+        "displayName": "Fretboard Violet Lit on Black",
+        "canonical": "#a98bff",
+        "oklch": "oklch(71.3% 0.166 294)",
+        "tonalRamp": [
+          "#0f0227",
+          "#2b1752",
+          "#4a3282",
+          "#6d4eb6",
+          "#8f75d9",
+          "#b29ff3",
+          "#d4c5ff",
+          "#f0e6ff"
+        ]
+      },
+      "lit-lol": {
+        "role": "primary",
+        "displayName": "Top Lane Red Lit on Black",
+        "canonical": "#ff6b5e",
+        "oklch": "oklch(70.9% 0.183 28)",
+        "tonalRamp": [
+          "#240000",
+          "#500001",
+          "#811412",
+          "#b42d27",
+          "#da5a4f",
+          "#f78b7e",
+          "#ffb6ab",
+          "#ffdad0"
+        ]
       }
     },
     "typographyMeta": {
-      "intro-title": {
-        "displayName": "Intro Title",
+      "display": {
+        "displayName": "Display",
         "purpose": "\"Ben Voet\" on the landing page."
       },
-      "page-title": {
-        "displayName": "Page Title",
-        "purpose": "Tool name in each tool page band; balanced wrap."
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Tool page title in the .band head."
       },
-      "note-title": {
-        "displayName": "Note Title",
-        "purpose": "Front record title in the landing liner notes."
+      "title": {
+        "displayName": "Title",
+        "purpose": "Album title on the tracklist flap; section titles."
       },
-      "section-title": {
-        "displayName": "Section Title",
-        "purpose": "Credits heading below the crate."
-      },
-      "lead": {
-        "displayName": "Lead",
-        "purpose": "Muted line under a page title, 48ch; landing intro lead 400/17px, liner line 16px."
+      "obi-kana": {
+        "displayName": "Obi Kana",
+        "purpose": "Vertical katakana on the obi, sized by container width and kana count --n."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Running text and credit lines (16px)."
+        "purpose": "Reading text on paper."
       },
-      "track": {
-        "displayName": "Track",
-        "purpose": "Tracklist rows; the Play pill label at 700."
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Page and album leads in muted ink, 36 to 48ch."
       },
-      "bar-home": {
-        "displayName": "Bar Name",
-        "purpose": "\"Ben Voet\" in the site bar."
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chips, selects, track rows, bar links."
       },
-      "bar-link": {
-        "displayName": "Bar Link",
-        "purpose": "Tool names beside mini sleeves at 70% ink; visually hidden below 760px."
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Side numbers, catalogue numbers, counts, timers; tabular."
       },
-      "side-number": {
-        "displayName": "Side Number",
-        "purpose": "A1-B3 tracklist positions in the accent, tabular."
-      },
-      "small": {
-        "displayName": "Small",
-        "purpose": "Now-playing status, catalogue numbers, crate hint, footer (12-13px)."
-      },
-      "sleeve-lab": {
-        "displayName": "Synth Lab Sleeve",
-        "purpose": "Archivo at 125% width, on the Synth Lab sleeve only."
-      },
-      "sleeve-songx": {
-        "displayName": "SongX Sleeve",
-        "purpose": "Shrikhand, on the SongX sleeve only."
-      },
-      "sleeve-tuner": {
-        "displayName": "Tuner Sleeve",
-        "purpose": "Big Shoulders Display 900, on the Tuner sleeve only."
-      },
-      "sleeve-fret": {
-        "displayName": "Fretboard Sleeve",
-        "purpose": "Bowlby One, on the Fretboard sleeve only."
-      },
-      "sleeve-kana": {
-        "displayName": "Kana Sleeve",
-        "purpose": "Noto Sans JP 900 kana and Yellowtail script, on the Kana sleeve only."
-      },
-      "sleeve-lol": {
-        "displayName": "Matchups Sleeve",
-        "purpose": "Metal Mania, on the Matchups sleeve only."
+      "chord-sheet": {
+        "displayName": "Chord Sheet",
+        "purpose": "Chord sheets in SongX and Dylanchords only."
       }
     },
     "shadows": [
       {
-        "name": "mini-sleeve",
-        "value": "0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(255 255 255 / 0.08)",
-        "purpose": "Mini sleeves in the site bar."
+        "name": "sleeve",
+        "value": "0 1px 2px rgb(0 0 0 / 0.18), 0 14px 28px -14px rgb(0 0 0 / 0.4)",
+        "purpose": "The record sleeve lifting off the insert."
       },
       {
-        "name": "mini-sleeve-current",
-        "value": "0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 1.5px var(--accent)",
-        "purpose": "The current page's mini sleeve."
+        "name": "obi-wrap",
+        "value": "1px 0 0 rgb(0 0 0 / 0.2), 4px 0 8px -4px rgb(0 0 0 / 0.3)",
+        "purpose": "The obi strip wrapping the spine."
       },
       {
-        "name": "band-sleeve",
-        "value": "0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -12px rgb(0 0 0 / 0.7)",
-        "purpose": "Tool page header sleeve."
+        "name": "tonearm",
+        "value": "drawn shadow translate(6px, 9px); lifted translate(15px, 22px) at 0.65 opacity",
+        "purpose": "The arm shadow on the plinth, moving with the cue."
       },
       {
-        "name": "crate-sleeve",
-        "value": "0 1px 1px rgb(0 0 0 / 0.35), 0 24px 48px -16px rgb(0 0 0 / 0.75)",
-        "purpose": "Records in the landing crate."
+        "name": "mini-keyline",
+        "value": "0 0 0 1px rgb(18 18 18 / 0.25)",
+        "purpose": "Printed keyline round small covers (0.3 on the shelf and now playing)."
       },
       {
-        "name": "sleeve-sheen",
-        "value": "background: linear-gradient(125deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0) 34%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07)",
-        "purpose": "Printed-sleeve light catch overlaid on crate records."
-      },
-      {
-        "name": "cabinet-contact",
-        "value": "blurred black ellipse, 55% opacity, under the cabinet legs",
-        "purpose": "The cabinet stands on the room floor."
-      },
-      {
-        "name": "np-cover",
-        "value": "0 1px 2px rgb(0 0 0 / 0.5)",
-        "purpose": "Now-playing cover."
-      },
-      {
-        "name": "site-bar-edge",
-        "value": "0 1px 0 color-mix(in oklab, var(--ink) 7%, transparent)",
-        "purpose": "Hairline under the site bar material."
+        "name": "play-keyline",
+        "value": "inset 0 0 0 2px #121212",
+        "purpose": "Ink keyline on the Play key."
       }
     ],
     "motion": [
       {
         "name": "ease",
-        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
-        "purpose": "Default for every state transition and view transition."
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Strong ease-out for every state change."
       },
       {
         "name": "ease-in-out",
-        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
-        "purpose": "Symmetric moves."
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "The tonearm swing only."
       },
       {
-        "name": "crate-spring",
-        "value": "stiffness 190, damping ratio 1 (0.78 for a bouncing flick)",
-        "purpose": "The crate position spring; any input catches it mid-flight."
+        "name": "needle-swing",
+        "value": "620ms ease-in-out",
+        "purpose": "Tonearm turn to a track band; retargets mid-flight."
       },
       {
-        "name": "room-fade",
-        "value": "800ms var(--ease)",
-        "purpose": "Room and walnut cabinet following a new front record."
+        "name": "track-cursor",
+        "value": "240ms ease",
+        "purpose": "The album-colour band sliding between track rows."
       },
       {
-        "name": "vinyl-slide",
-        "value": "700ms var(--ease)",
-        "purpose": "Vinyl peeking in and out of sleeves."
+        "name": "colour-change",
+        "value": "300-400ms ease",
+        "purpose": "Obi, start key, arm mark and cursor re-ink on an album swap."
       },
       {
-        "name": "vinyl-pull",
-        "value": "560ms, translateX(78%) rotate(260deg)",
-        "purpose": "Pulling the front record before navigating."
-      },
-      {
-        "name": "view-transition",
-        "value": "460ms groups, 260ms root",
-        "purpose": "Sleeve morph from crate to tool page band (view-transition-name: sleeve)."
-      },
-      {
-        "name": "note-in",
-        "value": "opacity 240ms, transform 420ms from translateY(8px)",
-        "purpose": "Liner notes arriving."
-      },
-      {
-        "name": "note-out",
-        "value": "160ms, blur(4px), translateY(8px)",
-        "purpose": "Liner notes leaving."
+        "name": "bar-obi-rise",
+        "value": "260ms ease, scaleY from the rule",
+        "purpose": "Site bar current/hover fill."
       },
       {
         "name": "press",
-        "value": "scale(0.97) 160ms; chips 0.95, power 0.96, mini sleeves 0.92 at 100ms",
-        "purpose": "Press feedback."
+        "value": "100-140ms, scale 0.94-0.97",
+        "purpose": "Key, chip and shelf press feedback."
       },
       {
-        "name": "mini-hover",
-        "value": "translateY(-2px) rotate(-5deg), 320ms",
-        "purpose": "Mini sleeve lift in the bar."
+        "name": "note-in",
+        "value": "420ms ease, translateY 8px, rows staggered 20ms from 80ms",
+        "purpose": "A new album's notes coming in."
       },
       {
-        "name": "np-spin",
-        "value": "3.6s linear infinite",
-        "purpose": "Now-playing vinyl while a track plays."
+        "name": "obi-swap",
+        "value": "obi off 200ms; sleeve out 240ms @100ms; record out 220ms @140ms; swap @380ms; sleeve in 460ms; record in 520ms (from -24%, -40deg); needle to A1 @820ms (620ms); obi on 420ms @1020ms; lift clears @1400ms",
+        "purpose": "Pressing swap choreography in js/home.js selectAlbum()."
+      },
+      {
+        "name": "record-spin",
+        "value": "1.8s linear (33 1/3), 1.333s (45)",
+        "purpose": "The record on the platter."
+      },
+      {
+        "name": "page-morph",
+        "value": "view-transition group 460ms ease, root 260ms; view-transition-name: sleeve",
+        "purpose": "Cross-document sleeve morph into the tool page head."
       },
       {
         "name": "reduced-motion",
         "value": "prefers-reduced-motion: reduce",
-        "purpose": "Stops view transitions, the room fade, vinyl moves, note transitions, spins, bars and title scroll."
+        "purpose": "State changes kept (row, album, needle position, notes fade); arm swing, cursor slide, spin, stagger, view transitions dropped."
       }
     ],
     "breakpoints": [
       {
-        "name": "shop-stack",
+        "name": "bar-compact",
+        "value": "1180px"
+      },
+      {
+        "name": "stack",
         "value": "960px"
       },
       {
-        "name": "bar-compact",
+        "name": "phone-bar",
         "value": "760px"
+      },
+      {
+        "name": "tool-phone",
+        "value": "600px"
       },
       {
         "name": "phone",
@@ -530,138 +665,141 @@
   },
   "components": [
     {
-      "name": "Play Pill",
+      "name": "Play Key",
       "kind": "button",
       "refersTo": "button-play",
-      "description": "The way into a tool from the liner notes: accent pill with an inline SVG play triangle, followed by the faint catalogue number.",
-      "html": "<p class=\"ds-foot\"><a class=\"ds-play\" href=\"#\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5Z\"/></svg>Open Synth Lab</a><span class=\"ds-cat\">BV 01</span></p>",
-      "css": ".ds-foot { --accent: #ff6a2b; display: flex; align-items: center; gap: 16px; margin: 0; } .ds-play { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 20px 0 16px; border-radius: 999px; background: var(--accent); color: #0a0a0b; font: 700 15px/1 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.01em; text-decoration: none; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-play svg { width: 14px; height: 14px; fill: currentColor; } .ds-play:hover { background: color-mix(in oklab, var(--accent) 86%, #fff); } .ds-play:active { transform: scale(0.97); } .ds-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } .ds-cat { color: #8a857e; font: 600 13px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums; }"
+      "description": "Open the tool: the album field with its ink and an ink keyline.",
+      "html": "<a class=\"ds-play\" href=\"#\">Open Synth Lab<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 8h9.5M8.5 3.5 13 8l-4.5 4.5\"/></svg></a>",
+      "css": ".ds-play { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px 0 16px; background: #ff5a1f; color: #121212; font-family: 'M PLUS 1', 'Hiragino Sans', system-ui, sans-serif; font-size: 15px; font-weight: 800; text-decoration: none; box-shadow: inset 0 0 0 2px #121212; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-play svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-play:hover svg { transform: translateX(3px); } .ds-play:active { transform: scale(0.97); } .ds-play:focus-visible { outline: 2px solid #121212; outline-offset: 3px; }"
     },
     {
-      "name": "Power Button",
+      "name": "Power Key",
       "kind": "button",
-      "refersTo": "power-button",
-      "description": "Tool-page on/off pill with a flat LED dot; the lit state is a fill, never a glow.",
-      "html": "<button class=\"ds-power\" aria-pressed=\"true\"><span class=\"ds-led\"></span>Power</button>",
-      "css": ".ds-power { --accent: #3ad6c6; display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 24px 8px 20px; border: 0; border-radius: 999px; background: var(--accent); color: #0a0a0b; font: 600 16px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; cursor: pointer; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-power:hover { filter: brightness(1.08); } .ds-power:active { transform: scale(0.96); transition-duration: 100ms; } .ds-power:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } .ds-led { width: 9px; height: 9px; border-radius: 50%; background: rgba(0, 0, 0, 0.35); } .ds-power[aria-pressed=\"true\"] .ds-led { background: #0a0a0b; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.2); }"
+      "refersTo": "power-key",
+      "description": "Starts a tool (tuner mic, audio); its LED fills when pressed.",
+      "html": "<button class=\"ds-power\" aria-pressed=\"true\"><span class=\"ds-power__led\"></span>Mic on</button>",
+      "css": ".ds-power { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 24px 8px 20px; border: 2px solid #121212; border-radius: 0; background: #00a676; color: #121212; font-family: 'M PLUS 1', 'Hiragino Sans', system-ui, sans-serif; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-power:active { transform: scale(0.97); } .ds-power:focus-visible { outline: 2px solid #121212; outline-offset: 2px; } .ds-power__led { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; } .ds-power[aria-pressed='true'] .ds-power__led { background: currentColor; }"
     },
     {
       "name": "Chip",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Tool-page option chips on surface 2; the on-state takes the album accent with black text.",
-      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Standard</button><button class=\"ds-chip\">Drop D</button><button class=\"ds-chip\">Open G</button></div>",
-      "css": ".ds-chips { --accent: #3ad6c6; display: flex; gap: 8px; } .ds-chip { min-height: 36px; padding: 4px 16px; border: 1px solid transparent; border-radius: 999px; background: color-mix(in oklab, var(--accent) 8%, #262629); color: #f4f1ec; font: 600 14px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.01em; cursor: pointer; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-chip:hover { background: color-mix(in oklab, var(--accent) 12%, #303033); } .ds-chip:active { transform: scale(0.95); transition-duration: 100ms; } .ds-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } .ds-chip[aria-pressed=\"true\"] { border-color: var(--accent); background: var(--accent); color: #0a0a0b; }"
+      "description": "Printed toggle; on = the album field.",
+      "html": "<div style=\"display:flex;gap:4px\"><button class=\"ds-chip is-on\">Major</button><button class=\"ds-chip\">Minor</button></div>",
+      "css": ".ds-chip { min-height: 36px; padding: 4px 14px; border: 2px solid #121212; border-radius: 0; background: #f7f7f4; color: #121212; font-family: 'M PLUS 1', 'Hiragino Sans', system-ui, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; cursor: pointer; transition: color 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-chip:hover { background: #ecece8; } .ds-chip:active { transform: scale(0.96); } .ds-chip.is-on { background: #6b3fd4; color: #ffffff; } .ds-chip:focus-visible { outline: 2px solid #121212; outline-offset: 2px; }"
     },
     {
       "name": "Select",
       "kind": "input",
       "refersTo": "select",
-      "description": "Tool-page select on surface 2 with a chevron drawn in the accent; label above in muted.",
-      "html": "<label class=\"ds-field\"><span>Tuning</span><select class=\"ds-select\"><option>Standard (EADGBE)</option><option>Drop D</option></select></label>",
-      "css": ".ds-field { --accent: #a68bff; display: inline-flex; flex-direction: column; gap: 6px; color: #aaa59d; font: 600 13px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-select { min-height: 40px; padding: 4px 32px 4px 12px; border: 1px solid transparent; border-radius: 12px; background: linear-gradient(45deg, transparent 50%, var(--accent) 50%) calc(100% - 15px) 50% / 6px 6px no-repeat, color-mix(in oklab, var(--accent) 8%, #262629); color: #f4f1ec; font: 600 16px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; appearance: none; } .ds-select:hover { border-color: color-mix(in oklab, #f4f1ec 20%, transparent); } .ds-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+      "description": "Paper select with a drawn ink chevron and a label above.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">Tuning</span><select class=\"ds-select\"><option>Standard E</option><option>Drop D</option></select></label>",
+      "css": ".ds-field { display: inline-flex; flex-direction: column; gap: 4px; font-family: 'M PLUS 1', 'Hiragino Sans', system-ui, sans-serif; } .ds-field__label { color: #4c4c47; font-size: 13px; font-weight: 700; } .ds-select { min-height: 40px; padding: 4px 34px 4px 12px; border: 2px solid #121212; border-radius: 0; background: linear-gradient(45deg, transparent 50%, #121212 50%) calc(100% - 17px) 50% / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, #121212 50%) calc(100% - 11px) 50% / 6px 6px no-repeat, #f7f7f4; color: #121212; font: inherit; font-size: 16px; font-weight: 700; appearance: none; cursor: pointer; } .ds-select:hover { background-color: #ecece8; } .ds-select:focus-visible { outline: 2px solid #121212; outline-offset: 2px; }"
     },
     {
       "name": "Site Bar",
       "kind": "nav",
       "refersTo": "site-bar",
-      "description": "Sticky bar: name left, the albums as mini sleeves right; the current page rings its sleeve in the accent.",
-      "html": "<nav class=\"ds-bar\"><a class=\"ds-home\" href=\"#\">Ben Voet</a><span class=\"ds-tools\"><a href=\"#\"><i class=\"ds-mini\" style=\"background:#ff5a1f\"></i><span>Synth Lab</span></a><a href=\"#\"><i class=\"ds-mini\" style=\"background:#0f2419\"></i><span>SongX</span></a><a href=\"#\" aria-current=\"page\"><i class=\"ds-mini\" style=\"background:#0f6a61\"></i><span>Tuner</span></a><a href=\"#\"><i class=\"ds-mini\" style=\"background:#5b2fe0\"></i><span>Fretboard</span></a></span></nav>",
-      "css": ".ds-bar { --accent: #3ad6c6; display: flex; align-items: center; gap: 24px; height: 52px; padding: 0 16px; background: color-mix(in oklab, color-mix(in oklab, var(--accent) 7%, #0b0b0c) 78%, transparent); backdrop-filter: saturate(160%) blur(20px); box-shadow: 0 1px 0 color-mix(in oklab, #f4f1ec 7%, transparent); font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-home { color: #f4f1ec; font-size: 17px; font-weight: 750; letter-spacing: -0.03em; text-decoration: none; } .ds-tools { display: flex; gap: 2px; margin-left: auto; } .ds-tools a { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 10px; color: color-mix(in oklab, #f4f1ec 70%, transparent); font-size: 13px; font-weight: 550; text-decoration: none; transition: color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-mini { display: block; width: 22px; height: 22px; border-radius: 2px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(255 255 255 / 0.08); transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-tools a:hover { color: #f4f1ec; } .ds-tools a:hover .ds-mini { transform: translateY(-2px) rotate(-5deg); } .ds-tools a:active .ds-mini { transform: scale(0.92); transition-duration: 100ms; } .ds-tools a:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; } .ds-tools a[aria-current=\"page\"] { color: #f4f1ec; } .ds-tools a[aria-current=\"page\"] .ds-mini { box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 1.5px var(--accent); }"
+      "description": "Paper bar with a 2px ink rule; the current tool on its obi colour.",
+      "html": "<nav class=\"ds-bar\"><a class=\"ds-bar__home\" href=\"#\">Ben Voet</a><span class=\"ds-bar__tools\"><a href=\"#\" style=\"--obi:#ff5a1f;--on-obi:#121212\" aria-current=\"page\"><i class=\"ds-mini\" style=\"background:#ff5a1f\"></i>Synth Lab</a><a href=\"#\" style=\"--obi:#f5b800;--on-obi:#121212\"><i class=\"ds-mini\" style=\"background:#f5b800\"></i>SongX</a><a href=\"#\" style=\"--obi:#00a676;--on-obi:#121212\"><i class=\"ds-mini\" style=\"background:#00a676\"></i>Tuner</a></span></nav>",
+      "css": ".ds-bar { display: flex; align-items: stretch; gap: 24px; height: 56px; padding: 0 16px; background: #f7f7f4; box-shadow: 0 2px 0 #121212; font-family: 'M PLUS 1', 'Hiragino Sans', system-ui, sans-serif; } .ds-bar__home { display: flex; align-items: center; color: #121212; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; text-decoration: none; } .ds-bar__tools { display: flex; margin-left: auto; } .ds-bar__tools a { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 14px; color: #121212; font-size: 14px; font-weight: 600; text-decoration: none; isolation: isolate; } .ds-bar__tools a::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--obi); transform: scaleY(0); transform-origin: bottom; transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-bar__tools a:hover::before { transform: scaleY(0.1); } .ds-bar__tools a[aria-current='page'] { color: var(--on-obi); } .ds-bar__tools a[aria-current='page']::before { transform: none; } .ds-bar a:focus-visible { outline: 2px solid #121212; outline-offset: -4px; } .ds-mini { width: 22px; height: 22px; box-shadow: 0 0 0 1px rgb(18 18 18 / 0.25); }"
     },
     {
-      "name": "Tracklist",
+      "name": "The Pressing",
       "kind": "custom",
-      "refersTo": "tracklist-row",
-      "description": "Liner-note tracklist: A1-B3 side numbers in the accent, rows ruled with 1px hairlines.",
-      "html": "<ol class=\"ds-tracks\"><li><span>A1</span>SL-1 Subtractive</li><li><span>A2</span>FM-2 Frequency modulation</li><li><span>B1</span>WT-4 Wavetable</li></ol>",
-      "css": ".ds-tracks { --accent: #ff6a2b; margin: 0; padding: 0; list-style: none; color: #f4f1ec; font: 400 15px 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-tracks li { display: grid; grid-template-columns: 34px 1fr; align-items: baseline; padding: 7px 0; border-top: 1px solid color-mix(in oklab, #f4f1ec 13%, transparent); } .ds-tracks li:last-child { border-bottom: 1px solid color-mix(in oklab, #f4f1ec 13%, transparent); } .ds-tracks span { color: var(--accent); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+      "refersTo": "obi",
+      "description": "Sleeve with the obi standing beside it: vertical katakana, Latin name, catalogue number.",
+      "html": "<div class=\"ds-pressing\"><span class=\"ds-pressing__sleeve\"></span><span class=\"ds-obi\"><span class=\"ds-obi__kana\" style=\"--n:6\">シンセ・ラボ</span><span class=\"ds-obi__latin\">Synth Lab</span><span class=\"ds-obi__cat\">BV-1001</span></span></div>",
+      "css": ".ds-pressing { position: relative; width: 320px; container-type: inline-size; aspect-ratio: 1.14; font-family: 'M PLUS 1', 'Hiragino Sans', system-ui, sans-serif; } .ds-pressing__sleeve { position: absolute; top: 0; right: 0; width: calc(100% / 1.14); height: 100%; background: #161616; box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 14px 28px -14px rgb(0 0 0 / 0.4); } .ds-obi { position: absolute; inset: 0 auto 0 0; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 16.4%; padding: 6cqw 0 4.5cqw; box-sizing: border-box; background: #ff5a1f; color: #121212; box-shadow: 1px 0 0 rgb(0 0 0 / 0.2), 4px 0 8px -4px rgb(0 0 0 / 0.3); overflow: hidden; } .ds-obi::before { content: ''; position: absolute; inset: 0 auto 0 1.6cqw; width: 1px; background: currentColor; opacity: 0.22; } .ds-obi__kana { writing-mode: vertical-rl; font-size: min(8.4cqw, calc(38cqw / var(--n, 6))); font-weight: 900; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; } .ds-obi__latin { margin-top: 4cqw; writing-mode: vertical-rl; font-size: 3.4cqw; font-weight: 800; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; } .ds-obi__cat { margin-top: auto; font-size: 2.6cqw; font-weight: 700; font-variant-numeric: tabular-nums; }"
     },
     {
-      "name": "Band Sleeve",
-      "kind": "custom",
-      "refersTo": "band-sleeve",
-      "description": "Tool page head: the album sleeve with its vinyl peeking out in the accent label colour; hover slides the record further and turns it.",
-      "html": "<div class=\"ds-band\"><span class=\"ds-rec\"><svg class=\"ds-vinyl\" viewBox=\"0 0 600 600\" aria-hidden=\"true\"><circle cx=\"300\" cy=\"300\" r=\"298\" fill=\"#0b0b0c\"/><circle cx=\"300\" cy=\"300\" r=\"294\" fill=\"none\" stroke=\"#3a3a40\" stroke-width=\"7\"/><circle cx=\"300\" cy=\"300\" r=\"250\" fill=\"none\" stroke=\"#1b1b1e\" stroke-width=\"2\"/><circle cx=\"300\" cy=\"300\" r=\"200\" fill=\"none\" stroke=\"#1b1b1e\" stroke-width=\"2\"/><circle cx=\"300\" cy=\"300\" r=\"100\" fill=\"currentColor\"/><circle cx=\"300\" cy=\"300\" r=\"8\" fill=\"#0b0b0c\"/></svg><span class=\"ds-sleeve\"></span></span><div><h1 class=\"ds-title\">Tuner</h1><p class=\"ds-lead\">Power on, play a string, follow the needle.</p></div></div>",
-      "css": ".ds-band { --accent: #3ad6c6; display: flex; align-items: center; gap: 24px; font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-rec { position: relative; flex: none; width: 104px; aspect-ratio: 1; margin-right: 48px; } .ds-sleeve, .ds-vinyl { position: absolute; inset: 0; width: 100%; height: 100%; } .ds-sleeve { border-radius: 3px; background: #0f6a61; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -12px rgb(0 0 0 / 0.7); } .ds-vinyl { inset: 4%; width: 92%; height: 92%; color: var(--accent); transform: translateX(46%); transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-rec:hover .ds-vinyl { transform: translateX(56%) rotate(70deg); } .ds-title { margin: 0; color: #f4f1ec; font-size: 48px; font-weight: 800; line-height: 1.02; letter-spacing: -0.045em; } .ds-lead { margin: 10px 0 0; color: #aaa59d; font-size: 17px; font-weight: 500; line-height: 1.4; } @media (prefers-reduced-motion: reduce) { .ds-vinyl { transition: none; } }"
+      "name": "Tracklist Flap",
+      "kind": "card",
+      "refersTo": "flap",
+      "description": "Paper flap, 2px ink border; the playing track is a band of the album colour.",
+      "html": "<div class=\"ds-flap\"><h3 class=\"ds-flap__title\">Synth Lab</h3><p class=\"ds-flap__line\">Five browser synths and a sequencer.</p><ol class=\"ds-flap__tracks\"><li><a href=\"#\" class=\"is-on\"><span>A1</span>Subtractive SL-1</a></li><li><a href=\"#\"><span>A2</span>FM-2</a></li><li><a href=\"#\"><span>A3</span>Step sequencer</a></li></ol></div>",
+      "css": ".ds-flap { width: 360px; padding: 24px; border: 2px solid #121212; background: #f7f7f4; color: #121212; font-family: 'M PLUS 1', 'Hiragino Sans', system-ui, sans-serif; } .ds-flap__title { margin: 0; font-size: 36px; font-weight: 800; line-height: 1.02; letter-spacing: -0.035em; } .ds-flap__line { margin: 10px 0 0; color: #4c4c47; font-size: 15px; line-height: 1.5; } .ds-flap__tracks { margin: 20px 0 0; padding: 0; list-style: none; border-top: 2px solid #121212; } .ds-flap__tracks a { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 10px; border-bottom: 1px solid rgb(18 18 18 / 0.16); color: #121212; font-size: 15px; font-weight: 500; text-decoration: none; transition: color 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 240ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-flap__tracks a span { width: 24px; color: #62625c; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-flap__tracks a:hover, .ds-flap__tracks a.is-on { background: #ff5a1f; color: #121212; } .ds-flap__tracks a.is-on span, .ds-flap__tracks a:hover span { color: #121212; } .ds-flap__tracks a:focus-visible { outline: 2px solid #121212; outline-offset: -4px; }"
     },
     {
-      "name": "Now Playing",
+      "name": "Ink Block Display",
       "kind": "custom",
-      "refersTo": "",
-      "description": "Ben's turntable row: cover with the vinyl peeking out and spinning, accent status, track, artist and a progress line. No container.",
-      "html": "<a class=\"ds-np\" href=\"#\"><span class=\"ds-cover\"><span class=\"ds-cv\"></span><span class=\"ds-art\"></span></span><span class=\"ds-info\"><span class=\"ds-top\">Now playing</span><span class=\"ds-track\">Cortez the Killer</span><span class=\"ds-sub\">Neil Young, Zuma</span><span class=\"ds-prog\"><i></i></span></span></a>",
-      "css": ".ds-np { --accent: #f0b43c; display: flex; align-items: center; gap: 14px; max-width: 400px; color: #f4f1ec; text-decoration: none; font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; } .ds-cover { position: relative; flex: none; width: 52px; height: 52px; margin-right: 18px; } .ds-cv { position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle, var(--accent) 0 30%, #0b0b0c 31%); transform: translateX(16px); animation: ds-spin 3.6s linear infinite; } .ds-art { position: absolute; inset: 0; border-radius: 3px; background: color-mix(in oklab, var(--accent) 8%, #262629); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5); } @keyframes ds-spin { from { transform: translateX(16px) rotate(0deg); } to { transform: translateX(16px) rotate(360deg); } } .ds-info { display: grid; gap: 2px; flex: 1; min-width: 0; } .ds-top { color: var(--accent); font-size: 12px; font-weight: 600; } .ds-track { font-size: 15px; font-weight: 650; transition: color 200ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-sub { color: #aaa59d; font-size: 13px; } .ds-prog { height: 2px; margin-top: 6px; border-radius: 1px; background: color-mix(in oklab, #f4f1ec 13%, transparent); overflow: hidden; } .ds-prog i { display: block; width: 40%; height: 100%; background: var(--accent); } .ds-np:hover .ds-track { color: var(--accent); } .ds-np:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } @media (prefers-reduced-motion: reduce) { .ds-cv { animation: none; } }"
+      "refersTo": "display",
+      "description": "Instrument readout: the ink block with the album colour lit and a hairline grid.",
+      "html": "<div class=\"ds-lcd\"><span class=\"ds-lcd__big\">A4</span><span class=\"ds-lcd__sub\">440.0 Hz · +2 cents</span></div>",
+      "css": ".ds-lcd { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; width: 360px; padding: 12px 16px; border: 2px solid #121212; background: linear-gradient(color-mix(in srgb, #19c98f 7%, transparent) 1px, transparent 1px) 0 0 / 100% 16px, linear-gradient(90deg, color-mix(in srgb, #19c98f 7%, transparent) 1px, transparent 1px) 0 0 / 16px 100%, #161616; font-family: 'M PLUS 1', 'Hiragino Sans', system-ui, sans-serif; } .ds-lcd__big { color: #19c98f; font-size: 38px; line-height: 1; } .ds-lcd__sub { color: #a9a9a2; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }"
     }
   ],
   "narrative": {
-    "northStar": "The Record Crate",
-    "overview": "The site is Ben's record crate in a dark listening room. Every tool is an album with its own designed sleeve, and each sleeve is loud in its own era: a 70s electronic orange for Synth Lab, folk-rock silkscreen for SongX, a modernist needle meter for the Tuner, op-art for the Fretboard, city pop for Kana, heavy-metal lettering for Matchups. The shell around them is quiet on purpose: one warm off-white ink, one grotesk, flat tinted ground, hairline rules. The sleeves are the only imagery; nothing decorative competes with them.\n\nThe room follows the record. One accent is live at a time and it is always the current album's colour: the landing page sets `--accent` from the front record of the crate, and each tool page wears its own album's colour through the `t-<tool>` class on `<body>`. The ground, surfaces, walnut cabinet, links, focus rings, tracklist side numbers, on-states and the vinyl's centre label all derive from that one value. Flip the crate and the whole room fades (800ms) to the new album.\n\nMotion is physical and interruptible: the crate flips on one continuous position driven by a critically damped spring, the vinyl slides out of its sleeve when you pull a record, and the sleeve morphs into the tool page's header sleeve through a cross-document view transition. It replaces the \"Apple, Done Right\" tile launcher entirely; the screenshot tiles, the single blue accent, the system font and the no-per-tool-colour rule are retired.",
+    "northStar": "Obi Pressing",
+    "overview": "Every tool is a 1970s Japanese LP pressing laid on its printed insert. The sleeve keeps its own art; a paper obi in the tool's print colour stands beside it, carrying the katakana name, the Latin name and a BV-100n catalogue number. Everything around the records is printed matter: cool coated paper on a neutral grey ground, solid ink type, 2px ink rules. Anything that is an instrument (synth panels, LCDs, the fretboard neck, the tuner meter, the vinyl itself) is printed as one solid ink block, with the album colour lit on it.\n\nThe system has two materials and seven inks. Paper carries lists, forms and reading; the ink block carries hardware. Each album colour is a flat field of print ink, never a glow, a wash or a tint behind glass. Density is that of a record insert: tight rows, heavy titles, figures set tabular. The turntable on the landing page is drawn as flat print too: paper plinth, ink outline, black vinyl, ink arm.\n\nMotion behaves like a mechanism, not decoration. The tonearm swings to the band of the track you point at; on a pressing swap the obi slides off, the record leaves the platter, the next sleeve arrives and its obi seats as the needle drops. Print stays flat while it moves, and nothing glows.",
     "keyCharacteristics": [
-      "Six loud SVG sleeves in `images/covers.svg`, each with its own palette and lettering face; a quiet shell around them.",
-      "One accent at a time, always the current album's colour, with near-black text on it.",
-      "A dark room tinted 7% toward the accent; surfaces tinted 6-8%, mixed in OKLab.",
-      "Hanken Grotesk for every word outside a sleeve, heavy (800) and tightly tracked at display sizes.",
-      "Sleeves and the walnut cabinet are physical objects and cast shadows; panels and the page do not.",
-      "Real black vinyl with grooves and the album colour as centre label, peeking from every sleeve."
+      "Two materials: paper (#f7f7f4 on #e2e2de) and the ink block (#161616).",
+      "Seven album colours, each a flat field with its own legible ink on top.",
+      "Square corners everywhere except round hardware.",
+      "One family, M PLUS 1, for kana and Latin alike, 400 to 900.",
+      "The obi stands beside the sleeve, never over its lettering.",
+      "Mechanical motion with strong ease-out; reduced motion keeps every state change and drops the travel."
     ],
     "rules": [
       {
-        "name": "The Room Follows the Record Rule",
-        "body": "Exactly one album colour is live on a screen. The room, surfaces, wall and every accent use derive from `--accent` with `color-mix(in oklab, ...)`; never hard-code a tinted surface.",
+        "name": "The Flat Field Rule",
+        "body": "An album colour is a solid field with `--on-accent` printed on it. It is never a glow, gradient, tinted wash or translucent overlay.",
         "section": "colors"
       },
       {
-        "name": "The Body-Scoped Mapping Rule",
-        "body": "Derived tokens live on `body`, not `:root`, so they follow the body's `t-<tool>` accent. Tool stylesheets map their old names (`--orange`, `--mustard`, `--lcd-fg`, `--panel`) onto these tokens on `body`, after `css/site.css`.",
+        "name": "The Three Readings Rule",
+        "body": "On paper, the album colour as text is `--c-ink`; as a field it is `--accent` with `--on-accent`; on the ink block it is `--lit`. Never set raw `--accent` as text on paper (yellow and pink fail) and never set `--accent` on black where `--lit` differs.",
         "section": "colors"
       },
       {
-        "name": "The Loud Sleeve, Quiet Shell Rule",
-        "body": "Sleeve palettes stay inside the sleeves. The shell never borrows a sleeve's secondary colours; it gets the album's one accent and nothing else.",
+        "name": "The Two Materials Rule",
+        "body": "A surface is either paper or the ink block. Hardware (panels with knobs, displays, the neck, the record) goes black; everything you read or fill in stays paper.",
         "section": "colors"
       },
       {
-        "name": "The One Shell Face Rule",
-        "body": "Every word outside a sleeve is Hanken Grotesk. Period faces belong to their sleeve and never set shell text. Kana glyph faces (Klee One, Noto Sans JP, DotGothic16) are content inside the kana trainer.",
+        "name": "The One Family Rule",
+        "body": "The shell and every control use M PLUS 1. Other faces appear only as content: Anonymous Pro for chord sheets, the kana trainer's glyph styles (Klee One, Noto Sans JP, DotGothic16) as the thing being studied, and the sleeve lettering through its own subset font link.",
         "section": "typography"
       },
       {
-        "name": "The Plain Heading Rule",
-        "body": "A heading is one colour and one phrase, sentence case. No eyebrow or kicker labels above it, no two-tone headings, no uppercase tracked caps in the shell. Uppercase tracked lettering is sleeve art only.",
+        "name": "The Tabular Figure Rule",
+        "body": "Any number that counts, times or catalogues uses `font-variant-numeric: tabular-nums`.",
         "section": "typography"
       },
       {
-        "name": "The Objects Cast, the Shell Doesn't Rule",
-        "body": "Only things you could hold (a sleeve, a record, the crate) get a shadow. Panels, tiles, cards and the page stay flat.",
+        "name": "The Objects Only Rule",
+        "body": "Only physical objects (sleeve, obi, tonearm, hardware controls) cast or hold depth. Panels, flaps, chips and lists are flat paper with ink rules.",
         "section": "elevation"
       },
       {
-        "name": "The Whole Front Cover Rule",
-        "body": "A flipped record tips toward the viewer and comes to rest behind the crate's front wall; the front cover is always shown whole, never a resting sliver of flipped sleeves.",
+        "name": "The No Offset Rule",
+        "body": "No hard offset shadows, no glows, no blur behind glass. Emphasis is an ink rule or a flat field.",
         "section": "elevation"
+      },
+      {
+        "name": "The Square Print Rule",
+        "body": "If it is printed, its corners are square; if it turns, it is round.",
+        "section": "shapes"
       }
     ],
     "dos": [
-      "**Do** give every tool its own album sleeve in `images/covers.svg` with its own era palette and lettering face, drawn from plain shapes.",
-      "**Do** keep exactly one album colour live per screen and derive the room, surfaces and wall from it with `color-mix(in oklab, ...)` on `body`.",
-      "**Do** set all shell text in Hanken Grotesk, headings at 800 with tight negative tracking.",
-      "**Do** keep panels flat and tonal; give shadows only to sleeves, records and the walnut cabinet.",
-      "**Do** keep crate motion on one continuous, interruptible spring and use `cubic-bezier(0.22, 1, 0.36, 1)` for state transitions; stop the room fade, vinyl moves, spins and view transitions under `prefers-reduced-motion: reduce`.",
-      "**Do** use `good` and `bad` only for right/wrong and in/out of tune, never the accent.",
-      "**Do** add new sleeve glyphs to the subset Google Fonts `text=` link on every page."
+      "**Do** set every album colour as a flat field with its `--on-accent` ink, `--c-ink` for text on paper and `--lit` on black.",
+      "**Do** derive `--c`, `--c-ink`, `--room` and `--surface` on `body`, not `:root`, so they follow `body.t-<tool>`.",
+      "**Do** draw structure with 2px ink rules and 1px hairlines instead of boxes and shadows.",
+      "**Do** put instrument hardware on the ink block and everything readable on paper.",
+      "**Do** size the obi's kana in container units with `--n`, so a long name still fits the strip.",
+      "**Do** use tabular figures for side numbers, catalogue numbers, counts and timers.",
+      "**Do** use strong ease-out (`cubic-bezier(0.23, 1, 0.32, 1)`) for state changes and ease-in-out only for the tonearm swing.",
+      "**Do** keep every state change under reduced motion (active row, album, needle position) and drop the travel, spin and stagger."
     ],
     "donts": [
-      "**Don't** add gradient or blob wallpaper behind the page or a panel.",
-      "**Don't** frost panels with backdrop blur; the site bar is the only translucent material.",
-      "**Don't** draw fake window chrome (title bars, traffic-light dots) around anything.",
-      "**Don't** add pointer glows, spotlights or LED glows; lit states are flat fills.",
-      "**Don't** let the shell get loud: sleeves may be loud, the room and controls around them stay flat.",
-      "**Don't** put eyebrow or kicker labels above headings, or set shell labels in uppercase tracked caps.",
-      "**Don't** use side-tab borders (a thick coloured edge on one side of a card or row).",
-      "**Don't** use unicode glyphs as icons; icons are inline SVG.",
-      "**Don't** bring back the tile launcher, tool screenshots as imagery, or a single fixed site-wide accent.",
-      "**Don't** use clipPath, mask or gradient references in sleeve art; Safari drops them through external `<use>`."
+      "**Don't** use tonal or colour gradients, sheens, glows, glass or `backdrop-filter` blur. Hard-stop gradients that draw lines, chevrons or knurling are allowed.",
+      "**Don't** use hard offset shadows or any shadow on a flat printed surface.",
+      "**Don't** round corners on printed things; radius belongs to round hardware only.",
+      "**Don't** use cream, a serif or a second shell typeface.",
+      "**Don't** let the obi cover a sleeve's lettering; it stands beside the art with only a thin lip over the front.",
+      "**Don't** write Ben's name in kana.",
+      "**Don't** put the album colour on black where its `--lit` value differs, or raw `--accent` as text on paper."
     ]
   }
 }

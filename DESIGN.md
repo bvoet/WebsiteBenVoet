@@ -1,339 +1,328 @@
 ---
 name: Ben Voet
-description: Ben's record crate. Every tool is an album with its own loud sleeve; the quiet dark room around it takes the front album's colour.
+description: A shelf of Japanese pressings. Every tool is an album held by a flat paper obi in its own print colour, set on cool paper and solid ink.
 colors:
-  accent: "#ff6a2b"
-  accent-lab: "#ff6a2b"
-  accent-songx: "#f0b43c"
-  accent-tuner: "#3ad6c6"
-  accent-fret: "#a68bff"
-  accent-kana: "#ff86b3"
-  accent-lol: "#ff5a4a"
-  room: "color-mix(in oklab, var(--accent) 7%, #0b0b0c)"
-  surface: "color-mix(in oklab, var(--accent) 6%, #19191b)"
-  surface-2: "color-mix(in oklab, var(--accent) 8%, #262629)"
-  walnut-face: "#714a2d"
-  walnut-face-low: "#4a2d1a"
-  walnut-rim: "#a26f48"
-  walnut-edge: "#c4915f"
-  walnut-inside: "#3a2415"
-  brass: "#c9a25a"
-  bar: "color-mix(in oklab, var(--room) 78%, transparent)"
-  rule: "color-mix(in oklab, #f4f1ec 13%, transparent)"
-  ink: "#f4f1ec"
-  muted: "#aaa59d"
-  faint: "#8a857e"
-  black: "#0a0a0b"
-  vinyl: "#0b0b0c"
-  shade: "#050505"
-  good: "#34d27b"
-  bad: "#ff5a4a"
+  paper: "#f7f7f4"
+  paper-2: "#ecece8"
+  ground: "#e2e2de"
+  ink: "#121212"
+  muted: "#4c4c47"
+  faint: "#62625c"
+  rule: "rgb(18 18 18 / 0.16)"
+  ink-block: "#161616"
+  on-ink: "#f1f1ec"
+  on-ink-muted: "#a9a9a2"
+  good: "#0b8a4f"
+  bad: "#c8261b"
+  obi-lab: "#ff5a1f"
+  obi-songx: "#f5b800"
+  obi-dylanchords: "#1f4fd8"
+  obi-tuner: "#00a676"
+  obi-fret: "#6b3fd4"
+  obi-kana: "#ff6fa5"
+  obi-lol: "#d8261c"
+  on-obi-dark: "#121212"
+  on-obi-light: "#ffffff"
+  ink-lab: "#7a2709"
+  ink-songx: "#755600"
+  ink-dylanchords: "#092166"
+  ink-tuner: "#004d35"
+  ink-fret: "#2f1964"
+  ink-kana: "#7a314d"
+  ink-lol: "#660c07"
+  lit-dylanchords: "#7d9bff"
+  lit-tuner: "#19c98f"
+  lit-fret: "#a98bff"
+  lit-lol: "#ff6b5e"
 typography:
-  intro-title:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-    fontSize: "clamp(40px, 4.2vw, 56px)"
+  display:
+    fontFamily: "M PLUS 1, Hiragino Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(44px, 4.6vw, 68px)"
     fontWeight: 800
+    lineHeight: 0.95
+    letterSpacing: "-0.045em"
+  headline:
+    fontFamily: "M PLUS 1, Hiragino Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(36px, 5vw, 64px)"
+    fontWeight: 800
+    lineHeight: 1.02
+    letterSpacing: "-0.03em"
+  title:
+    fontFamily: "M PLUS 1, Hiragino Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(30px, 2.8vw, 42px)"
+    fontWeight: 800
+    lineHeight: 1.02
+    letterSpacing: "-0.035em"
+  obi-kana:
+    fontFamily: "M PLUS 1, Hiragino Sans, sans-serif"
+    fontSize: "min(8.4cqw, calc(38cqw / var(--n, 6)))"
+    fontWeight: 900
     lineHeight: 1
-    letterSpacing: "-0.05em"
-  page-title:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-    fontSize: "clamp(36px, 5.4vw, 68px)"
-    fontWeight: 800
-    lineHeight: 1.02
-    letterSpacing: "-0.045em"
-  note-title:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-    fontSize: "clamp(32px, 3.3vw, 46px)"
-    fontWeight: 800
-    lineHeight: 1.02
-    letterSpacing: "-0.045em"
-  section-title:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-    fontSize: "clamp(28px, 3vw, 40px)"
-    fontWeight: 800
-    letterSpacing: "-0.04em"
-  lead:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-    fontSize: "clamp(16px, 1.6vw, 20px)"
-    fontWeight: 500
-    lineHeight: 1.4
-    letterSpacing: "-0.012em"
+    letterSpacing: "0.02em"
   body:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontFamily: "M PLUS 1, Hiragino Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 400
-    lineHeight: 1.45
-    letterSpacing: "-0.005em"
-  track:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-    fontSize: "15px"
+    lineHeight: 1.5
+  lead:
+    fontFamily: "M PLUS 1, Hiragino Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(16px, 1.5vw, 19px)"
     fontWeight: 400
-  bar-home:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-    fontSize: "17px"
-    fontWeight: 750
-    letterSpacing: "-0.03em"
-  bar-link:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    lineHeight: 1.5
+  label:
+    fontFamily: "M PLUS 1, Hiragino Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 700
+    letterSpacing: "-0.01em"
+  figure:
+    fontFamily: "M PLUS 1, Hiragino Sans, sans-serif"
     fontSize: "13px"
-    fontWeight: 550
-  side-number:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-    fontSize: "12px"
     fontWeight: 700
     fontFeature: "tnum"
-  small:
-    fontFamily: "Hanken Grotesk, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
-    fontSize: "13px"
-    fontWeight: 600
-    fontFeature: "tnum"
-  sleeve-lab:
-    fontFamily: "Archivo"
-    fontWeight: 800
-    fontVariation: "'wdth' 125"
-  sleeve-songx:
-    fontFamily: "Shrikhand"
-  sleeve-dylanchords:
-    fontFamily: "Special Elite"
-  sleeve-tuner:
-    fontFamily: "Big Shoulders Display"
-    fontWeight: 900
-  sleeve-fret:
-    fontFamily: "Bowlby One"
-  sleeve-kana:
-    fontFamily: "Noto Sans JP, Yellowtail"
-    fontWeight: 900
-  sleeve-lol:
-    fontFamily: "Metal Mania"
+  chord-sheet:
+    fontFamily: "Anonymous Pro, Courier New, monospace"
+    fontWeight: 400
 rounded:
-  mini: "2px"
-  sleeve: "3px"
-  bar-link: "10px"
-  control: "12px"
-  pill: "999px"
+  none: "0"
   round: "50%"
 spacing:
-  column: "min(100% - 48px, 1280px)"
-  column-phone: "min(100% - 32px, 1280px)"
-  bar: "52px"
-  shop-gap: "clamp(24px, 4vw, 64px)"
-  side-gap: "clamp(28px, 4.4svh, 44px)"
-  band-top: "clamp(24px, 4.5vw, 56px)"
-  band-gap: "clamp(16px, 2vw, 28px)"
-  track-row: "7px 0"
-  credits: "clamp(72px, 12svh, 128px)"
-  sleeve-desktop: "min(33vw, 58svh, 480px)"
-  sleeve-tablet: "min(70vw, 44svh, 420px)"
-  sleeve-phone: "min(68vw, 46svh)"
+  hairline: "1px"
+  rule: "2px"
+  row: "42px"
+  bar: "56px"
+  bar-phone: "52px"
+  gutter: "24px"
+  gutter-phone: "16px"
+  column: "1280px"
 components:
+  site-bar:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    height: "{spacing.bar}"
+  site-bar-current:
+    backgroundColor: "{colors.obi-lab}"
+    textColor: "{colors.on-obi-dark}"
+  obi:
+    backgroundColor: "{colors.obi-lab}"
+    textColor: "{colors.on-obi-dark}"
+    rounded: "{rounded.none}"
+    width: "16.4%"
+  flap:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "clamp(20px, 2vw, 28px)"
+  track-row:
+    textColor: "{colors.ink}"
+    height: "{spacing.row}"
+    padding: "0 10px"
+  track-row-on:
+    backgroundColor: "{colors.obi-lab}"
+    textColor: "{colors.on-obi-dark}"
   button-play:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.black}"
-    rounded: "{rounded.pill}"
-    padding: "0 20px 0 16px"
+    backgroundColor: "{colors.obi-lab}"
+    textColor: "{colors.on-obi-dark}"
+    rounded: "{rounded.none}"
+    padding: "0 18px 0 16px"
     height: "44px"
-    typography: "{typography.track}"
-  button-play-hover:
-    backgroundColor: "color-mix(in oklab, var(--accent) 86%, #fff)"
-  power-button:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.black}"
-    rounded: "{rounded.pill}"
+  power-key:
+    backgroundColor: "{colors.obi-lab}"
+    textColor: "{colors.on-obi-dark}"
+    rounded: "{rounded.none}"
     padding: "8px 24px 8px 20px"
     height: "48px"
   chip:
-    backgroundColor: "{colors.surface-2}"
+    backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "4px 16px"
+    rounded: "{rounded.none}"
+    padding: "4px 14px"
     height: "36px"
   chip-on:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.black}"
-    rounded: "{rounded.pill}"
+    backgroundColor: "{colors.obi-lab}"
+    textColor: "{colors.on-obi-dark}"
   select:
-    backgroundColor: "{colors.surface-2}"
+    backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "4px 32px 4px 12px"
+    rounded: "{rounded.none}"
+    padding: "4px 34px 4px 12px"
     height: "40px"
-  site-bar:
-    backgroundColor: "{colors.bar}"
+  panel:
+    backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    height: "{spacing.bar}"
-    width: "{spacing.column}"
-  mini-sleeve:
-    rounded: "{rounded.mini}"
-    size: "22px"
-  band-sleeve:
-    rounded: "{rounded.sleeve}"
-    size: "clamp(84px, 10vw, 132px)"
-  record-sleeve:
-    rounded: "{rounded.sleeve}"
-    size: "{spacing.sleeve-desktop}"
-  cabinet-face:
-    backgroundColor: "{colors.walnut-face}"
-  tracklist-row:
+    rounded: "{rounded.none}"
+    padding: "22px 28px 28px"
+  display:
+    backgroundColor: "{colors.ink-block}"
+    textColor: "{colors.obi-lab}"
+    rounded: "{rounded.none}"
+    padding: "12px 16px"
+  shelf-step:
+    backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    typography: "{typography.track}"
-    padding: "{spacing.track-row}"
+    rounded: "{rounded.none}"
+    size: "36px"
 ---
 
 # Design System: Ben Voet
 
 ## Overview
 
-**Creative North Star: "The Record Crate"**
+**Creative North Star: "Obi Pressing"**
 
-The site is Ben's record crate in a dark listening room. Every tool is an album with its own designed sleeve, and each sleeve is loud in its own era: a 70s electronic orange for Synth Lab, folk-rock silkscreen for SongX, a typed chord sheet with a harmonica on denim (60s folk) for Dylanchords, a modernist needle meter for the Tuner, op-art for the Fretboard, city pop for Kana, heavy-metal lettering for Matchups. The shell around them is quiet on purpose: one warm off-white ink, one grotesk, flat tinted ground, hairline rules. The sleeves are the only imagery; nothing decorative competes with them.
+Every tool is a 1970s Japanese LP pressing laid on its printed insert. The sleeve keeps its own art; a paper obi in the tool's print colour stands beside it, carrying the katakana name, the Latin name and a BV-100n catalogue number. Everything around the records is printed matter: cool coated paper on a neutral grey ground, solid ink type, 2px ink rules. Anything that is an instrument (synth panels, LCDs, the fretboard neck, the tuner meter, the vinyl itself) is printed as one solid ink block, with the album colour lit on it.
 
-The room follows the record. One accent is live at a time and it is always the current album's colour: the landing page sets `--accent` from the front record of the crate, and each tool page wears its own album's colour through the `t-<tool>` class on `<body>`. The ground, surfaces, links, focus rings, tracklist side numbers, on-states and the vinyl's centre label all derive from that one value. Flip the crate and the whole room fades (800ms) to the new album.
+The system has two materials and seven inks. Paper carries lists, forms and reading; the ink block carries hardware. Each album colour is a flat field of print ink, never a glow, a wash or a tint behind glass. Density is that of a record insert: tight rows, heavy titles, figures set tabular. The turntable on the landing page is drawn as flat print too: paper plinth, ink outline, black vinyl, ink arm.
 
-Motion is physical and interruptible: the crate flips on one continuous position driven by a critically damped spring, the vinyl slides out of its sleeve when you pull a record, and the sleeve morphs into the tool page's header sleeve through a cross-document view transition. It replaces the "Apple, Done Right" tile launcher entirely; the screenshot tiles, the single blue accent, the system font and the no-per-tool-colour rule are retired.
+Motion behaves like a mechanism, not decoration. The tonearm swings to the band of the track you point at; on a pressing swap the obi slides off, the record leaves the platter, the next sleeve arrives and its obi seats as the needle drops. Print stays flat while it moves, and nothing glows.
 
 **Key Characteristics:**
-- Six loud SVG sleeves in `images/covers.svg`, each with its own palette and lettering face; a quiet shell around them.
-- One accent at a time, always the current album's colour, with near-black text on it.
-- A dark room tinted 7% toward the accent; surfaces tinted 6-8%, mixed in OKLab.
-- Hanken Grotesk for every word outside a sleeve, heavy (800) and tightly tracked at display sizes.
-- Sleeves, records and the walnut cabinet are physical objects and cast shadows; panels and the page do not.
-- Real black vinyl with grooves and the album colour as centre label, peeking from every sleeve.
+- Two materials: paper (#f7f7f4 on #e2e2de) and the ink block (#161616).
+- Seven album colours, each a flat field with its own legible ink on top.
+- Square corners everywhere except round hardware.
+- One family, M PLUS 1, for kana and Latin alike, 400 to 900.
+- The obi stands beside the sleeve, never over its lettering.
+- Mechanical motion with strong ease-out; reduced motion keeps every state change and drops the travel.
 
 ## Colors
 
-A warm near-black room and warm off-white ink, with six album colours of which exactly one is live per screen.
+Cool paper and solid ink, with one loud print colour per album and nothing in between.
 
 ### Primary
-- **Album Accent** (`--accent`, also exposed as `--c`): one of six album colours, never more than one live at a time. Synth Lab Orange (`accent-lab`), SongX Marigold (`accent-songx`), Tuner Teal (`accent-tuner`), Fretboard Violet (`accent-fret`), Kana Blossom (`accent-kana`), Matchups Red (`accent-lol`). Used for the Play pill, power button and chip on-states, links, tracklist side numbers, the now-playing status and bars, progress fill, LCD readouts, text selection, focus rings, the ring on the current page's mini sleeve and the vinyl's centre label (`currentColor`). Text on it is `black`.
+The album colours. `body.t-<tool>` sets three values per album: `--accent` (the obi field), `--on-accent` (the ink printed on it) and `--lit` (the colour as lit segments on a black display). `--c-ink` is derived on `body` as `color-mix(in oklab, var(--accent) 58%, #000)`: the same colour deep enough to read as text on paper; the `ink-*` tokens are its resolved values.
+
+- **Synth Lab Orange** (obi-lab): obi, current-track band and Play key on Synth Lab and the landing default. Ink on it is black; lit on the LCD as itself.
+- **SongX Yellow** (obi-songx): SongX's obi and fields; black ink on it; text use is the deep ink-songx.
+- **Dylanchords Blue** (obi-dylanchords): white ink on the field; on black displays it lights as lit-dylanchords.
+- **Tuner Green** (obi-tuner): black ink on the field; lit as lit-tuner.
+- **Fretboard Violet** (obi-fret): white ink on the field; lit as lit-fret.
+- **Kana Pink** (obi-kana): black ink on the field; lit as itself.
+- **Top Lane Red** (obi-lol): white ink on the field; lit as lit-lol.
 
 ### Neutral
-- **Listening Room** (`room`): the page ground, 7% accent into `#0b0b0c`. Also `--ground`.
-- **Surface / Surface 2** (`surface`, `surface-2`): tool device faces and panels, then chips, selects and the now-playing cover well on top of them. Also `--tile`.
-- **Walnut** (`walnut-face` falling to `walnut-face-low`, `walnut-rim`, `walnut-edge`, `walnut-inside`) and **Brass** (`brass`): the record cabinet on the landing page. Fixed colours: the cabinet is furniture and does not follow the album tint.
-- **Bar** (`bar`): the sticky site bar's material, the room at 78% over a blur.
-- **Rule** (`rule`): 1px hairlines between tracklist rows, credit lines and above the footer.
-- **Warm Ink** (`ink`): titles and primary text.
-- **Muted Stone** (`muted`): leads, liner-note lines, credit details, now-playing meta.
-- **Faint Stone** (`faint`): catalogue numbers (BV 01), the crate hint, the footer.
-- **Text on Accent** (`black`): every label set on an accent fill.
-- **Vinyl Black** (`vinyl`) and **Shade** (`shade`): the record itself, and the shade js lays over records further back in the crate.
-- **Good / Bad** (`good`, `bad`): in tune / out of tune, right / wrong only.
+- **Obi Paper** (paper): every printed surface: the site bar, the tracklist flap, tool panels, chips, selects.
+- **Paper Shade** (paper-2): hover on paper controls, the spindle, empty cover wells.
+- **Insert Grey** (ground): the page itself, the insert the record sits on.
+- **Print Ink** (ink): type, 2px rules, outlines, focus rings.
+- **Muted / Faint** (muted, faint): leads and secondary lines; side numbers (A1), meta and timestamps.
+- **Hairline** (rule): 1px row dividers between tracks and list items.
+- **Ink Block** (ink-block): instrument hardware and black displays; type on it is on-ink and on-ink-muted.
+- **Good / Bad** (good, bad): in-tune, correct answer, error. Functional only.
 
 ### Named Rules
-**The Room Follows the Record Rule.** Exactly one album colour is live on a screen. The room, surfaces, wall and every accent use derive from `--accent` with `color-mix(in oklab, ...)`; never hard-code a tinted surface.
+**The Flat Field Rule.** An album colour is a solid field with `--on-accent` printed on it. It is never a glow, gradient, tinted wash or translucent overlay.
 
-**The Body-Scoped Mapping Rule.** Derived tokens live on `body`, not `:root`, so they follow the body's `t-<tool>` accent. Tool stylesheets map their old names (`--orange`, `--mustard`, `--lcd-fg`, `--panel`) onto these tokens on `body`, after `css/site.css`.
+**The Three Readings Rule.** On paper, the album colour as text is `--c-ink`; as a field it is `--accent` with `--on-accent`; on the ink block it is `--lit`. Never set raw `--accent` as text on paper (yellow and pink fail) and never set `--accent` on black where `--lit` differs.
 
-**The Loud Sleeve, Quiet Shell Rule.** Sleeve palettes stay inside the sleeves. The shell never borrows a sleeve's secondary colours; it gets the album's one accent and nothing else.
+**The Two Materials Rule.** A surface is either paper or the ink block. Hardware (panels with knobs, displays, the neck, the record) goes black; everything you read or fill in stays paper.
 
 ## Typography
 
-**Display and Body Font:** Hanken Grotesk 400-800 (with -apple-system, Segoe UI, system-ui)
-**Sleeve Lettering:** one face per album, used only inside `images/covers.svg`: Archivo at 125% width (Synth Lab), Shrikhand (SongX), Big Shoulders Display 900 (Tuner), Bowlby One (Fretboard), Noto Sans JP 900 with Yellowtail (Kana), Metal Mania (Matchups).
+**Display Font:** M PLUS 1 (with Hiragino Sans, system sans)
+**Body Font:** M PLUS 1
+**Label/Mono Font:** Anonymous Pro, for chord sheets only (SongX, Dylanchords)
 
-**Character:** a warm, slightly humanist grotesk carries the shell at heavy weight with tight negative tracking, so it reads like printed liner notes; the sleeves supply all the period lettering. Sleeve faces load in one subset Google Fonts link per page (`text=` parameter, `display=block`) so sleeves never flash a fallback.
+**Character:** One Japanese-made grotesque sets katakana and Latin alike, heavy (800 to 900) for titles and the obi, regular for reading. Figures are tabular wherever they count or catalogue.
 
 ### Hierarchy
-- **Intro Title** (800, clamp(40px, 4.2vw, 56px), 1, -0.05em): "Ben Voet" on the landing page.
-- **Page Title** (800, clamp(36px, 5.4vw, 68px), 1.02, -0.045em, balanced): the tool name in each tool page's band.
-- **Note Title** (800, clamp(32px, 3.3vw, 46px), 1.02, -0.045em): the front record's title in the liner notes.
-- **Section Title** (800, clamp(28px, 3vw, 40px), -0.04em): Credits.
-- **Lead** (500, clamp(16px, 1.6vw, 20px), 1.4, muted, 48ch): one line under a page title. The landing intro lead is 400 at 17px, 34ch; the liner-note line 16px, 40ch.
-- **Body / Track** (400, 16px / 15px, 1.45): running text, tracklist rows, credit lines at 16px.
-- **Side Number** (700, 12px, tabular, accent): A1-B3 in the tracklist.
-- **Small** (600, 12-13px, tabular): now-playing status, catalogue numbers, the crate hint, footer.
-- **Bar** (750 at 17px for "Ben Voet"; 550 at 13px, 70% ink, for tool names).
+- **Display** (800, clamp(44px, 4.6vw, 68px), 0.95, -0.045em): "Ben Voet" on the landing page.
+- **Headline** (800, clamp(36px, 5vw, 64px), 1.02, -0.03em): the tool page title in the `.band` head.
+- **Title** (800, clamp(30px, 2.8vw, 42px), 1.02, -0.035em): the album title on the flap; section titles like Credits run 28 to 40px.
+- **Obi kana** (900, `min(8.4cqw, 38cqw / --n)`, vertical-rl): the katakana name on the obi, sized by container width and the kana count `--n` so long names still fit. Obi Latin is 800 at 3.4cqw, uppercase, vertical; the catalogue number 700 at 2.6cqw, tabular.
+- **Body / Lead** (400, 16px / clamp(16px, 1.5vw, 19px), 1.5): leads in muted ink, max 36 to 48ch.
+- **Label** (600 to 800, 13 to 15px): track rows (500, 15px), chips and selects (700), keys (800).
+- **Figure** (700, 13px, tabular): side numbers, catalogue numbers, track counts, timers.
 
 ### Named Rules
-**The One Shell Face Rule.** Every word outside a sleeve is Hanken Grotesk. Period faces belong to their sleeve and never set shell text. Kana glyph faces (Klee One, Noto Sans JP, DotGothic16) are content inside the kana trainer.
+**The One Family Rule.** The shell and every control use M PLUS 1. Other faces appear only as content: Anonymous Pro for chord sheets, the kana trainer's glyph styles (Klee One, Noto Sans JP, DotGothic16) as the thing being studied, and the sleeve lettering through its own subset font link.
 
-**The Plain Heading Rule.** A heading is one colour and one phrase, sentence case. No eyebrow or kicker labels above it, no two-tone headings, no uppercase tracked caps in the shell. Uppercase tracked lettering is sleeve art only.
+**The Tabular Figure Rule.** Any number that counts, times or catalogues uses `font-variant-numeric: tabular-nums`.
 
 ## Layout
 
-One centred column, `column` (`min(100% - 48px, 1280px)`; `column-phone` below 560px), shared by the site bar, every page body and the footer, so nothing shifts between pages. The bar's material runs to the viewport edges while its content stays on the column.
+One centred column, `min(100% - 48px, 1280px)` (32px of margin under 560px), shared by the site bar and every page so the bar never shifts between pages. The site bar is sticky at 56px (52px under 760px) and its paper runs to the viewport edges; sticky toolbars dock under it via `--bar-space`.
 
-The landing first screen is a two-column shop (`minmax(320px, 400px)` liner side, `1fr` crate, `shop-gap`) filling `100svh` minus the bar. The left side stacks intro, now-playing and the front record's liner notes at `side-gap`. The crate scales everything from one sleeve size `--S` (`sleeve-desktop`): its height is 1.74 S, its perspective 3.8 S from origin 46% -30%, records stand 0.36 S above the stage bottom (the cabinet floor) and 0.12 S left of centre (centred below 560px). Below 960px the shop becomes one column in the order intro, now-playing, crate (`sleeve-tablet`), liner notes with the Play pill before the tracklist; below 560px the crate bleeds to the screen edges (`sleeve-phone`). Without JS the crate is a plain three-column grid of sleeves.
+The landing page is a 46/54 grid: the big pressing and its flap on the left spanning all rows; name and lead, now playing, the turntable (max 600px) and the shelf stacked on the right. Under 960px it becomes one column and the small pressing and turntable dock as a sticky band under the bar, so the needle stays visible while you go down the tracklist. Tool pages open with the `.band` head (pressing, peeking vinyl, title, lead) closed by a 2px ink rule; small tools sit in a 1100px room.
 
-Tool pages open with the band: the compact sleeve (clamp(84px, 10vw, 132px)) with its vinyl peeking right, then title and lead, `band-top` above and clamp(24px, 3vw, 36px) below. Synth Lab has no band; its rack stays at the top. Credits sit `credits` below the shop as a two-column list (`columns: 2 420px`, 56px gap).
+Rhythm comes from rules, not boxes: 2px ink rules open and close sections, 1px hairlines divide rows, track rows are 42px. Sections breathe with clamp() padding (48 to 88px vertically on the landing page).
 
 ## Elevation & Depth
 
-Hybrid, and strictly split: the shell is flat and tonal (room, surface, surface 2), while physical objects (sleeves, the vinyl, the walnut cabinet) cast real shadows and stack in depth. The crate is real 3D: one perspective camera, but each record is a flat layer stacked by z-index from js, because Safari cannot depth-sort nested 3D. Records further back are darkened by an opacity-driven `shade` layer, not by blur.
-
-The site bar is the one translucent material (`bar` with `saturate(160%) blur(20px)`); it turns solid under `prefers-reduced-transparency`. Under `prefers-contrast: more`, muted and faint lift and rules go to 35% ink.
+Print is flat. Depth appears only where a physical object sits on the printed insert, and it is soft, never offset.
 
 ### Shadow Vocabulary
-- **Mini Sleeve** (`box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(255 255 255 / 0.08)`): the bar's mini sleeves; the current page adds a 1.5px accent ring.
-- **Band Sleeve** (`box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 36px -12px rgb(0 0 0 / 0.7)`): a tool page's header sleeve.
-- **Crate Sleeve** (`box-shadow: 0 1px 1px rgb(0 0 0 / 0.35), 0 24px 48px -16px rgb(0 0 0 / 0.75)`): records in the crate, plus a printed-sleeve sheen (a 125deg white 9%-to-0 highlight and a 1px inset 7% white edge).
-- **Cabinet contact shadow**: a blurred black ellipse (55%) on the room floor under the cabinet's legs.
+- **Sleeve** (`box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 14px 28px -14px rgb(0 0 0 / 0.4)`): the record sleeve lifting off the insert.
+- **Obi wrap** (`box-shadow: 1px 0 0 rgb(0 0 0 / 0.2), 4px 0 8px -4px rgb(0 0 0 / 0.3)`): the strip's thickness where it wraps the spine; the shelf slivers use the 1px edge only.
+- **Tonearm** (drawn shadow, offset 6px 9px resting, 15px 22px lifted at 0.65 opacity): the arm's own shadow on the plinth, moving when the cue lifts it.
+- **Hardware relief** (inset shadows, knurled knob skirt): small inset depth on controls inside the ink block only.
+- **Mini sleeve edge** (`box-shadow: 0 0 0 1px rgb(18 18 18 / 0.25 to 0.3)`): a printed keyline round small covers.
 
 ### Named Rules
-**The Objects Cast, the Shell Doesn't Rule.** Only things you could hold or stand in a room (a sleeve, a record, the cabinet) get a shadow. Panels, tiles, cards and the page stay flat.
+**The Objects Only Rule.** Only physical objects (sleeve, obi, tonearm, hardware controls) cast or hold depth. Panels, flaps, chips and lists are flat paper with ink rules.
 
-**The Whole Front Cover Rule.** A flipped record tips toward the viewer and comes to rest just past flat, out of sight behind the cabinet's front wall (the records list sits under the cabinet's front layer and is clipped at the cabinet's base, so nothing shows between the legs); Ben tried flipped records leaning out over the cabinet front and rejected it; the front cover is always shown whole, never a resting sliver of flipped sleeves.
+**The No Offset Rule.** No hard offset shadows, no glows, no blur behind glass. Emphasis is an ink rule or a flat field.
 
 ## Shapes
 
-Sleeves are square with barely softened corners (3px; the bar's mini sleeves 2px), like printed card. Shell controls are soft: full pills (999px; tool stylesheets use 980px) for the Play pill, power button and chips; 12px for selects and fields; 10px for the bar's link hit areas. Vinyl, LEDs, dots and portraits are circles. Sleeve art is plain shapes only: no clipPath, mask or gradient references, which Safari drops through an external `<use>`.
+Corners are square: radius 0 on every panel, flap, key, chip, select, display, bar and sleeve. Round shapes belong to round hardware only: the record and its label and spindle, knobs, LEDs, the tuner's needle hub, fretboard note dots. Lines are the form language: 2px ink borders and rules, 1px hairlines, 1.5px ink rings for unlit LEDs. Gradients exist only as drawing tools with hard stops (the select chevron, hairline grids on the black displays, knob knurling, fader ticks), never as shading.
+
+**The Square Print Rule.** If it is printed, its corners are square; if it turns, it is round.
 
 ## Components
 
 ### Buttons
-- **Shape:** full pill (999px).
-- **Play (landing):** accent fill, black 15px/700 text, 44px tall, 16px left / 20px right padding, a 14px inline SVG play triangle. One per liner note ("Open Synth Lab"), followed by its faint catalogue number.
-- **Power (tool pages):** the same pill at 48px, with a 9px black LED dot that gains a 3px dark ring when on; flat lit fill, no glow.
-- **Hover / Focus / Press:** Play mixes 14% white into the accent; power brightens 1.08. Press scales to 0.97 (power 0.96, 100ms). Focus is a 2px accent outline at 3px offset.
+- **Shape:** square (0).
+- **Play / Open key:** the album field with `--on-accent` 800 text, 44px high, a 2px inset ink keyline, an arrow that nudges 3px right on hover; presses to scale 0.97.
+- **Power key (tools):** the album field, 2px ink border, 17px 800, 48px high, with a round LED that fills with `currentColor` when `aria-pressed`.
+- **Shelf step:** 36px paper square, 2px ink border; hover inverts to ink with paper icon; disabled at 0.3 opacity.
+- **Focus:** 2px solid ink outline, 2 to 3px offset; on an accent band the outline takes `--on-accent`.
 
 ### Chips
-- **Style:** `surface-2` pill, 36px tall, 4px 16px padding, 14px/600.
-- **State:** on (`.is-on` / `aria-pressed`) is accent fill and border with black text. Press scales to 0.95.
+- **Style:** paper, 2px ink border, 14px 700, 36px high.
+- **State:** hover paper-2; on (`.is-on` / `aria-pressed`) the album field with `--on-accent`; press scale 0.96.
+
+### Cards / Containers
+- **Corner Style:** square (0).
+- **Background:** paper on the ground.
+- **Shadow Strategy:** none (see Objects Only).
+- **Border:** 2px ink.
+- **Internal Padding:** 22px 28px 28px (16px 16px 20px on phones); the label row closes with a 2px ink rule.
 
 ### Inputs / Fields
-- **Style:** select on `surface-2`, 12px radius, 40px tall, with a small chevron drawn in the accent. Label above in muted.
-- **Focus:** 2px accent outline.
+- **Style:** the select is paper, 2px ink border, square, 16px 700, a two-triangle ink chevron at the right; label above in 13px 700 muted.
+- **Focus:** 2px ink outline.
 
 ### Navigation
-- **Site bar:** sticky, 52px, on the column. "Ben Voet" left; right, the six albums as 22px mini sleeves with their names (13px/550 at 70% ink). Hover lifts the sleeve 2px and tilts it -5deg (320ms) and brings the name to full ink; press scales the sleeve to 0.92; the current page shows full ink and an accent ring on its sleeve. Below 760px names are visually hidden and sleeves grow to 26px; the row scrolls sideways.
+- **Site bar:** paper with a 2px ink rule under it; "Ben Voet" at 18px 800 left; tools right, each with its 22px mini sleeve and name (names visually hidden under 1180px). The current tool's obi colour fills its cell, rising from the rule; hover raises a 10% sliver, press 16%.
 
-### The Crate (signature)
-The landing's six records in perspective, standing in a walnut cabinet, the front one upright with its disc lifted up and out of the sleeve's open edge (34% right, 19% up, -20deg; on hover 42% / 25% / 40deg). One continuous position drives every record: drag 1:1, wheel, trackpad and arrows, released into a spring (k 190, damping ratio 1; 0.78 when a flick should bounce), catchable mid-flight. Only the front record takes the pointer; js resolves clicks on records behind. Clicking the front sleeve pulls the disc up and out (58% right, 48% up, 260deg, 560ms), then navigates, and the sleeve morphs into the tool page's band sleeve (`view-transition-name: sleeve`; Synth Lab's mini sleeve catches it). A faint hint under the cabinet disappears after first use. A wheel gesture belongs to the crate or to the page, never both: an uncancellable event (the page already owns the gesture) never flips; a gesture the crate owns keeps blocking page scroll until 250ms without wheel events, even past the last record; only a fresh vertical gesture at either end scrolls the page; sideways wheel never does.
+### The Pressing (signature)
+A container (`aspect-ratio: 1.14`) holding the square sleeve on the right and the obi (16.4% wide) on the left: a flat field in `--accent` with a 1px fold line, the vertical katakana, the vertical uppercase Latin name and the BV-100n catalogue number. Sized in container units, so the same rule serves the landing pressing, the phone deck, the tool page head and (as a sliver) the shelf; under 180px the Latin name and number drop.
 
-### Cabinet
-A mid-century walnut record cabinet drawn in SVG by js through the records' own camera (perspective and origin read from the list's computed style; a point lands at origin + (point - origin) * P / (P - z)). Inner width 1.2 S, walls 0.045 S thick, sides rising from 0.095 S above the floor at the front (just hiding where the records stand) to 0.62 S at the back, the floor rising toward the back at the records' own slope. Flat-shaded faces, no texture: lit rims with a lighter front edge, a darker interior, a front face falling from `walnut-face` to `walnut-face-low` with a reveal line under the top rail (no label), two tapered legs with brass shoes, a contact shadow. A back layer (floor, back wall, everything behind the front record's plane) sits under the records; a front layer (near side walls, rims, front face, legs) over them; both ignore the pointer.
+### The Flap and Tracklist (signature)
+A paper flap with a 2px ink border laid over the sleeve's lower right, meeting the obi's edge. Album title, a muted line, then 42px track rows under a 2px rule: side number (A1) in faint tabular figures, name in 500. The playing track is a band of the album colour that slides between rows (240ms) with the needle; text on it turns `--on-accent`.
 
-### Liner Notes
-The front record's notes, crossfaded in place: note title, a muted line, a numbered tracklist (A1-B3 side numbers in the accent, rows ruled top and bottom with 1px `rule`), then the Play pill and catalogue number. Entering notes fade and rise 8px (240ms opacity, 420ms transform); leaving ones blur 4px and drop (160ms).
+### The Ink Block Hardware
+Synth panels, LCDs, the tuner meter, the fretboard neck and the readouts are the ink block: `--ink-block` ground, `--on-ink` type, the album colour as `--lit`, hairline grids drawn with hard-stop gradients at 5 to 12% of `--lit`. The Synth Lab rack tab that is active turns ink with a 3px `--accent` top line.
 
-### Band (tool page head)
-The tool's sleeve with its record peeking 46% to the right in the accent label colour; hover slides it to 56% and turns it 70deg (700ms). Title and lead beside it. The sleeve links back to its place in the crate.
-
-### Now Playing
-Ben's turntable: a 52px cover with the vinyl peeking 16px and spinning (3.6s linear) while a track plays, a 12px status line in the accent with five animated accent bars and tabular elapsed time, the track at 15px/650 (long titles scroll back and forth), artist and album at 13px muted, and a 2px progress line. No container; it sits flat on the room.
-
-### Credits
-Liner-note credit lines: the item in 650 ink, a muted detail, the role last in 13px accent; 1px rules between lines, two columns on wide screens.
+### The Flat Turntable
+Paper plinth, ink outline, flat black record (#161616) with grooves printed as hairlines and the playing track's band edges in the accent, an ink arm whose mark and start key take the accent. The arm's turn per band is solved from pivot, spindle and arm length (620ms, ease-in-out, retargets mid-flight).
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** give every tool its own album sleeve in `images/covers.svg` with its own era palette and lettering face, drawn from plain shapes.
-- **Do** keep exactly one album colour live per screen and derive the room, surfaces and wall from it with `color-mix(in oklab, ...)` on `body`.
-- **Do** set all shell text in Hanken Grotesk, headings at 800 with tight negative tracking.
-- **Do** keep panels flat and tonal; give shadows only to sleeves, records and the cabinet.
-- **Do** keep crate motion on one continuous, interruptible spring and use `cubic-bezier(0.22, 1, 0.36, 1)` for state transitions; stop the room fade, vinyl moves, spins and view transitions under `prefers-reduced-motion: reduce`.
-- **Do** use `good` and `bad` only for right/wrong and in/out of tune, never the accent.
-- **Do** add new sleeve glyphs to the subset Google Fonts `text=` link on every page.
+- **Do** set every album colour as a flat field with its `--on-accent` ink, `--c-ink` for text on paper and `--lit` on black.
+- **Do** derive `--c`, `--c-ink`, `--room` and `--surface` on `body`, not `:root`, so they follow `body.t-<tool>`.
+- **Do** draw structure with 2px ink rules and 1px hairlines instead of boxes and shadows.
+- **Do** put instrument hardware on the ink block and everything readable on paper.
+- **Do** size the obi's kana in container units with `--n`, so a long name still fits the strip.
+- **Do** use tabular figures for side numbers, catalogue numbers, counts and timers.
+- **Do** use strong ease-out (`cubic-bezier(0.23, 1, 0.32, 1)`) for state changes and ease-in-out only for the tonearm swing.
+- **Do** keep every state change under reduced motion (active row, album, needle position) and drop the travel, spin and stagger.
 
 ### Don't:
-- **Don't** add gradient or blob wallpaper behind the page or a panel.
-- **Don't** frost panels with backdrop blur; the site bar is the only translucent material.
-- **Don't** draw fake window chrome (title bars, traffic-light dots) around anything.
-- **Don't** add pointer glows, spotlights or LED glows; lit states are flat fills.
-- **Don't** let the shell get loud: sleeves may be loud, the room and controls around them stay flat.
-- **Don't** put eyebrow or kicker labels above headings, or set shell labels in uppercase tracked caps.
-- **Don't** use side-tab borders (a thick coloured edge on one side of a card or row).
-- **Don't** use unicode glyphs as icons; icons are inline SVG.
-- **Don't** bring back the tile launcher, tool screenshots as imagery, or a single fixed site-wide accent.
-- **Don't** use clipPath, mask or gradient references in sleeve art; Safari drops them through external `<use>`.
+- **Don't** use tonal or colour gradients, sheens, glows, glass or `backdrop-filter` blur. Hard-stop gradients that draw lines, chevrons or knurling are allowed.
+- **Don't** use hard offset shadows or any shadow on a flat printed surface.
+- **Don't** round corners on printed things; radius belongs to round hardware only.
+- **Don't** use cream, a serif or a second shell typeface.
+- **Don't** let the obi cover a sleeve's lettering; it stands beside the art with only a thin lip over the front.
+- **Don't** write Ben's name in kana.
+- **Don't** put the album colour on black where its `--lit` value differs, or raw `--accent` as text on paper.

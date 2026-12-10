@@ -1,6 +1,6 @@
 /* KN-46 kana trainer. */
 
-/* Japanese faces. Barlow and VT323 carry no kana. */
+/* Japanese faces for the drill (the site font, M PLUS 1, carries kana too). */
 .jp { font-weight: 600; }
 .jp--textbook { font-family: 'Klee One', 'Yu Kyokasho', 'Hiragino Mincho ProN', serif; }
 .jp--gothic { font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; font-weight: 500; }
@@ -42,8 +42,8 @@
 }
 
 .chip.is-armed {
-  color: var(--black);
-  background: linear-gradient(180deg, #ff6a4a, var(--red));
+  color: #fff;
+  background: var(--bad);
 }
 
 /* Mode-specific controls. */
@@ -61,10 +61,6 @@ body:not([data-mode='quiz']) .only-quiz {
   white-space: nowrap;
 }
 
-.power-btn--small .power-btn__led {
-  background: #ff2a12;
-}
-
 /* ── Screen ────────────────────────────────────────────────────────── */
 
 .stage {
@@ -75,13 +71,11 @@ body:not([data-mode='quiz']) .only-quiz {
   position: relative;
   min-height: 300px;
   padding: 10px 16px 14px;
-  border: 1px solid #2c2d30;
-  border-radius: 6px;
+  border: 2px solid var(--ink);
   background:
-    linear-gradient(color-mix(in srgb, var(--c) 6%, transparent) 1px, transparent 1px) 0 0 / 100% 16px,
-    linear-gradient(90deg, color-mix(in srgb, var(--c) 4%, transparent) 1px, transparent 1px) 0 0 / 16px 100%,
+    linear-gradient(color-mix(in srgb, var(--lit) 7%, transparent) 1px, transparent 1px) 0 0 / 100% 16px,
+    linear-gradient(90deg, color-mix(in srgb, var(--lit) 5%, transparent) 1px, transparent 1px) 0 0 / 16px 100%,
     var(--lcd-bg);
-  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08);
   color: var(--lcd-fg);
   font-family: var(--font-lcd);
   text-align: center;
@@ -131,14 +125,13 @@ body:not([data-mode='quiz']) .only-quiz {
   white-space: nowrap;
 }
 
-/* A right answer moves straight on; a short glow on the glass confirms it. */
+/* A right answer moves straight on; a green frame flashes to confirm it. */
 .screen.is-hit {
   animation: hit 0.35s ease-out;
 }
 
 @keyframes hit {
-  from { box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.85), inset 0 0 0 2px var(--green), 0 0 18px color-mix(in srgb, var(--good) 35%, transparent); }
-  to { box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08); }
+  from { box-shadow: inset 0 0 0 4px var(--good); }
 }
 
 .say {
@@ -150,7 +143,7 @@ body:not([data-mode='quiz']) .only-quiz {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  border: 2px solid color-mix(in srgb, var(--lit) 45%, transparent);
   border-radius: 50%;
   background: transparent;
   color: var(--lcd-fg);
@@ -232,10 +225,8 @@ body:not([data-mode='quiz']) .only-quiz {
   width: 180px;
   min-height: 46px;
   padding: 2px 12px;
-  border: 1px solid #2c2d30;
-  border-radius: 14px;
+  border: 2px solid var(--ink);
   background: var(--lcd-bg);
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.8);
   color: var(--lcd-fg);
   font-family: var(--font-lcd);
   font-size: 30px;
@@ -273,16 +264,16 @@ body[data-mode='words'] .typebox__in {
   position: relative;
   min-height: 72px;
   padding: 6px 8px;
-  border: 1px solid #3a3b40;
-  border-radius: 16px;
-  background: var(--surface-2);
-  box-shadow: none;
+  border: 2px solid var(--ink);
+  background: var(--paper);
   color: var(--ink);
   cursor: pointer;
 }
 
-.choice:hover:not(:disabled) {
-  background: #2c2d32;
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover:not(:disabled) {
+    background: var(--paper-2);
+  }
 }
 
 .choice:active:not(:disabled) {
@@ -301,13 +292,13 @@ body[data-mode='words'] .typebox__in {
 }
 
 .choice.is-right {
-  background: color-mix(in srgb, var(--good) 24%, var(--surface-2));
-  box-shadow: inset 0 0 0 2px var(--good);
+  background: color-mix(in srgb, var(--good) 18%, var(--paper));
+  box-shadow: inset 0 0 0 3px var(--good);
 }
 
 .choice.is-wrong {
-  background: color-mix(in srgb, var(--bad) 24%, var(--surface-2));
-  box-shadow: inset 0 0 0 2px var(--bad);
+  background: color-mix(in srgb, var(--bad) 14%, var(--paper));
+  box-shadow: inset 0 0 0 3px var(--bad);
 }
 
 .choice__key {
@@ -377,8 +368,7 @@ body[data-mode='words'] .typebox__in {
   align-items: baseline;
   gap: 6px;
   padding: 2px 10px;
-  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--lit) 45%, transparent);
   color: var(--lcd-dim);
   font-size: 22px;
 }
@@ -404,12 +394,10 @@ body[data-mode='words'] .typebox__in {
   gap: 18px;
   margin-top: 18px;
   padding: 12px 14px 16px;
-  border: 1px solid #2c2d30;
-  border-radius: 6px;
+  border: 2px solid var(--ink);
   background:
-    linear-gradient(color-mix(in srgb, var(--c) 5%, transparent) 1px, transparent 1px) 0 0 / 100% 16px,
+    linear-gradient(color-mix(in srgb, var(--lit) 6%, transparent) 1px, transparent 1px) 0 0 / 100% 16px,
     var(--lcd-bg);
-  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .chart[hidden] {
@@ -466,15 +454,14 @@ body[data-mode='words'] .typebox__in {
   align-items: center;
   min-height: 62px;
   padding: 4px 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--c) 16%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--c) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lit) 18%, transparent);
+  background: color-mix(in srgb, var(--lit) 4%, transparent);
   color: var(--lcd-fg);
   cursor: pointer;
 }
 
 .kcell:hover {
-  border-color: color-mix(in srgb, var(--c) 50%, transparent);
+  border-color: color-mix(in srgb, var(--lit) 55%, transparent);
 }
 
 .kcell.is-off {
@@ -522,7 +509,7 @@ body[data-mode='words'] .typebox__in {
 .kcell__pips i {
   width: 6px;
   height: 2px;
-  background: color-mix(in srgb, var(--c) 16%, transparent);
+  background: color-mix(in srgb, var(--lit) 18%, transparent);
 }
 
 .kcell__pips i.is-on {
@@ -572,10 +559,9 @@ body[data-mode='words'] .typebox__in {
   min-width: 128px;
   min-height: 36px;
   padding: 2px 10px;
-  border: 1px solid var(--edge);
-  border-radius: 980px;
-  background: transparent;
-  color: var(--ink-dim);
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -609,21 +595,21 @@ body[data-mode='words'] .typebox__in {
   min-width: 46px;
   min-height: 46px;
   padding: 2px 6px;
-  border: 1px solid #3a3b40;
-  border-radius: 980px;
-  background: var(--surface-2);
-  box-shadow: none;
-  color: var(--ink-faint);
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
   cursor: pointer;
 }
 
-.rowchip:hover {
-  color: var(--ink-dim);
+@media (hover: hover) and (pointer: fine) {
+  .rowchip:hover {
+    background: var(--paper-2);
+  }
 }
 
 .rowchip[aria-pressed='true'] {
-  background: var(--c);
-  color: var(--black);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .rowchip__k {

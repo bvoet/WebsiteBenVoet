@@ -31,12 +31,10 @@
   gap: 14px 24px;
   margin: 18px 0 14px;
   padding: 12px 16px;
-  border: 1px solid #2c2d30;
-  border-radius: 6px;
+  border: 2px solid var(--ink);
   background:
-    linear-gradient(color-mix(in srgb, var(--c) 6%, transparent) 1px, transparent 1px) 0 0 / 100% 16px,
+    linear-gradient(color-mix(in srgb, var(--lit) 7%, transparent) 1px, transparent 1px) 0 0 / 100% 16px,
     var(--lcd-bg);
-  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.08);
   font-family: var(--font-lcd);
 }
 
@@ -70,7 +68,8 @@
 }
 
 .readout__notes td.is-root {
-  color: var(--orange);
+  color: var(--on-ink);
+  font-weight: 800;
 }
 
 .readout__side {
@@ -91,14 +90,6 @@
   white-space: nowrap;
   padding: 6px 16px;
   font-size: 16px;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.35) inset,
-    0 3px 0 #6d2c08,
-    0 6px 12px rgba(0, 0, 0, 0.4);
-}
-
-.power-btn--small .power-btn__led {
-  background: #ff2a12;
 }
 
 /* ── Neck ──────────────────────────────────────────────────────────── */
@@ -119,19 +110,13 @@
 .neck__board {
   grid-row: 1 / 7;
   grid-column: 3 / -1;
-  border-radius: 0 3px 3px 0;
-  background:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 5px),
-    linear-gradient(180deg, #3a2316, #4b2d1b 30%, #3f2618 70%, #2d1a10);
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.5), inset 0 -3px 6px rgba(0, 0, 0, 0.5);
+  background: var(--ink-block); /* the neck, printed solid */
 }
 
 .neck__nut {
   grid-row: 1 / 7;
   grid-column: 2;
-  border-right: 7px solid #e8dcc0;
-  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.25));
-  box-shadow: 3px 0 4px rgba(0, 0, 0, 0.45);
+  border-right: 7px solid var(--paper-2);
 }
 
 .neck__fret {
@@ -141,24 +126,22 @@
   justify-content: center;
   align-items: center;
   gap: 76px;
-  border-right: 3px solid #b9b2a3;
-  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.6);
+  border-right: 3px solid #77776f;
 }
 
 .neck__fret i {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #f1efe9;
-  opacity: 0.75;
+  background: var(--paper);
+  opacity: 0.5;
 }
 
 .neck__string {
   grid-column: 2 / -1;
   align-self: center;
   height: var(--gauge);
-  background: linear-gradient(180deg, #f4efe4, #8f897c);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+  background: #c9c9c3;
   pointer-events: none;
 }
 
@@ -203,7 +186,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  color: #1a1408;
+  color: var(--ink);
   font-family: var(--font-panel);
   font-size: 14px;
   font-weight: 700;
@@ -216,22 +199,22 @@
 .spot:hover .spot__dot {
   opacity: 0.35;
   transform: scale(0.7);
-  background: var(--ink);
+  background: var(--paper);
 }
 
 .spot.is-in .spot__dot {
   opacity: 1;
   transform: none;
-  background: #f1efe9;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+  background: var(--paper);
 }
 
 .spot.is-root .spot__dot {
-  background: var(--c);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .spot.is-shape .spot__dot {
-  box-shadow: 0 0 0 3px #0b0a08, 0 0 0 6px var(--mustard), 0 2px 6px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 3px var(--ink-block), 0 0 0 6px var(--lit);
 }
 
 .spot--open .spot__dot {
@@ -254,7 +237,7 @@
 
 .spot:focus-visible .spot__dot {
   opacity: 1;
-  outline: 2px solid var(--mustard);
+  outline: 2px solid var(--lit);
   outline-offset: 2px;
 }
 
@@ -307,9 +290,15 @@
 }
 
 .dia__roman {
-  color: var(--mustard);
+  color: var(--c-ink);
   font-family: var(--font-lcd);
   font-size: 18px;
+}
+
+.is-on > .dia__roman,
+[aria-pressed='true'] > .dia__roman {
+  color: inherit;
+  opacity: 0.75;
 }
 
 .shape__body {
@@ -328,34 +317,34 @@
 .chord-svg {
   display: block;
   padding: 4px;
-  border-radius: 14px;
-  background: #efe6d0;
+  border: 2px solid var(--ink);
+  background: var(--paper);
 }
 
 .chord-svg .fret,
 .chord-svg .string {
-  stroke: #6e675a;
+  stroke: var(--muted);
   stroke-width: 1;
 }
 
 .chord-svg .nut {
-  fill: #1a1408;
+  fill: var(--ink);
 }
 
 .chord-svg .dot {
-  fill: #d0581d;
+  fill: var(--accent);
 }
 
 .chord-svg .open {
   fill: none;
-  stroke: #1a1408;
+  stroke: var(--ink);
   stroke-width: 1.4;
 }
 
 .chord-svg .mark,
 .chord-svg .pos,
 .chord-svg .tuning {
-  fill: #4a453b;
+  fill: var(--muted);
   font-family: var(--font-panel);
   font-size: 12px;
   font-weight: 700;
