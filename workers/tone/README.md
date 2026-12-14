@@ -14,9 +14,11 @@ be used for anything else.
    Create API key, in a **new project without billing**. Without billing Google can't
    charge anything: when the free quota runs out, the page shows "try again later" until
    the next day. Free-tier prompts may be used by Google to improve its products.
-2. **Model.** The Worker uses `gemini-flash-latest` (the newest free Flash model). If
-   Google renames or retires it, check the free models on AI Studio's pricing page and set
-   a plain variable `GEMINI_MODEL` (step 4) instead of changing the code.
+2. **Model.** The Worker uses `gemini-3.5-flash-lite` with thinking set to `low` (an answer
+   in 3-6 s; the Flash models took 30-55 s on the free tier), and falls back to
+   `gemini-3.1-flash-lite` when the first one answers 503 (overloaded). If Google renames
+   or retires them, check the free models on AI Studio's pricing page and set a plain
+   variable `GEMINI_MODEL` (step 4); it is tried first, before those two.
 3. **Worker.** In the [Cloudflare dashboard](https://dash.cloudflare.com): Workers & Pages →
    Create → Worker → name it e.g. `benvoet-tone` → Deploy. Then Edit code, replace
    everything with [`worker.js`](worker.js) and Deploy.
@@ -35,7 +37,7 @@ be used for anything else.
    It should print the JSON below. Then open https://benvoet.be/tone/ and ask for a song.
    If something fails, the curl output (or the browser console on the page) shows the
    Worker's error, with the start of Gemini's reply in `detail`. If the very first request already fails with 429 or 403, the
-   model may have no free tier: set `GEMINI_MODEL` to `gemini-3.8-flash`.
+   model may have no free tier: set `GEMINI_MODEL` to another free model, e.g. `gemini-3.1-flash-lite`.
 
 Live at `https://benvoet-tone.voetben.workers.dev`. Redeploy after changing `worker.js`
 from this folder with `npx wrangler@4 deploy worker.js --name benvoet-tone

@@ -22,9 +22,17 @@ r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'strat' }), env, ctx); as
 r = await w.fetch(req({ q: 'a'.repeat(201), guitar: '' }), env, ctx); assert.equal(r.status, 400);
 r = await w.fetch(req({ q: 'Like a  Hurricane', guitar: 'lp' }), env, ctx);
 assert.equal(r.status, 200); assert.equal((await r.json()).title, 'T');
-assert.equal(sent.model, 'gemini-flash-latest'); assert.equal(sent.response_format.mime_type, 'application/json'); assert.match(sent.input, /Les Paul/); assert.match(sent.input, /"Like a Hurricane"/);
+assert.equal(sent.model, 'gemini-3.5-flash-lite'); assert.equal(sent.generation_config.thinking_level, 'low'); assert.equal(sent.response_format.mime_type, 'application/json'); assert.match(sent.input, /Les Paul/); assert.match(sent.input, /"Like a Hurricane"/);
 globalThis.fetch = async () => new Response('quota', { status: 429 });
 r = await w.fetch(req({ q: 'Something else', guitar: '' }), env, ctx); assert.equal(r.status, 429); assert.equal((await r.json()).error, 'quota');
+// 503 on the first model falls back to the second.
+const tried = [];
+globalThis.fetch = async (url, init) => {
+  tried.push(JSON.parse(init.body).model);
+  return tried.length === 1 ? new Response('busy', { status: 503 }) : new Response(JSON.stringify({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"title":"F"}' }] }] }));
+};
+r = await w.fetch(req({ q: 'Fallback', guitar: '' }), env, ctx);
+assert.equal(r.status, 200); assert.equal((await r.json()).title, 'F'); assert.deepEqual(tried, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
 globalThis.fetch = async () => new Response(JSON.stringify({ status: 'incomplete', steps: [] }));
 r = await w.fetch(req({ q: 'Third one', guitar: '' }), env, ctx); assert.equal(r.status, 502);
 console.log('worker checks passed');

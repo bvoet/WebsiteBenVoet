@@ -7,7 +7,7 @@
 // Secret (Worker → Settings → Variables and Secrets, type "Secret"):
 //   GEMINI_API_KEY   from Google AI Studio, in a project WITHOUT billing
 // Optional plain variable:
-//   GEMINI_MODEL     defaults to gemini-flash-latest
+//   GEMINI_MODEL     defaults to gemini-3.5-flash-lite
 // See README.md here. No secrets live in this file.
 //
 // shortcut: no per-IP rate limit; the free tier's own quota is the ceiling
@@ -28,10 +28,13 @@ const GUITARS = {
   '': 'not specified',
 };
 
-// The same question twice costs one Gemini call. Cloudflare's cache only
-// works on a custom domain; on *.workers.dev it is silently skipped.
+// The same question twice costs one Gemini call (a repeat answers in ~0.1 s).
 const CACHE_DAYS = 7;
 const API = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+// Flash-Lite answers in 3-6 s; the Flash models took 30-55 s on the free tier
+// even with thinking low. The second model is the fallback when the first is
+// overloaded (503).
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 const DEVICES = `FENDER MUSTANG MICRO PLUS
 - Headphone amp that plugs into the guitar's jack; display, tuner, 100 presets.
@@ -139,20 +142,26 @@ export default {
 };
 
 async function ask(env, input) {
-  const res = await fetch(API, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': env.GEMINI_API_KEY,
-      'Api-Revision': '2026-05-20',
-    },
-    body: JSON.stringify({
-      model: env.GEMINI_MODEL || 'gemini-flash-latest',
-      input,
-      store: false,
-      response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
-    }),
-  });
+  const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS;
+  let res;
+  for (const model of models) {
+    res = await fetch(API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': env.GEMINI_API_KEY,
+        'Api-Revision': '2026-05-20',
+      },
+      body: JSON.stringify({
+        model,
+        input,
+        store: false,
+        generation_config: { thinking_level: 'low' },
+        response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
+      }),
+    });
+    if (res.status !== 503) break;
+  }
   if (!res.ok) throw new Error(`Gemini ${res.status} ${(await res.text()).slice(0, 120)}`);
   const out = await res.json();
   if (out.status !== 'completed') throw new Error(`Gemini status ${out.status}`);
