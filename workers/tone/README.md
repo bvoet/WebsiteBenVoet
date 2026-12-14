@@ -37,6 +37,11 @@ be used for anything else.
    Worker's error, with the start of Gemini's reply in `detail`. If the very first request already fails with 429 or 403, the
    model may have no free tier: set `GEMINI_MODEL` to `gemini-3.8-flash`.
 
+Live at `https://benvoet-tone.voetben.workers.dev`. Redeploy after changing `worker.js`
+from this folder with `npx wrangler@4 deploy worker.js --name benvoet-tone
+--compatibility-date 2026-12-01` (log in once with `npx wrangler@4 login`); replace the key
+with `npx wrangler@4 secret put GEMINI_API_KEY --name benvoet-tone`.
+
 Never commit the API key. `worker.js` itself contains no secrets.
 
 ## Request and response

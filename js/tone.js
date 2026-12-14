@@ -3,7 +3,7 @@
 // Everything from the Worker is model output: it goes in with textContent.
 
 // The Cloudflare Worker that holds the Gemini key (see workers/tone/README.md).
-const WORKER_URL = '';
+const WORKER_URL = 'https://benvoet-tone.voetben.workers.dev';
 
 const STORE = 'benvoet.tone';
 const GUITAR_KEYS = { lp: 1, tele: 1, '': 1 };
