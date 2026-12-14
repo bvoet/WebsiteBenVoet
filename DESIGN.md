@@ -217,7 +217,7 @@ The album colours. `body.t-<tool>` sets three values per album: `--accent` (the 
 
 **The Three Readings Rule.** On paper, the album colour as text is `--c-ink`; as a field it is `--accent` with `--on-accent`; on the ink block it is `--lit`. Never set raw `--accent` as text on paper (yellow and pink fail) and never set `--accent` on black where `--lit` differs.
 
-**The Two Materials Rule.** A surface is either paper or the ink block. Hardware (panels with knobs, displays, the neck, the record) goes black; everything you read or fill in stays paper.
+**The Two Materials Rule.** A surface is either paper or the ink block. Hardware (panels with knobs, displays, the neck, the record) goes black; everything you read or fill in stays paper. Exception: Tone Match prints its settings on paper (a chain of paper blocks on an ink cable, ink-cap knobs below), because the settings are something you read off and set elsewhere, and Ben found black panels on that page wrong (2026-12-14).
 
 ## Typography
 
@@ -261,7 +261,7 @@ Print is flat. Depth appears only where a physical object sits on the printed in
 - **Mini sleeve edge** (`box-shadow: 0 0 0 1px rgb(18 18 18 / 0.25 to 0.3)`): a printed keyline round small covers.
 
 ### Named Rules
-**The Objects Only Rule.** Only physical objects (sleeve, obi, tonearm, hardware controls) cast or hold depth. Panels, flaps, chips and lists are flat paper with ink rules.
+**The Objects Only Rule.** Only physical objects (sleeve, obi, tonearm, hardware controls, the lifted block on Tone Match's signal chain) cast or hold depth. Panels, flaps, chips and lists are flat paper with ink rules.
 
 **The No Offset Rule.** No hard offset shadows, no glows, no blur behind glass. Emphasis is an ink rule or a flat field.
 
@@ -316,7 +316,7 @@ Paper plinth, ink outline, flat black record (#161616) with grooves printed as h
 - **Do** set every album colour as a flat field with its `--on-accent` ink, `--c-ink` for text on paper and `--lit` on black.
 - **Do** derive `--c`, `--c-ink`, `--room` and `--surface` on `body`, not `:root`, so they follow `body.t-<tool>`.
 - **Do** draw structure with 2px ink rules and 1px hairlines instead of boxes and shadows.
-- **Do** put instrument hardware on the ink block and everything readable on paper.
+- **Do** put instrument hardware on the ink block and everything readable on paper (Tone Match's settings are readable, so they stay paper).
 - **Do** size the obi's kana in container units with `--n`, so a long name still fits the strip.
 - **Do** use tabular figures for side numbers, catalogue numbers, counts and timers.
 - **Do** use strong ease-out (`cubic-bezier(0.23, 1, 0.32, 1)`) for state changes and ease-in-out only for the tonearm swing.

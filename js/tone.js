@@ -31,9 +31,13 @@ let ctrl = null;
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE)) || {};
-    return { guitar: typeof s.guitar === 'string' ? s.guitar : 'lp', recent: Array.isArray(s.recent) ? s.recent : [] };
+    return {
+      guitar: typeof s.guitar === 'string' ? s.guitar : 'lp',
+      device: s.device === 'gp200' ? 'gp200' : 'mustang',
+      recent: Array.isArray(s.recent) ? s.recent : [],
+    };
   } catch {
-    return { guitar: 'lp', recent: [] };
+    return { guitar: 'lp', device: 'mustang', recent: [] };
   }
 }
 
@@ -90,85 +94,191 @@ const svgEl = (tag, attrs) => {
   for (const k in attrs) e.setAttribute(k, attrs[k]);
   return e;
 };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
-// A knob turns through 270°, from 7 o'clock to 5 o'clock.
-const START = 135;
-const SWEEP = 270;
-const pt = (deg, r) => {
-  const t = (deg * Math.PI) / 180;
-  return [(23 + r * Math.cos(t)).toFixed(2), (23 + r * Math.sin(t)).toFixed(2)];
-};
-const arc = (to, r) => {
-  const [x1, y1] = pt(START, r);
-  const [x2, y2] = pt(to, r);
-  return `M${x1} ${y1}A${r} ${r} 0 ${to - START > 180 ? 1 : 0} 1 ${x2} ${y2}`;
-};
+// Eleven ticks from 7 to 5 o'clock, drawn once and reused by every knob.
+const TICKS = Array.from({ length: 11 }, (_, i) => {
+  const t = ((135 + i * 27) * Math.PI) / 180;
+  const p = (r) => `${(24 + r * Math.cos(t)).toFixed(2)} ${(24 + r * Math.sin(t)).toFixed(2)}`;
+  return `M${p(20.5)}L${p(23)}`;
+}).join('');
 
-function knob(p) {
+// A knob position as a fraction of its turn, or null for text values.
+function turnOf(p) {
   const n = parseFloat(p.value.replace(',', '.'));
-  const turn = p.max > 0 && /^-?\d+([.,]\d+)?\s*%?$/.test(p.value) && n >= 0 && n <= p.max ? n / p.max : null;
-  const k = el('li', turn === null ? 'knob knob--text' : 'knob');
-  if (turn !== null) {
-    const deg = START + SWEEP * turn;
-    const svg = svgEl('svg', { viewBox: '0 0 46 46', 'aria-hidden': 'true' });
-    svg.append(svgEl('path', { class: 'knob__track', d: arc(START + SWEEP, 19) }));
-    if (turn > 0.005) svg.append(svgEl('path', { class: 'knob__arc', d: arc(deg, 19) }));
-    svg.append(svgEl('circle', { class: 'knob__cap', cx: 23, cy: 23, r: 13 }));
-    const [x, y] = pt(deg, 11);
-    svg.append(svgEl('line', { class: 'knob__ptr', x1: 23, y1: 23, x2: x, y2: y }));
-    k.append(svg);
-  }
-  k.append(el('span', 'knob__val', p.value), el('span', 'knob__name', p.name));
-  return k;
+  return p.max > 0 && /^-?\d+([.,]\d+)?\s*%?$/.test(p.value) && n >= 0 && n <= p.max ? n / p.max : null;
 }
 
-function block(b) {
-  const li = el('li', 'blk');
-  li.append(el('span', 'blk__slot', b.slot || '—'));
-  const id = el('div');
-  const model = el('div', 'blk__model', b.model || b.basedOn || 'Unnamed');
-  if (!b.sure) model.append(el('span', 'blk__unsure', 'name unsure'));
-  id.append(model);
-  if (b.basedOn && b.basedOn !== b.model) id.append(el('div', 'blk__based', `based on ${b.basedOn}`));
-  li.append(id);
-  if (b.params.length) {
-    const ks = el('ul', 'blk__knobs');
-    ks.setAttribute('aria-label', 'Settings');
-    b.params.forEach((p) => ks.append(knob(p)));
-    li.append(ks);
+function knob(p, lead) {
+  const turn = turnOf(p);
+  if (turn === null) {
+    const li = el('li', 'plate');
+    li.append(el('span', 'knob__val', p.value), el('span', 'knob__name', p.name));
+    return li;
   }
-  if (b.note) li.append(el('p', 'blk__note', b.note));
+  const li = el('li', lead ? 'knob knob--lead is-zeroed' : 'knob is-zeroed');
+  li.style.setProperty('--deg', `${(-135 + 270 * turn).toFixed(1)}deg`);
+  const svg = svgEl('svg', { viewBox: '0 0 48 48', 'aria-hidden': 'true' });
+  svg.append(
+    svgEl('path', { class: 'knob__ticks', d: TICKS }),
+    svgEl('circle', { class: 'knob__cap', cx: 24, cy: 24, r: 17 }),
+    svgEl('line', { class: 'knob__ptr', x1: 24, y1: 24, x2: 24, y2: 10 }),
+  );
+  li.append(svg, el('span', 'knob__val', p.value), el('span', 'knob__name', p.name));
   return li;
 }
 
-function rig(id, blocks, notes) {
-  const card = $(id);
-  const ol = card.querySelector('.rig__blocks');
-  ol.replaceChildren(...blocks.map(block));
-  if (!blocks.length) ol.append(el('li', 'rig__empty', 'No settings came back for this unit.'));
-  const p = card.querySelector('.rig__notes');
-  p.textContent = notes;
-  p.hidden = !notes;
+// The Mustang always has four effect slots; show the unused ones.
+function slotsFor(dev, blocks) {
+  if (dev !== 'mustang') return blocks;
+  const used = new Set(blocks.map((b) => b.slot));
+  const empty = ['FX1', 'FX2', 'FX3', 'FX4'].filter((s) => !used.has(s)).slice(0, Math.max(0, 5 - blocks.length));
+  return [...blocks, ...empty.map((slot) => ({ slot, empty: true }))];
+}
+
+let answer = null; // the cleaned answer on screen
+const picked = { mustang: 0, gp200: 0 };
+
+function drawDetail(b) {
+  const box = $('detail');
+  box.replaceChildren();
+  if (!b) {
+    box.append(el('p', 'detail__empty', 'No settings came back for this unit.'));
+    return;
+  }
+  const h = el('h3', 'detail__model', b.model || b.basedOn || 'Unnamed');
+  if (!b.sure) h.append(el('span', 'detail__unsure', 'name unsure'));
+  box.append(h);
+  const based = b.basedOn && b.basedOn !== b.model ? ` · based on ${b.basedOn}` : '';
+  box.append(el('p', 'detail__based', `${b.slot || 'Block'}${based}`));
+  if (b.params.length) {
+    const ul = el('ul', 'knobs');
+    ul.setAttribute('aria-label', 'Settings');
+    const lead = b.params.findIndex((p) => /gain|drive|dist/i.test(p.name) && turnOf(p) !== null);
+    b.params.forEach((p, i) => ul.append(knob(p, i === lead)));
+    box.append(ul);
+    // Turn the knobs from zero to their positions: the signature move.
+    const zeroed = [...ul.querySelectorAll('.is-zeroed')];
+    if (reduce.matches) zeroed.forEach((k) => k.classList.remove('is-zeroed'));
+    else requestAnimationFrame(() => requestAnimationFrame(() => zeroed.forEach((k) => k.classList.remove('is-zeroed'))));
+  }
+  if (b.note) box.append(el('p', 'detail__note', b.note));
+}
+
+function select(i, focus = false) {
+  const dev = state.device;
+  const blocks = dev === 'mustang' ? answer.mustang.blocks : answer.gp200.chain;
+  if (!blocks.length) return drawDetail(null);
+  picked[dev] = Math.max(0, Math.min(blocks.length - 1, i));
+  $('chain').querySelectorAll('.blk:not(.blk--empty)').forEach((btn, n) => {
+    btn.setAttribute('aria-pressed', String(n === picked[dev]));
+    if (n === picked[dev] && focus) {
+      btn.focus({ preventScroll: true });
+      btn.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' });
+    }
+  });
+  drawDetail(blocks[picked[dev]]);
+}
+
+function drawDevice() {
+  const dev = state.device;
+  document.querySelectorAll('.tab').forEach((t) => {
+    const on = t.dataset.dev === dev;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+  });
+  $('rig').setAttribute('aria-labelledby', `tab-${dev}`);
+  const unit = dev === 'mustang' ? answer.mustang : answer.gp200;
+  const blocks = dev === 'mustang' ? unit.blocks : unit.chain;
+  const chain = $('chain');
+  let n = 0;
+  chain.replaceChildren(
+    ...slotsFor(dev, blocks).map((b) => {
+      const li = el('li');
+      if (b.empty) {
+        const d = el('div', 'blk blk--empty');
+        d.append(el('span', 'blk__slot', b.slot), el('span', 'blk__model', 'Empty'));
+        li.append(d);
+        return li;
+      }
+      const idx = n++;
+      const btn = el('button', 'blk');
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.append(el('span', 'blk__slot', b.slot || '—'), el('span', 'blk__model', b.model || b.basedOn || 'Unnamed'));
+      if (b.basedOn && b.basedOn !== b.model) btn.append(el('span', 'blk__based', b.basedOn));
+      btn.addEventListener('click', () => {
+        select(idx);
+        if (matchMedia('(max-width: 720px)').matches) {
+          $('detail').scrollIntoView({ block: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' });
+        }
+      });
+      li.append(btn);
+      return li;
+    }),
+  );
+  chain.classList.toggle('chain--long', chain.children.length > 5);
+  chain.scrollLeft = 0;
+  more();
+  $('chain-notes').textContent = unit.notes;
+  $('chain-notes').hidden = !unit.notes;
+  select(picked[dev]);
 }
 
 function render(raw, q = '') {
-  const d = clean(raw);
-  $('r-title').textContent = d.title || q || 'Your tone';
-  $('r-sum').textContent = d.summary;
-  $('r-sum').hidden = !d.summary;
+  answer = clean(raw);
+  $('r-title').textContent = answer.title || q || 'Your tone';
+  $('r-sum').textContent = answer.summary;
+  $('r-sum').hidden = !answer.summary;
   const facts = $('r-facts');
   facts.replaceChildren();
-  [['On the record', d.reference], ['Guitar', d.guitar]].forEach(([k, v]) => {
+  [['On the record', answer.reference], ['Guitar', answer.guitar]].forEach(([k, v]) => {
     if (v) facts.append(el('dt', null, k), el('dd', null, v));
   });
-  facts.hidden = !facts.childElementCount;
-  rig('mustang', d.mustang.blocks, d.mustang.notes);
-  rig('gp200', d.gp200.chain, d.gp200.notes);
-  $('tips').replaceChildren(...d.tips.map((t) => el('li', null, t)));
+  $('tips').replaceChildren(...answer.tips.map((t) => el('li', null, t)));
+  $('tips-box').hidden = !answer.tips.length;
+  // Start each device on its amp: that's where a tone is set first.
+  picked.mustang = Math.max(0, answer.mustang.blocks.findIndex((b) => b.slot === 'AMP'));
+  picked.gp200 = Math.max(0, answer.gp200.chain.findIndex((b) => b.slot === 'AMP'));
+  drawDevice();
+  $('try').hidden = true; // the examples are for a first visit
   result.hidden = false;
   result.classList.remove('is-stale');
-  return d;
+  return answer;
 }
+
+function setDevice(dev, focus = false) {
+  if (!(dev in picked)) return;
+  state.device = dev;
+  save();
+  if (answer) drawDevice();
+  if (focus) $(`tab-${dev}`).focus();
+}
+
+document.querySelectorAll('.tab').forEach((t) => {
+  t.addEventListener('click', () => setDevice(t.dataset.dev));
+  t.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    setDevice(state.device === 'mustang' ? 'gp200' : 'mustang', true);
+  });
+});
+
+// A long chain fades at the right edge while more blocks follow.
+function more() {
+  const c = $('chain');
+  c.classList.toggle('is-more', c.scrollLeft + c.clientWidth < c.scrollWidth - 4);
+}
+$('chain').addEventListener('scroll', more, { passive: true });
+addEventListener('resize', more);
+
+// ←/→ (and ↑/↓ on the phone's vertical chain) walk the chain.
+$('chain').addEventListener('keydown', (e) => {
+  const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  if (!step || !e.target.closest('.blk')) return;
+  e.preventDefault();
+  select(picked[state.device] + step, true);
+});
 
 function say(msg, { error = false, retry = false } = {}) {
   status.classList.toggle('is-error', error);
