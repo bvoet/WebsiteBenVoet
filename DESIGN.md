@@ -21,6 +21,7 @@ colors:
   obi-fret: "#6b3fd4"
   obi-kana: "#ff6fa5"
   obi-lol: "#d8261c"
+  obi-tone: "#9a5a2c"
   on-obi-dark: "#121212"
   on-obi-light: "#ffffff"
   ink-lab: "#7a2709"
@@ -30,10 +31,12 @@ colors:
   ink-fret: "#2f1964"
   ink-kana: "#7a314d"
   ink-lol: "#660c07"
+  ink-tone: "#47270f"
   lit-dylanchords: "#7d9bff"
   lit-tuner: "#19c98f"
   lit-fret: "#a98bff"
   lit-lol: "#ff6b5e"
+  lit-tone: "#e39a5f"
 typography:
   display:
     fontFamily: "M PLUS 1, Hiragino Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
@@ -197,6 +200,7 @@ The album colours. `body.t-<tool>` sets three values per album: `--accent` (the 
 - **Fretboard Violet** (obi-fret): white ink on the field; lit as lit-fret.
 - **Kana Pink** (obi-kana): black ink on the field; lit as itself.
 - **Top Lane Red** (obi-lol): white ink on the field; lit as lit-lol.
+- **Tone Match Tolex** (obi-tone): an amp-covering brown; white ink on the field; lit as lit-tone.
 
 ### Neutral
 - **Obi Paper** (paper): every printed surface: the site bar, the tracklist flap, tool panels, chips, selects.

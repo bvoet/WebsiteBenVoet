@@ -53,6 +53,7 @@
 .t-fret { --accent: #6b3fd4; --on-accent: #ffffff; --lit: #a98bff; }
 .t-kana { --accent: #ff6fa5; --on-accent: #121212; --lit: #ff6fa5; }
 .t-lol { --accent: #d8261c; --on-accent: #ffffff; --lit: #ff6b5e; }
+.t-tone { --accent: #9a5a2c; --on-accent: #ffffff; --lit: #e39a5f; }
 
 /* Derived on body, not :root, so they follow body's --accent. */
 body {
@@ -150,6 +151,7 @@ html {
 .site-bar__tools a[href$='fretboard/'] { --obi: #6b3fd4; --on-obi: #ffffff; }
 .site-bar__tools a[href$='kana/'] { --obi: #ff6fa5; --on-obi: #121212; }
 .site-bar__tools a[href$='lol/'] { --obi: #d8261c; --on-obi: #ffffff; }
+.site-bar__tools a[href$='tone/'] { --obi: #9a5a2c; --on-obi: #ffffff; }
 
 .site-bar__tools a {
   position: relative;
@@ -401,6 +403,18 @@ html {
 
   .band {
     gap: 18px;
+  }
+}
+
+/* Eight sleeves still fit a 390 px phone. */
+@media (max-width: 430px) {
+  .site-bar__tools a {
+    padding: 0 5px;
+  }
+
+  .mini {
+    width: 22px;
+    height: 22px;
   }
 }
 

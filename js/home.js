@@ -14,7 +14,7 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 document.addEventListener('touchstart', () => {}, { passive: true });
 
 // The sleeves; bump the version with images/covers.svg (and in the HTML).
-const COVERS = 'images/covers.svg?v=20261211a';
+const COVERS = 'images/covers.svg?v=20261214a';
 
 const deck = document.getElementById('deck');
 if (deck) initDeck();

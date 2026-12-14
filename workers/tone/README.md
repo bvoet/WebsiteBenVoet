@@ -1,0 +1,63 @@
+# Tone Match Worker
+
+A Cloudflare Worker behind the Tone Match page (`tone/`). The page sends a song or a
+described sound plus which guitar; the Worker asks Google Gemini for Mustang Micro Plus
+and GP-200 settings and returns them as JSON. The browser can't call Gemini directly
+without exposing the API key, so the key lives here.
+
+The page only sends `{ q, guitar }`. The prompt is built in the Worker, so the key can't
+be used for anything else.
+
+## One-time setup
+
+1. **API key.** In [Google AI Studio](https://aistudio.google.com) → Get API key →
+   Create API key, in a **new project without billing**. Without billing Google can't
+   charge anything: when the free quota runs out, the page shows "try again later" until
+   the next day. Free-tier prompts may be used by Google to improve its products.
+2. **Model.** The Worker uses `gemini-flash-latest` (the newest free Flash model). If
+   Google renames or retires it, check the free models on AI Studio's pricing page and set
+   a plain variable `GEMINI_MODEL` (step 4) instead of changing the code.
+3. **Worker.** In the [Cloudflare dashboard](https://dash.cloudflare.com): Workers & Pages →
+   Create → Worker → name it e.g. `benvoet-tone` → Deploy. Then Edit code, replace
+   everything with [`worker.js`](worker.js) and Deploy.
+4. **Secret.** Worker → Settings → Variables and Secrets → add `GEMINI_API_KEY`, type
+   *Secret*. Optionally `GEMINI_MODEL`, type *Text*.
+5. **Hook it up.** Put the Worker URL (`https://benvoet-tone.<name>.workers.dev`) in
+   `WORKER_URL` at the top of `js/tone.js`, bump its `?v=` in `tone/index.html`, push.
+6. **Check.** Opening the Worker URL in a browser gives `{"error":"method"}`; that's fine,
+   it only answers POSTs from the site. Test it from a terminal:
+
+   ```sh
+   curl -X POST -H "Origin: https://benvoet.be" -H "Content-Type: application/json" \
+     -d '{"q":"Like a Hurricane","guitar":"lp"}' https://benvoet-tone.<name>.workers.dev
+   ```
+
+   It should print the JSON below. Then open https://benvoet.be/tone/ and ask for a song.
+   If something fails, the curl output (or the browser console on the page) shows the
+   Worker's error, with the start of Gemini's reply in `detail`. If the very first request already fails with 429 or 403, the
+   model may have no free tier: set `GEMINI_MODEL` to `gemini-3.8-flash`.
+
+Never commit the API key. `worker.js` itself contains no secrets.
+
+## Request and response
+
+`POST` with `{ "q": "Neil Young – Like a Hurricane", "guitar": "lp" }`. `q` is 2–200
+characters; `guitar` is `lp`, `tele` or `""`.
+
+```json
+{
+  "title": "...", "summary": "...", "reference": "...", "guitar": "...",
+  "mustang": { "blocks": [{ "slot": "AMP", "model": "...", "basedOn": "...", "sure": true,
+    "params": [{ "name": "Gain", "value": "6", "max": 10 }], "note": "..." }], "notes": "..." },
+  "gp200": { "chain": [{ "slot": "DST", "model": "...", "basedOn": "...", "sure": false,
+    "params": [{ "name": "Gain", "value": "55", "max": 100 }] }], "notes": "..." },
+  "tips": ["..."]
+}
+```
+
+Errors: `400 { "error": "input" }`, `403 { "error": "origin" }`, `429 { "error": "quota" }`
+when the free quota is used up, `502 { "error": "upstream" }` otherwise.
+
+Only requests from benvoet.be, bvoet.github.io and the local dev server on port 8000 are
+answered. Identical questions are cached for 7 days, but only if the Worker runs on a
+custom domain (Cloudflare skips the cache on `*.workers.dev`).

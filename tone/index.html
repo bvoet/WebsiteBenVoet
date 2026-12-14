@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tone Match — Ben Voet</title>
+  <meta name="description" content="Name a song or describe a sound and get the settings for a Fender Mustang Micro Plus and a Valeton GP-200: amp, effects and knob positions." />
+  <meta name="theme-color" content="#f7f7f4" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23f7f7f4'/%3E%3Ccircle cx='16' cy='16' r='12' fill='%239a5a2c'/%3E%3Cpath d='M16 16l7-5' stroke='%23f7f7f4' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&amp;display=swap" />
+  <link rel="stylesheet" href="../css/site.css?v=20261214a" />
+  <link rel="stylesheet" href="../css/tools.css?v=20261211a" />
+  <link rel="stylesheet" href="../css/tone.css?v=20261214a" />
+</head>
+<body class="t-tone">
+  <header class="site-bar">
+    <a class="site-bar__home" href="../">Ben Voet</a>
+    <nav class="site-bar__tools" aria-label="Tools">
+      <a href="../lab/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#lab" /></svg><span>Synth Lab</span></a>
+      <a href="../songx/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#songx" /></svg><span>SongX</span></a>
+      <a href="../dylanchords/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#dylanchords" /></svg><span>Dylanchords</span></a>
+      <a href="../tuner/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#tuner" /></svg><span>Tuner</span></a>
+      <a href="../fretboard/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#fretboard" /></svg><span>Fretboard</span></a>
+      <a href="../kana/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#kana" /></svg><span>Kana</span></a>
+      <a href="../lol/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#lol" /></svg><span>Matchups</span></a>
+      <a href="../tone/" aria-current="page"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#tone" /></svg><span>Tone Match</span></a>
+    </nav>
+  </header>
+  <div class="room">
+
+    <section class="band">
+      <a class="band__record" href="../#tone" aria-label="Back to the shelf">
+        <svg class="band__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#vinyl" /></svg>
+        <span class="pressing"><svg class="pressing__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261214a#tone" /></svg><span class="obi" aria-hidden="true"><span class="obi__kana" style="--n: 6">トーンマッチ</span><span class="obi__cat">BV-1008</span></span></span>
+      </a>
+      <div class="band__text">
+        <h1 class="band__title">Tone Match</h1>
+        <p class="band__lead">Name a song or describe a sound. Get the settings for the Mustang Micro Plus and the GP-200.</p>
+      </div>
+    </section>
+
+    <form class="ask" id="ask">
+      <label class="ask__q">
+        <span class="field__label">Song or sound</span>
+        <input id="q" type="text" minlength="2" maxlength="200" required autocomplete="off" enterkeyhint="go"
+          placeholder="Neil Young – Like a Hurricane" />
+      </label>
+      <div class="ask__row">
+        <label class="field">
+          <span class="field__label">Guitar</span>
+          <select class="select" id="guitar">
+            <option value="lp">Les Paul (humbuckers, Bigsby)</option>
+            <option value="tele">Telecaster Thinline (single coils)</option>
+            <option value="">Another guitar</option>
+          </select>
+        </label>
+        <button class="power-btn" id="go" type="submit"><span class="power-btn__led" aria-hidden="true"></span><span id="go-text">Find the tone</span></button>
+      </div>
+      <div class="ask__try" id="try" role="group" aria-label="Examples"></div>
+    </form>
+
+    <p class="tone-status" id="status" role="status" aria-live="polite"></p>
+
+    <section class="result" id="result" hidden aria-labelledby="r-title">
+      <div class="result__head">
+        <h2 class="result__title" id="r-title"></h2>
+        <p class="result__sum" id="r-sum"></p>
+        <dl class="result__facts" id="r-facts"></dl>
+      </div>
+      <div class="rigs">
+        <article class="rig" id="mustang">
+          <h3 class="rig__name">Mustang Micro Plus <span>1 amp, 4 effects</span></h3>
+          <ol class="rig__blocks"></ol>
+          <p class="rig__notes" hidden></p>
+        </article>
+        <article class="rig" id="gp200">
+          <h3 class="rig__name">GP-200 <span>the chain, left to right</span></h3>
+          <ol class="rig__blocks"></ol>
+          <p class="rig__notes" hidden></p>
+        </article>
+      </div>
+      <ul class="tips" id="tips"></ul>
+    </section>
+
+    <section class="recent" id="recent" hidden aria-labelledby="recent-title">
+      <h2 class="recent__title" id="recent-title">Recent</h2>
+      <ol class="recent__list" id="recent-list"></ol>
+    </section>
+
+    <footer class="foot">
+      <p>
+        <strong>Where the settings come from:</strong> Google Gemini works them out from what it knows about
+        the record and the two units. Treat the knob positions as a starting point and finish by ear.
+      </p>
+      <p>
+        <strong>Name unsure</strong> means Gemini isn't certain the unit shows that exact model name; the original it
+        is based on is listed under it. Ask in Dutch and the answer comes back in Dutch.
+      </p>
+    </footer>
+  </div>
+
+  <script type="module" src="../js/tone.js?v=20261214a"></script>
+</body>
+</html>
