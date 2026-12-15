@@ -27,7 +27,7 @@ r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'strat' }), env, ctx); as
 r = await w.fetch(req({ q: 'a'.repeat(201), guitar: '' }), env, ctx); assert.equal(r.status, 400);
 r = await w.fetch(req({ q: 'Like a  Hurricane', guitar: 'lp' }), env, ctx);
 assert.equal(r.status, 200); assert.equal((await r.json()).title, 'T');
-assert.equal(sent.model, 'gemini-3.5-flash-lite'); assert.equal(sent.generation_config.thinking_level, 'low'); assert.equal(sent.response_format.mime_type, 'application/json'); assert.match(sent.input, /Les Paul/); assert.match(sent.input, /"Like a Hurricane"/); assert.match(sent.input, /ACD_Jcm800GT \| British 800/); assert.match(sent.input, /07000035 \| UK 800 \(Marshall JCM800\)/); assert.doesNotMatch(sent.input, /Sync|Trail/);
+assert.equal(sent.model, 'gemini-3.5-flash-lite'); assert.equal(sent.generation_config.thinking_level, 'low'); assert.equal(sent.response_format.mime_type, 'application/json'); assert.match(sent.input, /Les Paul/); assert.match(sent.input, /"Like a Hurricane"/); assert.match(sent.input, /ACD_Jcm800GT \| British 800/); assert.match(sent.input, /07000035 \| UK 800 \(Marshall JCM800\)/); assert.doesNotMatch(sent.input, /Sync|Trail|no knobs/);
 globalThis.fetch = async () => new Response('quota', { status: 429 });
 r = await w.fetch(req({ q: 'Something else', guitar: '' }), env, ctx); assert.equal(r.status, 429); assert.equal((await r.json()).error, 'quota');
 // 503 on the first model falls back to the second.

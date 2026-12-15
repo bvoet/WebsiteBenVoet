@@ -5,7 +5,7 @@
 // Everything from the Worker is model output: it goes in with textContent.
 
 import * as gp200 from './tone-gp200.js?v=20261215a';
-import * as mustang from './tone-mustang.js?v=20261215a';
+import * as mustang from './tone-mustang.js?v=20261215b';
 
 // The Cloudflare Worker that holds the Gemini key (see workers/tone/README.md).
 const WORKER_URL = 'https://benvoet-tone.voetben.workers.dev';
@@ -67,7 +67,7 @@ function cleanBlock(b) {
     sure: b.sure !== false,
     params: list(b.params, 10)
       .map((p) => ({ name: text(p.name, 24), value: text(p.value, 24), max: Number(p.max) }))
-      .filter((p) => p.name && p.value),
+      .filter((p) => p.name && p.value && !/^no knobs$/i.test(p.name)), // answers from before the 2026-12-15 prompt fix
     note: text(b.note, 240),
   };
 }

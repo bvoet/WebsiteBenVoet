@@ -336,9 +336,16 @@ export async function send(blocks, title, onProgress = () => {}) {
   if (!p.ok) throw new SendError('This answer has no Micro Plus amp the page can load. Ask again.');
   let device;
   try {
-    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+    // By service, and by name for systems that don't see the service while scanning (upstream did this on Linux).
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE] }, { namePrefix: 'Mustang' }],
+      optionalServices: [SERVICE],
+    });
   } catch (err) {
-    throw new SendError(err.name === 'NotFoundError' ? 'No Micro Plus chosen. Switch it on, close Fender Tone, and try again.' : 'Bluetooth isn’t available here.');
+    console.warn('Tone Match → Micro Plus:', err.name, err.message);
+    throw new SendError(err.name === 'NotFoundError'
+      ? 'No Micro Plus picked. If it wasn’t in the list: switch it off and on, quit Fender Tone on your phone (or turn the phone’s Bluetooth off), and try again.'
+      : `Bluetooth isn’t available here (${err.message}).`);
   }
   const link = new Link(device);
   let keepAlive = 0;

@@ -219,7 +219,7 @@ const SKIP = /sync|trail/i;
 
 function catalog() {
   const mu = MUSTANG_SLOTS.map((slot) => `${slot}:\n` + MUSTANG.filter((m) => m[1] === slot)
-    .map(([id, , name, knobs]) => `  ${id} | ${name} | ${knobs.map((k) => k[0]).join(', ') || 'no knobs'}`).join('\n')).join('\n');
+    .map(([id, , name, knobs]) => `  ${id} | ${name} | ${knobs.map((k) => k[0]).join(', ') || '(none: leave params empty)'}`).join('\n')).join('\n');
   const param = (p) => (Array.isArray(p[3]) ? `${p[0]} ${p[3].join('/')}` : p[3] === 0 && p[4] === 100 ? p[0] : `${p[0]} ${p[3]}..${p[4]}`);
   const gp = GP200_SLOTS.map((slot) => `${slot}:\n` + GP200.filter((m) => m[1] === slot)
     .map(([id, , name, based, params]) => `  ${id} | ${name}${based ? ` (${based})` : ''} | ${params.filter((p) => !SKIP.test(p[0])).map(param).join(', ')}`)
