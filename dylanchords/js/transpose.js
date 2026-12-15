@@ -18,9 +18,9 @@ const NOTE_TO_SEMI = {
 const SHARP_SCALE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLAT_SCALE  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
-// Supports standard chords, optional uppercase/lowercase slash bass (C/e, D/f#),
+// Supports standard chords, slash extensions (Dm7/add2, C6/9), optional uppercase/lowercase slash bass (C/e, D/f#),
 // and standalone walking bass tokens (/b, /e, /f#).
-const CHORD_TOKEN_REGEX = /^([A-G][#b]?)((?:maj|min|m|M|dim|aug|sus|add|°|ø|\+)?(?:[0-9]{1,2})?(?:(?:maj|sus|add|b|#|\+|-)[0-9]{1,2})*)(?:\/([A-Ga-g][#b]?))?$/;
+const CHORD_TOKEN_REGEX = /^([A-G][#b]?)((?:maj|min|m|M|dim|aug|sus|add|°|ø|\+)?(?:[0-9]{1,2})?(?:(?:maj|sus|add|b|#|\+|-)[0-9]{1,2})*(?:\/(?:add|sus|maj)?[0-9]{1,2})*)(?:\/([A-Ga-g][#b]?))?$/;
 const WALK_BASS_REGEX = /^\/([A-Ga-g][#b]?)$/;
 
 function normNote(n) {

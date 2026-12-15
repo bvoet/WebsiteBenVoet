@@ -1,4 +1,4 @@
-import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js';
+import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js?v=20261215b';
 import { libraryFingering, parseChordDefs, diagramSVG, tuningStrings, STANDARD } from './chords.js';
 
 let appData = null;
@@ -9,9 +9,15 @@ let currentTab = 'album'; // 'album' | 'az'
 let currentFilter = 'all'; // 'all' | 'studio' | 'unreleased' | 'cover' | 'latest'
 let currentTuning = 'all'; // 'all' | tuning string | 'none'
 let transposeDelta = 0;
-let fontSizeLevel = 0; // -2 to +4
+let fontPx = 0; // set by A−/A+; 0 keeps the sheet's own size (fitted on a phone)
 let autoScrollTimer = null;
 let autoScrollSpeed = 1;
+
+const BOOK = 'SongX';
+const BOOK_TITLE = 'SongX — Ben Voet';
+const THEME_KEY = 'songx_theme';
+const MAX_DIAGRAMS = 16;
+const ARROW_SVG = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 2.5 4 7l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
 
 // Elements
 const searchInput = document.getElementById('search-input');
@@ -40,29 +46,31 @@ const btnAutoScroll = document.getElementById('btn-autoscroll');
 const albumDetailView = document.getElementById('album-detail');
 const tuningSelect = document.getElementById('tuning-filter');
 const chordPop = document.getElementById('chord-pop');
+const insertEl = document.getElementById('insert');
+const backLabelEl = document.getElementById('back-label');
+const sheetTurnEl = document.getElementById('sheet-turn');
+const sheetNextEl = document.getElementById('sheet-next');
+const PHONE = window.matchMedia('(max-width: 760px)');
 
-// Init Theme
+
+// The Dark button turns only the sheet into the ink block; the head script
+// in index.html applies a stored choice before the first paint.
 function initTheme() {
   let stored = null;
-  try { stored = localStorage.getItem('songx_theme'); } catch { /* storage blocked */ }
-  const savedTheme = stored ||
-    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  setTheme(savedTheme);
-
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      setTheme(current === 'dark' ? 'light' : 'dark');
-    });
-  }
+  try { stored = localStorage.getItem(THEME_KEY); } catch { /* storage blocked */ }
+  setTheme(stored === 'dark' ? 'dark' : 'light', false);
+  themeToggleBtn.addEventListener('click', () => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+  });
 }
 
-function setTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  try { localStorage.setItem('songx_theme', theme); } catch { /* storage blocked */ }
-  if (themeToggleBtn) {
-    themeToggleBtn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+function setTheme(theme, store) {
+  if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  if (store) {
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage blocked */ }
   }
+  themeToggleBtn.setAttribute('aria-pressed', String(theme === 'dark'));
 }
 
 function showToast(msg) {
@@ -169,14 +177,19 @@ function albumCover(album, size, cls) {
   fallback.textContent = album.name;
   wrap.appendChild(fallback);
   if (album.meta?.mbid) {
-    const img = document.createElement('img');
-    img.src = COVER_URL(album.meta.mbid, size);
-    img.alt = `${album.name} cover`;
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.addEventListener('load', () => wrap.classList.add('has-img'));
-    img.addEventListener('error', () => img.remove());
-    wrap.appendChild(img);
+    // The self-hosted 250 px thumbnail first; a larger sleeve loads the archive's art over it.
+    const srcs = [`images/covers/${album.meta.mbid}.jpg`];
+    if (size > 250) srcs.push(COVER_URL(album.meta.mbid, size));
+    for (const src of srcs) {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = '';
+      img.decoding = 'async';
+      if (size <= 250) img.loading = 'lazy';
+      img.addEventListener('load', () => wrap.classList.add('has-img'));
+      img.addEventListener('error', () => img.remove());
+      wrap.appendChild(img);
+    }
   }
   return wrap;
 }
@@ -226,27 +239,44 @@ function renderAlbumView() {
 }
 
 function openAlbum(album, pushState = true) {
+  if (currentSong) closeSong(false);
   currentAlbum = album;
   if (pushState) history.pushState({ album: album.name }, '', `?album=${albumSlug(album.name)}`);
   renderAlbumDetail();
-  albumView.style.display = 'none';
-  albumDetailView.style.display = 'block';
-  document.title = `${album.name} - SongX Neil Young Songbook`;
-  // Land just below the sticky toolbar so the cover isn't hidden behind it.
-  const bar = document.querySelector('.toolbar');
-  const barH = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0;
-  const top = albumDetailView.getBoundingClientRect().top + window.scrollY - barH - 12;
-  window.scrollTo({ top: Math.max(0, top), behavior: pushState ? 'smooth' : 'auto' });
+  showInsert();
+  document.title = `${album.name} — ${BOOK}`;
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+// The insert: the album's sleeve and tracklist, and the song's sheet beside it.
+function showInsert() {
+  insertEl.hidden = false;
+  mainBrowseArea.hidden = true;
+  document.body.classList.add('is-insert');
+}
+
+function hideInsert() {
+  insertEl.hidden = true;
+  mainBrowseArea.hidden = false;
+  document.body.classList.remove('is-insert', 'has-song');
+}
+
+// Back to browsing from an open album or song (search, A–Z, Albums).
+function leaveInsert() {
+  if (!document.body.classList.contains('is-insert')) return;
+  closeSong(false);
+  closeAlbum(false);
+  history.pushState(null, '', window.location.pathname);
 }
 
 function closeAlbum(pushState = true) {
   currentAlbum = null;
-  if (albumDetailView) {
-    albumDetailView.style.display = 'none';
-    albumDetailView.innerHTML = '';
+  albumDetailView.innerHTML = '';
+  if (!currentSong) {
+    hideInsert();
+    document.title = BOOK_TITLE;
   }
   if (pushState) history.pushState(null, '', window.location.pathname);
-  if (!searchInput.value.trim() && currentTab === 'album') albumView.style.display = 'block';
 }
 
 function renderAlbumDetail() {
@@ -254,19 +284,17 @@ function renderAlbumDetail() {
   if (!album || !albumDetailView) return;
   albumDetailView.innerHTML = '';
 
+  const sleeve = document.createElement('div');
+  sleeve.className = 'insert__sleeve';
   const back = document.createElement('button');
   back.type = 'button';
-  back.className = 'btn-back album-back';
-  back.textContent = '← All albums';
+  back.className = 'album-back';
+  back.innerHTML = ARROW_SVG;
+  back.append('All albums');
   back.addEventListener('click', () => {
     closeAlbum(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   });
-
-  const head = document.createElement('header');
-  head.className = 'album-detail-head';
-  head.appendChild(albumCover(album, 500, 'album-cover--large'));
-  const text = document.createElement('div');
   const h = document.createElement('h2');
   h.className = 'album-detail-title';
   h.textContent = album.name;
@@ -276,12 +304,13 @@ function renderAlbumDetail() {
   const have = rows.filter(r => r.song && !r.extra).length;
   const total = album.meta?.tracks?.length || 0;
   sub.textContent = [album.year, total ? `${have} of ${total} tracks transcribed` : `${rows.length} songs`].filter(Boolean).join(' · ');
-  text.append(h, sub);
-  head.appendChild(text);
+  sleeve.append(back, albumCover(album, 500, 'album-cover--large'), h, sub);
 
   const list = document.createElement('ol');
   list.className = 'tracklist';
+  list.setAttribute('aria-label', `${album.name} tracklist`);
   let lastDisc = null;
+  let lastSide = null;
   let extrasHeading = false;
   for (const r of rows) {
     if (r.disc && r.disc !== lastDisc) {
@@ -300,13 +329,21 @@ function renderAlbumDetail() {
     }
     const li = document.createElement('li');
     li.className = 'track';
+    const side = /^([A-Z])\d/.exec(r.n || '')?.[1];
+    if (side && lastSide && side !== lastSide) li.classList.add('is-side');
+    if (side) lastSide = side;
     const num = document.createElement('span');
     num.className = 'track-num';
     num.textContent = r.n || '';
     li.appendChild(num);
     if (r.song) {
       if (!matchesTuning(r.song)) li.classList.add('is-dim');
-      li.appendChild(createSongLink(r.song));
+      const link = createSongLink(r.song);
+      if (r.song === currentSong) {
+        li.classList.add('is-current');
+        link.setAttribute('aria-current', 'true');
+      }
+      li.appendChild(link);
     } else {
       li.classList.add('is-missing');
       const t = document.createElement('span');
@@ -317,7 +354,7 @@ function renderAlbumDetail() {
     list.appendChild(li);
   }
 
-  albumDetailView.append(back, head, list);
+  albumDetailView.append(sleeve, list);
 }
 
 // ─── Tuning filter ───────────────────────────────────────────────────────
@@ -501,12 +538,8 @@ function handleSearch(q) {
     searchView.classList.remove('active');
     searchView.style.display = 'none';
     if (currentTab === 'album') {
-      if (currentAlbum) {
-        albumDetailView.style.display = 'block';
-      } else {
-        albumView.classList.add('active');
-        albumView.style.display = 'block';
-      }
+      albumView.classList.add('active');
+      albumView.style.display = 'block';
       if (alphaBar) alphaBar.style.display = 'none';
     } else {
       azView.classList.add('active');
@@ -522,7 +555,6 @@ function handleSearch(q) {
   albumView.style.display = 'none';
   azView.classList.remove('active');
   azView.style.display = 'none';
-  if (albumDetailView) albumDetailView.style.display = 'none';
   if (alphaBar) alphaBar.style.display = 'none';
 
   searchView.classList.add('active');
@@ -533,8 +565,7 @@ function handleSearch(q) {
     return s.title.toLowerCase().includes(q) ||
       (s.album && s.album.toLowerCase().includes(q)) ||
       (s.body && s.body.toLowerCase().includes(q)) ||
-      (s.notes && s.notes.toLowerCase().includes(q)) ||
-      (s.submitted_by && s.submitted_by.toLowerCase().includes(q));
+      (s.notes && s.notes.toLowerCase().includes(q));
   });
 
   searchView.innerHTML = '';
@@ -571,6 +602,7 @@ function updateCountBadge() {
 
 // Tab Switching
 function switchTab(tab) {
+  leaveInsert();
   currentTab = tab;
   tabButtons.forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tab === tab);
@@ -583,15 +615,13 @@ function switchTab(tab) {
 
   if (tab === 'album') {
     albumView.classList.add('active');
-    albumView.style.display = currentAlbum ? 'none' : 'block';
-    if (currentAlbum) albumDetailView.style.display = 'block';
+    albumView.style.display = 'block';
     azView.classList.remove('active');
     azView.style.display = 'none';
     if (alphaBar) alphaBar.style.display = 'none';
   } else {
     albumView.classList.remove('active');
     albumView.style.display = 'none';
-    if (albumDetailView) albumDetailView.style.display = 'none';
     azView.classList.add('active');
     azView.style.display = 'block';
     if (alphaBar) alphaBar.style.display = 'flex';
@@ -624,85 +654,127 @@ function openSong(song, pushState = true) {
     history.pushState({ songId: song.id }, '', `?song=${song.id}`);
   }
 
-  document.title = `${song.title} - SongX Neil Young Songbook`;
+  document.title = `${song.title} — ${BOOK}`;
+  currentAlbum = getAllAlbums().find(a => a.song_ids.includes(song.id)) || null;
 
-  // Render song details
   songTitleEl.textContent = song.title;
+  const row = currentAlbum ? albumTracks(currentAlbum).find(r => r.song === song) : null;
+  const side = row?.n && /^\d+$/.test(row.n) ? `Track ${row.n}` : row?.n;
+  songAlbumBadgeEl.textContent = [song.album, song.year, side].filter(Boolean).join(' · ');
 
-  let albumText = song.album;
-  if (song.year) albumText += ` (${song.year})`;
-  songAlbumBadgeEl.textContent = albumText;
-
-  // Metadata items
   songMetaGridEl.innerHTML = '';
-  if (song.tuning) {
-    addMetaItem('Tuning', song.tuning, true);
-  }
-  if (song.capo) {
-    addMetaItem('Capo', song.capo, false);
-  }
-  if (song.submitted_by) {
-    addMetaItem('Submitted By', song.submitted_by, false);
-  }
+  if (song.tuning) addMetaItem('Tuning', song.tuning);
+  if (song.capo) addMetaItem('Capo', song.capo);
 
-  // Notes
-  if (song.notes) {
-    songNotesBoxEl.textContent = song.notes;
-    songNotesBoxEl.style.display = 'block';
-  } else {
-    songNotesBoxEl.style.display = 'none';
-  }
+  songNotesBoxEl.textContent = song.notes || '';
+  songNotesBoxEl.hidden = !song.notes;
 
-  // Chord definitions
-  renderChordDefs(song.chord_defs);
-
-  // Render Body Chords
   renderTransposedBody();
-
-  // Show song view, hide browse area
-  mainBrowseArea.style.display = 'none';
-  songViewContainer.classList.add('active');
-  songViewContainer.style.display = 'block';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  backLabelEl.textContent = currentAlbum ? currentAlbum.name : 'Songs';
+  document.body.classList.add('has-song');
+  songViewContainer.hidden = false;
+  if (currentAlbum) renderAlbumDetail();
+  renderTurn();
+  showInsert();
+  fitSheet();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  revealCurrentTrack();
 }
 
-function addMetaItem(label, val, isMono) {
-  const item = document.createElement('div');
-  item.className = 'meta-item';
-  const l = document.createElement('span');
-  l.className = 'meta-label';
-  l.textContent = `${label}:`;
-  const v = document.createElement('span');
-  v.className = `meta-value ${isMono ? 'mono' : ''}`;
-  v.textContent = val;
-  item.append(l, ' ', v);
-  songMetaGridEl.appendChild(item);
+// The album column scrolls on its own: keep the open track on screen.
+function revealCurrentTrack() {
+  albumDetailView.querySelector('.track.is-current')?.scrollIntoView({ block: 'nearest' });
 }
 
-function renderChordDefs(defs) {
-  if (!defs || defs.length === 0) {
-    songChordsBoxEl.style.display = 'none';
-    return;
+// The neighbouring transcribed tracks, so the next song is one tap away
+// where the tracklist is hidden.
+function renderTurn() {
+  const rows = currentAlbum ? albumTracks(currentAlbum).filter(r => r.song) : [];
+  const i = rows.findIndex(r => r.song === currentSong);
+  const prev = i > 0 ? rows[i - 1] : null;
+  const next = i >= 0 && i < rows.length - 1 ? rows[i + 1] : null;
+  sheetTurnEl.replaceChildren(...[prev && turnLink(prev, 'prev'), next && turnLink(next, 'next')].filter(Boolean));
+  sheetTurnEl.hidden = !prev && !next;
+  sheetNextEl.replaceChildren(...(next ? [turnLink(next, 'next')] : []));
+}
+
+function turnLink(r, dir) {
+  const a = createSongLink(r.song);
+  a.className = `turn turn--${dir}`;
+  a.innerHTML = ARROW_SVG;
+  const label = document.createElement('span');
+  label.className = 'turn__label';
+  const k = document.createElement('span');
+  k.className = 'sr-only';
+  k.textContent = dir === 'next' ? 'Next track: ' : 'Previous track: ';
+  label.appendChild(k);
+  const t = document.createElement('span');
+  t.className = 'turn__title';
+  if (r.n) {
+    const n = document.createElement('b');
+    n.textContent = r.n;
+    t.append(n, ' ');
   }
-  songChordsBoxEl.style.display = 'block';
-  songChordDefsEl.innerHTML = '';
+  t.append(r.song.title);
+  label.appendChild(t);
+  a.appendChild(label);
+  return a;
+}
 
-  defs.forEach(d => {
-    const pill = document.createElement('span');
-    pill.className = 'chord-def-pill';
-    const parts = d.split(':');
-    if (parts.length === 2) {
-      const b = document.createElement('b');
-      b.textContent = parts[0].trim();
-      pill.append(b, `: ${parts[1].trim()}`);
-      pill.classList.add('chord');
-      pill.dataset.chord = parts[0].trim();
-      pill.dataset.orig = parts[0].trim();
-    } else {
-      pill.textContent = d;
+function addMetaItem(label, val) {
+  const chip = document.createElement('span');
+  chip.className = 'fact';
+  const l = document.createElement('span');
+  l.textContent = label;
+  chip.append(l, String(val));
+  songMetaGridEl.appendChild(chip);
+}
+
+// The song's chords, drawn: its own fingerings when it lists them,
+// otherwise every chord in the sheet that has a known shape.
+function renderDiagrams() {
+  songChordDefsEl.innerHTML = '';
+  const shown = new Map(); // name as shown -> name in the original key
+  const notes = [];
+  for (const d of currentSong.chord_defs || []) {
+    const m = /^\s*([^:\s]+)\s*:\s*[xX0-9A-Fa-f]{6}(?:\s|$)/.exec(d);
+    if (m) shown.set(transposeDelta ? transposeChord(m[1], transposeDelta) : m[1], m[1]);
+    else if (d.trim()) notes.push(d.trim());
+  }
+  if (!shown.size) {
+    for (const el of chordsDisplayEl.querySelectorAll('.chord')) {
+      if (!shown.has(el.dataset.chord)) shown.set(el.dataset.chord, el.dataset.orig || el.dataset.chord);
     }
-    songChordDefsEl.appendChild(pill);
-  });
+  }
+  const strings = songIsStandard(currentSong) ? null : tuningStrings(currentSong.tuning);
+  let capoNote = '';
+  for (const [name, orig] of shown) {
+    if (songChordDefsEl.childElementCount >= MAX_DIAGRAMS) break;
+    const f = fingering(name, orig, transposeDelta);
+    if (!f) continue;
+    if (/capo/.test(f.note)) capoNote = f.note;
+    const fig = document.createElement('figure');
+    fig.className = 'diagram';
+    fig.innerHTML = diagramSVG(f.frets, { strings });
+    const cap = document.createElement('figcaption');
+    cap.textContent = name;
+    fig.prepend(cap);
+    songChordDefsEl.appendChild(fig);
+  }
+  songChordsBoxEl.querySelectorAll('.diagrams__note, .diagrams__key').forEach((n) => n.remove());
+  if (capoNote) {
+    const k = document.createElement('p');
+    k.className = 'diagrams__key';
+    k.textContent = `${capoNote.replace('Same shape, capo', 'Capo')} for the song's own shapes.`;
+    songChordsBoxEl.prepend(k);
+  }
+  if (notes.length) {
+    const p = document.createElement('p');
+    p.className = 'diagrams__note';
+    p.textContent = notes.join(' ');
+    songChordsBoxEl.appendChild(p);
+  }
+  songChordsBoxEl.hidden = !songChordDefsEl.childElementCount && !notes.length;
 }
 
 function renderTransposedBody() {
@@ -735,8 +807,11 @@ function renderTransposedBody() {
   }).join('\n');
 
   chordsDisplayEl.innerHTML = formattedHtml;
+  renderDiagrams();
+  fitSheet();
   if (transposeValEl) {
     transposeValEl.textContent = transposeDelta === 0 ? '0' : (transposeDelta > 0 ? `+${transposeDelta}` : `${transposeDelta}`);
+    transposeValEl.classList.toggle('is-shifted', transposeDelta !== 0);
   }
 }
 
@@ -752,16 +827,18 @@ function escapeHtml(text) {
 function closeSong(pushState = true) {
   currentSong = null;
   stopAutoScroll();
-  document.title = 'SongX.se - The Neil Young Songbook';
-
-  songViewContainer.classList.remove('active');
-  songViewContainer.style.display = 'none';
-  mainBrowseArea.style.display = 'block';
-
   hideChordPop(true);
+  document.body.classList.remove('has-song');
+  songViewContainer.hidden = true;
+  if (currentAlbum) {
+    renderAlbumDetail();
+    document.title = `${currentAlbum.name} — ${BOOK}`;
+  } else {
+    hideInsert();
+    document.title = BOOK_TITLE;
+  }
   if (pushState) {
-    const q = currentAlbum ? `?album=${albumSlug(currentAlbum.name)}` : window.location.pathname;
-    history.pushState(null, '', q);
+    history.pushState(null, '', currentAlbum ? `?album=${albumSlug(currentAlbum.name)}` : window.location.pathname);
   }
 }
 
@@ -778,11 +855,25 @@ function resetTranspose() {
   renderTransposedBody();
 }
 
-// Font Size
+// Font Size: A−/A+ step from whatever size the sheet has now, and stick across songs.
 function changeFontSize(delta) {
-  fontSizeLevel = Math.max(-2, Math.min(4, fontSizeLevel + delta));
-  const baseSize = 1.05 + fontSizeLevel * 0.12;
-  chordsDisplayEl.style.fontSize = `${baseSize}rem`;
+  const now = parseFloat(getComputedStyle(chordsDisplayEl).fontSize);
+  fontPx = Math.max(10, Math.min(28, now + delta * 2));
+  chordsDisplayEl.style.fontSize = `${fontPx}px`;
+}
+
+// On a phone the sheet's own size shrinks until its longest line fits, down to 11px;
+// below that it scrolls sideways.
+function fitSheet() {
+  if (fontPx) return;
+  chordsDisplayEl.style.fontSize = '';
+  if (!PHONE.matches || !chordsDisplayEl.clientWidth) return;
+  const cs = getComputedStyle(chordsDisplayEl);
+  const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const room = chordsDisplayEl.clientWidth - pad;
+  const need = chordsDisplayEl.scrollWidth - pad;
+  if (need <= room) return;
+  chordsDisplayEl.style.fontSize = `${Math.max(11, Math.floor(parseFloat(cs.fontSize) * room / need * 10) / 10)}px`;
 }
 
 // Auto Scroll
@@ -796,8 +887,8 @@ function toggleAutoScroll() {
 
 function startAutoScroll() {
   if (autoScrollTimer) clearInterval(autoScrollTimer);
-  btnAutoScroll.classList.add('active');
-  btnAutoScroll.innerHTML = '⏸ Pause';
+  btnAutoScroll.setAttribute('aria-pressed', 'true');
+  btnAutoScroll.textContent = 'Pause';
 
   autoScrollTimer = setInterval(() => {
     window.scrollBy(0, autoScrollSpeed);
@@ -813,8 +904,8 @@ function stopAutoScroll() {
     autoScrollTimer = null;
   }
   if (btnAutoScroll) {
-    btnAutoScroll.classList.remove('active');
-    btnAutoScroll.innerHTML = '▶ Auto Scroll';
+    btnAutoScroll.setAttribute('aria-pressed', 'false');
+    btnAutoScroll.textContent = 'Auto scroll';
   }
 }
 
@@ -842,12 +933,11 @@ function songIsStandard(song) {
 // Which fingering to show for a chord element, and why.
 function fingeringFor(el) {
   if (!currentSong) return null;
-  const name = el.dataset.chord;
-  const orig = el.dataset.orig || name;
-  const defs = parseChordDefs(currentSong.chord_defs);
-  const isPill = el.classList.contains('chord-def-pill');
-  const delta = isPill ? 0 : transposeDelta;
+  return fingering(el.dataset.chord, el.dataset.orig || el.dataset.chord, transposeDelta);
+}
 
+function fingering(name, orig, delta) {
+  const defs = parseChordDefs(currentSong.chord_defs);
   if (delta === 0 && defs.has(orig)) return { frets: defs.get(orig), note: 'From this song' };
   if (songIsStandard(currentSong)) {
     const lib = libraryFingering(name);
@@ -920,7 +1010,7 @@ function hideChordPop(force = false) {
 }
 
 function setupChordPop() {
-  for (const host of [chordsDisplayEl, songChordDefsEl]) {
+  for (const host of [chordsDisplayEl]) {
     if (!host) continue;
     host.addEventListener('pointerover', (e) => {
       if (e.pointerType !== 'mouse') return;
@@ -950,6 +1040,8 @@ function setupChordPop() {
     else positionChordPop();
   }, { passive: true });
   window.addEventListener('resize', () => hideChordPop(true));
+  PHONE.addEventListener('change', fitSheet);
+  document.fonts?.ready.then(fitSheet);
 }
 
 // Event Listeners
@@ -966,6 +1058,7 @@ function setupEvents() {
 
   // Search
   searchInput.addEventListener('input', (e) => {
+    if (e.target.value.trim()) leaveInsert();
     handleSearch(e.target.value);
   });
 
@@ -983,6 +1076,8 @@ function setupEvents() {
     } else if (e.key === 'Escape') {
       if (currentSong) {
         closeSong(true);
+      } else if (currentAlbum) {
+        closeAlbum(true);
       } else if (searchInput.value) {
         searchInput.value = '';
         handleSearch('');
