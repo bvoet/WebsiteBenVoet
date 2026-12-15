@@ -93,7 +93,7 @@ spacing:
   rule: "2px"
   row: "42px"
   bar: "56px"
-  bar-phone: "52px"
+  bar-phone: "56px"
   gutter: "24px"
   gutter-phone: "16px"
   column: "1280px"
@@ -243,7 +243,7 @@ The album colours. `body.t-<tool>` sets three values per album: `--accent` (the 
 
 ## Layout
 
-One centred column, `min(100% - 48px, 1280px)` (32px of margin under 560px), shared by the site bar and every page so the bar never shifts between pages. The site bar is sticky at 56px (52px under 760px) and its paper runs to the viewport edges; sticky toolbars dock under it via `--bar-space`.
+One centred column, `min(100% - 48px, 1280px)` (32px of margin under 560px), shared by the site bar and every page so the bar never shifts between pages. The site bar is sticky at 56px and its paper runs to the viewport edges; sticky toolbars dock under it via `--bar-space`. Under 760px it becomes a tab bar fixed to the bottom (56px plus the safe-area inset, `--bar-space` 0, body padded by `--tab-space`).
 
 The landing page is a 46/54 grid: the big pressing and its flap on the left spanning all rows; name and lead, now playing, the turntable (max 600px) and the shelf stacked on the right. Under 960px it becomes one column and the small pressing and turntable dock as a sticky band under the bar, so the needle stays visible while you go down the tracklist. Tool pages open with the `.band` head (pressing, peeking vinyl, title, lead) closed by a 2px ink rule; small tools sit in a 1100px room.
 
@@ -296,7 +296,7 @@ Corners are square: radius 0 on every panel, flap, key, chip, select, display, b
 - **Focus:** 2px ink outline.
 
 ### Navigation
-- **Site bar:** paper with a 2px ink rule under it; "Ben Voet" at 18px 800 left; tools right, each with its 22px mini sleeve and name (names visually hidden under 1180px). The current tool's obi colour fills its cell, rising from the rule; hover raises a 10% sliver, press 16%.
+- **Site bar:** paper with a 2px ink rule under it; "Ben Voet" at 18px 800 left; tools right, each with its 22px mini sleeve and name (names visually hidden under 1180px). The current tool's obi colour fills its cell, rising from the rule; hover raises a 10% sliver, press 16%. Under 760px it sits at the bottom with its rule on top: nine equal cells, home as a 28px record (`covers.svg#vinyl`, orange label as on the home-screen icon) and each tool as its 28px sleeve, names kept for screen readers; the obi colour drops from the rule.
 
 ### The Pressing (signature)
 A container (`aspect-ratio: 1.14`) holding the square sleeve on the right and the obi (16.4% wide) on the left: a flat field in `--accent` with a 1px fold line, the vertical katakana, the vertical uppercase Latin name and the BV-100n catalogue number. Sized in container units, so the same rule serves the landing pressing, the phone deck, the tool page head and (as a sliver) the shelf; under 180px the Latin name and number drop.

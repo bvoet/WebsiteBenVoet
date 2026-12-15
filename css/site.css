@@ -387,34 +387,91 @@ html {
   }
 }
 
+/* Phones: the bar is a tab bar along the bottom, in thumb reach. Home is
+   the record, every tool its sleeve, nine equal cells. */
+.site-bar__home .mini {
+  display: none;
+}
+
 @media (max-width: 760px) {
-  :root {
-    --bar-space: 52px;
-  }
-
-  .site-bar {
-    gap: 12px;
-    width: min(100% - 32px, 1280px);
-  }
-
-  .site-bar__tools a {
-    padding: 0 8px;
-  }
-
   .band {
     gap: 18px;
   }
-}
 
-/* Eight sleeves still fit a 390 px phone. */
-@media (max-width: 430px) {
+  :root {
+    --bar-space: 0px; /* nothing on top any more; sticky toolbars dock at the edge */
+    --tab-space: 56px;
+  }
+
+  body {
+    padding-bottom: calc(var(--tab-space) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .site-bar {
+    position: fixed;
+    inset: auto 0 0;
+    gap: 0;
+    width: auto;
+    height: auto;
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+
+  .site-bar::before {
+    inset: 0;
+    box-shadow: 0 -2px 0 var(--ink);
+  }
+
+  .site-bar__home {
+    flex: 1 1 0;
+  }
+
+  .site-bar__tools {
+    flex: 8 1 0;
+    margin-left: 0;
+    overflow: visible;
+  }
+
+  .site-bar__home,
   .site-bar__tools a {
-    padding: 0 5px;
+    justify-content: center;
+    min-width: 0;
+    height: var(--tab-space);
+    padding: 0;
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+  }
+
+  .site-bar__tools a {
+    flex: 1 1 0;
+  }
+
+  /* The obi colour drops from the rule, now on top. */
+  .site-bar__tools a::before {
+    transform-origin: top;
+  }
+
+  .site-bar__home .mini {
+    display: block;
+    color: #ff5a1f; /* the record's label, as on the home-screen icon */
+    box-shadow: none;
   }
 
   .mini {
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .site-bar__home span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .site-bar__home:active .mini {
+    transform: scale(0.92);
   }
 }
 
