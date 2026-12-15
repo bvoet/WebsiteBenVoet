@@ -6,3 +6,4 @@
 .impeccable/questions/
 .impeccable/mocks/
 .impeccable/config.local.json
+.wrangler/

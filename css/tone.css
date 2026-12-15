@@ -473,6 +473,71 @@
   color: var(--muted);
 }
 
+/* Send the chain to the unit: one printed button and a line saying what happens. */
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.send__go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 22px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 800 16px var(--font);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 140ms var(--ease);
+}
+
+.send__go:active {
+  transform: scale(0.97);
+}
+
+.send__go:disabled {
+  background: var(--paper-2);
+  color: var(--muted);
+  cursor: default;
+  transform: none;
+}
+
+.send__go[hidden] {
+  display: none;
+}
+
+.send__go.is-busy::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: turn 1.1s linear infinite;
+}
+
+.send__msg {
+  flex: 1 1 240px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.send__msg.is-error {
+  color: var(--bad);
+  font-weight: 700;
+}
+
 /* Liner notes beside the chain. */
 .notes {
   font-size: 15px;
@@ -664,6 +729,11 @@
 
   .detail {
     padding: 16px;
+  }
+
+  .send__go {
+    flex: 1 1 100%;
+    justify-content: center;
   }
 
   .knobs {

@@ -54,13 +54,19 @@ characters; `guitar` is `lp`, `tele` or `""`.
 ```json
 {
   "title": "...", "summary": "...", "reference": "...", "guitar": "...",
-  "mustang": { "blocks": [{ "slot": "AMP", "model": "...", "basedOn": "...", "sure": true,
+  "mustang": { "blocks": [{ "slot": "AMP", "id": "ACD_Deluxe57GT", "model": "'57 Deluxe", "basedOn": "...",
     "params": [{ "name": "Gain", "value": "6", "max": 10 }], "note": "..." }], "notes": "..." },
-  "gp200": { "chain": [{ "slot": "DST", "model": "...", "basedOn": "...", "sure": false,
+  "gp200": { "chain": [{ "slot": "DST", "id": "03000000", "model": "Green OD", "basedOn": "...",
     "params": [{ "name": "Gain", "value": "55", "max": 100 }] }], "notes": "..." },
   "tips": ["..."]
 }
 ```
+
+Gemini picks every model from the lists in the `CATALOG` section of `worker.js`, so each
+block carries the id the page needs to send it to the unit. Those lists are a copy of
+`js/tone-devices.js`; `node workers/tone/check.mjs` fails when the two differ, so change
+both together and redeploy the Worker. Micro Plus slots are its five fixed positions
+`STOMP MOD AMP DLY RVB`; GP-200 slots are its module keys.
 
 Errors: `400 { "error": "input" }`, `403 { "error": "origin" }`, `429 { "error": "quota" }`
 when the free quota is used up, `502 { "error": "upstream" }` otherwise.

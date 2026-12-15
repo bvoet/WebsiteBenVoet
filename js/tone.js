@@ -1,6 +1,11 @@
 // Tone Match: ask the Worker (workers/tone/) for Mustang Micro Plus and
-// GP-200 settings, then print them as each unit's panel with its knobs.
+// GP-200 settings, then print them as each unit's panel with its knobs,
+// and send them to the unit (js/tone-gp200.js over USB MIDI,
+// js/tone-mustang.js over Bluetooth).
 // Everything from the Worker is model output: it goes in with textContent.
+
+import * as gp200 from './tone-gp200.js?v=20261215a';
+import * as mustang from './tone-mustang.js?v=20261215a';
 
 // The Cloudflare Worker that holds the Gemini key (see workers/tone/README.md).
 const WORKER_URL = 'https://benvoet-tone.voetben.workers.dev';
@@ -56,6 +61,7 @@ const list = (v, max) => (Array.isArray(v) ? v.filter((x) => x && typeof x === '
 function cleanBlock(b) {
   return {
     slot: text(b.slot ?? b.module, 8).toUpperCase(),
+    id: text(b.id, 40),
     model: text(b.model, 60),
     basedOn: text(b.basedOn, 80),
     sure: b.sure !== false,
@@ -75,7 +81,7 @@ function clean(d) {
     summary: text(d.summary, 500),
     reference: text(d.reference, 500),
     guitar: text(d.guitar, 400),
-    mustang: { blocks: list(mu.blocks, 5).map(cleanBlock), notes: text(mu.notes, 400) },
+    mustang: { blocks: list(mu.blocks, 5).map(cleanBlock).sort((a, b) => rank(a.slot) - rank(b.slot)), notes: text(mu.notes, 400) },
     gp200: { chain: list(gp.chain, 12).map(cleanBlock), notes: text(gp.notes, 400) },
     tips: (Array.isArray(d.tips) ? d.tips : []).map((t) => text(t, 240)).filter(Boolean).slice(0, 6),
   };
@@ -128,12 +134,21 @@ function knob(p, lead) {
   return li;
 }
 
-// The Mustang always has four effect slots; show the unused ones.
+// The Mustang has five fixed positions; show the unused ones. Older answers used AMP + FX1-FX4.
+const MUSTANG_SLOTS = Object.keys(mustang.NODES);
+function rank(slot) {
+  const i = MUSTANG_SLOTS.indexOf(slot);
+  return i < 0 ? MUSTANG_SLOTS.length : i;
+}
+
 function slotsFor(dev, blocks) {
   if (dev !== 'mustang') return blocks;
-  const used = new Set(blocks.map((b) => b.slot));
-  const empty = ['FX1', 'FX2', 'FX3', 'FX4'].filter((s) => !used.has(s)).slice(0, Math.max(0, 5 - blocks.length));
-  return [...blocks, ...empty.map((slot) => ({ slot, empty: true }))];
+  if (blocks.some((b) => !MUSTANG_SLOTS.includes(b.slot))) {
+    const used = new Set(blocks.map((b) => b.slot));
+    const empty = ['FX1', 'FX2', 'FX3', 'FX4'].filter((s) => !used.has(s)).slice(0, Math.max(0, 5 - blocks.length));
+    return [...blocks, ...empty.map((slot) => ({ slot, empty: true }))];
+  }
+  return MUSTANG_SLOTS.map((slot) => blocks.find((b) => b.slot === slot) || { slot, empty: true });
 }
 
 let answer = null; // the cleaned answer on screen
@@ -147,7 +162,8 @@ function drawDetail(b) {
     return;
   }
   const h = el('h3', 'detail__model', b.model || b.basedOn || 'Unnamed');
-  if (!b.sure) h.append(el('span', 'detail__unsure', 'name unsure'));
+  const known = (state.device === 'mustang' ? mustang : gp200).planBlock(b);
+  if (!b.sure || (b.id && !known)) h.append(el('span', 'detail__unsure', 'name unsure'));
   box.append(h);
   const based = b.basedOn && b.basedOn !== b.model ? ` · based on ${b.basedOn}` : '';
   box.append(el('p', 'detail__based', `${b.slot || 'Block'}${based}`));
@@ -223,10 +239,68 @@ function drawDevice() {
   $('chain-notes').textContent = unit.notes;
   $('chain-notes').hidden = !unit.notes;
   select(picked[dev]);
+  drawSend();
 }
+
+// ── Sending to the unit ──────────────────────────────────────────────
+const UNITS = {
+  gp200: {
+    name: 'GP-200',
+    api: () => 'requestMIDIAccess' in navigator,
+    where: 'Sending to the GP-200 needs Chrome or Edge on a computer, with the unit on USB.',
+    how: 'Over USB into the selected preset, without saving. Select a spare preset first: Save on the unit writes over it. Close the Valeton editor.',
+  },
+  mustang: {
+    name: 'Micro Plus',
+    api: () => 'bluetooth' in navigator,
+    where: 'Sending to the Micro Plus needs Chrome or Edge on a computer or an Android phone.',
+    how: 'Over Bluetooth, saved as a new preset in the first empty slot. Close Fender Tone first.',
+  },
+};
+let sending = null; // { dev, msg, error } while a send runs and after it ends
+
+function drawSend() {
+  const dev = state.device;
+  const unit = UNITS[dev];
+  const go = $('send-go');
+  const msg = $('send-msg');
+  const p = dev === 'mustang' ? mustang.plan(answer.mustang.blocks) : gp200.plan(answer.gp200.chain);
+  go.textContent = sending?.busy && sending.dev === dev ? 'Sending…' : `Send to the ${unit.name}`;
+  go.hidden = !unit.api();
+  go.disabled = Boolean(sending?.busy) || !p.ok;
+  go.classList.toggle('is-busy', Boolean(sending?.busy && sending.dev === dev));
+  const mine = sending && sending.dev === dev;
+  msg.classList.toggle('is-error', Boolean(mine && sending.error));
+  msg.textContent = mine ? sending.msg : !unit.api() ? unit.where : p.ok ? unit.how : 'Ask again to get settings the unit can load.';
+}
+
+async function send() {
+  const dev = state.device;
+  const tell = (msg, busy = true, error = false) => {
+    sending = { dev, msg, busy, error };
+    drawSend();
+  };
+  const progress = (n, total) => tell(`Sending… ${n} of ${total}`);
+  const title = answer.title;
+  // The Mustang's send must open the Bluetooth list before anything else is awaited.
+  const job = dev === 'mustang' ? mustang.send(answer.mustang.blocks, title, progress) : gp200.send(answer.gp200.chain, progress);
+  tell(dev === 'mustang' ? 'Choose the Micro Plus in the browser’s list…' : 'Connecting…');
+  try {
+    const r = await job;
+    const left = r.skipped.length ? ` ${r.skipped.join(', ')} isn't on the unit’s list and stayed as it was.` : '';
+    tell(dev === 'mustang'
+      ? `Saved as preset ${r.slot}, “${r.name}”. The amp switched to it.${left}`
+      : `Loaded into the selected preset. Press Save on the GP-200 to keep it there.${left}`, false);
+  } catch (err) {
+    if (!(err instanceof gp200.SendError || err instanceof mustang.SendError)) console.warn('Tone Match send:', err);
+    tell(err instanceof gp200.SendError || err instanceof mustang.SendError ? err.message : 'Sending failed. Try again.', false, true);
+  }
+}
+$('send-go').addEventListener('click', send);
 
 function render(raw, q = '') {
   answer = clean(raw);
+  if (!sending?.busy) sending = null; // a finished send's message belongs to the previous answer
   $('r-title').textContent = answer.title || q || 'Your tone';
   $('r-sum').textContent = answer.summary;
   $('r-sum').hidden = !answer.summary;
@@ -406,4 +480,10 @@ if (!WORKER_URL) {
 }
 
 // For checks from the console or playwright-cli.
-window.toneLab = { render, clean, state: () => state };
+window.toneLab = {
+  render,
+  clean,
+  state: () => state,
+  // What a send would do, without a unit: the GP-200's SysEx messages and the Mustang's plan.
+  dryRun: () => ({ gp200: gp200.messages(gp200.plan(answer.gp200.chain)), mustang: mustang.plan(answer.mustang.blocks) }),
+};

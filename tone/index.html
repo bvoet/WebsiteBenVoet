@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261215a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261211a" />
-  <link rel="stylesheet" href="../css/tone.css?v=20261214e" />
+  <link rel="stylesheet" href="../css/tone.css?v=20261215a" />
 </head>
 <body class="t-tone">
   <header class="site-bar">
@@ -81,6 +81,10 @@
           <ol class="chain" id="chain" aria-label="Signal chain"></ol>
           <div class="detail" id="detail" aria-live="polite"></div>
           <p class="chain__notes" id="chain-notes" hidden></p>
+          <div class="send">
+            <button class="send__go" id="send-go" type="button">Send to the unit</button>
+            <p class="send__msg" id="send-msg" role="status" aria-live="polite"></p>
+          </div>
         </div>
         <aside class="notes">
           <dl class="notes__facts" id="r-facts"></dl>
@@ -103,12 +107,19 @@
         the record and the two units. Treat the knob positions as a starting point and finish by ear.
       </p>
       <p>
-        <strong>Name unsure</strong> means Gemini isn't certain the unit shows that exact model name; the original it
+        <strong>Name unsure</strong> marks a model that isn't on the unit's list, so it can't be sent; the original it
         is based on is listed under it. Ask in Dutch and the answer comes back in Dutch.
+      </p>
+      <p>
+        <strong>Sending to the unit</strong> uses protocols worked out by
+        <a href="https://github.com/phash/gp200editor">Preset Forge</a> (GP-200) and by
+        <a href="https://github.com/tim-littlefair/maneline">Maneline</a> and the
+        <a href="https://github.com/jonasjancarik/micro-plus-editor">Micro Plus editor</a> (Mustang Micro Plus).
+        Not affiliated with Valeton or Fender.
       </p>
     </footer>
   </div>
 
-  <script type="module" src="../js/tone.js?v=20261214e"></script>
+  <script type="module" src="../js/tone.js?v=20261215a"></script>
 </body>
 </html>

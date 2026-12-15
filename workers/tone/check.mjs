@@ -1,6 +1,11 @@
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 // Run: node workers/tone/check.mjs  (mocks Gemini and Cloudflare's cache)
 const mod = await import('./worker.js');
+
+// The Worker's model lists must match the page's (js/tone-devices.js), or the page refuses to send.
+const lists = (file, re) => readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\r/g, '').match(re)[1].replace(/export const /g, 'const ').trim();
+assert.equal(lists('./worker.js', /\/\/ CATALOG START\n([\s\S]*)\/\/ CATALOG END/), lists('../../js/tone-devices.js', /(export const GP200[\s\S]*)/), 'worker catalog differs from js/tone-devices.js');
 const w = mod.default;
 const store = new Map();
 globalThis.caches = { default: { match: async (r) => store.get(r.url)?.clone(), put: async (r, res) => store.set(r.url, res) } };
@@ -22,7 +27,7 @@ r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'strat' }), env, ctx); as
 r = await w.fetch(req({ q: 'a'.repeat(201), guitar: '' }), env, ctx); assert.equal(r.status, 400);
 r = await w.fetch(req({ q: 'Like a  Hurricane', guitar: 'lp' }), env, ctx);
 assert.equal(r.status, 200); assert.equal((await r.json()).title, 'T');
-assert.equal(sent.model, 'gemini-3.5-flash-lite'); assert.equal(sent.generation_config.thinking_level, 'low'); assert.equal(sent.response_format.mime_type, 'application/json'); assert.match(sent.input, /Les Paul/); assert.match(sent.input, /"Like a Hurricane"/);
+assert.equal(sent.model, 'gemini-3.5-flash-lite'); assert.equal(sent.generation_config.thinking_level, 'low'); assert.equal(sent.response_format.mime_type, 'application/json'); assert.match(sent.input, /Les Paul/); assert.match(sent.input, /"Like a Hurricane"/); assert.match(sent.input, /ACD_Jcm800GT \| British 800/); assert.match(sent.input, /07000035 \| UK 800 \(Marshall JCM800\)/); assert.doesNotMatch(sent.input, /Sync|Trail/);
 globalThis.fetch = async () => new Response('quota', { status: 429 });
 r = await w.fetch(req({ q: 'Something else', guitar: '' }), env, ctx); assert.equal(r.status, 429); assert.equal((await r.json()).error, 'quota');
 // 503 on the first model falls back to the second.

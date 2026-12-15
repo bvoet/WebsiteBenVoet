@@ -1,7 +1,8 @@
 // Cloudflare Worker for the Tone Match page (tone/).
 // Takes a song or a described sound plus which guitar, asks Google Gemini for
 // settings on a Fender Mustang Micro Plus and a Valeton GP-200, and returns
-// the JSON. The prompt is built here, so the Worker can't be used as an open
+// the JSON. Gemini picks from the models the page can send to the units, so
+// every block carries the model's id. The prompt is built here, so the Worker can't be used as an open
 // Gemini proxy: the page only sends { q, guitar }.
 //
 // Secret (Worker → Settings → Variables and Secrets, type "Secret"):
@@ -36,25 +37,214 @@ const API = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 // overloaded (503).
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
-const DEVICES = `FENDER MUSTANG MICRO PLUS
-- Headphone amp that plugs into the guitar's jack; display, tuner, 100 presets.
-- 25 amp models and 25 effects (a 2026 firmware also added 10 bass amps).
-- Every preset has 5 blocks: exactly 1 amp block and 4 effect blocks. Deep editing is in the Fender Tone app over Bluetooth.
-- Use amp and effect names as the Fender Tone app shows them for the Mustang Micro Plus. Don't use models from other Mustang amps that the Micro Plus doesn't have.
+// The models the page can send to each unit, the same lists as js/tone-devices.js (check.mjs compares them).
+// CATALOG START
+const GP200 = [
+  ["00000000","PRE","COMP","Ross Compressor",[["Sustain",0,20,0,100],["Volume",1,50,0,100]]],
+  ["00000001","PRE","COMP4","Keeley C4 4-knob compressor",[["Sustain",0,20,0,100],["Attack",1,60,0,100],["Volume",2,50,0,100],["Clipping",3,10,0,100]]],
+  ["00000014","PRE","Micro Boost","MXR M133 Micro Amp",[["Gain",0,50,0,100]]],
+  ["0000000a","PRE","AC Boost","Xotic AC Booster",[["Gain",0,29,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Treble",3,50,0,100]]],
+  ["0000000b","PRE","B-Boost","Xotic BB Preamp",[["Gain",0,20,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Treble",3,50,0,100]]],
+  ["00000019","PRE","FAT BB","Fulltone Fat Boost",[["Bass",0,50,0,100],["Treble",1,50,0,100],["Volume",2,20,0,100],["Low Cut",3,0,["OFF","ON"]]]],
+  ["0000001a","PRE","Boost","Xotic EP Booster",[["Gain",0,20,0,100],["+3dB",1,1,["OFF","ON"]],["Bright",2,1,["OFF","ON"]]]],
+  ["05000008","WAH","C-Wah","Dunlop CryBaby (Classic 60's)",[["Range",0,50,0,100],["Q",1,50,0,100],["Volume",2,50,0,100],["Position",3,50,0,100]]],
+  ["05000001","WAH","V-Wah","VOX V846",[["Range",0,50,0,100],["Q",1,50,0,100],["Volume",2,50,0,100],["Position",3,50,0,100]]],
+  ["03000000","DST","Green OD","Ibanez TS-808 Tube Screamer",[["Gain",0,40,0,100],["Tone",1,70,0,100],["Volume",2,50,0,100]]],
+  ["03000001","DST","OD 9","Ibanez TS9 Tube Screamer",[["Gain",0,40,0,100],["Tone",1,70,0,100],["Volume",2,50,0,100]]],
+  ["03000006","DST","Super OD","Boss SD-1 Super Overdrive",[["Gain",0,50,0,100],["Tone",1,50,0,100],["Volume",2,50,0,100]]],
+  ["03000009","DST","Blues OD","Boss BD-2 Blues Driver",[["Gain",0,40,0,100],["Tone",1,60,0,100],["Volume",2,50,0,100]]],
+  ["03000014","DST","Penesas","Klon Centaur (Gold Overdrive)",[["Gain",0,40,0,100],["Tone",1,50,0,100],["Volume",2,50,0,100]]],
+  ["0300001e","DST","Timmy OD","Paul Cochrane Timmy overdrive",[["Gain",0,40,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Treble",3,50,0,100],["Mode",4,1,["I","II","III"]]]],
+  ["0300000e","DST","Blues Master","Marshall BluesBreaker",[["Gain",0,60,0,100],["Tone",1,50,0,100],["Volume",2,50,0,100]]],
+  ["0300000a","DST","Force","Fulltone OCD",[["Gain",0,40,0,100],["Tone",1,60,0,100],["Volume",2,50,0,100],["Mode",3,1,["LP","HP"]]]],
+  ["03000010","DST","TaiChi OD","Hermida Zendrive",[["Gain",0,40,0,100],["Tone",1,30,0,100],["Volume",2,50,0,100],["Voice",3,60,0,100]]],
+  ["03000022","DST","Lazaro","Electro-Harmonix Big Muff Pi fuzz/distortion pedal",[["Sustain",0,40,0,100],["Tone",1,50,0,100],["Volume",2,50,0,100]]],
+  ["03000024","DST","Red Haze","Dallas-Arbiter Fuzz Face",[["Fuzz",0,50,0,100],["Volume",1,50,0,100]]],
+  ["03000026","DST","Sora Fuzz","Sola Sound Tone Bender",[["Fuzz",0,50,0,100],["Volume",1,50,0,100]]],
+  ["03000029","DST","Plustortion","MXR M104 Distortion +",[["Gain",0,50,0,100],["Volume",1,50,0,100]]],
+  ["0300002a","DST","SM Dist","Boss DS-1 Distortion",[["Gain",0,50,0,100],["Tone",1,50,0,100],["Volume",2,50,0,100]]],
+  ["0300002b","DST","Darktale","ProCo The Rat (early LM308 op-amp version)",[["Gain",0,50,0,100],["Filter",1,50,0,100],["Volume",2,50,0,100]]],
+  ["0300002d","DST","Chief","Marshall Guv'nor",[["Gain",0,50,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Middle",3,50,0,100],["Treble",4,50,0,100]]],
+  ["07000001","AMP","Tweedy","Fender Tweed Deluxe",[["Gain",0,30,0,100],["Tone",1,50,0,100],["Volume",2,50,0,100]]],
+  ["07000003","AMP","Bellman 59N","Fender '59 Bassman",[["Gain",0,30,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000004","AMP","Dark Twin","Fender '65 Twin Reverb",[["Gain",0,35,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Middle",3,40,0,100],["Treble",4,60,0,100],["Bright",5,1,["OFF","ON"]]]],
+  ["07000005","AMP","Dark DLX","Fender Deluxe Reverb",[["Gain",0,30,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Treble",3,50,0,100]]],
+  ["07000009","AMP","Dark Vibra","Fender Vibroverb",[["Gain",0,30,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Treble",3,50,0,100],["Bright",4,1,["OFF","ON"]]]],
+  ["0700000d","AMP","Silver Twin","Fender Silverface Twin Reverb",[["Gain",0,40,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Middle",3,50,0,100],["Treble",4,50,0,100]]],
+  ["07000011","AMP","Foxy 30N","VOX AC30HW (Clean)",[["Gain",0,30,0,100],["Tone Cut",1,50,0,100],["Volume",2,50,0,100],["Bright",3,0,["OFF","ON"]]]],
+  ["07000027","AMP","Foxy 30TB","VOX AC30HW (Drive)",[["Gain",0,30,0,100],["Tone Cut",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Treble",4,50,0,100],["Char",5,0,["Cool","Hot"]]]],
+  ["07000014","AMP","J-120 CL","Roland JC-120 Jazz Chorus solid state combo",[["Gain",0,50,0,100],["Bass",1,50,0,100],["Middle",2,50,0,100],["Treble",3,50,0,100],["Bright",4,0,["OFF","ON"]]]],
+  ["07000015","AMP","Match CL","Matchless Chieftain 212 combo (Clean)",[["Gain",0,35,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000048","AMP","Match OD","Matchless Chieftain 212 combo (Overdrive)",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["0700001b","AMP","Z38 CL","Dr. Z Maz 38 Sr. combo (Clean)",[["Gain",0,35,0,100],["Tone Cut",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000049","AMP","Z38 OD","Dr. Z Maz 38 Sr. combo (Overdrive)",[["Gain",0,30,0,100],["Tone Cut",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["0700004b","AMP","Bad-KT OD","Bad Cat Hot Cat 30 (Overdrive)",[["Gain",0,30,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Edge",4,50,0,100],["Treble",5,50,0,100]]],
+  ["0700002b","AMP","UK 45+","Marshall JTM45",[["Gain",0,45,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["0700002f","AMP","UK 50JP","Marshall JMP50 (Jumper normal to Channel 2)",[["Gain 1",0,40,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100],["Gain 2",6,50,0,100]]],
+  ["07000030","AMP","UK SLP","Marshall 1959HW",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000035","AMP","UK 800","Marshall JCM800",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["0700004e","AMP","UK 900","Marshall JCM900",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000039","AMP","Mess2C+ 1","Mesa/Boogie Mark II C+",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000055","AMP","Mess4 LD","Mesa/Boogie Mark IV (Lead channel)",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000068","AMP","Mess DualV","Mesa/Boogie Dual Rectifier (Vintage mode)",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000069","AMP","Mess DualM","Mesa/Boogie Dual Rectifier (Modern mode)",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000047","AMP","Solo100 OD","Soldano SLO100 (Crunch)",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000059","AMP","Solo100 LD","Soldano SLO100 (Overdrive)",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["0700003e","AMP","Juice30 OD","Orange AD30 (Dirty channel)",[["Gain",0,30,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Middle",3,50,0,100],["Treble",4,50,0,100]]],
+  ["07000053","AMP","Juice R100","Orange Rockerverb 100 (Dirty channel)",[["Gain",0,50,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Middle",3,50,0,100],["Treble",4,50,0,100]]],
+  ["0700005e","AMP","Flagman+ 2","Friedman BE 100 Deluxe Brown Eye Channel",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["0700005a","AMP","EV 51","Peavey 5150 (LEAD channel)",[["Gain",0,50,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Middle",3,50,0,100],["Treble",4,50,0,100],["Presence",5,50,0,100]]],
+  ["0700006a","AMP","Dizz VH+","Diezel VH4 — Channel 3 (Distortion)",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["0700005f","AMP","Eagle 120","ENGL Savage 120 Amplifier",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["0700006d","AMP","Bog RedV","Bogner XTC red channel",[["Gain",0,50,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000019","AMP","L-Star CL","Mesa/Boogie Lone Star (Clean)",[["Gain",0,40,0,100],["Presence",1,50,0,100],["Volume",2,50,0,100],["Bass",3,50,0,100],["Middle",4,50,0,100],["Treble",5,50,0,100]]],
+  ["07000028","AMP","SUPDual OD","Supro Dual-Tone 1624T (CH2 dirty tone)",[["Gain 1",0,50,0,100],["Tone 1",1,50,0,100],["Gain 2",2,50,0,100],["Tone 2",3,50,0,100],["Volume",4,50,0,100]]],
+  ["0700007c","AMP","Knights OD","Grindrod Pendragon PG20C (Overdrive)",[["Gain",0,30,0,100],["Volume",1,50,0,100],["Bass",2,50,0,100],["Middle",3,50,0,100],["Treble",4,50,0,100]]],
+  ["0000001b","NR","Gate 1","ISP Decimator noise gate",[["Threshold",0,20,0,100]]],
+  ["0a00000b","CAB","TWD LUX","Fender Tweed Deluxe 1x12 cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000003","CAB","DARK LUX","Vintage Fender Deluxe 1x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000004","CAB","DARK VIT","Vintage Fender Vibrolux 1x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000014","CAB","TWD SUP","Fender Tweed 2x10\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a00001e","CAB","Bellman 2","Fender '59 Bassman 4x10\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000012","CAB","Dark Twin","Fender '65 Twin Reverb",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000008","CAB","FOXY 1","Vintage VOX AC15 1x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a00000f","CAB","FOXY 2","Vintage VOX AC30 2x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000011","CAB","J-120","Roland Jazz Chorus 2x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000010","CAB","Match","Matchless Chieftain 2x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000009","CAB","D STAR","Mesa/Boogie Lonestar 1x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000007","CAB","Bad-KT","Bad Cat Hot Cat 1x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000017","CAB","SUP","Supro 1624T 2x12 cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000022","CAB","UK GRN 2","Vintage Marshall 4x12\" cabinet with Celestion Greenback speakers",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a00001f","CAB","UK LD","Marshall 1960AV 4x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000030","CAB","UK 75","Marshall 4x12\" cabinet with Celestion G12T-75 speakers",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000024","CAB","Mess","Mesa/Boogie Rectifier 4x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000025","CAB","Bog","Bogner 4x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000023","CAB","EV","Peavey 6505 4x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000026","CAB","Eagle","ENGL 4x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000028","CAB","Solo","Soldano 4x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a000029","CAB","Juice","Orange PPC412 4x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a00002a","CAB","H-WAY","Vintage Hiwatt SE4123 4x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a00002e","CAB","Dizz","Diezel 4x12\" cabinet",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["0a00001d","CAB","Blue SK","Custom 2x12\" cabinet with Celestion Alnico Blue speakers",[["Volume",1,50,0,100],["Low Cut",5,19,19,2000],["High Cut",6,20001,2000,20001]]],
+  ["01000035","EQ","Guitar EQ 1","",[["125Hz",0,0,-50,50],["400Hz",1,0,-50,50],["800Hz",2,0,-50,50],["1.6kHz",3,0,-50,50],["4kHz",4,0,-50,50],["Volume",5,50,0,100]]],
+  ["04000001","MOD","G-Chorus","Boss CE-2 Chorus Ensemble",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Volume",2,50,0,100],["Sync",3,0,["OFF","ON"]]]],
+  ["04000002","MOD","C-Chorus","Boss DC-2 Dimension C",[["Mode",0,0,["1","2","3","4"]]]],
+  ["04000000","MOD","A-Chorus","",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Tone",2,50,0,100],["Sync",3,0,["OFF","ON"]]]],
+  ["04000011","MOD","Jet","",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Pre Delay",2,50,0,100],["Feedback",3,50,0,100],["Sync",4,0,["OFF","ON"]]]],
+  ["04000019","MOD","O-Phase","MXR M101 Phase 90",[["Rate",0,0.5,0.1,10],["Sync",1,0,["OFF","ON"]]]],
+  ["0400001a","MOD","G-Phase","Boss PH-1 Phaser — BBD-based green phase pedal",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Sync",2,0,["OFF","ON"]]]],
+  ["0400001b","MOD","S-Phase","Electro-Harmonix Small Stone",[["Color",0,0,["Warm","Sharp"]],["Rate",1,0.5,0.1,10],["Sync",2,0,["OFF","ON"]]]],
+  ["0400001f","MOD","M-Vibe","Voodoo Lab Micro Vibe",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Sync",2,0,["OFF","ON"]]]],
+  ["04000020","MOD","Vibe","Shin-Ei Uni-Vibe classic phase shifter (chorus)",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Volume",2,50,0,100],["Mode",3,0,["Chorus","Vibrato"]],["Sync",4,0,["OFF","ON"]]]],
+  ["04000021","MOD","O-Trem","Demeter TRM-1 Tremulator",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Sync",2,0,["OFF","ON"]]]],
+  ["04000026","MOD","Sine Trem","",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Volume",2,50,0,100],["Sync",3,0,["OFF","ON"]]]],
+  ["04000028","MOD","Bias Trem","",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Volume",2,50,0,100],["Sync",3,0,["OFF","ON"]],["Bias",4,50,0,100]]],
+  ["04000017","MOD","Vibrato","",[["Depth",0,50,0,100],["Rate",1,0.5,0.1,10],["Volume",2,50,0,100],["Sync",3,0,["OFF","ON"]]]],
+  ["0b000000","DLY","Pure","",[["Mix",0,20,0,100],["Time",1,500,20,4000],["Feedback",2,50,0,100],["Sync",3,0,["OFF","ON"]],["Trail",4,0,["OFF","ON"]]]],
+  ["0b000001","DLY","Analog","",[["Mix",0,20,0,100],["Time",1,500,20,4000],["Feedback",2,50,0,100],["Sync",3,0,["OFF","ON"]],["Trail",4,0,["OFF","ON"]]]],
+  ["0b000002","DLY","Tape","Roland RE-201 Space Echo",[["Mix",0,20,0,100],["Time",1,500,20,4000],["Feedback",2,50,0,100],["Sync",3,0,["OFF","ON"]],["Trail",4,0,["OFF","ON"]]]],
+  ["0b000005","DLY","Slapback","",[["Mix",0,20,0,100],["Time",1,150,20,300],["Feedback",2,50,0,100],["Sync",3,0,["OFF","ON"]]]],
+  ["0b000004","DLY","Ping Pong","",[["Mix",0,20,0,100],["Time",1,500,20,4000],["Feedback",2,50,0,100],["Sync",3,0,["OFF","ON"]],["Trail",4,0,["OFF","ON"]]]],
+  ["0b00000d","DLY","Sweet Echo","",[["Mix",0,20,0,100],["Time",1,500,20,4000],["Feedback",2,30,0,100],["Sync",3,0,["OFF","ON"]],["Trail",4,0,["OFF","ON"]]]],
+  ["0b000012","DLY","999 Echo","Maxon AD900 Analog Delay",[["Mix",0,20,0,100],["Time",1,500,20,4000],["Feedback",2,30,0,100],["Sync",3,0,["OFF","ON"]],["Trail",4,0,["OFF","ON"]]]],
+  ["0b000014","DLY","Vintage Rack","",[["Mix",0,20,0,100],["Time",1,500,20,4000],["Feedback",2,50,0,100],["Mod",3,50,0,100],["Tone",4,50,0,100],["Sync",5,0,["OFF","ON"]],["Trail",6,0,["OFF","ON"]]]],
+  ["0c000000","RVB","Room","",[["Mix",0,30,0,100],["Pre Delay",1,50,0,100],["Decay",2,50,0,100],["Trail",3,0,["OFF","ON"]]]],
+  ["0c000001","RVB","Hall","",[["Mix",0,30,0,100],["Pre Delay",1,50,0,100],["Decay",2,50,0,100],["Trail",3,0,["OFF","ON"]]]],
+  ["0c000003","RVB","Plate","EMT 140 plate reverb",[["Mix",0,30,0,100],["Decay",1,50,0,100],["High Damp",2,50,0,100],["Trail",3,0,["OFF","ON"]]]],
+  ["0c000004","RVB","Spring","Roland RE-201 Space Echo spring reverb",[["Mix",0,30,0,100],["Decay",1,50,0,100],["Tone",2,50,0,100],["Trail",3,0,["OFF","ON"]]]],
+  ["0c000011","RVB","Amp Spring","",[["Mix",0,25,0,100],["Pre Delay",1,0,0,300],["Decay",2,50,0,100],["Low Damp",3,50,0,100],["Hi Damp",4,50,0,100],["Mod",5,50,0,100],["Trail",6,0,["OFF","ON"]]]],
+  ["0c000009","RVB","Shimmer","",[["Mix",0,30,0,100],["Pre Delay",1,50,0,100],["Decay",2,50,0,100],["Lo End",3,0,-50,50],["Hi End",4,0,-50,50],["Trail",5,0,["OFF","ON"]]]],
+  ["0c000002","RVB","Church","",[["Mix",0,30,0,100],["Pre Delay",1,50,0,100],["Decay",2,50,0,100],["Trail",3,0,["OFF","ON"]]]],
+  ["0c00000b","RVB","Studio","",[["Mix",0,25,0,100],["Pre Delay",1,0,0,300],["Decay",2,50,0,100],["Low Damp",3,50,0,100],["Hi Damp",4,50,0,100],["Mod",5,50,0,100],["Trail",6,0,["OFF","ON"]]]],
+];
+
+const MUSTANG = [
+  ["ACD_LargeOverdrive","STOMP","Overdrive",[["Gain","gain"],["Level","level"],["Bass","lowtone"],["Middle","midtone"],["Treble","hightone"]]],
+  ["ACD_Greenbox","STOMP","Greenbox",[["Gain","gain"],["Tone","tone"],["Level","outputlevel"],["Mix","mix"]]],
+  ["ACD_MythicDrive","STOMP","Mythic Drive",[["Gain","gain"],["Treble","treble"],["Output","output"]]],
+  ["ACD_Blackbox","STOMP","Blackbox",[["Gain","gain"],["Tone","tone"],["Level","outputlevel"]]],
+  ["ACD_VariFuzz","STOMP","Vari Fuzz",[["Gain","gain"],["Level","level"]]],
+  ["ACD_BigFuzzGT","STOMP","Big fuzz",[["Gain","gain"],["Tone","tone"],["Level","outputlevel"]]],
+  ["ACD_Octobot","STOMP","Octobot",[["Octave Down","octdown"],["Octave Up","octup"],["Level","level"]]],
+  ["ACD_CompressorSimple","STOMP","Compressor",[]],
+  ["ACD_Sustain","STOMP","Sustain",[["Sensitivity","sensitivity"],["Output","output"]]],
+  ["ACD_MustangFiveBandEq1","STOMP","Five-band EQ",[["Low","low"],["Low Mid","lowmid"],["Middle","mid"],["High Mid","highmid"],["High","high"],["Gain","gain"]]],
+  ["ACD_EcFilter","STOMP","Envelope filter",[["Level","level"],["Threshold","threshold"],["Damping","dampingcoef"]]],
+  ["ACD_ChorusSine","MOD","Chorus",[["Rate","ratehz"],["Depth","depth"],["Level","wetlvl"]]],
+  ["ACD_FlangerTriangle","MOD","Flanger",[["Rate","ratehz"],["Depth","depth"],["Phase","lrphase"],["Level","wetlvl"],["Feedback","fdbklvl"]]],
+  ["ACD_PhaserFender","MOD","Phaser",[["Rate","ratehz"],["Depth","depth"],["Feedback","feedbacklvl"],["Level","wetlvl"]]],
+  ["ACD_Vibratone","MOD","Vibratone",[["Rate","ratehz"],["Depth","depth"],["Level","wetlvl"],["Feedback","fdbklvl"]]],
+  ["ACD_TremoloSine","MOD","Tremolo",[["Rate","ratehz"],["Level","wetlvl"]]],
+  ["ACD_TremoloHarmonic","MOD","Harmonic tremolo",[["Rate","ratehz"],["Intensity","intensity"]]],
+  ["ACD_BoilerPlateMono","DLY","Mono delay",[["Time","delaytime"],["Feedback","feedback"],["Mix","mix"]]],
+  ["ACD_BoilerPlateTapeLite","DLY","Tape delay",[["Time","dlytime"],["Feedback","feedback"],["Level","wetlvl"],["Wow","wowlevel"]]],
+  ["ACD_ModDelay","DLY","Mod Delay",[["Time","dlytime"],["Feedback","feedback"],["Mix","mix"],["Mod Rate","modratehz"],["Mod Depth","moddepth"]]],
+  ["ACD_BoilerPlateReverse","DLY","Reverse delay",[["Time","time"],["Feedback","feedback"],["Level","level"],["Chase","chase"]]],
+  ["ACD_FenderLargeHall","RVB","Large hall",[["Decay","decay"],["Dwell","dwell"],["Tone","tone"],["Level","wetlvl"]]],
+  ["ACD_FenderSmallRoom","RVB","Small room",[["Decay","decay"],["Dwell","dwell"],["Tone","tone"],["Level","wetlvl"]]],
+  ["ACD_Spring65","RVB","Spring reverb",[["Decay","decay"],["Dwell","dwell"],["Tone","tone"],["Level","wetlvl"]]],
+  ["ACD_FenderLargeModulatedHall","RVB","Modulated hall",[["Decay","decay"],["Dwell","dwell"],["Tone","tone"],["Level","wetlvl"],["Depth","depth"],["Rate","ratehz"]]],
+  ["ACD_Champ57GT","AMP","'57 Champ",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Deluxe57GT","AMP","'57 Deluxe",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Twin57GT","AMP","'57 Twin",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Bassman59GT","AMP","'59 Bassman",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Princeton65GT","AMP","'65 Princeton",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Deluxe65GT","AMP","'65 Deluxe",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Twin65GT","AMP","'65 Twin",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Bassbreaker15GT","AMP","Bassbreaker 15 — low gain",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Bassbreaker15MedGT","AMP","Bassbreaker 15 — medium gain",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Bassbreaker15HighGT","AMP","Bassbreaker 15 — high gain",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_ExcelsiorGT","AMP","Excelsior",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_SuperSonicGT","AMP","Super Sonic",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Ac30TbGT","AMP","British AC30",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Plexi87GT","AMP","British Plexi",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Jcm800GT","AMP","British 800",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Rect2GT","AMP","Rectifier",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Or120GT","AMP","British OR120",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_DR103GT","AMP","British DR103",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_BE100GT","AMP","BE100",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_Evh3GT","AMP","5150-style high gain",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_SilvertoneGT","AMP","Silvertone",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_UberschallGT","AMP","Uberschall",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_LinearGainGT","AMP","Clean preamp",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_StudioTubePreampGT","AMP","Tube preamp",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+  ["ACD_AcousticSimGT","AMP","Acoustic simulator",[["Gain","gain"],["Gain 2","gain2"],["Volume","volume"],["Treble","treb"],["Middle","mid"],["Bass","bass"],["Presence","presence"],["Master","mastervolume"]]],
+];
+// CATALOG END
+
+const MUSTANG_SLOTS = ['STOMP', 'MOD', 'AMP', 'DLY', 'RVB'];
+const GP200_SLOTS = ['PRE', 'WAH', 'DST', 'AMP', 'NR', 'CAB', 'EQ', 'MOD', 'DLY', 'RVB'];
+// Sync and Trail stay at the unit's defaults, so Gemini doesn't see them.
+const SKIP = /sync|trail/i;
+
+function catalog() {
+  const mu = MUSTANG_SLOTS.map((slot) => `${slot}:\n` + MUSTANG.filter((m) => m[1] === slot)
+    .map(([id, , name, knobs]) => `  ${id} | ${name} | ${knobs.map((k) => k[0]).join(', ') || 'no knobs'}`).join('\n')).join('\n');
+  const param = (p) => (Array.isArray(p[3]) ? `${p[0]} ${p[3].join('/')}` : p[3] === 0 && p[4] === 100 ? p[0] : `${p[0]} ${p[3]}..${p[4]}`);
+  const gp = GP200_SLOTS.map((slot) => `${slot}:\n` + GP200.filter((m) => m[1] === slot)
+    .map(([id, , name, based, params]) => `  ${id} | ${name}${based ? ` (${based})` : ''} | ${params.filter((p) => !SKIP.test(p[0])).map(param).join(', ')}`)
+    .join('\n')).join('\n');
+  return `FENDER MUSTANG MICRO PLUS
+- Headphone amp that plugs into the guitar's jack. Every preset has exactly five positions in this order: STOMP, MOD, AMP, DLY, RVB. Each holds one model from its list or stays empty.
+- Knob values on 0-10, except Rate in Hz (0.1-10), Time in ms (30-1500) and the Five-band EQ bands in dB (-12 to 12). Not every amp has Gain 2, Presence or Master.
+Models per position (id | name | knobs):
+${mu}
 
 VALETON GP-200
-- Multi-effects with 11 freely movable modules at once. Module keys: PRE, WAH, DST, AMP, NR, CAB, EQ, MOD, DLY, RVB. Also a VOL module (belongs at the end of the chain) and an FX loop (S/R, with Send Level and Return Level).
-- 140+ amp and cab models, 100+ effects; 20 factory and 20 user IR slots for CAB; AMP and DST can also load NAM captures.
-- NR is a noise gate with Threshold among its parameters.
-- Use model names as the GP-200's screen shows them (Valeton uses its own names that hint at the original).`;
+- Multi-effects with modules PRE, WAH, DST, AMP, NR, CAB, EQ, MOD, DLY, RVB, each holding one model.
+- Values 0-100 unless a range is listed. Delay Time is in ms, Rate in Hz, EQ bands from -50 to 50.
+Models per module (id | name (original gear) | parameters):
+${gp}`;
+}
+const DEVICES = catalog();
 
 const BLOCK = {
   type: 'object',
   properties: {
     slot: { type: 'string' },
+    id: { type: 'string' },
     model: { type: 'string' },
     basedOn: { type: 'string' },
-    sure: { type: 'boolean' },
     params: {
       type: 'array',
       items: {
@@ -65,7 +255,7 @@ const BLOCK = {
     },
     note: { type: 'string' },
   },
-  required: ['slot', 'model', 'basedOn', 'sure', 'params'],
+  required: ['slot', 'id', 'model', 'basedOn', 'params'],
 };
 
 const SCHEMA = {
@@ -90,9 +280,9 @@ Give settings for two devices. Facts about the devices (stick to them):
 ${DEVICES}
 
 Rules:
-- Only use blocks and modules that exist on that device. Mustang: exactly 1 block with slot "AMP" and at most 4 effect blocks with slots "FX1"-"FX4", in signal order. GP-200: only the modules you actually use, in chain order, slot = the module key (PRE, WAH, DST, AMP, NR, CAB, EQ, MOD, DLY, RVB, VOL, S/R).
-- Model names exactly as on the device or in the app. If you aren't sure of an exact name, set "sure" to false; always fill "basedOn" with the original gear (e.g. "Marshall JCM800", "Ibanez TS808").
-- Values as on the device: Mustang knobs on 0-10, GP-200 parameters usually 0-100. Set "max" to that scale. For values that are not a knob position (e.g. "1/8", "420 ms", "Bridge", "On") leave out "max" and put the unit in "value".
+- Pick every model from the lists above: copy its id into "id" and its name into "model", and put the block in that list's position. Never invent a model or an id. "basedOn": the original gear it models.
+- Mustang: one block per position you use, slots "STOMP", "MOD", "AMP", "DLY", "RVB" in that order; AMP is always there. GP-200: only the modules you use, in chain order, slot = the module key; when there is an AMP there is always a CAB that suits it.
+- "params": the knob or parameter names exactly as listed for that model. "value" is a plain number on the listed scale (Mustang 0-10, GP-200 0-100 unless listed otherwise), and "max" is the top of that scale; for Hz, ms and dB values put the number in "value" and leave out "max". A switch gets one of its listed options as "value".
 - For each amp give at least Gain, Volume and that model's EQ knobs. Delay: time, feedback, mix. Reverb: decay and mix.
 - "guitar": advice for the guitar itself (pickup, volume and tone knob, picking).
 - If it's a song: say briefly in "reference" what was used on the recording, and be honest when that is uncertain. Otherwise leave "reference" empty.
@@ -120,7 +310,7 @@ export default {
     if (q.length < 2 || q.length > 200 || !(g in GUITARS)) return json({ error: 'input' }, 400, cors);
 
     const cache = caches.default;
-    const key = new Request(`https://tone.internal/v1/${await hash(`${g}|${q.toLowerCase()}`)}`);
+    const key = new Request(`https://tone.internal/v2/${await hash(`${g}|${q.toLowerCase()}`)}`);
     const hit = await cache.match(key);
     if (hit) return json(await hit.json(), 200, cors);
 
