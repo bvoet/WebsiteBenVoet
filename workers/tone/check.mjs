@@ -28,6 +28,14 @@ r = await w.fetch(req({ q: 'a'.repeat(201), guitar: '' }), env, ctx); assert.equ
 r = await w.fetch(req({ q: 'Like a  Hurricane', guitar: 'lp' }), env, ctx);
 assert.equal(r.status, 200); assert.equal((await r.json()).title, 'T');
 assert.equal(sent.model, 'gemini-3.5-flash-lite'); assert.equal(sent.generation_config.thinking_level, 'low'); assert.equal(sent.response_format.mime_type, 'application/json'); assert.match(sent.input, /Les Paul/); assert.match(sent.input, /"Like a Hurricane"/); assert.match(sent.input, /ACD_Jcm800GT \| British 800/); assert.match(sent.input, /07000035 \| UK 800 \(Marshall JCM800\)/); assert.doesNotMatch(sent.input, /Sync|Trail|no knobs/);
+assert.doesNotMatch(sent.input, /already got these settings/);
+// Feedback on an earlier answer: needs the answer, is capped, and both go into the prompt.
+const prev = { title: 'T', mustang: { blocks: [{ slot: 'AMP', id: 'ACD_Deluxe57GT', model: "'57 Deluxe", params: [{ name: 'Gain', value: '8', max: 10, junk: 'x'.repeat(5000) }] }] }, gp200: { chain: 'nope' } };
+r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', feedback: 'less gain' }), env, ctx); assert.equal(r.status, 400);
+r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', feedback: 'x'.repeat(201), prev }), env, ctx); assert.equal(r.status, 400);
+r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', feedback: ' less  gain, more reverb ', prev }), env, ctx);
+assert.equal(r.status, 200); assert.match(sent.input, /They tried them and say: "less gain, more reverb"/);
+assert.match(sent.input, /"id":"ACD_Deluxe57GT"/); assert.doesNotMatch(sent.input, /xxxxx/);
 globalThis.fetch = async () => new Response('quota', { status: 429 });
 r = await w.fetch(req({ q: 'Something else', guitar: '' }), env, ctx); assert.equal(r.status, 429); assert.equal((await r.json()).error, 'quota');
 // 503 on the first model falls back to the second.

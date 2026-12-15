@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261215a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261211a" />
-  <link rel="stylesheet" href="../css/tone.css?v=20261215a" />
+  <link rel="stylesheet" href="../css/tone.css?v=20261216a" />
 </head>
 <body class="t-tone">
   <header class="site-bar">
@@ -81,6 +81,14 @@
           <ol class="chain" id="chain" aria-label="Signal chain"></ol>
           <div class="detail" id="detail" aria-live="polite"></div>
           <p class="chain__notes" id="chain-notes" hidden></p>
+          <form class="adjust" id="adjust">
+            <label class="adjust__q">
+              <span class="sr-only">What to change</span>
+              <input id="fb" type="text" minlength="2" maxlength="200" required autocomplete="off" enterkeyhint="send"
+                placeholder="Less gain, more reverb…" />
+            </label>
+            <button class="adjust__go" id="fb-go" type="submit">Adjust</button>
+          </form>
           <div class="send">
             <button class="send__go" id="send-go" type="button">Send to the unit</button>
             <p class="send__msg" id="send-msg" role="status" aria-live="polite"></p>
@@ -120,6 +128,6 @@
     </footer>
   </div>
 
-  <script type="module" src="../js/tone.js?v=20261215b"></script>
+  <script type="module" src="../js/tone.js?v=20261216a"></script>
 </body>
 </html>

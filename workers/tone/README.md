@@ -5,7 +5,7 @@ described sound plus which guitar; the Worker asks Google Gemini for Mustang Mic
 and GP-200 settings and returns them as JSON. The browser can't call Gemini directly
 without exposing the API key, so the key lives here.
 
-The page only sends `{ q, guitar }`. The prompt is built in the Worker, so the key can't
+The page only sends `{ q, guitar }` (plus `feedback` and `prev` to adjust an answer). The prompt is built in the Worker, so the key can't
 be used for anything else.
 
 ## One-time setup
@@ -49,7 +49,9 @@ Never commit the API key. `worker.js` itself contains no secrets.
 ## Request and response
 
 `POST` with `{ "q": "Neil Young – Like a Hurricane", "guitar": "lp" }`. `q` is 2–200
-characters; `guitar` is `lp`, `tele` or `""`.
+characters; `guitar` is `lp`, `tele` or `""`. To adjust an answer, add `feedback` (2–200
+characters, e.g. "less gain") and `prev`, the answer it is about; the Worker trims `prev` to
+the fields below and asks for the whole answer again with that change.
 
 ```json
 {

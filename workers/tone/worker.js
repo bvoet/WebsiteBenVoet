@@ -272,7 +272,7 @@ const SCHEMA = {
   required: ['title', 'summary', 'guitar', 'mustang', 'gp200', 'tips'],
 };
 
-function prompt(q, guitar) {
+function prompt(q, guitar, feedback = '', prev = '') {
   return `You are an experienced guitar tech. A guitarist wants to recreate this tone: "${q}".
 Their guitar: ${guitar}.
 
@@ -287,7 +287,29 @@ Rules:
 - "guitar": advice for the guitar itself (pickup, volume and tone knob, picking).
 - If it's a song: say briefly in "reference" what was used on the recording, and be honest when that is uncertain. Otherwise leave "reference" empty.
 - "tips": at most 4 short tips to finish the tone.
-- Write in the language of the request (Dutch or English). Short and practical, no markdown.`;
+- Write in the language of the request (Dutch or English). Short and practical, no markdown.${feedback ? `
+
+The guitarist already got these settings (JSON): ${prev}
+They tried them and say: "${feedback}"
+Give the whole answer again with the settings adjusted to that feedback. Keep what the feedback doesn't touch; change a model only when the feedback asks for a different sound. Start "summary" with what you changed. Answer in the language of the feedback.` : ''}`;
+}
+
+// The previous answer, cut down to what Gemini needs to adjust it. It comes from the page, so
+// every field is checked and capped; only its own answer is affected by what's in it.
+function previous(p) {
+  if (!p || typeof p !== 'object') return '';
+  const s = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : '');
+  const blocks = (list) => (Array.isArray(list) ? list.slice(0, 12) : [])
+    .filter((b) => b && typeof b === 'object')
+    .map((b) => ({
+      slot: s(b.slot, 8),
+      id: s(b.id, 40),
+      model: s(b.model, 60),
+      params: (Array.isArray(b.params) ? b.params.slice(0, 12) : []).filter((x) => x && typeof x === 'object')
+        .map((x) => ({ name: s(x.name, 24), value: s(x.value, 24), ...(Number.isFinite(x.max) ? { max: x.max } : {}) })),
+    }));
+  const out = { title: s(p.title, 120), mustang: blocks(p.mustang?.blocks), gp200: blocks(p.gp200?.chain) };
+  return out.mustang.length || out.gp200.length ? JSON.stringify(out) : '';
 }
 
 export default {
@@ -308,15 +330,19 @@ export default {
     const q = typeof body.q === 'string' ? body.q.trim().replace(/\s+/g, ' ') : '';
     const g = typeof body.guitar === 'string' ? body.guitar : '';
     if (q.length < 2 || q.length > 200 || !(g in GUITARS)) return json({ error: 'input' }, 400, cors);
+    // Optional: feedback on an earlier answer, sent back with it.
+    const fb = typeof body.feedback === 'string' ? body.feedback.trim().replace(/\s+/g, ' ') : '';
+    const prev = fb ? previous(body.prev) : '';
+    if (fb && (fb.length < 2 || fb.length > 200 || !prev)) return json({ error: 'input' }, 400, cors);
 
     const cache = caches.default;
-    const key = new Request(`https://tone.internal/v2/${await hash(`${g}|${q.toLowerCase()}`)}`);
+    const key = new Request(`https://tone.internal/v2/${await hash(`${g}|${q.toLowerCase()}|${fb.toLowerCase()}|${prev}`)}`);
     const hit = await cache.match(key);
     if (hit) return json(await hit.json(), 200, cors);
 
     let data;
     try {
-      data = await ask(env, prompt(q, GUITARS[g]));
+      data = await ask(env, prompt(q, GUITARS[g], fb, prev));
     } catch (err) {
       const msg = String(err.message || err);
       const status = /\b429\b/.test(msg) ? 429 : 502;

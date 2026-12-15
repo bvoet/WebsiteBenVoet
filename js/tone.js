@@ -25,12 +25,14 @@ const form = $('ask');
 const input = $('q');
 const guitar = $('guitar');
 const go = $('go');
+const fbGo = $('fb-go');
 const goText = $('go-text');
 const status = $('status');
 const result = $('result');
 
 let state = load();
 let ctrl = null;
+let asked = null; // { q, guitar } behind the answer on screen, for feedback
 
 // ── Storage ──────────────────────────────────────────────────────────
 function load() {
@@ -380,6 +382,7 @@ function drawRecent() {
         input.value = r.q;
         if (r.guitar in GUITAR_KEYS) guitar.value = r.guitar;
         render(r.data, r.q);
+        asked = { q: r.q, guitar: r.guitar };
         say('');
         result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       });
@@ -397,22 +400,31 @@ const MESSAGES = {
   429: 'Gemini’s free quota is used up for now. Try again in a minute, or tomorrow.',
 };
 
-async function ask(e) {
+// The question form, or with `feedback` the adjust form: the Worker gets the answer on screen
+// with what to change, and the adjusted answer replaces it.
+async function ask(e, feedback = '') {
   e.preventDefault();
-  const q = input.value.trim();
+  if (feedback && !asked) return;
+  const q = feedback ? asked.q : input.value.trim();
+  const g = feedback ? asked.guitar : guitar.value;
   if (q.length < 2 || !WORKER_URL) return;
   if (ctrl) ctrl.abort();
   ctrl = new AbortController();
   const mine = ctrl;
 
-  state.guitar = guitar.value;
-  save();
+  if (!feedback) {
+    state.guitar = g;
+    save();
+  }
   go.disabled = true;
-  go.classList.add('is-busy');
-  goText.textContent = 'Listening…';
+  fbGo.disabled = true;
+  (feedback ? fbGo : go).classList.add('is-busy');
+  if (feedback) fbGo.textContent = 'Adjusting…';
+  else goText.textContent = 'Listening…';
   if (!result.hidden) result.classList.add('is-stale');
   const t0 = performance.now();
-  const tick = () => say(`Working out the settings… ${Math.round((performance.now() - t0) / 1000)} s`);
+  const doing = feedback ? 'Adjusting the settings' : 'Working out the settings';
+  const tick = () => say(`${doing}… ${Math.round((performance.now() - t0) / 1000)} s`);
   tick();
   const timer = setInterval(tick, 1000);
 
@@ -420,7 +432,7 @@ async function ask(e) {
     const res = await fetch(WORKER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q, guitar: guitar.value }),
+      body: JSON.stringify(feedback ? { q, guitar: g, feedback, prev: answer } : { q, guitar: g }),
       signal: mine.signal,
     });
     if (!res.ok) {
@@ -430,8 +442,10 @@ async function ask(e) {
       return;
     }
     const data = render(await res.json(), q);
+    asked = { q, guitar: g };
+    if (feedback) $('fb').value = '';
     say('');
-    state.recent = [{ q, guitar: guitar.value, t: Date.now(), data }, ...state.recent.filter((r) => r.q.toLowerCase() !== q.toLowerCase())].slice(0, 12);
+    state.recent = [{ q, guitar: g, t: Date.now(), data }, ...state.recent.filter((r) => r.q.toLowerCase() !== q.toLowerCase())].slice(0, 12);
     save();
     drawRecent();
   } catch (err) {
@@ -441,8 +455,11 @@ async function ask(e) {
     if (ctrl === mine) {
       clearInterval(timer);
       go.disabled = false;
+      fbGo.disabled = false;
       go.classList.remove('is-busy');
+      fbGo.classList.remove('is-busy');
       goText.textContent = 'Find the tone';
+      fbGo.textContent = 'Adjust';
       result.classList.remove('is-stale');
       ctrl = null;
     } else {
@@ -470,9 +487,13 @@ $('try').replaceChildren(
   }),
 );
 
-form.addEventListener('submit', ask);
+form.addEventListener('submit', (e) => ask(e));
+$('adjust').addEventListener('submit', (e) => ask(e, $('fb').value.trim().replace(/\s+/g, ' ')));
 drawRecent();
-if (state.recent[0]) render(state.recent[0].data, state.recent[0].q);
+if (state.recent[0]) {
+  render(state.recent[0].data, state.recent[0].q);
+  asked = { q: state.recent[0].q, guitar: state.recent[0].guitar };
+}
 
 if (!WORKER_URL) {
   go.disabled = true;
