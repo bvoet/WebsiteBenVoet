@@ -643,6 +643,18 @@ body:not(.has-song) .insert__album {
   white-space: nowrap;
 }
 
+a.fact--link {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.fact--link:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
 .fact span {
   color: var(--muted);
   font-weight: 600;
@@ -678,6 +690,10 @@ body:not(.has-song) .insert__album {
 .ctl {
   padding: 0 14px;
   cursor: pointer;
+}
+
+.jam-set:not([hidden]) {
+  display: contents;
 }
 
 .ctl--push {
@@ -906,6 +922,17 @@ body:not(.has-song) .insert__album {
   color: var(--c-ink);
   font-weight: 700;
   cursor: pointer;
+}
+
+/* The chord the jam is playing. */
+.chords-display .chord.is-jam {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+[data-theme='dark'] .chords-display .chord.is-jam {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1295,6 +1322,7 @@ body:not(.has-song) .insert__album {
   .sheet__nav,
   .sheet__turn,
   .sheet__controls,
+  .fact--link,
   .foot,
   .toast,
   .chord-pop {

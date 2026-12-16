@@ -36,6 +36,20 @@ r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', feedback: 'x'.repea
 r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', feedback: ' less  gain, more reverb ', prev }), env, ctx);
 assert.equal(r.status, 200); assert.match(sent.input, /They tried them and say: "less gain, more reverb"/);
 assert.match(sent.input, /"id":"ACD_Deluxe57GT"/); assert.doesNotMatch(sent.input, /xxxxx/);
+// Listen: two WAV clips in base64 and the answer on screen; Gemini returns only feedback.
+const wav = 'UklGR' + 'A'.repeat(3000);
+r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', listen: { original: wav, mine: wav } }), env, ctx); assert.equal(r.status, 400);
+r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', prev, listen: { original: wav, mine: 'UklGR' + 'A'.repeat(700001) } }), env, ctx); assert.equal(r.status, 400);
+r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', prev, listen: { original: 'AAAA' + 'A'.repeat(3000), mine: wav } }), env, ctx); assert.equal(r.status, 400);
+r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', prev, listen: { original: wav, mine: wav + '<script>' } }), env, ctx); assert.equal(r.status, 400);
+globalThis.fetch = async (url, init) => {
+  sent = JSON.parse(init.body);
+  return new Response(JSON.stringify({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"feedback":"  less gain,\\n more mids  "}' }] }] }));
+};
+r = await w.fetch(req({ q: 'Like a Hurricane', guitar: 'lp', prev, listen: { original: wav, mine: wav } }), env, ctx);
+assert.equal(r.status, 200); assert.deepEqual(await r.json(), { feedback: 'less gain, more mids' });
+assert.deepEqual(sent.input.map((x) => x.type), ['text', 'audio', 'text', 'audio']); assert.equal(sent.input[1].mime_type, 'audio/wav');
+assert.match(sent.input[0].text, /"id":"ACD_Deluxe57GT"/); assert.deepEqual(sent.response_format.schema.required, ['record', 'player', 'feedback']);
 globalThis.fetch = async () => new Response('quota', { status: 429 });
 r = await w.fetch(req({ q: 'Something else', guitar: '' }), env, ctx); assert.equal(r.status, 429); assert.equal((await r.json()).error, 'quota');
 // 503 on the first model falls back to the second.

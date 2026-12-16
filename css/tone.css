@@ -547,6 +547,68 @@
   animation: turn 1.1s linear infinite;
 }
 
+/* Listen: two recordings, then Compare fills the Adjust field. */
+.listen {
+  margin-top: 14px;
+}
+
+.listen__lead {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.listen__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.listen__rec {
+  height: 48px;
+  padding: 0 16px;
+  border: 2px dashed var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 700 15px var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.listen__rec[aria-pressed='true'] {
+  border-style: solid;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.listen__msg {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.listen__msg:empty {
+  display: none;
+}
+
+.listen__msg.is-error {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+#listen-go.is-busy::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: turn 1.1s linear infinite;
+}
+
 /* Send the chain to the unit: one printed button and a line saying what happens. */
 .send {
   display: flex;
@@ -806,6 +868,16 @@
   }
 
   .send__go {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .listen__rec {
+    flex: 1 1 140px;
+    padding: 0 10px;
+  }
+
+  #listen-go {
     flex: 1 1 100%;
     justify-content: center;
   }

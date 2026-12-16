@@ -7,6 +7,7 @@ import { WaveEditor } from './ui/wave-editor.js';
 import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
 import { Scope } from './ui/scope.js';
 import { midiSupported, connectMidi } from './ui/midi.js';
+import { connectGuitar } from './ui/guitar.js?v=20261216a';
 import { SequencerPanel } from './ui/sequencer.js';
 import { Transport, sanitizePattern, emptyDrums, emptyMelodic, patternIsEmpty } from './seq/transport.js';
 import {
@@ -464,6 +465,39 @@ if (!midiSupported) {
   });
 }
 
+// ─── Guitar in ────────────────────────────────────────────────────────────
+// The mic or an audio interface, one note at a time, through the same noteOn / noteOff.
+
+const guitarBtn = $('#guitar');
+let guitar = null;
+
+function stopGuitar() {
+  guitar?.stop();
+  guitar = null;
+  guitarBtn.classList.remove('is-on');
+  guitarBtn.setAttribute('aria-pressed', 'false');
+}
+
+async function startGuitar(source) {
+  if (!ensureAudio()) return;
+  stopGuitar();
+  try {
+    guitar = await connectGuitar(engine.ctx, { noteOn, noteOff }, source);
+  } catch {
+    flash(navigator.mediaDevices ? 'NO MIC ACCESS' : 'NO MIC (USE HTTPS)');
+    return;
+  }
+  guitarBtn.classList.add('is-on');
+  guitarBtn.setAttribute('aria-pressed', 'true');
+  if (!source) flash('GUITAR IN · ONE NOTE AT A TIME');
+}
+
+guitarBtn.addEventListener('click', () => (guitar ? stopGuitar() : startGuitar()));
+// Let go of the mic when the tab is hidden, like the tuner.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopGuitar();
+});
+
 // ─── Presets ──────────────────────────────────────────────────────────────
 
 const presetSel = $('#preset');
@@ -622,4 +656,14 @@ window.synthLab = {
   },
   switchTo: switchInstrument,
   instruments,
+  // A test tone through the guitar input's detector; null stops it.
+  testGuitar(freq) {
+    if (freq == null) return stopGuitar();
+    ensureAudio();
+    const osc = engine.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    osc.start();
+    return startGuitar(osc);
+  },
 };

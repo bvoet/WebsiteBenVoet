@@ -53,6 +53,11 @@ characters; `guitar` is `lp`, `tele` or `""`. To adjust an answer, add `feedback
 characters, e.g. "less gain") and `prev`, the answer it is about; the Worker trims `prev` to
 the fields below and asks for the whole answer again with that change.
 
+Listen: `{ q, guitar, prev, listen: { original, mine } }`, two clips as base64 16 kHz mono WAV
+(at most 700,000 characters each, about 16 s): the record, and the guitarist playing through
+`prev`. Gemini compares the guitar tone and the Worker answers `{ "feedback": "..." }` (at most
+200 characters), which the page puts in its Adjust field. Not cached.
+
 ```json
 {
   "title": "...", "summary": "...", "reference": "...", "guitar": "...",

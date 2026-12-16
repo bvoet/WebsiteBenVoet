@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261215a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261211a" />
-  <link rel="stylesheet" href="../css/tone.css?v=20261216a" />
+  <link rel="stylesheet" href="../css/tone.css?v=20261216b" />
 </head>
 <body class="t-tone">
   <header class="site-bar">
@@ -89,6 +89,15 @@
             </label>
             <button class="adjust__go" id="fb-go" type="submit">Adjust</button>
           </form>
+          <div class="listen">
+            <p class="listen__lead">Or let Gemini listen: 10 seconds of the record from your speakers, then 10 of you through the unit, and it writes what to change.</p>
+            <div class="listen__row">
+              <button class="listen__rec" id="rec-orig" type="button" aria-pressed="false">1 · Record the record</button>
+              <button class="listen__rec" id="rec-mine" type="button" aria-pressed="false">2 · Record yourself</button>
+              <button class="adjust__go" id="listen-go" type="button" disabled>Compare</button>
+            </div>
+            <p class="listen__msg" id="listen-msg" role="status" aria-live="polite"></p>
+          </div>
           <div class="send">
             <button class="send__go" id="send-go" type="button">Send to the unit</button>
             <p class="send__msg" id="send-msg" role="status" aria-live="polite"></p>
@@ -119,6 +128,9 @@
         is based on is listed under it. Ask in Dutch and the answer comes back in Dutch.
       </p>
       <p>
+        <strong>Listen</strong> sends the two recordings to Google Gemini once, to compare them; this site doesn't keep them.
+      </p>
+      <p>
         <strong>Sending to the unit</strong> uses protocols worked out by
         <a href="https://github.com/phash/gp200editor">Preset Forge</a> (GP-200) and by
         <a href="https://github.com/tim-littlefair/maneline">Maneline</a> and the
@@ -128,6 +140,6 @@
     </footer>
   </div>
 
-  <script type="module" src="../js/tone.js?v=20261216a"></script>
+  <script type="module" src="../js/tone.js?v=20261216b"></script>
 </body>
 </html>

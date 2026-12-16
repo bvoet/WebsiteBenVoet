@@ -272,6 +272,40 @@ const SCHEMA = {
   required: ['title', 'summary', 'guitar', 'mustang', 'gp200', 'tips'],
 };
 
+// Listen: a clip of the record and a clip of the guitarist through the settings on screen, as
+// 16 kHz mono WAV in base64 (~430 KB for 10 s). Gemini only answers with what to change; the page
+// puts that in its Adjust field.
+// Describing each clip on its own first makes the model actually compare them; without that it
+// gave the same advice whichever way round the clips were.
+const TONE = {
+  type: 'object',
+  properties: {
+    distortion: { type: 'string', enum: ['clean', 'light crunch', 'crunch', 'heavy'] },
+    brightness: { type: 'string', enum: ['dark', 'neutral', 'bright'] },
+    mids: { type: 'string', enum: ['scooped', 'neutral', 'pushed'] },
+    bass: { type: 'string', enum: ['thin', 'neutral', 'heavy'] },
+    ambience: { type: 'string', enum: ['dry', 'some', 'a lot'] },
+  },
+  required: ['distortion', 'brightness', 'mids', 'bass', 'ambience'],
+};
+const LISTEN = { type: 'object', properties: { record: TONE, player: TONE, feedback: { type: 'string' } }, required: ['record', 'player', 'feedback'] };
+// Tried Flash for this (Dec 2026): 25-35 s, a timeout, and no better at telling the clips apart.
+const CLIP_MAX = 700000; // base64 characters, ~16 s
+const clip = (v) => (typeof v === 'string' && v.length >= 2000 && v.length <= CLIP_MAX && v.startsWith('UklGR') && /^[A-Za-z0-9+/]+=*$/.test(v) ? v : '');
+
+function listenInput(q, guitar, prev, original, mine) {
+  return [
+    { type: 'text', text: `Two short recordings of electric guitar. The first is from the record: "${q}". The second is a guitarist (${guitar}) playing along through these settings (JSON): ${prev}
+Listen to each recording on its own and describe only its guitar tone in "record" and "player": how distorted, how bright, the mids, the bass, and how much reverb or delay. Ignore the notes and the playing, other instruments, the room and the microphone, and loudness.
+Then, in "feedback", say what to change in the settings to take the player's tone to the record's: where "player" has more of something than "record", ask for less, and the other way round. Short instructions such as "less gain, more mids, a bit more reverb". At most 200 characters, in English, no markdown. If the two descriptions match, say they already sound alike.
+
+Recording 1, the record:` },
+    { type: 'audio', data: original, mime_type: 'audio/wav' },
+    { type: 'text', text: 'Recording 2, the guitarist:' },
+    { type: 'audio', data: mine, mime_type: 'audio/wav' },
+  ];
+}
+
 function prompt(q, guitar, feedback = '', prev = '') {
   return `You are an experienced guitar tech. A guitarist wants to recreate this tone: "${q}".
 Their guitar: ${guitar}.
@@ -335,6 +369,24 @@ export default {
     const prev = fb ? previous(body.prev) : '';
     if (fb && (fb.length < 2 || fb.length > 200 || !prev)) return json({ error: 'input' }, 400, cors);
 
+    // Listen: compare two recordings and answer with feedback only. Not cached.
+    if (body.listen) {
+      const prevL = previous(body.prev);
+      const original = clip(body.listen.original);
+      const mine = clip(body.listen.mine);
+      if (!prevL || !original || !mine) return json({ error: 'input' }, 400, cors);
+      try {
+        const out = await ask(env, listenInput(q, GUITARS[g], prevL, original, mine), LISTEN);
+        const feedback = typeof out.feedback === 'string' ? out.feedback.trim().replace(/\s+/g, ' ').slice(0, 200) : '';
+        if (!feedback) throw new Error('Gemini returned no feedback');
+        return json({ feedback }, 200, cors);
+      } catch (err) {
+        const msg = String(err.message || err);
+        const status = /\b429\b/.test(msg) ? 429 : 502;
+        return json({ error: status === 429 ? 'quota' : 'upstream', detail: msg.slice(0, 160) }, status, cors);
+      }
+    }
+
     const cache = caches.default;
     const key = new Request(`https://tone.internal/v2/${await hash(`${g}|${q.toLowerCase()}|${fb.toLowerCase()}|${prev}`)}`);
     const hit = await cache.match(key);
@@ -357,7 +409,7 @@ export default {
   },
 };
 
-async function ask(env, input) {
+async function ask(env, input, schema = SCHEMA) {
   const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS;
   let res;
   for (const model of models) {
@@ -373,7 +425,7 @@ async function ask(env, input) {
         input,
         store: false,
         generation_config: { thinking_level: 'low' },
-        response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
+        response_format: { type: 'text', mime_type: 'application/json', schema },
       }),
     });
     if (res.status !== 503) break;

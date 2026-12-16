@@ -6,6 +6,7 @@
 
 import * as gp200 from './tone-gp200.js?v=20261215a';
 import * as mustang from './tone-mustang.js?v=20261215b';
+import { record } from './tone-listen.js?v=20261216a';
 
 // The Cloudflare Worker that holds the Gemini key (see workers/tone/README.md).
 const WORKER_URL = 'https://benvoet-tone.voetben.workers.dev';
@@ -33,6 +34,10 @@ const result = $('result');
 let state = load();
 let ctrl = null;
 let asked = null; // { q, guitar } behind the answer on screen, for feedback
+const clips = { orig: null, mine: null }; // Listen: base64 WAV of the record and of the player
+let clipsFor = null; // the song they belong to
+let recording = null; // { key, stop } while the mic records
+let listening = false; // while Gemini compares
 
 // ── Storage ──────────────────────────────────────────────────────────
 function load() {
@@ -302,6 +307,11 @@ $('send-go').addEventListener('click', send);
 
 function render(raw, q = '') {
   answer = clean(raw);
+  if (q.toLowerCase() !== clipsFor) {
+    clips.orig = clips.mine = null;
+    clipsFor = q.toLowerCase();
+    drawListen('');
+  }
   if (!sending?.busy) sending = null; // a finished send's message belongs to the previous answer
   $('r-title').textContent = answer.title || q || 'Your tone';
   $('r-sum').textContent = answer.summary;
@@ -378,19 +388,21 @@ function drawRecent() {
       const t = el('time', null, new Date(r.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
       t.dateTime = new Date(r.t).toISOString();
       b.append(t);
-      b.addEventListener('click', () => {
-        input.value = r.q;
-        if (r.guitar in GUITAR_KEYS) guitar.value = r.guitar;
-        render(r.data, r.q);
-        asked = { q: r.q, guitar: r.guitar };
-        say('');
-        result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      });
+      b.addEventListener('click', () => showRecent(r));
       li.append(b);
       return li;
     }),
   );
   $('recent').hidden = !state.recent.length;
+}
+
+function showRecent(r) {
+  input.value = r.q;
+  if (r.guitar in GUITAR_KEYS) guitar.value = r.guitar;
+  render(r.data, r.q);
+  asked = { q: r.q, guitar: r.guitar };
+  say('');
+  result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 // ── Asking ───────────────────────────────────────────────────────────
@@ -443,7 +455,11 @@ async function ask(e, feedback = '') {
     }
     const data = render(await res.json(), q);
     asked = { q, guitar: g };
-    if (feedback) $('fb').value = '';
+    if (feedback) {
+      $('fb').value = '';
+      clips.mine = null; // recorded through the old settings
+      drawListen('');
+    }
     say('');
     state.recent = [{ q, guitar: g, t: Date.now(), data }, ...state.recent.filter((r) => r.q.toLowerCase() !== q.toLowerCase())].slice(0, 12);
     save();
@@ -487,6 +503,80 @@ $('try').replaceChildren(
   }),
 );
 
+// ── Listen: Gemini compares the record with the player and writes the feedback ──
+const REC_LABEL = { orig: '1 · Record the record', mine: '2 · Record yourself' };
+const listenMsg = $('listen-msg');
+
+function drawListen(msg = null, error = false) {
+  for (const key of ['orig', 'mine']) {
+    const b = $(`rec-${key}`);
+    const on = recording?.key === key;
+    b.setAttribute('aria-pressed', String(on));
+    if (!on) b.textContent = clips[key] ? `${REC_LABEL[key]} ✓` : REC_LABEL[key];
+  }
+  $('listen-go').disabled = !clips.orig || !clips.mine || !!recording || listening || !WORKER_URL;
+  if (msg !== null) {
+    listenMsg.textContent = msg;
+    listenMsg.classList.toggle('is-error', error);
+  }
+}
+
+async function recordClip(key) {
+  if (recording) return recording.stop(); // any record button stops a running recording
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    return drawListen('This browser can’t record here. Open the page over https in a current browser.', true);
+  }
+  const b = $(`rec-${key}`);
+  let r;
+  try {
+    r = await record(10, (left) => (b.textContent = `Recording… ${left} s · Stop`));
+  } catch {
+    return drawListen('Microphone access was blocked. Allow it in the address bar, then try again.', true);
+  }
+  recording = { key, stop: r.stop };
+  drawListen(key === 'orig' ? 'Play the record out loud now, a part where the guitar stands out.' : 'Now play the same part through the unit.');
+  try {
+    clips[key] = await r.done;
+    recording = null;
+    drawListen(clips.orig && clips.mine ? 'Both recorded. Press Compare.' : '');
+  } catch {
+    clips[key] = null;
+    recording = null;
+    drawListen('That was too short or couldn’t be read. Record at least a second.', true);
+  }
+}
+
+async function compare() {
+  if (!asked || !answer || !clips.orig || !clips.mine || listening) return;
+  listening = true;
+  $('listen-go').classList.add('is-busy');
+  drawListen('Gemini is listening…');
+  try {
+    const res = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: asked.q, guitar: asked.guitar, prev: answer, listen: { original: clips.orig, mine: clips.mine } }),
+    });
+    if (!res.ok) throw res.status;
+    const { feedback } = await res.json();
+    if (typeof feedback !== 'string' || !feedback.trim()) throw 0;
+    $('fb').value = feedback.trim().slice(0, 200);
+    $('fb').focus();
+    listening = false;
+    drawListen('Gemini’s feedback is in the field above: change it if you like, then press Adjust.');
+  } catch (status) {
+    listening = false;
+    drawListen(MESSAGES[status] || 'Gemini couldn’t compare them this time. Try again.', true);
+  } finally {
+    $('listen-go').classList.remove('is-busy');
+  }
+}
+
+$('rec-orig').addEventListener('click', () => recordClip('orig'));
+$('rec-mine').addEventListener('click', () => recordClip('mine'));
+$('listen-go').addEventListener('click', compare);
+drawListen('');
+
 form.addEventListener('submit', (e) => ask(e));
 $('adjust').addEventListener('submit', (e) => ask(e, $('fb').value.trim().replace(/\s+/g, ' ')));
 drawRecent();
@@ -498,6 +588,19 @@ if (state.recent[0]) {
 if (!WORKER_URL) {
   go.disabled = true;
   say('Not connected yet: the tone service goes live once its Worker is set up.');
+}
+
+// From a songbook sheet: ?q=Neil Young – Southern Man shows that song's answer, asking for it if
+// it isn't in Recent yet. The query is dropped from the address so a reload doesn't ask again.
+const fromLink = (new URLSearchParams(location.search).get('q') || '').trim().replace(/\s+/g, ' ').slice(0, 200);
+if (fromLink.length >= 2) {
+  history.replaceState(null, '', location.pathname);
+  const r = state.recent.find((x) => x.q.toLowerCase() === fromLink.toLowerCase());
+  if (r) showRecent(r);
+  else {
+    input.value = fromLink;
+    if (WORKER_URL) form.requestSubmit();
+  }
 }
 
 // For checks from the console or playwright-cli.

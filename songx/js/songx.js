@@ -1,4 +1,5 @@
 import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js?v=20261215b';
+import { Jam } from '../../js/jam.js?v=20261216a';
 import { libraryFingering, parseChordDefs, diagramSVG, tuningStrings, STANDARD } from './chords.js';
 
 let appData = null;
@@ -14,6 +15,7 @@ let autoScrollTimer = null;
 let autoScrollSpeed = 1;
 
 const BOOK = 'SongX';
+const ARTIST = 'Neil Young'; // for the Tone Match link
 const BOOK_TITLE = 'SongX — Ben Voet';
 const THEME_KEY = 'songx_theme';
 const MAX_DIAGRAMS = 16;
@@ -51,6 +53,16 @@ const backLabelEl = document.getElementById('back-label');
 const sheetTurnEl = document.getElementById('sheet-turn');
 const sheetNextEl = document.getElementById('sheet-next');
 const PHONE = window.matchMedia('(max-width: 760px)');
+const btnJam = document.getElementById('btn-jam');
+const btnTone = document.getElementById('btn-tone');
+const jamSet = document.getElementById('jam-set');
+const jam = new Jam(chordsDisplayEl, {
+  onChange(on) {
+    btnJam.setAttribute('aria-pressed', String(on));
+    btnJam.textContent = on ? 'Stop jam' : 'Jam';
+    jamSet.hidden = !on;
+  },
+});
 
 
 // The Dark button turns only the sheet into the ink block; the head script
@@ -647,6 +659,7 @@ function rerenderLists() {
 // Open Song View
 function openSong(song, pushState = true) {
   currentSong = song;
+  jam.stop();
   transposeDelta = 0;
   stopAutoScroll();
 
@@ -655,6 +668,7 @@ function openSong(song, pushState = true) {
   }
 
   document.title = `${song.title} — ${BOOK}`;
+  btnTone.href = `../tone/?q=${encodeURIComponent(`${ARTIST} – ${song.title}`)}`;
   currentAlbum = getAllAlbums().find(a => a.song_ids.includes(song.id)) || null;
 
   songTitleEl.textContent = song.title;
@@ -665,6 +679,7 @@ function openSong(song, pushState = true) {
   songMetaGridEl.innerHTML = '';
   if (song.tuning) addMetaItem('Tuning', song.tuning);
   if (song.capo) addMetaItem('Capo', song.capo);
+  songMetaGridEl.append(btnTone); // the chips row is rebuilt per song
 
   songNotesBoxEl.textContent = song.notes || '';
   songNotesBoxEl.hidden = !song.notes;
@@ -826,6 +841,7 @@ function escapeHtml(text) {
 // Close Song View
 function closeSong(pushState = true) {
   currentSong = null;
+  jam.stop();
   stopAutoScroll();
   hideChordPop(true);
   document.body.classList.remove('has-song');
@@ -1110,6 +1126,19 @@ function setupEvents() {
   btnAutoScroll.addEventListener('click', toggleAutoScroll);
   document.getElementById('btn-copy').addEventListener('click', copyChords);
   document.getElementById('btn-print').addEventListener('click', () => window.print());
+  btnJam.addEventListener('click', () => {
+    if (jam.playing) return jam.stop();
+    stopAutoScroll(); // the jam keeps the chord it plays in view itself
+    if (!jam.start()) showToast('No chords on this sheet to jam to.');
+  });
+  const jamStep = (id, key, d, min, max) => document.getElementById(id).addEventListener('click', () => {
+    jam[key] = Math.max(min, Math.min(max, jam[key] + d));
+    document.getElementById(`${key}-val`).textContent = jam[key];
+  });
+  jamStep('btn-bpm-down', 'bpm', -4, 40, 220);
+  jamStep('btn-bpm-up', 'bpm', 4, 40, 220);
+  jamStep('btn-beats-down', 'beats', -1, 1, 8);
+  jamStep('btn-beats-up', 'beats', 1, 1, 8);
 
   // Stop autoscroll on user scroll gesture
   window.addEventListener('wheel', () => stopAutoScroll(), { passive: true });
