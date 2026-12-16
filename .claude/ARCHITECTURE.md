@@ -19,8 +19,7 @@ js/
   lol.js, lol-data.js       matchup page: search/grid/detail UI and the matchup data
   music.js                  note names, guitar tunings (with octaves), interval-based spelling
   tuner.js                  tuner: mic input, needle meter, reference tones
-  pitch.js                  autocorrelation pitch detection (tuner + guitar input)
-  jam.js                    songbook Jam: SL-1 bass + DR-5 drums over a sheet's chords
+  pitch.js                  autocorrelation pitch detection (tuner)
   fretboard.js              fretboard: neck UI, diatonic chords, shapes via songx/js/chords.js;
                             sound via AudioEngine + SL-1/FM-2 (same API the lab uses)
   main.js                   page controller: instrument switching, panel, presets, LCD, input routing
@@ -46,7 +45,8 @@ js/
     keyboard.js             PianoKeyboard (pointer) + ComputerKeys (QWERTY)
     scope.js                oscilloscope / spectrum on the LCD canvas
     midi.js                 Web MIDI input → note/bend/mod/sustain callbacks
-    guitar.js               mic → pitch.js → note on/off callbacks (one note at a time)
+    guitar.js               audio input (picked device) → guitar-worklet.js → note on/off callbacks
+    guitar-worklet.js       AudioWorklet: YIN pitch tracking every ~5 ms, one note at a time
     presets.js              localStorage (presets, patterns, last tab) + share-link encode/decode
     format.js               value formatters, note names, selector labels/icons
 ```
@@ -241,7 +241,7 @@ Every storage access is wrapped in `try/catch`. Anything read from a link or fro
   - They use `KeyboardEvent.code`, so the mapping follows physical key positions on any layout.
   - They're ignored in text fields, but not in the preset `<select>`, so its type-ahead can't change the patch while you play.
   - Space (sustain) calls `preventDefault` on both keydown and keyup.
-- **MIDI** is only requested when the user clicks the MIDI button, because it triggers a permission prompt. The same goes for the mic behind the Guitar button, which is released when the tab is hidden.
+- **MIDI** is only requested when the user clicks the MIDI button, because it triggers a permission prompt. The same goes for the audio input behind the Guitar button, which is released when the tab is hidden.
 
 ## Styling
 

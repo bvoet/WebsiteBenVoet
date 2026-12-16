@@ -1,78 +1,56 @@
-// Guitar input: the mic (or an audio interface) through the tuner's pitch detector, as notes.
-// One note at a time. The input goes to an analyser only, never to the speakers. Like midi.js it
-// only reports notes; main.js routes them through its noteOn / noteOff.
+// Guitar input: an audio input (best a cable into an interface, such as the GP-200's USB audio)
+// through a YIN pitch tracker on the audio thread (guitar-worklet.js), as notes. One note at a
+// time. The input goes to the tracker only, never to the speakers. Like midi.js it only reports
+// notes; main.js routes them through its noteOn / noteOff.
 
-import { detectPitch } from '../pitch.js?v=20261216a';
+const WORKLET = new URL('./guitar-worklet.js?v=20261216d', import.meta.url).href;
+const loaded = new WeakSet();
 
-const FRAME = 12; // ms between reads
-const STABLE = 2; // frames a new pitch must hold before it sounds
-const QUIET = 3; // frames without a pitch before the note ends
+/** Audio inputs; their labels are empty until the page has had mic access once. */
+export async function listInputs() {
+  return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+}
 
 /**
  * @param {AudioContext} ctx
  * @param {{noteOn(note, vel), noteOff(note)}} h
- * @param {AudioNode} [source] a test source instead of the mic
- * @returns {Promise<{stop()}>}
+ * @param {{source?: AudioNode, deviceId?: string}} [opts] a test source instead of an input
+ * @returns {Promise<{deviceId: string, label: string, stop()}>}
  */
-export async function connectGuitar(ctx, h, source = null) {
+export async function connectGuitar(ctx, h, { source = null, deviceId = '' } = {}) {
+  if (!loaded.has(ctx)) {
+    await ctx.audioWorklet.addModule(WORKLET);
+    loaded.add(ctx);
+  }
   let stream = null;
   if (!source) {
-    // Voice processing would eat sustained notes, so switch it all off.
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
+    // Voice processing would eat sustained notes and add delay, so switch it all off.
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: 0 };
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { ...audio, deviceId: { exact: deviceId } } : audio });
+    } catch (err) {
+      if (!deviceId || !['OverconstrainedError', 'NotFoundError'].includes(err.name)) throw err;
+      stream = await navigator.mediaDevices.getUserMedia({ audio }); // the saved input is gone
+    }
     source = ctx.createMediaStreamSource(stream);
   }
-  const analyser = ctx.createAnalyser();
-  analyser.fftSize = 2048;
-  analyser.smoothingTimeConstant = 0;
-  source.connect(analyser); // analyser only: never to the speakers
-  const buf = new Float32Array(analyser.fftSize);
-
+  const node = new AudioWorkletNode(ctx, 'guitar-tracker', { numberOfOutputs: 0 });
   let note = null;
-  let cand = null;
-  let held = 0;
-  let quiet = 0;
-  let level = 0;
-
-  const off = () => {
+  node.port.onmessage = ({ data }) => {
     if (note != null) h.noteOff(note);
-    note = null;
+    note = data.note;
+    if (note != null) h.noteOn(note, data.vel);
   };
-
-  const read = () => {
-    analyser.getFloatTimeDomainData(buf);
-    let sum = 0;
-    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-    const rms = Math.sqrt(sum / buf.length);
-    const f = detectPitch(buf, ctx.sampleRate);
-    const attack = rms > 0.02 && rms > level * 2; // a fresh pick, also of the same note
-    level = rms;
-    if (!f) {
-      cand = null;
-      if (++quiet >= QUIET) off();
-      return;
-    }
-    quiet = 0;
-    const m = 69 + 12 * Math.log2(f / 440);
-    const r = Math.round(m);
-    if (Math.abs(m - r) > 0.35) return; // between notes: a bend or a slide
-    if (r === note && !attack) return;
-    held = r === cand ? held + 1 : 1;
-    cand = r;
-    if (held < STABLE && !(attack && r === note)) return;
-    off();
-    note = r;
-    cand = null;
-    h.noteOn(r, Math.max(0.3, Math.min(1, rms * 8)));
-  };
-  const timer = setInterval(read, FRAME);
-
+  source.connect(node); // the tracker only: never to the speakers
+  const track = stream?.getAudioTracks()[0];
   return {
+    deviceId: track?.getSettings().deviceId || '',
+    label: track?.label || '',
     stop() {
-      clearInterval(timer);
-      off();
-      source.disconnect(analyser);
+      node.port.onmessage = null;
+      source.disconnect(node);
+      if (note != null) h.noteOff(note);
+      note = null;
       if (stream) for (const t of stream.getTracks()) t.stop();
     },
   };

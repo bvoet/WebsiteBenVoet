@@ -692,10 +692,6 @@ a.fact--link {
   cursor: pointer;
 }
 
-.jam-set:not([hidden]) {
-  display: contents;
-}
-
 .ctl--push {
   margin-left: auto;
 }
@@ -922,17 +918,6 @@ a.fact--link {
   color: var(--c-ink);
   font-weight: 700;
   cursor: pointer;
-}
-
-/* The chord the jam is playing. */
-.chords-display .chord.is-jam {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-[data-theme='dark'] .chords-display .chord.is-jam {
-  background: var(--accent);
-  color: var(--on-accent);
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&amp;family=M+PLUS+1:wght@400..900&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261215a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261211a" />
-  <link rel="stylesheet" href="../css/songbook.css?v=20261216a" />
+  <link rel="stylesheet" href="../css/songbook.css?v=20261216b" />
   <script>
     // Dark sheet before first paint, so it never flashes paper.
     try { if (localStorage.getItem('dylanchords_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch { /* storage blocked */ }
@@ -106,21 +106,6 @@
           </div>
           <button id="btn-transpose-reset" class="ctl" type="button">Reset</button>
           <button id="btn-autoscroll" class="ctl ctl--go" type="button" aria-pressed="false">Auto scroll</button>
-          <button id="btn-jam" class="ctl" type="button" aria-pressed="false">Jam</button>
-          <span id="jam-set" class="jam-set" hidden>
-            <span class="stepper" role="group" aria-label="Jam tempo">
-              <span class="stepper__label" aria-hidden="true">BPM</span>
-              <button id="btn-bpm-down" type="button" aria-label="Slower">−</button>
-              <output id="bpm-val" aria-live="polite">100</output>
-              <button id="btn-bpm-up" type="button" aria-label="Faster">+</button>
-            </span>
-            <span class="stepper" role="group" aria-label="Beats per chord">
-              <span class="stepper__label" aria-hidden="true">Beats</span>
-              <button id="btn-beats-down" type="button" aria-label="Fewer beats per chord">−</button>
-              <output id="beats-val" aria-live="polite">4</output>
-              <button id="btn-beats-up" type="button" aria-label="More beats per chord">+</button>
-            </span>
-          </span>
           <div class="stepper" role="group" aria-label="Text size">
             <button id="btn-font-down" type="button" aria-label="Smaller text">A−</button>
             <button id="btn-font-up" type="button" aria-label="Larger text">A+</button>
@@ -150,6 +135,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="chord-pop" class="chord-pop" role="tooltip" hidden></div>
 
-  <script type="module" src="js/dylanchords.js?v=20261216a"></script>
+  <script type="module" src="js/dylanchords.js?v=20261216b"></script>
 </body>
 </html>

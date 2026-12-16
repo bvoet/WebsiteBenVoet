@@ -7,7 +7,7 @@ import { WaveEditor } from './ui/wave-editor.js';
 import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
 import { Scope } from './ui/scope.js';
 import { midiSupported, connectMidi } from './ui/midi.js';
-import { connectGuitar } from './ui/guitar.js?v=20261216a';
+import { connectGuitar, listInputs } from './ui/guitar.js?v=20261216e';
 import { SequencerPanel } from './ui/sequencer.js';
 import { Transport, sanitizePattern, emptyDrums, emptyMelodic, patternIsEmpty } from './seq/transport.js';
 import {
@@ -466,33 +466,82 @@ if (!midiSupported) {
 }
 
 // ─── Guitar in ────────────────────────────────────────────────────────────
-// The mic or an audio interface, one note at a time, through the same noteOn / noteOff.
+// An audio input (best a cable into an interface), one note at a time, through the same
+// noteOn / noteOff. The chosen input is remembered.
 
 const guitarBtn = $('#guitar');
+const guitarIn = $('#guitar-input');
+const INPUT_KEY = 'synthlab.guitarInput';
 let guitar = null;
+let guitarRun = 0; // a newer start or a stop wins over a start still waiting for its input
+
+function savedInput() {
+  try {
+    return localStorage.getItem(INPUT_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+// "Default - Line (Valeton GP-200)" → "GP-200 · Line · default": the device first, to fit the narrow picker.
+function inputName(label) {
+  const role = /^(Default|Communications) - /.exec(label)?.[1].toLowerCase();
+  const rest = label.replace(/^(Default|Communications) - /, '');
+  const m = /^(.*?)\s*\(([^)]+)\)$/.exec(rest);
+  return [(m ? m[2] : rest).replace(/^Valeton /, ''), m?.[1], role].filter(Boolean).join(' · ');
+}
 
 function stopGuitar() {
+  guitarRun++;
   guitar?.stop();
   guitar = null;
   guitarBtn.classList.remove('is-on');
   guitarBtn.setAttribute('aria-pressed', 'false');
+  guitarIn.hidden = true;
 }
 
-async function startGuitar(source) {
+async function startGuitar(source = null, deviceId = savedInput()) {
   if (!ensureAudio()) return;
   stopGuitar();
+  const run = guitarRun;
+  let g;
   try {
-    guitar = await connectGuitar(engine.ctx, { noteOn, noteOff }, source);
-  } catch {
-    flash(navigator.mediaDevices ? 'NO MIC ACCESS' : 'NO MIC (USE HTTPS)');
+    g = await connectGuitar(engine.ctx, { noteOn, noteOff }, { source, deviceId });
+  } catch (err) {
+    if (run === guitarRun) flash(!navigator.mediaDevices ? 'NO INPUT (USE HTTPS)' : err?.name === 'NotAllowedError' ? 'INPUT ACCESS BLOCKED' : 'NO GUITAR INPUT');
     return;
   }
+  if (run !== guitarRun) return g.stop();
+  guitar = g;
   guitarBtn.classList.add('is-on');
   guitarBtn.setAttribute('aria-pressed', 'true');
-  if (!source) flash('GUITAR IN · ONE NOTE AT A TIME');
+  if (source) return;
+  const inputs = await listInputs().catch(() => []);
+  if (run !== guitarRun) return;
+  // The first time, take a GP-200 or Micro Plus over the default input if one is plugged in.
+  const unit = !deviceId && inputs.find((d) => /gp-?200|valeton|mustang/i.test(d.label));
+  if (unit && unit.deviceId !== g.deviceId) return startGuitar(null, unit.deviceId);
+  guitarIn.replaceChildren(...inputs.map((d, i) => {
+    const o = new Option(inputName(d.label) || `Input ${i + 1}`, d.deviceId);
+    o.title = d.label;
+    return o;
+  }));
+  guitarIn.title = g.label;
+  guitarIn.value = g.deviceId;
+  guitarIn.hidden = inputs.length < 2;
+  flash(`IN ${(g.label || 'default input').toUpperCase().slice(0, 22)}`);
 }
 
 guitarBtn.addEventListener('click', () => (guitar ? stopGuitar() : startGuitar()));
+guitarIn.addEventListener('change', () => {
+  try {
+    localStorage.setItem(INPUT_KEY, guitarIn.value);
+  } catch {
+    /* private mode: just not remembered */
+  }
+  guitarIn.blur(); // hand the keyboard back to playing
+  startGuitar(null, guitarIn.value);
+});
 // Let go of the mic when the tab is hidden, like the tuner.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopGuitar();

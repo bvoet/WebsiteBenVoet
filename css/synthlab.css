@@ -404,6 +404,13 @@ input {
   cursor: pointer;
 }
 
+/* Guitar input picker, under the Guitar button while it's on; as wide as the buttons. */
+.hw-select--input {
+  width: 0;
+  min-width: 100%;
+  font-size: 15px;
+}
+
 .hw-select optgroup,
 .hw-select option {
   background: #111;
@@ -1064,6 +1071,10 @@ kbd {
   }
   .utils {
     flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .hw-select--input {
+    flex-basis: 100%;
   }
   .brand__model {
     font-size: 32px;

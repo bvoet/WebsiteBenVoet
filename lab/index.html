@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261215a" />
-  <link rel="stylesheet" href="../css/synthlab.css?v=20261210d" />
+  <link rel="stylesheet" href="../css/synthlab.css?v=20261216b" />
 </head>
 <body class="t-lab">
   <header class="site-bar">
@@ -77,7 +77,8 @@
 
               <div class="utils">
                 <button type="button" class="hw-btn hw-btn--led" id="midi" title="Connect a MIDI keyboard"><span class="led" aria-hidden="true"></span>MIDI</button>
-                <button type="button" class="hw-btn hw-btn--led" id="guitar" aria-pressed="false" title="Play with your guitar through the mic or an audio interface, one note at a time"><span class="led" aria-hidden="true"></span>Guitar</button>
+                <button type="button" class="hw-btn hw-btn--led" id="guitar" aria-pressed="false" title="Play with your guitar, best through a cable into an audio interface such as the GP-200 over USB; one note at a time"><span class="led" aria-hidden="true"></span>Guitar</button>
+                <select id="guitar-input" class="hw-select hw-select--input" aria-label="Guitar input" hidden></select>
                 <button type="button" class="hw-btn hw-btn--warn" id="panic" title="Stop all sound">Panic</button>
                 <button type="button" class="power" id="power" aria-pressed="false" title="Power">
                   <span class="power__led" aria-hidden="true"></span>
@@ -142,6 +143,6 @@
   </div>
 
   <noscript><p class="noscript">Synth Lab needs JavaScript to make sound.</p></noscript>
-  <script type="module" src="../js/main.js?v=20261216a"></script>
+  <script type="module" src="../js/main.js?v=20261216g"></script>
 </body>
 </html>
