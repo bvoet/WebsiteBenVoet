@@ -1,0 +1,17 @@
+{
+  // Unlike the other two Workers this one needs a D1 binding, so it deploys from this folder:
+  //   npx wrangler@4 deploy        (see README.md for the one-time setup)
+  "name": "benvoet-collection",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "benvoet-collection",
+      // Replace with the id that `npx wrangler@4 d1 create benvoet-collection` prints.
+      // Local dev (wrangler dev) works with this placeholder.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -90,6 +90,7 @@ Audio starts on your first click or key press, as browsers require.
 - **[Tuner](https://benvoet.be/tuner/)**: a needle tuner for guitar through your mic, with reference tones, A4 calibration and drop/open tunings (including the ones from SongX, which links to it from each song).
 - **[Fretboard](https://benvoet.be/fretboard/)**: any scale or chord on the neck in any tuning, with note or interval labels, the chords in each key, common shapes, and every note playable through Synth Lab.
 - **[Kana](https://benvoet.be/kana/)**: learn hiragana and katakana with a chart, an adaptive drill that brings back the ones you miss, and a scored quiz. Type the romaji or pick from look-alike choices, in a textbook, gothic or pixel font.
+- **[Collection](https://benvoet.be/collection/)**: my guitars, amps and effects, and my records and CDs by artist. Signed in, I log string changes, setups and known problems per piece (those stay private). Data lives in a Cloudflare Worker with a D1 database (`workers/collection/`).
 - **[Top lane matchups](https://benvoet.be/lol/)**: an Olaf / Illaoi pick helper with summoner spells, builds and lane tips per enemy champion.
 
 ## Project docs

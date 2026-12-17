@@ -22,6 +22,7 @@ colors:
   obi-kana: "#ff6fa5"
   obi-lol: "#d8261c"
   obi-tone: "#9a5a2c"
+  obi-collection: "#00a0c8"
   on-obi-dark: "#121212"
   on-obi-light: "#ffffff"
   ink-lab: "#7a2709"
@@ -201,6 +202,7 @@ The album colours. `body.t-<tool>` sets three values per album: `--accent` (the 
 - **Kana Pink** (obi-kana): black ink on the field; lit as itself.
 - **Top Lane Red** (obi-lol): white ink on the field; lit as lit-lol.
 - **Tone Match Tolex** (obi-tone): an amp-covering brown; white ink on the field; lit as lit-tone.
+- **Collection Cyan** (obi-collection): black ink on the field; lit as itself. The open gear item is a band of it; the Vinyl format tag is the only ink block on that page.
 
 ### Neutral
 - **Obi Paper** (paper): every printed surface: the site bar, the tracklist flap, tool panels, chips, selects.
@@ -296,7 +298,7 @@ Corners are square: radius 0 on every panel, flap, key, chip, select, display, b
 - **Focus:** 2px ink outline.
 
 ### Navigation
-- **Site bar:** paper with a 2px ink rule under it; "Ben Voet" at 18px 800 left; tools right, each with its 22px mini sleeve and name (names visually hidden under 1180px). The current tool's obi colour fills its cell, rising from the rule; hover raises a 10% sliver, press 16%. Under 760px it sits at the bottom with its rule on top: nine equal cells, home as a 28px record (`covers.svg#vinyl`, orange label as on the home-screen icon) and each tool as its 28px sleeve, names kept for screen readers; the obi colour drops from the rule.
+- **Site bar:** paper with a 2px ink rule under it; "Ben Voet" at 18px 800 left; tools right, each with its 22px mini sleeve and name (names visually hidden at 1000px and under). The current tool's obi colour fills its cell, rising from the rule; hover raises a 10% sliver, press 16%. Under 760px it sits at the bottom with its rule on top: ten equal cells, home as a 28px record (`covers.svg#vinyl`, orange label as on the home-screen icon) and each tool as its 28px sleeve, names kept for screen readers; the obi colour drops from the rule.
 
 ### The Pressing (signature)
 A container (`aspect-ratio: 1.14`) holding the square sleeve on the right and the obi (16.4% wide) on the left: a flat field in `--accent` with a 1px fold line, the vertical katakana, the vertical uppercase Latin name and the BV-100n catalogue number. Sized in container units, so the same rule serves the landing pressing, the phone deck, the tool page head and (as a sliver) the shelf; under 180px the Latin name and number drop.

@@ -20,10 +20,11 @@ Every tool is hand-built by a guitarist for his own use, with plain HTML, CSS an
 
 ## Operating Context
 
-- Pages: landing (`/`), Synth Lab (`/lab/`), SongX (`/songx/`), Top Lane Matchups (`/lol/`), Tuner (`/tuner/`), Fretboard (`/fretboard/`), Kana (`/kana/`), Tone Match (`/tone/`).
+- Pages: landing (`/`), Synth Lab (`/lab/`), SongX (`/songx/`), Top Lane Matchups (`/lol/`), Tuner (`/tuner/`), Fretboard (`/fretboard/`), Kana (`/kana/`), Tone Match (`/tone/`), Collection (`/collection/`).
 - Used on desktop and on a phone, e.g. the tuner and SongX next to a guitar.
 - Synth Lab is played with mouse, computer keyboard or a MIDI controller.
 - The landing hero shows what Ben is listening to right now (Spotify through a Cloudflare Worker, Last.fm as fallback).
+- Collection shows Ben's gear and records from a third Cloudflare Worker with a D1 database (`workers/collection/`); after signing in, Ben edits everything there, including maintenance and known problems, which are never public. An iPhone app will use the same Worker later.
 - Tone Match asks Google Gemini (through a second Cloudflare Worker, free tier) for Mustang Micro Plus and GP-200 settings.
 
 ## Capabilities and Constraints

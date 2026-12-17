@@ -54,6 +54,7 @@
 .t-kana { --accent: #ff6fa5; --on-accent: #121212; --lit: #ff6fa5; }
 .t-lol { --accent: #d8261c; --on-accent: #ffffff; --lit: #ff6b5e; }
 .t-tone { --accent: #9a5a2c; --on-accent: #ffffff; --lit: #e39a5f; }
+.t-collection { --accent: #00a0c8; --on-accent: #121212; --lit: #00a0c8; }
 
 /* Derived on body, not :root, so they follow body's --accent. */
 body {
@@ -152,6 +153,7 @@ html {
 .site-bar__tools a[href$='kana/'] { --obi: #ff6fa5; --on-obi: #121212; }
 .site-bar__tools a[href$='lol/'] { --obi: #d8261c; --on-obi: #ffffff; }
 .site-bar__tools a[href$='tone/'] { --obi: #9a5a2c; --on-obi: #ffffff; }
+.site-bar__tools a[href$='collection/'] { --obi: #00a0c8; --on-obi: #121212; }
 
 .site-bar__tools a {
   position: relative;
@@ -368,7 +370,7 @@ html {
 
 /* ── Narrower screens: sleeves only; names stay for screen readers ───── */
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .site-bar__tools a {
     padding: 0 9px;
   }
@@ -388,7 +390,7 @@ html {
 }
 
 /* Phones: the bar is a tab bar along the bottom, in thumb reach. Home is
-   the record, every tool its sleeve, nine equal cells. */
+   the record, every tool its sleeve, ten equal cells. */
 .site-bar__home .mini {
   display: none;
 }

@@ -7,3 +7,6 @@
 .impeccable/mocks/
 .impeccable/config.local.json
 .wrangler/
+
+# Local secrets for wrangler dev (never commit)
+.dev.vars

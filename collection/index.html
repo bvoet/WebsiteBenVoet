@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Collection — Ben Voet</title>
+  <meta name="description" content="Ben Voet's guitars, amps and effects, and his records and CDs by artist." />
+  <meta name="theme-color" content="#f7f7f4" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23f7f7f4'/%3E%3Ccircle cx='16' cy='16' r='12' fill='%23161616'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2300a0c8'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="../images/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&amp;display=swap" />
+  <link rel="stylesheet" href="../css/site.css?v=20261217a" />
+  <link rel="stylesheet" href="../css/tools.css?v=20261211a" />
+  <link rel="stylesheet" href="../css/collection.css?v=20261217a" />
+</head>
+<body class="t-collection">
+  <header class="site-bar">
+    <a class="site-bar__home" href="../"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#vinyl" /></svg><span>Ben Voet</span></a>
+    <nav class="site-bar__tools" aria-label="Tools">
+      <a href="../lab/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#lab" /></svg><span>Synth Lab</span></a>
+      <a href="../songx/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#songx" /></svg><span>SongX</span></a>
+      <a href="../dylanchords/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#dylanchords" /></svg><span>Dylanchords</span></a>
+      <a href="../tuner/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#tuner" /></svg><span>Tuner</span></a>
+      <a href="../fretboard/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#fretboard" /></svg><span>Fretboard</span></a>
+      <a href="../kana/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#kana" /></svg><span>Kana</span></a>
+      <a href="../lol/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#lol" /></svg><span>Matchups</span></a>
+      <a href="../tone/"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#tone" /></svg><span>Tone Match</span></a>
+      <a href="../collection/" aria-current="page"><svg class="mini" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#collection" /></svg><span>Collection</span></a>
+    </nav>
+  </header>
+  <div class="room">
+
+    <section class="band">
+      <a class="band__record" href="../#collection" aria-label="Back to the shelf">
+        <svg class="band__vinyl" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#vinyl" /></svg>
+        <span class="pressing"><svg class="pressing__sleeve" viewBox="0 0 600 600" aria-hidden="true"><use href="../images/covers.svg?v=20261217a#collection" /></svg><span class="obi" aria-hidden="true"><span class="obi__kana" style="--n: 6">コレクション</span><span class="obi__cat">BV-1009</span></span></span>
+      </a>
+      <div class="band__text">
+        <h1 class="band__title">Collection</h1>
+        <p class="band__lead">The gear I play and the records on my shelf.</p>
+      </div>
+    </section>
+
+    <div class="deck">
+      <div class="tabs" role="tablist" aria-label="Collection">
+        <button class="tab" type="button" role="tab" id="tab-gear" data-tab="gear" aria-controls="panel-gear">Gear <span class="tab__n" id="n-gear"></span></button>
+        <button class="tab" type="button" role="tab" id="tab-records" data-tab="records" aria-controls="panel-records">Records <span class="tab__n" id="n-records"></span></button>
+      </div>
+      <div class="who">
+        <button class="chip" type="button" id="sign-in" aria-expanded="false" aria-controls="login">Sign in</button>
+        <p class="who__in" id="signed-in" hidden>Signed in <button class="chip" type="button" id="sign-out">Sign out</button></p>
+      </div>
+    </div>
+
+    <form class="login" id="login" hidden>
+      <label class="field login__field">
+        <span class="field__label">Password</span>
+        <input class="input" id="password" type="password" autocomplete="current-password" required />
+      </label>
+      <button class="key" type="submit" id="login-go">Sign in</button>
+      <p class="msg" id="login-msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <p class="msg msg--page" id="status" role="status" aria-live="polite"></p>
+
+    <section class="panel" id="panel-gear" role="tabpanel" aria-labelledby="tab-gear">
+      <div class="tools" data-owner hidden>
+        <button class="key" type="button" id="add-gear">Add gear</button>
+      </div>
+      <div id="gear-new"></div>
+      <div id="gear-list"></div>
+      <p class="empty" id="gear-empty" hidden>No gear yet.</p>
+    </section>
+
+    <section class="panel" id="panel-records" role="tabpanel" aria-labelledby="tab-records" hidden>
+      <div class="tools">
+        <label class="field">
+          <span class="field__label">Artist</span>
+          <select class="select" id="f-artist"><option value="">Every artist</option></select>
+        </label>
+        <div class="field">
+          <span class="field__label" id="f-format-label">Format</span>
+          <div class="chips" role="group" aria-labelledby="f-format-label">
+            <button class="chip" type="button" data-format="" aria-pressed="true">Both</button>
+            <button class="chip" type="button" data-format="vinyl" aria-pressed="false">Vinyl</button>
+            <button class="chip" type="button" data-format="cd" aria-pressed="false">CD</button>
+          </div>
+        </div>
+        <label class="field tools__grow">
+          <span class="field__label">Search</span>
+          <input class="input" id="f-q" type="search" autocomplete="off" placeholder="Title, label, genre…" />
+        </label>
+        <button class="key" type="button" id="add-record" data-owner hidden>Add record</button>
+      </div>
+      <p class="tally" id="tally"></p>
+      <div id="record-new"></div>
+      <div id="record-list"></div>
+      <p class="empty" id="record-empty" hidden>No records match.</p>
+    </section>
+
+    <footer class="foot">
+      <p>
+        <strong>What's here:</strong> everything I've marked public. Serial numbers, notes, maintenance and
+        known problems stay private.
+      </p>
+    </footer>
+  </div>
+
+  <script type="module" src="../js/collection.js?v=20261217a"></script>
+</body>
+</html>
