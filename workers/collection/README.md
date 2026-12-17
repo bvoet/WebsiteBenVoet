@@ -26,6 +26,11 @@ All commands run in this folder (`workers/collection`).
 6. **Discogs (optional):** on discogs.com → Settings → Developers, generate a personal access
    token, then `npx wrangler@4 secret put DISCOGS_TOKEN` and paste it. "Import from Discogs" on the
    page (or in the app's menu) then works.
+6b. **Gemini (optional):** a key from Google AI Studio (aistudio.google.com/apikey), in a project
+   WITHOUT billing so it stays on the free tier; the same kind Tone Match uses. Then
+   `npx wrangler@4 secret put GEMINI_API_KEY` (or Settings → Variables and Secrets, type Secret).
+   "Identify from photo" in the gear form then works. For local tests put `GEMINI_API_KEY=...` in
+   `.dev.vars` too (never committed).
 7. **Check:** open `https://benvoet-collection.voetben.workers.dev/public`. It should show the
    four pieces of gear as JSON. Then open https://benvoet.be/collection/ and sign in.
 
@@ -64,6 +69,7 @@ create rows offline and sync them later.
 | `GET /all?since=<ms>` | token | every row changed after `since`, deleted ones included (`deleted_at` set): for sync |
 | `PUT /<table>/<id>` | token | creates or replaces the row, answers with the saved row |
 | `DELETE /<table>/<id>` | token | marks it deleted; deleting gear also deletes its maintenance and problems |
+| `POST /identify` | token | body `{ image }`: a photo of a piece of gear as a base64 JPEG (at most 1,000,000 characters; the page and app send ~1024 px). Answers Gemini's guess `{ category, make, model, year, finish, confidence, note }` (`year` null when it can't tell). Stores nothing. Needs the `GEMINI_API_KEY` secret: 500 `not set up` without it, 429 `quota` when the free tier is used up |
 | `PUT /discography/<artist mbid>` | token | body `{ name, groups: [{ id, title, date, type, sec }] }`: an artist's albums and EPs from MusicBrainz, looked up by the page (MusicBrainz, like Discogs, throttles shared IPs). `type` is `Album` or `EP`, `sec` the secondary types (`Live`, `Compilation`, …) |
 | `POST /link` | token | body `{ links: [{ id, artist_mbid, release_group_mbid, year }] }` (at most 500): points records at their artist and album in one statement. Only those columns change; a null `year` keeps the record's own. A record saved with `PUT` without an artist link gets one when another record by the same artist has it (and its album when the title matches, see `match.js`); so do imported records |
 | `GET /discogs` | token | `{ token, userAgent, perPage }`: the Discogs token for the signed-in page or app. Discogs throttles by IP and Cloudflare's outgoing IPs are shared (429 on the first call), so the device calls Discogs itself |

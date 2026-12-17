@@ -148,6 +148,17 @@ assert.equal(r.body.record.find((x) => x.id === recA).release_group_mbid, gGold)
 for (const id of [recA, recB, recC, imp.id]) await call('DELETE', `/record/${id}`, null, token);
 assert.ok(!(await call('GET', '/public')).body.discography.some((d) => d.id === artistId), 'gone with its last public record');
 
+// Photo identification: token only, a JPEG in base64, and the Gemini key on the server.
+const jpeg = '/9j/' + 'A'.repeat(2000);
+assert.equal((await call('POST', '/identify', { image: jpeg })).status, 401);
+assert.equal((await call('POST', '/identify', { image: 'iVBORw0KGgo' + 'A'.repeat(2000) }, token)).status, 400, 'not a JPEG');
+assert.equal((await call('POST', '/identify', { image: '/9j/' + 'A'.repeat(1000001) }, token)).status, 400, 'too big');
+assert.equal((await call('POST', '/identify', {}, token)).status, 400);
+if (!/GEMINI_API_KEY=/.test(readFileSync(new URL('.dev.vars', import.meta.url), 'utf8'))) {
+  r = await call('POST', '/identify', { image: jpeg }, token);
+  assert.deepEqual([r.status, r.body.error], [500, 'not set up']);
+}
+
 // Sign out kills the token.
 assert.equal((await call('POST', '/logout', null, token)).status, 200);
 assert.equal((await call('GET', '/all', null, token)).status, 401);

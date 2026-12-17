@@ -603,6 +603,31 @@ button.row__head:focus-visible {
   margin: 10px 0 14px;
 }
 
+.identify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.identify__file {
+  display: none;
+}
+
+.identify__note {
+  flex: 1 1 240px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.identify__note:empty {
+  display: none;
+}
+
 .editor__fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));

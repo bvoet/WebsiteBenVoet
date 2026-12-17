@@ -275,6 +275,7 @@ function form(table, row, { isNew, onDone }) {
   }
 
   const f = el('form', { class: 'editor', novalidate: true },
+    table === 'gear' ? identifyBar(() => f) : null,
     el('div', { class: 'editor__fields' }, fields),
     el('div', { class: 'editor__keys' }, saveBtn, cancel, del, msg));
 
@@ -298,6 +299,63 @@ function form(table, row, { isNew, onDone }) {
 
   requestAnimationFrame(() => f.querySelector('input:not([type=checkbox]), select')?.focus());
   return f;
+}
+
+// Gear forms: a photo goes to the Worker's /identify (Gemini), whose guess fills the fields.
+// Nothing is saved until Add/Save, and the photo isn't kept.
+const SURE = { high: 'Sure of it.', medium: 'Fairly sure.', low: 'Not sure.' };
+
+function identifyBar(getForm) {
+  const note = el('p', { class: 'identify__note', role: 'status', 'aria-live': 'polite' });
+  const file = el('input', { type: 'file', accept: 'image/*', class: 'identify__file', tabindex: -1, 'aria-hidden': 'true' });
+  const btn = el('button', { class: 'chip', type: 'button', text: 'Identify from photo', onclick: () => file.click() });
+  file.addEventListener('change', async () => {
+    const pic = file.files[0];
+    file.value = '';
+    if (!pic) return;
+    btn.disabled = true;
+    note.textContent = 'Looking at the photo…';
+    try {
+      const g = await api('POST', '/identify', { image: await jpegOf(pic) });
+      const f = getForm();
+      const put = (name, v) => { if (v) f.elements[name].value = v; };
+      put('category', g.category);
+      put('make', g.make);
+      put('model', g.model);
+      put('year', g.year);
+      put('finish', g.finish);
+      note.textContent = g.make || g.model
+        ? `${SURE[g.confidence] || ''} ${g.note} Check it, then save.`.trim()
+        : g.note || 'No gear recognised in that photo.';
+    } catch (err) {
+      note.textContent = err.message === 'photo' ? "Couldn't read that photo. Try another one."
+        : !(err instanceof ApiError) ? "Can't reach the collection right now. Check the connection and try again."
+        : err.status === 401 ? 'You were signed out. Sign in again.'
+        : err.body?.error === 'not set up' ? "Photo identification isn't set up yet (the Gemini key, see workers/collection/README.md)."
+        : err.status === 429 ? "Gemini's free quota is used up for now. Try again later."
+        : "Gemini couldn't answer. Try again, or another photo.";
+    }
+    btn.disabled = false;
+  });
+  return el('div', { class: 'identify' }, btn, file, note);
+}
+
+// A photo as a JPEG of at most 1024 px a side, in base64. Also turns an iPhone's HEIC into JPEG.
+async function jpegOf(file, max = 1024) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = el('canvas', { width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k) });
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.7).split(',')[1];
+  } catch {
+    throw new Error('photo');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 // Opens a form in `slot` (replacing what's there) and re-renders when it closes.

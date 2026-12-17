@@ -11,6 +11,7 @@
 // Secret (wrangler secret put ADMIN_PASSWORD, or Settings → Variables and Secrets):
 //   ADMIN_PASSWORD
 //   DISCOGS_TOKEN    handed to the signed-in page/app by GET /discogs (Discogs → Settings → Developers)
+//   GEMINI_API_KEY   for POST /identify (Google AI Studio, in a project WITHOUT billing)
 // Binding: DB (D1), see wrangler.jsonc. See README.md here. No secrets live in this file.
 
 import { fromDiscogs } from './discogs.js';
@@ -165,6 +166,8 @@ async function route(request, env) {
     return json({ token: env.DISCOGS_TOKEN, userAgent: DISCOGS_UA, perPage: DISCOGS_PAGE });
   }
   if (method === 'POST' && pathname === '/import/discogs') return importDiscogs(request, env);
+  // POST /identify { image }: a photo of a piece of gear → Gemini's guess at what it is.
+  if (method === 'POST' && pathname === '/identify') return identify(request, env);
 
   // PUT /<table>/<id> creates or updates; DELETE /<table>/<id> leaves a tombstone.
   const [table, id] = parts;
@@ -434,5 +437,83 @@ function json(body, status = 200, extra) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra },
+  });
+}
+
+// Photo identification. Gemini is called from here (unlike Discogs and MusicBrainz, Google doesn't
+// throttle Cloudflare's shared IPs), with the prompt and schema fixed here so the route can't be used
+// as an open proxy. It only answers: nothing is stored, the photo included.
+const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']; // the second when the first is busy
+const IMAGE_MAX = 1000000; // base64 characters (~730 KB); the page and app send ~1024 px JPEGs of 100-300 KB
+const GEAR_GUESS = {
+  type: 'object',
+  properties: {
+    category: { type: 'string', enum: TABLES.gear.category[1] },
+    make: { type: 'string' },
+    model: { type: 'string' },
+    year: { type: 'integer' },
+    finish: { type: 'string' },
+    confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+    note: { type: 'string' },
+  },
+  required: ['category', 'make', 'model', 'year', 'finish', 'confidence', 'note'],
+};
+const IDENTIFY_PROMPT = `This photo shows a piece of music gear: a guitar, bass, amplifier, effects pedal or unit, synthesizer, or something else a musician owns. Identify it.
+- "category": one of the listed values. Amps include cabinets; "effects" covers pedals and multi-effects units.
+- "make": the brand, e.g. "Fender", "Boss", "Marshall". "model": the model as specifically as the photo shows, e.g. "American Vintage II 1972 Telecaster Thinline", "DS-1", "JCM800 2203". Leave either empty rather than guess when you can't tell.
+- "year": the year it was made, only when the photo really shows it (a dated model, a serial plate); otherwise 0.
+- "finish": its colour or finish name, e.g. "3-Color Sunburst", "Olympic White"; empty when it doesn't apply.
+- "confidence": how sure you are of make and model.
+- "note": one short sentence on what you recognised it by or what you're unsure of, at most 160 characters, in English, no markdown.
+If the photo shows no music gear, leave make and model empty, use "other" and say so in the note.`;
+
+async function identify(request, env) {
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const image = body?.image;
+  if (typeof image !== 'string' || image.length < 1000 || image.length > IMAGE_MAX || !image.startsWith('/9j/')
+    || !/^[A-Za-z0-9+/]+=*$/.test(image)) return json({ error: 'input', detail: 'image' }, 400);
+  if (!env.GEMINI_API_KEY) return json({ error: 'not set up', detail: 'GEMINI_API_KEY' }, 500);
+
+  let res;
+  for (const model of env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...GEMINI_MODELS] : GEMINI_MODELS) {
+    res = await fetch(GEMINI_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY, 'Api-Revision': '2026-05-20' },
+      body: JSON.stringify({
+        model,
+        input: [{ type: 'text', text: IDENTIFY_PROMPT }, { type: 'image', data: image, mime_type: 'image/jpeg' }],
+        store: false,
+        generation_config: { thinking_level: 'low' },
+        response_format: { type: 'text', mime_type: 'application/json', schema: GEAR_GUESS },
+      }),
+    });
+    if (res.status !== 503) break;
+  }
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 160);
+    return json({ error: res.status === 429 ? 'quota' : 'upstream', detail }, res.status === 429 ? 429 : 502);
+  }
+  let g;
+  try {
+    const out = await res.json();
+    const text = (out.steps || []).filter((x) => x?.type === 'model_output').flatMap((x) => x.content || [])
+      .filter((c) => c?.type === 'text').map((c) => c.text).join('');
+    // Models sometimes wrap JSON in a code fence even in JSON mode.
+    g = JSON.parse(text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
+  } catch {
+    g = null;
+  }
+  if (!g || typeof g !== 'object') return json({ error: 'upstream', detail: 'no answer' }, 502);
+  const str = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
+  return json({
+    category: TABLES.gear.category[1].includes(g.category) ? g.category : 'other',
+    make: str(g.make, TABLES.gear.make[1]),
+    model: str(g.model, TABLES.gear.model[1]),
+    year: Number.isInteger(g.year) && g.year >= 1900 && g.year <= 2100 ? g.year : null,
+    finish: str(g.finish, TABLES.gear.finish[1]),
+    confidence: ['high', 'medium', 'low'].includes(g.confidence) ? g.confidence : 'low',
+    note: str(g.note, 200),
   });
 }
