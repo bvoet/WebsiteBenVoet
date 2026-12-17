@@ -64,7 +64,8 @@ create rows offline and sync them later.
 | `GET /all?since=<ms>` | token | every row changed after `since`, deleted ones included (`deleted_at` set): for sync |
 | `PUT /<table>/<id>` | token | creates or replaces the row, answers with the saved row |
 | `DELETE /<table>/<id>` | token | marks it deleted; deleting gear also deletes its maintenance and problems |
-| `POST /import/discogs?page=N` | token | copies one page (40 items) of the Discogs collection into `record`: `{ page, pages, added, linked, already, otherFormat }`. Call pages 1..pages. Only vinyl and CD; a release already here (even deleted) is skipped; a record typed in by hand with the same artist, title and format gets its Discogs id. The pressing year goes in `pressing_year`; `year` (original release) is left for the discography view |
+| `GET /discogs` | token | `{ token, userAgent, perPage }`: the Discogs token for the signed-in page or app. Discogs throttles by IP and Cloudflare's outgoing IPs are shared (429 on the first call), so the device calls Discogs itself |
+| `POST /import/discogs` | token | body `{ releases }`: one page (at most 40) of `/users/<name>/collection/folders/0/releases` as the device fetched it, saved into `record`: `{ added, linked, already, otherFormat }`. Only vinyl and CD; a release already here (even deleted) is skipped; a record typed in by hand with the same artist, title and format gets its Discogs id. The pressing year goes in `pressing_year`; `year` (original release) is left for the discography view |
 
 Send the token as `Authorization: Bearer <token>`. Tables: `gear`, `maintenance`, `issue`,
 `record`. The fields and what they accept are in `TABLES` at the top of `worker.js`; `PUT`

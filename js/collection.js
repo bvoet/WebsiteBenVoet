@@ -493,10 +493,22 @@ async function importDiscogs() {
   btn.disabled = true;
   const total = { added: 0, linked: 0, already: 0, otherFormat: 0 };
   try {
+    // Discogs is called from this browser, not from the Worker: Discogs throttles by IP,
+    // and Cloudflare's IPs are shared. The Worker hands over the token and saves each page.
+    msg.textContent = 'Importing from Discogs…';
+    const { token, perPage } = await api('GET', '/discogs');
+    const discogs = async (path) => {
+      const res = await fetch(`https://api.discogs.com${path}`, { headers: { Authorization: `Discogs token=${token}` } });
+      if (!res.ok) throw Object.assign(new Error('discogs'), { status: res.status, body: { error: 'discogs', status: res.status } });
+      return res.json();
+    };
+    const { username } = await discogs('/oauth/identity');
     for (let page = 1, pages = 1; page <= pages; page++) {
       msg.textContent = `Importing from Discogs… page ${page}${pages > 1 ? ` of ${pages}` : ''}`;
-      const r = await api('POST', `/import/discogs?page=${page}`);
-      pages = r.pages;
+      const list = await discogs(`/users/${encodeURIComponent(username)}/collection/folders/0/releases`
+        + `?page=${page}&per_page=${perPage}&sort=artist`);
+      pages = list.pagination?.pages || 1;
+      const r = await api('POST', '/import/discogs', { releases: list.releases || [] });
       for (const k of Object.keys(total)) total[k] += r[k];
     }
     msg.textContent = [

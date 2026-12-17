@@ -74,6 +74,22 @@ await call('DELETE', `/record/${recPrivate}`, null, token);
 await call('DELETE', `/record/${recPublic}`, null, token);
 assert.ok(!(await call('GET', '/public')).body.record.some((x) => x.artist === 'Check'));
 
+// Discogs: the token only for a signed-in device; a page of releases fetched there is saved here.
+assert.equal((await call('GET', '/discogs')).status, 401);
+const disc = (id, format) => ({ basic_information: { id, title: `Disc ${id}`, year: 1999,
+  artists: [{ name: 'Check Discogs', join: '' }], formats: [{ name: format }], labels: [{ name: 'L', catno: 'C1' }] } });
+assert.equal((await call('POST', '/import/discogs', { releases: [disc(999000001, 'Vinyl')] })).status, 401);
+r = await call('POST', '/import/discogs', { releases: [disc(999000001, 'Vinyl'), disc(999000002, 'Cassette')] }, token);
+assert.deepEqual(r.body, { added: 1, linked: 0, already: 0, otherFormat: 1 });
+r = await call('POST', '/import/discogs', { releases: [disc(999000001, 'Vinyl')] }, token);
+assert.equal(r.body.already, 1, 'a second import skips it');
+assert.equal((await call('POST', '/import/discogs', { releases: 'x' }, token)).status, 400);
+assert.equal((await call('POST', '/import/discogs', { releases: Array(41).fill(disc(1, 'CD')) }, token)).status, 400);
+r = await call('GET', '/all', null, token);
+const imported = r.body.record.find((x) => x.discogs_id === 999000001);
+assert.equal(imported.pressing_year, 1999);
+await call('DELETE', `/record/${imported.id}`, null, token);
+
 // Sign out kills the token.
 assert.equal((await call('POST', '/logout', null, token)).status, 200);
 assert.equal((await call('GET', '/all', null, token)).status, 401);

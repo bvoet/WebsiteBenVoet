@@ -10,7 +10,7 @@
 //
 // Secret (wrangler secret put ADMIN_PASSWORD, or Settings → Variables and Secrets):
 //   ADMIN_PASSWORD
-//   DISCOGS_TOKEN    for POST /import/discogs (Discogs → Settings → Developers → personal token)
+//   DISCOGS_TOKEN    handed to the signed-in page/app by GET /discogs (Discogs → Settings → Developers)
 // Binding: DB (D1), see wrangler.jsonc. See README.md here. No secrets live in this file.
 
 import { fromDiscogs } from './discogs.js';
@@ -143,9 +143,11 @@ async function route(request, env) {
     return json(out);
   }
 
-  if (method === 'POST' && pathname === '/import/discogs') {
-    return importDiscogs(env, Math.max(1, Number(searchParams.get('page')) || 1));
+  if (method === 'GET' && pathname === '/discogs') {
+    if (!env.DISCOGS_TOKEN) return json({ error: 'not set up', detail: 'DISCOGS_TOKEN' }, 500);
+    return json({ token: env.DISCOGS_TOKEN, userAgent: DISCOGS_UA, perPage: DISCOGS_PAGE });
   }
+  if (method === 'POST' && pathname === '/import/discogs') return importDiscogs(request, env);
 
   // PUT /<table>/<id> creates or updates; DELETE /<table>/<id> leaves a tombstone.
   const [table, id] = parts;
@@ -222,29 +224,24 @@ function clean(v, type, rule) {
 }
 
 // ── Discogs import ────────────────────────────────────────────────────
-// POST /import/discogs?page=N copies one page of Ben's Discogs collection into `record`.
-// The page calls it page by page. Small pages keep each request under the free plan's
-// 50 D1 queries per invocation. Running it again adds only what's new: a release
-// already here (even one deleted here) is skipped, and a record typed in by hand with
-// the same artist, title and format gets its Discogs id and missing details filled in.
-// The token (secret DISCOGS_TOKEN) is a personal access token from Discogs → Settings → Developers.
+// Discogs throttles by source IP, and Cloudflare's outgoing IPs are shared by many
+// Workers, so calls from here get 429 before the first one. So the page and the app call
+// Discogs themselves (from Ben's own IP) with the token from GET /discogs (signed in
+// only; the secret DISCOGS_TOKEN is a personal token from Discogs → Settings →
+// Developers), and post each page of releases here:
+// POST /import/discogs { releases: [...] } saves them as records. Pages of 40 keep each
+// request under the free plan's 50 D1 queries. Running it again adds only what's new:
+// a release already here (even one deleted here) is skipped, and a record typed in by
+// hand with the same artist, title and format gets its Discogs id and missing details.
 
 const DISCOGS_PAGE = 40;
 const DISCOGS_UA = 'benvoet-collection/1.0 +https://benvoet.be/collection/';
 
-async function importDiscogs(env, page) {
-  if (!env.DISCOGS_TOKEN) return json({ error: 'not set up', detail: 'DISCOGS_TOKEN' }, 500);
-  const headers = { Authorization: `Discogs token=${env.DISCOGS_TOKEN}`, 'User-Agent': DISCOGS_UA };
-
-  const who = await fetch('https://api.discogs.com/oauth/identity', { headers });
-  if (!who.ok) return json({ error: 'discogs', status: who.status }, 502);
-  const { username } = await who.json();
-
-  const res = await fetch(`https://api.discogs.com/users/${encodeURIComponent(username)}/collection/folders/0/releases`
-    + `?page=${page}&per_page=${DISCOGS_PAGE}&sort=artist`, { headers });
-  if (res.status === 429) return json({ error: 'discogs busy' }, 429);
-  if (!res.ok) return json({ error: 'discogs', status: res.status }, 502);
-  const body = await res.json();
+async function importDiscogs(request, env) {
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const releases = body?.releases;
+  if (!Array.isArray(releases) || releases.length > DISCOGS_PAGE) return json({ error: 'input', detail: 'releases' }, 400);
 
   const existing = (await env.DB.prepare('SELECT id, discogs_id, artist, title, format FROM record').all()).results;
   const known = new Set(existing.map((r) => r.discogs_id).filter(Boolean));
@@ -252,10 +249,10 @@ async function importDiscogs(env, page) {
   const byHand = new Map(existing.filter((r) => !r.discogs_id).map((r) => [key(r), r.id]));
 
   const now = Date.now();
-  const out = { page, pages: body.pagination?.pages || 1, added: 0, linked: 0, already: 0, otherFormat: 0 };
+  const out = { added: 0, linked: 0, already: 0, otherFormat: 0 };
   const statements = [];
-  for (const item of body.releases || []) {
-    const r = fromDiscogs(item);
+  for (const item of releases) {
+    const r = item && typeof item === 'object' ? fromDiscogs(item) : null;
     if (!r) { out.otherFormat++; continue; }
     if (known.has(r.discogs_id)) { out.already++; continue; }
     known.add(r.discogs_id);
