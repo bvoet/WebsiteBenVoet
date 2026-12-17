@@ -1,0 +1,30 @@
+// Maps a Discogs collection item onto a `record` row. Its own module so check-discogs.mjs can test it
+// without the Worker runtime.
+
+// One Discogs collection item → the fields of a `record` row, or null when it's neither vinyl nor CD.
+// basic_information.year is the year of that pressing, so it goes in pressing_year; the original
+// release year (year) stays empty for the discography view to fill from MusicBrainz.
+export function fromDiscogs(item) {
+  const b = item?.basic_information;
+  if (!b?.id || !b.title) return null;
+  const names = (b.formats || []).map((f) => f.name);
+  const format = names.includes('Vinyl') ? 'vinyl' : names.includes('CD') ? 'cd' : null;
+  if (!format) return null;
+  // "Nirvana (2)" and "Neil Young*" are Discogs' disambiguation and name-variation marks.
+  const name = (s) => String(s || '').replace(/\s\(\d+\)$/, '').replace(/\*$/, '').trim();
+  const artists = b.artists || [];
+  const artist = artists.map((a, i) => name(a.name)
+    + (i === artists.length - 1 ? '' : !a.join || a.join === ',' ? ', ' : ` ${a.join} `)).join('');
+  const label = b.labels?.[0];
+  const catno = label?.catno && label.catno.toLowerCase() !== 'none' ? label.catno : null;
+  return {
+    artist: (artist || 'Unknown artist').slice(0, 200),
+    title: String(b.title).trim().slice(0, 200),
+    format,
+    pressing_year: b.year >= 1900 && b.year <= 2100 ? b.year : null,
+    label: label ? name(label.name).slice(0, 120) || null : null,
+    catno: catno ? catno.slice(0, 60) : null,
+    genre: b.genres?.[0]?.slice(0, 60) || null,
+    discogs_id: b.id,
+  };
+}

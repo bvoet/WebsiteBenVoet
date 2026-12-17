@@ -666,3 +666,8 @@ button.row__head:focus-visible {
     margin: 0 8px 12px;
   }
 }
+
+.msg--note {
+  margin-bottom: 12px;
+  color: var(--ink);
+}

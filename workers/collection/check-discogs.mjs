@@ -1,0 +1,51 @@
+// Checks the Discogs → record mapping on hand-written items shaped like Discogs' collection API.
+//   node check-discogs.mjs
+import assert from 'node:assert/strict';
+import { fromDiscogs } from './discogs.js';
+
+const item = (b) => ({ id: b.id, instance_id: 1, basic_information: b });
+
+// A reissue: the pressing year goes in pressing_year, never in year (the original release).
+let r = fromDiscogs(item({
+  id: 123, title: 'After The Gold Rush ', year: 2009,
+  formats: [{ name: 'Vinyl', qty: '1', descriptions: ['LP', 'Album', 'Reissue'] }],
+  labels: [{ name: 'Reprise Records', catno: '44088-1' }],
+  artists: [{ name: 'Neil Young', anv: '', join: '' }],
+  genres: ['Rock'], styles: ['Folk Rock'],
+}));
+assert.deepEqual(r, {
+  artist: 'Neil Young', title: 'After The Gold Rush', format: 'vinyl', pressing_year: 2009,
+  label: 'Reprise Records', catno: '44088-1', genre: 'Rock', discogs_id: 123,
+});
+assert.ok(!('year' in r), 'original year left for MusicBrainz');
+
+// Disambiguation "(2)", name-variation "*", joins, a CD, catno "none", year 0.
+r = fromDiscogs(item({
+  id: 7, title: 'Ragged Glory', year: 0,
+  formats: [{ name: 'CD', qty: '1' }],
+  labels: [{ name: 'Reprise Records (2)', catno: 'none' }],
+  artists: [{ name: 'Neil Young*', join: '&' }, { name: 'Crazy Horse (3)', join: '' }],
+  genres: [],
+}));
+assert.equal(r.artist, 'Neil Young & Crazy Horse');
+assert.equal(r.format, 'cd');
+assert.equal(r.label, 'Reprise Records');
+assert.equal(r.catno, null);
+assert.equal(r.pressing_year, null);
+assert.equal(r.genre, null);
+
+// Comma joins and a box set holding vinyl.
+r = fromDiscogs(item({
+  id: 8, title: 'Box', year: 1990,
+  formats: [{ name: 'Box Set' }, { name: 'Vinyl' }],
+  artists: [{ name: 'Crosby', join: ',' }, { name: 'Stills', join: ',' }, { name: 'Nash', join: '&' }, { name: 'Young', join: '' }],
+}));
+assert.equal(r.artist, 'Crosby, Stills, Nash & Young');
+assert.equal(r.format, 'vinyl');
+
+// Other formats are skipped.
+assert.equal(fromDiscogs(item({ id: 9, title: 'Tape', formats: [{ name: 'Cassette' }], artists: [{ name: 'X' }] })), null);
+assert.equal(fromDiscogs(item({ id: 10, title: 'Files', formats: [{ name: 'File' }], artists: [{ name: 'X' }] })), null);
+assert.equal(fromDiscogs({}), null);
+
+console.log('discogs mapping: all checks passed');

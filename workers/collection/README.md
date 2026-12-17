@@ -23,7 +23,10 @@ All commands run in this folder (`workers/collection`).
 5. **Password:** `npx wrangler@4 secret put ADMIN_PASSWORD` and type a long one. That's the only
    place it lives. To change it, run the same command again (open sessions stay signed in; to
    sign everything out, `npx wrangler@4 d1 execute benvoet-collection --remote --command "DELETE FROM session"`).
-6. **Check:** open `https://benvoet-collection.voetben.workers.dev/public`. It should show the
+6. **Discogs (optional):** on discogs.com → Settings → Developers, generate a personal access
+   token, then `npx wrangler@4 secret put DISCOGS_TOKEN` and paste it. "Import from Discogs" on the
+   page (or in the app's menu) then works.
+7. **Check:** open `https://benvoet-collection.voetben.workers.dev/public`. It should show the
    four pieces of gear as JSON. Then open https://benvoet.be/collection/ and sign in.
 
 D1 is on Cloudflare's free plan (5 GB, 5 million reads a day); no card needed.
@@ -43,7 +46,7 @@ npx wrangler@4 dev --port 8787 --ip 127.0.0.1
 node check.mjs                                              # in a second terminal
 ```
 
-`check.mjs` signs in, adds gear, a maintenance entry, a problem and records, checks what the
+`node check-discogs.mjs` checks the Discogs mapping (`discogs.js`) on hand-written items. `check.mjs` signs in, adds gear, a maintenance entry, a problem and records, checks what the
 public sees, then deletes them again. The page uses `http://127.0.0.1:8787` automatically when
 it is served from `localhost` or `127.0.0.1` (`python -m http.server 8000` in the repo root).
 
@@ -61,6 +64,7 @@ create rows offline and sync them later.
 | `GET /all?since=<ms>` | token | every row changed after `since`, deleted ones included (`deleted_at` set): for sync |
 | `PUT /<table>/<id>` | token | creates or replaces the row, answers with the saved row |
 | `DELETE /<table>/<id>` | token | marks it deleted; deleting gear also deletes its maintenance and problems |
+| `POST /import/discogs?page=N` | token | copies one page (40 items) of the Discogs collection into `record`: `{ page, pages, added, linked, already, otherFormat }`. Call pages 1..pages. Only vinyl and CD; a release already here (even deleted) is skipped; a record typed in by hand with the same artist, title and format gets its Discogs id. The pressing year goes in `pressing_year`; `year` (original release) is left for the discography view |
 
 Send the token as `Authorization: Bearer <token>`. Tables: `gear`, `maintenance`, `issue`,
 `record`. The fields and what they accept are in `TABLES` at the top of `worker.js`; `PUT`

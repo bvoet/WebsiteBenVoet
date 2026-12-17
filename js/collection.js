@@ -463,7 +463,7 @@ function renderRecords() {
   const list = $('record-list');
   list.replaceChildren();
   for (const artist of [...byArtist.keys()].sort((a, b) => sortArtist(a).localeCompare(sortArtist(b)))) {
-    const rows = byArtist.get(artist).sort((a, b) => (a.year || 9999) - (b.year || 9999) || a.title.localeCompare(b.title));
+    const rows = byArtist.get(artist).sort((a, b) => (a.year || a.pressing_year || 9999) - (b.year || b.pressing_year || 9999) || a.title.localeCompare(b.title));
     list.append(el('section', { class: 'group' },
       el('h2', { class: 'group__title' }, artist, el('span', { class: 'group__n', text: rows.length })),
       el('ul', { class: 'rows' }, rows.map(recordRow))));
@@ -472,7 +472,8 @@ function renderRecords() {
 
 function recordRow(r) {
   const parts = [
-    el('span', { class: 'row__year', text: r.year || '' }),
+    // Until the discography view fills the original year, an imported record shows its pressing's.
+    el('span', { class: 'row__year', text: r.year || r.pressing_year || '' }),
     el('span', { class: 'row__name', text: r.title }),
     el('span', { class: `fmt fmt--${r.format}`, text: label(FORMATS, r.format) }),
     el('span', { class: 'row__meta', text: [r.label, r.genre].filter(Boolean).join(' · ') }),
@@ -483,6 +484,36 @@ function recordRow(r) {
   return el('li', { class: 'row row--record' },
     el('button', { class: 'row__head', type: 'button', onclick: () => openForm(slot, 'record', r, false) }, parts),
     slot);
+}
+
+// Imports the Discogs collection one page per request (the Worker's limit), showing progress.
+async function importDiscogs() {
+  const btn = $('import');
+  const msg = $('import-msg');
+  btn.disabled = true;
+  const total = { added: 0, linked: 0, already: 0, otherFormat: 0 };
+  try {
+    for (let page = 1, pages = 1; page <= pages; page++) {
+      msg.textContent = `Importing from Discogs… page ${page}${pages > 1 ? ` of ${pages}` : ''}`;
+      const r = await api('POST', `/import/discogs?page=${page}`);
+      pages = r.pages;
+      for (const k of Object.keys(total)) total[k] += r[k];
+    }
+    msg.textContent = [
+      `Added ${total.added}`,
+      total.linked && `linked ${total.linked} you'd typed in`,
+      total.already && `${total.already} already here`,
+      total.otherFormat && `skipped ${total.otherFormat} that aren't vinyl or CD`,
+    ].filter(Boolean).join(', ') + '.';
+    await load();
+  } catch (err) {
+    msg.textContent = err.body?.detail === 'DISCOGS_TOKEN'
+      ? 'The Discogs token isn\'t set up yet (see workers/collection/README.md).'
+      : err.status === 429 ? 'Discogs is busy. Wait a minute and press Import again; records already imported are skipped.'
+        : err.body?.error === 'discogs' ? `Discogs refused the request (${err.body.status}). Check the token.`
+          : problem(err);
+  }
+  btn.disabled = false;
 }
 
 // ── Page ───────────────────────────────────────────────────────────────
@@ -567,6 +598,8 @@ function wire() {
       id: crypto.randomUUID(), format: 'vinyl', artist: filters.artist, is_public: 1,
     }, true);
   });
+
+  $('import').addEventListener('click', importDiscogs);
 
   $('f-artist').addEventListener('change', (e) => { filters.artist = e.target.value; renderRecords(); });
   $('f-q').addEventListener('input', (e) => { filters.q = e.target.value; renderRecords(); });

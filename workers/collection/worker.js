@@ -10,7 +10,10 @@
 //
 // Secret (wrangler secret put ADMIN_PASSWORD, or Settings → Variables and Secrets):
 //   ADMIN_PASSWORD
+//   DISCOGS_TOKEN    for POST /import/discogs (Discogs → Settings → Developers → personal token)
 // Binding: DB (D1), see wrangler.jsonc. See README.md here. No secrets live in this file.
+
+import { fromDiscogs } from './discogs.js';
 
 const ALLOWED_ORIGINS = [
   'https://benvoet.be',
@@ -77,7 +80,7 @@ const TABLES = {
 // What a visitor who isn't signed in sees. No serials, notes, maintenance or problems.
 const PUBLIC_SQL = {
   gear: 'SELECT id, category, make, model, year, finish FROM gear WHERE is_public = 1 AND deleted_at IS NULL ORDER BY category, make, model',
-  record: 'SELECT id, artist, title, format, year, label, genre FROM record WHERE is_public = 1 AND deleted_at IS NULL ORDER BY artist, year, title',
+  record: 'SELECT id, artist, title, format, year, pressing_year, label, genre FROM record WHERE is_public = 1 AND deleted_at IS NULL ORDER BY artist, year, title',
 };
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -138,6 +141,10 @@ async function route(request, env) {
       out[t] = (await q.all()).results;
     }));
     return json(out);
+  }
+
+  if (method === 'POST' && pathname === '/import/discogs') {
+    return importDiscogs(env, Math.max(1, Number(searchParams.get('page')) || 1));
   }
 
   // PUT /<table>/<id> creates or updates; DELETE /<table>/<id> leaves a tombstone.
@@ -212,6 +219,62 @@ function clean(v, type, rule) {
     case 'id': return typeof v === 'string' && ID.test(v) ? v.toLowerCase() : undefined;
   }
   return undefined;
+}
+
+// ── Discogs import ────────────────────────────────────────────────────
+// POST /import/discogs?page=N copies one page of Ben's Discogs collection into `record`.
+// The page calls it page by page. Small pages keep each request under the free plan's
+// 50 D1 queries per invocation. Running it again adds only what's new: a release
+// already here (even one deleted here) is skipped, and a record typed in by hand with
+// the same artist, title and format gets its Discogs id and missing details filled in.
+// The token (secret DISCOGS_TOKEN) is a personal access token from Discogs → Settings → Developers.
+
+const DISCOGS_PAGE = 40;
+const DISCOGS_UA = 'benvoet-collection/1.0 +https://benvoet.be/collection/';
+
+async function importDiscogs(env, page) {
+  if (!env.DISCOGS_TOKEN) return json({ error: 'not set up', detail: 'DISCOGS_TOKEN' }, 500);
+  const headers = { Authorization: `Discogs token=${env.DISCOGS_TOKEN}`, 'User-Agent': DISCOGS_UA };
+
+  const who = await fetch('https://api.discogs.com/oauth/identity', { headers });
+  if (!who.ok) return json({ error: 'discogs', status: who.status }, 502);
+  const { username } = await who.json();
+
+  const res = await fetch(`https://api.discogs.com/users/${encodeURIComponent(username)}/collection/folders/0/releases`
+    + `?page=${page}&per_page=${DISCOGS_PAGE}&sort=artist`, { headers });
+  if (res.status === 429) return json({ error: 'discogs busy' }, 429);
+  if (!res.ok) return json({ error: 'discogs', status: res.status }, 502);
+  const body = await res.json();
+
+  const existing = (await env.DB.prepare('SELECT id, discogs_id, artist, title, format FROM record').all()).results;
+  const known = new Set(existing.map((r) => r.discogs_id).filter(Boolean));
+  const key = (r) => `${r.artist.toLowerCase()}\n${r.title.toLowerCase()}\n${r.format}`;
+  const byHand = new Map(existing.filter((r) => !r.discogs_id).map((r) => [key(r), r.id]));
+
+  const now = Date.now();
+  const out = { page, pages: body.pagination?.pages || 1, added: 0, linked: 0, already: 0, otherFormat: 0 };
+  const statements = [];
+  for (const item of body.releases || []) {
+    const r = fromDiscogs(item);
+    if (!r) { out.otherFormat++; continue; }
+    if (known.has(r.discogs_id)) { out.already++; continue; }
+    known.add(r.discogs_id);
+    const match = byHand.get(key(r));
+    if (match) {
+      byHand.delete(key(r));
+      statements.push(env.DB.prepare(`UPDATE record SET discogs_id = ?, pressing_year = COALESCE(pressing_year, ?),
+        label = COALESCE(label, ?), catno = COALESCE(catno, ?), genre = COALESCE(genre, ?), updated_at = ? WHERE id = ?`)
+        .bind(r.discogs_id, r.pressing_year, r.label, r.catno, r.genre, now, match));
+      out.linked++;
+    } else {
+      statements.push(env.DB.prepare(`INSERT INTO record (id, artist, title, format, pressing_year, label, catno, genre,
+        discogs_id, is_public, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+        .bind(crypto.randomUUID(), r.artist, r.title, r.format, r.pressing_year, r.label, r.catno, r.genre, r.discogs_id, now, now));
+      out.added++;
+    }
+  }
+  if (statements.length) await env.DB.batch(statements);
+  return json(out);
 }
 
 async function login(request, env) {

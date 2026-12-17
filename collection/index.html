@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261217a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261211a" />
-  <link rel="stylesheet" href="../css/collection.css?v=20261217a" />
+  <link rel="stylesheet" href="../css/collection.css?v=20261217b" />
 </head>
 <body class="t-collection">
   <header class="site-bar">
@@ -94,7 +94,9 @@
           <input class="input" id="f-q" type="search" autocomplete="off" placeholder="Title, label, genre…" />
         </label>
         <button class="key" type="button" id="add-record" data-owner hidden>Add record</button>
+        <button class="chip" type="button" id="import" data-owner hidden>Import from Discogs</button>
       </div>
+      <p class="msg msg--note" id="import-msg" role="status" aria-live="polite"></p>
       <p class="tally" id="tally"></p>
       <div id="record-new"></div>
       <div id="record-list"></div>
@@ -109,6 +111,6 @@
     </footer>
   </div>
 
-  <script type="module" src="../js/collection.js?v=20261217a"></script>
+  <script type="module" src="../js/collection.js?v=20261217b"></script>
 </body>
 </html>
