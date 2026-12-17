@@ -131,6 +131,14 @@ const recC = crypto.randomUUID();
 r = await call('PUT', `/record/${recC}`, { artist: 'Check Artist', title: 'Not An Album', format: 'cd' }, token);
 assert.equal(r.body.artist_mbid, artistId, 'linked to the artist even without an album');
 assert.equal(r.body.release_group_mbid, null);
+// A credit with a band behind the artist is filed under the artist; another act isn't.
+const recD = crypto.randomUUID();
+r = await call('PUT', `/record/${recD}`, { artist: 'Check Artist & The Backing Band', title: 'Live Rust', format: 'vinyl' }, token);
+assert.equal(r.body.artist_mbid, artistId, 'filed under the leader');
+assert.equal(r.body.release_group_mbid, gRust);
+const recE = crypto.randomUUID();
+r = await call('PUT', `/record/${recE}`, { artist: 'Check & Artist', title: 'Live Rust', format: 'vinyl' }, token);
+assert.equal(r.body.artist_mbid, null, 'an act of its own stays unlinked');
 
 // An import by a known artist lands in the grid too.
 r = await call('POST', '/import/discogs', { releases: [disc(D + 3, 'CD')].map((x) => ({
@@ -145,7 +153,7 @@ assert.equal(imp.pressing_year, 1999);
 r = await call('GET', '/public');
 assert.ok(r.body.discography.some((d) => d.id === artistId));
 assert.equal(r.body.record.find((x) => x.id === recA).release_group_mbid, gGold);
-for (const id of [recA, recB, recC, imp.id]) await call('DELETE', `/record/${id}`, null, token);
+for (const id of [recA, recB, recC, recD, recE, imp.id]) await call('DELETE', `/record/${id}`, null, token);
 assert.ok(!(await call('GET', '/public')).body.discography.some((d) => d.id === artistId), 'gone with its last public record');
 
 // Photo identification: token only, a JPEG in base64, and the Gemini key on the server.

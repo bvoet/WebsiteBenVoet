@@ -15,7 +15,7 @@
 // Binding: DB (D1), see wrangler.jsonc. See README.md here. No secrets live in this file.
 
 import { fromDiscogs } from './discogs.js';
-import { findGroup, yearOf } from './match.js';
+import { artistKey, findGroup, leadOf, yearOf } from './match.js';
 
 const ALLOWED_ORIGINS = [
   'https://benvoet.be',
@@ -224,15 +224,33 @@ async function put(request, env, table, id) {
 // ── Discographies ─────────────────────────────────────────────────────
 // The page looks artists up on MusicBrainz and stores their albums here; records point
 // at them. A record saved without an artist link (one added on the phone, say) is linked
-// here when another record by the same artist already is, so the grid stays current
-// without another lookup.
+// here when its artist is looked up already, so the grid stays current without another
+// lookup: by the discography's name, or the credit of a record linked to it, and for a
+// credit like 'Neil Young & Crazy Horse' by its leader (see mainArtist in match.js).
+
+// A function from a credit to the looked-up discography it's filed under, or null.
+async function lookedUp(env) {
+  const [discos, credits] = await env.DB.batch([
+    env.DB.prepare('SELECT id, name, groups FROM discography WHERE deleted_at IS NULL'),
+    env.DB.prepare('SELECT DISTINCT artist, artist_mbid FROM record WHERE artist_mbid IS NOT NULL AND deleted_at IS NULL'),
+  ]);
+  const byId = new Map(discos.results.map((d) => [d.id, d]));
+  const known = new Map();
+  for (const d of discos.results) known.set(artistKey(d.name), d);
+  for (const r of credits.results) if (byId.has(r.artist_mbid) && !known.has(artistKey(r.artist))) known.set(artistKey(r.artist), byId.get(r.artist_mbid));
+  return (credit) => {
+    const lead = leadOf(credit);
+    const d = (lead && known.get(artistKey(lead))) || known.get(artistKey(credit));
+    if (d) d.parsed ??= JSON.parse(d.groups);
+    return d || null;
+  };
+}
 
 async function autoLink(env, row) {
-  const known = await env.DB.prepare(`SELECT r.artist_mbid, d.groups FROM record r JOIN discography d ON d.id = r.artist_mbid
-    WHERE r.artist = ? AND d.deleted_at IS NULL LIMIT 1`).bind(row.artist).first();
+  const known = (await lookedUp(env))(row.artist);
   if (!known) return;
-  row.artist_mbid = known.artist_mbid;
-  const g = row.release_group_mbid ? null : findGroup(row.title, JSON.parse(known.groups));
+  row.artist_mbid = known.id;
+  const g = row.release_group_mbid ? null : findGroup(row.title, known.parsed);
   if (g) {
     row.release_group_mbid = g.id;
     row.year ??= yearOf(g);
@@ -339,10 +357,7 @@ async function importDiscogs(request, env) {
   const key = (r) => `${r.artist.toLowerCase()}\n${r.title.toLowerCase()}\n${r.format}`;
   const byHand = new Map(existing.filter((r) => !r.discogs_id).map((r) => [key(r), r.id]));
   // Artists already looked up on MusicBrainz: their new records go straight into the grid.
-  const names = [...new Set(releases.map((i) => i && typeof i === 'object' && fromDiscogs(i)?.artist).filter(Boolean))];
-  const looked = new Map(names.length ? (await env.DB.prepare(`SELECT r.artist, r.artist_mbid, d.groups FROM record r
-    JOIN discography d ON d.id = r.artist_mbid WHERE d.deleted_at IS NULL AND r.artist IN (SELECT value FROM json_each(?))
-    GROUP BY r.artist`).bind(JSON.stringify(names)).all()).results.map((d) => [d.artist, d]) : []);
+  const looked = await lookedUp(env);
 
   const now = Date.now();
   const out = { added: 0, linked: 0, already: 0, otherFormat: 0 };
@@ -360,13 +375,13 @@ async function importDiscogs(request, env) {
         .bind(r.discogs_id, r.pressing_year, r.label, r.catno, r.genre, now, match));
       out.linked++;
     } else {
-      const d = looked.get(r.artist);
-      const g = d ? findGroup(r.title, (d.parsed ??= JSON.parse(d.groups))) : null;
+      const d = looked(r.artist);
+      const g = d ? findGroup(r.title, d.parsed) : null;
       statements.push(env.DB.prepare(`INSERT INTO record (id, artist, title, format, year, pressing_year, label, catno, genre,
         discogs_id, artist_mbid, release_group_mbid, is_public, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
         .bind(crypto.randomUUID(), r.artist, r.title, r.format, yearOf(g), r.pressing_year, r.label, r.catno, r.genre,
-          r.discogs_id, d?.artist_mbid ?? null, g?.id ?? null, now, now));
+          r.discogs_id, d?.id ?? null, g?.id ?? null, now, now));
       out.added++;
     }
   }

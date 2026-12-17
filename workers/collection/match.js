@@ -47,3 +47,28 @@ export function findGroup(title, groups) {
   const loose = bare(title);
   return groups.filter((g) => bare(g.title) === loose).sort(order)[0] || null;
 }
+
+// ── Which artist a record is filed under ──────────────────────────────
+// A credit can name a leader and who plays with them: 'Neil Young & Crazy Horse', 'Neil Young
+// With Crazy Horse', 'Stephen Stills, Manassas', 'Mike Bloomfield / Al Kooper / Stephen Stills'.
+// Those go under the leader, but only when the leader is an artist of their own in the
+// collection: 'Simon & Garfunkel' and 'Crosby, Stills, Nash & Young' are acts, not a leader.
+
+// 'The Band' and 'Band, The' aside, the same artist written two ways gets one key.
+export const artistKey = (name) => norm(name).replace(/^the /, '');
+
+const JOINS = /\s+(?:&|and|with|feat\.?|featuring|ft\.?|vs\.?|\+)\s+|\s+\/\s+|,\s+/i;
+
+// The first name in a credit with more than one, or null.
+export function leadOf(credit) {
+  const s = String(credit || '').trim();
+  const lead = s.split(JOINS)[0].trim();
+  return lead && lead !== s ? lead : null;
+}
+
+// The name a credit is filed under. `known` maps artistKey() → the name to show, for every
+// artist the collection has on its own (credits and looked-up discographies).
+export function mainArtist(credit, known) {
+  const lead = leadOf(credit);
+  return (lead && known.get(artistKey(lead))) || known.get(artistKey(credit)) || String(credit || '').trim();
+}

@@ -1,7 +1,7 @@
 // Checks match.js, the title matching between records and MusicBrainz release groups.
 //   node check-match.mjs
 import assert from 'node:assert/strict';
-import { norm, bare, kind, yearOf, findGroup } from './match.js';
+import { norm, bare, kind, yearOf, findGroup, artistKey, leadOf, mainArtist } from './match.js';
 
 assert.equal(norm('Déjà Vu'), 'deja vu');
 assert.equal(norm('Rust Never Sleeps!'), 'rust never sleeps');
@@ -33,5 +33,24 @@ assert.equal(kind(groups[0]), 'studio');
 assert.equal(yearOf(groups[0]), 1970);
 assert.equal(yearOf(G('x', 't', '')), null);
 assert.equal(yearOf(null), null);
+
+// Filing a credit under its leader, only when the leader is an artist here on their own.
+const known = new Map(['Neil Young', 'Stephen Stills', 'Simon & Garfunkel', 'The Band', 'Crosby, Stills & Nash']
+  .map((n) => [artistKey(n), n]));
+assert.equal(mainArtist('Neil Young & Crazy Horse', known), 'Neil Young');
+assert.equal(mainArtist('Neil Young With Crazy Horse', known), 'Neil Young');
+assert.equal(mainArtist('Neil Young & The Shocking Pinks', known), 'Neil Young');
+assert.equal(mainArtist('neil young', known), 'Neil Young', 'one spelling for the same artist');
+assert.equal(mainArtist('Stephen Stills, Manassas', known), 'Stephen Stills');
+assert.equal(mainArtist('Simon & Garfunkel', known), 'Simon & Garfunkel', 'an act stays whole');
+assert.equal(mainArtist('Crosby, Stills, Nash & Young', known), 'Crosby, Stills, Nash & Young');
+assert.equal(mainArtist('Crosby, Stills & Nash', known), 'Crosby, Stills & Nash');
+assert.equal(mainArtist('Mike Bloomfield / Al Kooper / Stephen Stills', known), 'Mike Bloomfield / Al Kooper / Stephen Stills',
+  'the leader is not an artist here on their own');
+assert.equal(mainArtist('Band', known), 'The Band');
+assert.equal(mainArtist('AC/DC', known), 'AC/DC');
+assert.equal(leadOf('AC/DC'), null, 'a slash without spaces is part of the name');
+assert.equal(leadOf('Mike Bloomfield / Al Kooper / Stephen Stills'), 'Mike Bloomfield');
+assert.equal(leadOf('Neil Young'), null);
 
 console.log('discography matching: all checks passed');
