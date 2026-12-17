@@ -8,8 +8,8 @@
 // (MusicBrainz, like Discogs, throttles the Worker's shared Cloudflare IPs) and stored
 // by the Worker; covers come from the Cover Art Archive.
 
-import { artistKey, findGroup, kind, leadOf, mainArtist, yearOf } from '../workers/collection/match.js?v=20261217b';
-import { fromSearch } from '../workers/collection/discogs.js?v=20261217a';
+import { artistKey, bare, findGroup, kind, leadOf, mainArtist, plain, yearOf } from '../workers/collection/match.js?v=20261217c';
+import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const WORKER_URL = LOCAL ? 'http://127.0.0.1:8787' : 'https://benvoet-collection.voetben.workers.dev';
@@ -1005,6 +1005,30 @@ async function albumOf(release, tries) {
   return page['release-groups']?.[0]?.id || null;
 }
 
+// Artists named like `n`, scored by MusicBrainz.
+async function searchArtists(n) {
+  const q = encodeURIComponent(`artist:"${n.replace(/["\\]/g, ' ')}"`);
+  const found = await mb(`artist?query=${q}&limit=5`);
+  return (found.artists || []).filter((a) => a.score >= 70)
+    .map((a) => ({ id: a.id, name: a.name, note: a.disambiguation || a.country || '', score: a.score }));
+}
+
+// An album found by its title and a loose artist name, and the first artist of its credit
+// that the name holds: 'Super Session' by 'Mike Bloomfield Al Kooper' → Mike Bloomfield. Or null.
+async function viaAlbum(title, artist) {
+  const words = (s) => String(s || '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  if (!words(title) || !words(artist)) return null;
+  const q = encodeURIComponent(`releasegroup:"${words(title)}" AND artist:(${words(artist)})`);
+  const found = await mb(`release-group?query=${q}&limit=5`);
+  const key = artistKey(artist);
+  for (const g of found['release-groups'] || []) {
+    if (g.score < 90 || bare(g.title) !== bare(title)) continue;
+    const a = (g['artist-credit'] || []).map((c) => c.artist).find((x) => x && key.includes(artistKey(x.name)));
+    if (a) return { artist: { id: a.id, name: a.name }, group: g.id };
+  }
+  return null;
+}
+
 // The artist and their albums, with the album of each record that has a Discogs link
 // (`exact`, record id → release group); or, when the name is unclear, the candidates.
 async function findArtist(name, recs) {
@@ -1016,20 +1040,31 @@ async function findArtist(name, recs) {
     if (artist) break;
   }
   if (!artist) {
-    const search = async (n) => {
-      const q = encodeURIComponent(`artist:"${n.replace(/["\\]/g, ' ')}"`);
-      const found = await mb(`artist?query=${q}&limit=5`);
-      return (found.artists || []).filter((a) => a.score >= 70)
-        .map((a) => ({ id: a.id, name: a.name, note: a.disambiguation || a.country || '', score: a.score }));
+    // A sure hit whose albums hold one of the records; otherwise the candidates for Ben.
+    const byName = async (n) => {
+      const cands = await searchArtists(n);
+      const [top, next] = cands;
+      if (!top || top.score < 100 || (next && next.score >= 90)) return { cands };
+      const groups = await mbGroups(top.id);
+      return recs.some((r) => findGroup(r.title, groups)) ? { artist: top, groups, exact } : { cands };
     };
-    let cands = await search(name);
+    const clean = plain(name);
+    let res = await byName(clean);
+    if (res.artist) return res;
     // 'Mike Bloomfield / Al Kooper / Stephen Stills' is no artist: Ben picks its leader.
-    if (!cands.length && leadOf(name)) return { cands: await search(leadOf(name)) };
-    const [top, next] = cands;
-    if (!top || top.score < 100 || (next && next.score >= 90)) return { cands };
-    const groups = await mbGroups(top.id);
-    if (!recs.some((r) => findGroup(r.title, groups))) return { cands };
-    return { artist: top, groups, exact };
+    if (!res.cands.length && leadOf(clean)) res = { cands: await searchArtists(leadOf(clean)) };
+    // No sure artist by that name (Nirvana, 'Mike Bloomfield Al Kooper'): the album decides,
+    // else Ben picks from the candidates, else Gemini's names are tried.
+    let album = await viaAlbum(plain(recs[0].title), clean);
+    if (!album && res.cands.length) return res;
+    if (!album) {
+      const hint = await api('POST', '/artist-hint', { artist: name, titles: recs.slice(0, 5).map((r) => r.title) }).catch(() => null);
+      if (!hint?.artist) return { cands: [] };
+      album = hint.album ? await viaAlbum(hint.album, hint.artist) : null;
+      if (!album) return byName(hint.artist);
+    }
+    artist = album.artist;
+    exact.set(recs[0].id, album.group);
   }
   const groups = await mbGroups(artist.id);
   // Imported records whose title isn't an album title: ask MusicBrainz which album they are.
@@ -1098,8 +1133,7 @@ async function fillIn() {
   const summary = (head) => [
     head,
     `Found ${found} ${found === 1 ? 'artist' : 'artists'}, placed ${linked} ${linked === 1 ? 'record' : 'records'} in the grid.`,
-    picks.length && `${picks.length} to pick below.`,
-    missing && `${missing} not on MusicBrainz.`,
+    picks.length && `${picks.length} to pick below${missing ? `, ${missing} of them not found by name` : ''}.`,
   ].filter(Boolean).join(' ');
   try {
     for (const [name, recs] of order) {
@@ -1115,10 +1149,10 @@ async function fillIn() {
       if (res.artist) {
         found++;
         linked += await keepDiscography(recs, res.artist, res.groups, res.exact);
-      } else if (res.cands.length) {
-        picks.push({ name, recs, cands: res.cands });
       } else {
-        missing++;
+        // Not found at all: Ben searches for it himself below.
+        if (!res.cands.length) missing++;
+        picks.push({ name, recs, cands: res.cands });
       }
     }
     msg.textContent = summary(stopFill ? `Stopped after ${i - 1} of ${todo.size}; what's done is kept.` : 'Done.');
@@ -1130,37 +1164,71 @@ async function fillIn() {
       : problem(err);
   }
   filling = false;
+  stopFill = false; // or the picks' own lookups would stop at once
   onRetry = null;
   btn.textContent = 'Fill in discographies';
   renderPicks(picks);
   renderRecords();
 }
 
-// Artists the run couldn't decide on: Ben picks the right one, or none.
+// Artists the run couldn't decide on: Ben picks the right one, searches for it by name or
+// MusicBrainz link, or leaves it.
+const MBID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
 function renderPicks(picks) {
   const box = $('mb-pick');
   box.replaceChildren(...picks.map(({ name, recs, cands }) => {
     const msg = el('span', { class: 'msg' });
+    const busy = (on) => { for (const b of item.querySelectorAll('button, input')) b.disabled = on; };
+    const choose = async (a, chip) => {
+      busy(true);
+      if (chip) chip.textContent = `${a.name} · looking up…`;
+      try {
+        await keepDiscography(recs, a, await mbGroups(a.id));
+        item.remove();
+        renderRecords();
+      } catch (err) {
+        msg.textContent = err.message === 'musicbrainz' ? 'MusicBrainz is busy. Try again in a minute.' : problem(err);
+        busy(false);
+      }
+    };
+    const chip = (a) => el('button', {
+      class: 'chip', type: 'button', text: a.note ? `${a.name} · ${a.note}` : a.name,
+      onclick: (e) => choose(a, e.currentTarget),
+    });
+    const leave = el('button', { class: 'chip', type: 'button', text: 'Leave it', onclick: () => item.remove() });
+    const chips = el('div', { class: 'chips' }, cands.map(chip), leave);
+    const field = el('input', {
+      class: 'input', type: 'search', autocomplete: 'off', enterkeyhint: 'search', spellcheck: 'false',
+      placeholder: 'Artist name or MusicBrainz link', 'aria-label': `Find ${name} on MusicBrainz`,
+    });
+    const find = el('form', {
+      class: 'pick__find',
+      onsubmit: async (e) => {
+        e.preventDefault();
+        const v = field.value.trim();
+        if (!v) return;
+        msg.textContent = '';
+        busy(true);
+        try {
+          const id = v.match(MBID)?.[0];
+          if (id) {
+            const a = await mb(`artist/${id.toLowerCase()}?`);
+            return await choose({ id: a.id, name: a.name });
+          }
+          const found = await searchArtists(v);
+          chips.replaceChildren(...found.map(chip), leave);
+          msg.textContent = found.length ? '' : 'Nothing by that name. Paste the artist\'s MusicBrainz link instead.';
+        } catch (err) {
+          msg.textContent = err.status === 404 ? 'No MusicBrainz artist at that link.'
+            : err.message === 'musicbrainz' ? 'MusicBrainz is busy. Try again in a minute.' : problem(err);
+        }
+        busy(false);
+      },
+    }, field, el('button', { class: 'chip', type: 'submit', text: 'Search' }));
     const item = el('div', { class: 'pick' },
-      el('p', { class: 'pick__q' }, 'Which ', el('b', { text: name }), '?'),
-      el('div', { class: 'chips' },
-        cands.map((a) => el('button', {
-          class: 'chip', type: 'button', text: a.note ? `${a.name} · ${a.note}` : a.name,
-          onclick: async (e) => {
-            for (const b of item.querySelectorAll('button')) b.disabled = true;
-            e.currentTarget.textContent = `${a.name} · looking up…`;
-            try {
-              await keepDiscography(recs, a, await mbGroups(a.id));
-              item.remove();
-              renderRecords();
-            } catch (err) {
-              msg.textContent = err.message === 'musicbrainz' ? 'MusicBrainz is busy. Try again in a minute.' : problem(err);
-              for (const b of item.querySelectorAll('button')) b.disabled = false;
-            }
-          },
-        })),
-        el('button', { class: 'chip', type: 'button', text: 'None of these', onclick: () => item.remove() })),
-      msg);
+      el('p', { class: 'pick__q' }, cands.length ? 'Which ' : 'Who is ', el('b', { text: name }), '?'),
+      chips, find, msg);
     return item;
   }));
 }

@@ -61,6 +61,18 @@ assert.equal(r.artist, 'Nirvana');
 assert.equal(r.year, null);
 assert.equal(r.genre, null);
 assert.equal(r.thumb, null);
+// Discogs' " = translation" leaves the name and title as MusicBrainz writes them.
+r = fromSearch({ id: 36, title: 'Yellow Magic Orchestra = イエロー・マジック・オーケストラ - Solid State Survivor = ソリッド・ステイト・サヴァイヴァー' });
+assert.equal(r.artist, 'Yellow Magic Orchestra');
+assert.equal(r.title, 'Solid State Survivor');
+assert.equal(fromSearch({ id: 37, title: 'A = Ä & B = Ö - X' }).artist, 'A & B');
+r = fromDiscogs(item({
+  id: 8, title: 'Solid State Survivor = ソリッド・ステイト・サヴァイヴァー', year: 1979, formats: [{ name: 'Vinyl' }],
+  artists: [{ name: 'Yellow Magic Orchestra = イエロー・マジック・オーケストラ', join: '' }],
+}));
+assert.equal(r.artist, 'Yellow Magic Orchestra');
+assert.equal(r.title, 'Solid State Survivor');
+
 assert.equal(fromSearch({ id: 35, title: 'No dash here' }), null);
 assert.equal(fromSearch({}), null);
 

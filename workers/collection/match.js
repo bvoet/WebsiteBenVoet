@@ -66,6 +66,10 @@ export function leadOf(credit) {
   return lead && lead !== s ? lead : null;
 }
 
+// A name or title without Discogs' marks, as MusicBrainz writes it: 'Yellow Magic Orchestra
+// = イエロー・マジック・オーケストラ' → 'Yellow Magic Orchestra', 'Nirvana (2)', 'Neil Young*'.
+export const plain = (s) => String(s || '').replace(/\s=\s.*$/, '').replace(/\s\(\d+\)$/, '').replace(/\*$/, '').trim();
+
 // The name a credit is filed under. `known` maps artistKey() → the name to show, for every
 // artist the collection has on its own (credits and looked-up discographies).
 export function mainArtist(credit, known) {

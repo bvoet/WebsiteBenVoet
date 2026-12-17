@@ -10,8 +10,9 @@ export function fromDiscogs(item) {
   const names = (b.formats || []).map((f) => f.name);
   const format = names.includes('Vinyl') ? 'vinyl' : names.includes('CD') ? 'cd' : null;
   if (!format) return null;
-  // "Nirvana (2)" and "Neil Young*" are Discogs' disambiguation and name-variation marks.
-  const name = (s) => String(s || '').replace(/\s\(\d+\)$/, '').replace(/\*$/, '').trim();
+  // "Nirvana (2)" and "Neil Young*" are Discogs' disambiguation and name-variation marks;
+  // "Yellow Magic Orchestra = イエロー・マジック・オーケストラ" adds a translation.
+  const name = (s) => String(s || '').replace(/\s=\s.*$/, '').replace(/\s\(\d+\)$/, '').replace(/\*$/, '').trim();
   const artists = b.artists || [];
   const artist = artists.map((a, i) => name(a.name)
     + (i === artists.length - 1 ? '' : !a.join || a.join === ',' ? ', ' : ` ${a.join} `)).join('');
@@ -19,7 +20,7 @@ export function fromDiscogs(item) {
   const catno = label?.catno && label.catno.toLowerCase() !== 'none' ? label.catno : null;
   return {
     artist: (artist || 'Unknown artist').slice(0, 200),
-    title: String(b.title).trim().slice(0, 200),
+    title: String(b.title).replace(/\s=\s.*$/, '').trim().slice(0, 200),
     format,
     pressing_year: b.year >= 1900 && b.year <= 2100 ? b.year : null,
     label: label ? name(label.name).slice(0, 120) || null : null,
@@ -37,8 +38,9 @@ export function fromSearch(hit) {
   const full = String(hit?.title || '');
   const cut = full.indexOf(' - ');
   if (!hit?.id || cut < 1) return null;
-  const artist = full.slice(0, cut).replace(/\s\(\d+\)(?=$|\s|,)/g, '').replace(/\*(?=$|\s|,)/g, '').trim();
-  const title = full.slice(cut + 3).trim();
+  const artist = full.slice(0, cut).replace(/ = [^,&/]*?(?=\s*[,&/]|$)/g, '')
+    .replace(/\s\(\d+\)(?=$|\s|,)/g, '').replace(/\*(?=$|\s|,)/g, '').trim();
+  const title = full.slice(cut + 3).replace(/\s=\s.*$/, '').trim();
   const year = Number(hit.year);
   return {
     id: hit.id,

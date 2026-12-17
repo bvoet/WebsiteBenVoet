@@ -1,7 +1,7 @@
 // Checks match.js, the title matching between records and MusicBrainz release groups.
 //   node check-match.mjs
 import assert from 'node:assert/strict';
-import { norm, bare, kind, yearOf, findGroup, artistKey, leadOf, mainArtist } from './match.js';
+import { norm, bare, kind, yearOf, findGroup, artistKey, leadOf, mainArtist, plain } from './match.js';
 
 assert.equal(norm('Déjà Vu'), 'deja vu');
 assert.equal(norm('Rust Never Sleeps!'), 'rust never sleeps');
@@ -52,5 +52,10 @@ assert.equal(mainArtist('AC/DC', known), 'AC/DC');
 assert.equal(leadOf('AC/DC'), null, 'a slash without spaces is part of the name');
 assert.equal(leadOf('Mike Bloomfield / Al Kooper / Stephen Stills'), 'Mike Bloomfield');
 assert.equal(leadOf('Neil Young'), null);
+
+assert.equal(plain('Yellow Magic Orchestra = イエロー・マジック・オーケストラ'), 'Yellow Magic Orchestra');
+assert.equal(plain('Nirvana (2)'), 'Nirvana');
+assert.equal(plain('Neil Young*'), 'Neil Young');
+assert.equal(plain('E=MC²'), 'E=MC²');
 
 console.log('discography matching: all checks passed');

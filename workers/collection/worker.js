@@ -11,7 +11,7 @@
 // Secret (wrangler secret put ADMIN_PASSWORD, or Settings → Variables and Secrets):
 //   ADMIN_PASSWORD
 //   DISCOGS_TOKEN    handed to the signed-in page/app by GET /discogs (Discogs → Settings → Developers)
-//   GEMINI_API_KEY   for POST /identify (Google AI Studio, in a project WITHOUT billing)
+//   GEMINI_API_KEY   for POST /identify and /artist-hint (Google AI Studio, in a project WITHOUT billing)
 // Binding: DB (D1), see wrangler.jsonc. See README.md here. No secrets live in this file.
 
 import { fromDiscogs } from './discogs.js';
@@ -168,6 +168,8 @@ async function route(request, env) {
   if (method === 'POST' && pathname === '/import/discogs') return importDiscogs(request, env);
   // POST /identify { image }: a photo of a piece of gear → Gemini's guess at what it is.
   if (method === 'POST' && pathname === '/identify') return identify(request, env);
+  // POST /artist-hint { artist, titles }: Gemini's search terms for an artist MusicBrainz didn't find.
+  if (method === 'POST' && pathname === '/artist-hint') return artistHint(request, env);
 
   // PUT /<table>/<id> creates or updates; DELETE /<table>/<id> leaves a tombstone.
   const [table, id] = parts;
@@ -483,14 +485,9 @@ const IDENTIFY_PROMPT = `This photo shows a piece of music gear: a guitar, bass,
 - "note": one short sentence on what you recognised it by or what you're unsure of, at most 160 characters, in English, no markdown.
 If the photo shows no music gear, leave make and model empty, use "other" and say so in the note.`;
 
-async function identify(request, env) {
-  let body;
-  try { body = await request.json(); } catch { body = null; }
-  const image = body?.image;
-  if (typeof image !== 'string' || image.length < 1000 || image.length > IMAGE_MAX || !image.startsWith('/9j/')
-    || !/^[A-Za-z0-9+/]+=*$/.test(image)) return json({ error: 'input', detail: 'image' }, 400);
+// Gemini's JSON answer to `input` in the shape of `schema`, or an error Response.
+async function gemini(env, input, schema) {
   if (!env.GEMINI_API_KEY) return json({ error: 'not set up', detail: 'GEMINI_API_KEY' }, 500);
-
   let res;
   for (const model of env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...GEMINI_MODELS] : GEMINI_MODELS) {
     res = await fetch(GEMINI_API, {
@@ -498,10 +495,10 @@ async function identify(request, env) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY, 'Api-Revision': '2026-05-20' },
       body: JSON.stringify({
         model,
-        input: [{ type: 'text', text: IDENTIFY_PROMPT }, { type: 'image', data: image, mime_type: 'image/jpeg' }],
+        input,
         store: false,
         generation_config: { thinking_level: 'low' },
-        response_format: { type: 'text', mime_type: 'application/json', schema: GEAR_GUESS },
+        response_format: { type: 'text', mime_type: 'application/json', schema },
       }),
     });
     if (res.status !== 503) break;
@@ -520,7 +517,18 @@ async function identify(request, env) {
   } catch {
     g = null;
   }
-  if (!g || typeof g !== 'object') return json({ error: 'upstream', detail: 'no answer' }, 502);
+  return g && typeof g === 'object' ? g : json({ error: 'upstream', detail: 'no answer' }, 502);
+}
+
+async function identify(request, env) {
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const image = body?.image;
+  if (typeof image !== 'string' || image.length < 1000 || image.length > IMAGE_MAX || !image.startsWith('/9j/')
+    || !/^[A-Za-z0-9+/]+=*$/.test(image)) return json({ error: 'input', detail: 'image' }, 400);
+
+  const g = await gemini(env, [{ type: 'text', text: IDENTIFY_PROMPT }, { type: 'image', data: image, mime_type: 'image/jpeg' }], GEAR_GUESS);
+  if (g instanceof Response) return g;
   const str = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
   return json({
     category: TABLES.gear.category[1].includes(g.category) ? g.category : 'other',
@@ -531,4 +539,30 @@ async function identify(request, env) {
     confidence: ['high', 'medium', 'low'].includes(g.confidence) ? g.confidence : 'low',
     note: str(g.note, 200),
   });
+}
+
+// Names for MusicBrainz's search when a record's credit finds nothing there: a credit like
+// 'Mike Bloomfield Al Kooper' (no join) or one in two scripts. Gemini only suggests search
+// terms; the page checks them against MusicBrainz, since a model makes up ids. Nothing is stored.
+const ARTIST_HINT = {
+  type: 'object',
+  properties: { artist: { type: 'string' }, album: { type: 'string' } },
+  required: ['artist', 'album'],
+};
+
+async function artistHint(request, env) {
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const artist = clean(body?.artist, 'text', 200);
+  const titles = Array.isArray(body?.titles) ? body.titles.slice(0, 5).map((t) => clean(t, 'text', 200)).filter(Boolean) : [];
+  if (!artist || !titles.length) return json({ error: 'input', detail: 'artist' }, 400);
+  const prompt = `A record collection credits these albums to the artist ${JSON.stringify(artist)}: ${JSON.stringify(titles)}.
+MusicBrainz can't find that artist name. Give the names to search MusicBrainz with:
+- "artist": the one artist MusicBrainz files the first album under, written as MusicBrainz writes it. For a collaboration of named people (e.g. "Mike Bloomfield Al Kooper"), the first person named. Leave out translations, Discogs numbers like "(2)" and anything that isn't part of the name. Use the Latin-script name when the artist has one.
+- "album": the first album's title as MusicBrainz writes it, without translations or edition notes.
+Leave a field empty rather than guess when you don't know.`;
+  const g = await gemini(env, [{ type: 'text', text: prompt }], ARTIST_HINT);
+  if (g instanceof Response) return g;
+  const str = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, 200) : '');
+  return json({ artist: str(g.artist), album: str(g.album) });
 }

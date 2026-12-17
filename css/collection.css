@@ -936,6 +936,18 @@ button.row__head:focus-visible {
   font-size: 15px;
 }
 
+.pick__find {
+  display: flex;
+  gap: 6px;
+  max-width: 480px;
+  margin-top: 10px;
+}
+
+.pick__find .input {
+  flex: 1;
+  min-width: 0;
+}
+
 .pick .msg {
   display: block;
   margin-top: 8px;

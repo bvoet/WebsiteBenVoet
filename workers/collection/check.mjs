@@ -167,6 +167,15 @@ if (!/GEMINI_API_KEY=/.test(readFileSync(new URL('.dev.vars', import.meta.url), 
   assert.deepEqual([r.status, r.body.error], [500, 'not set up']);
 }
 
+// Artist hint: token only, a credit and at least one title.
+assert.equal((await call('POST', '/artist-hint', { artist: 'X', titles: ['Y'] })).status, 401);
+assert.equal((await call('POST', '/artist-hint', { artist: 'X', titles: [] }, token)).status, 400);
+assert.equal((await call('POST', '/artist-hint', { artist: 'X'.repeat(201), titles: ['Y'] }, token)).status, 400);
+if (!/GEMINI_API_KEY=/.test(readFileSync(new URL('.dev.vars', import.meta.url), 'utf8'))) {
+  r = await call('POST', '/artist-hint', { artist: 'X', titles: ['Y'] }, token);
+  assert.deepEqual([r.status, r.body.error], [500, 'not set up']);
+}
+
 // Sign out kills the token.
 assert.equal((await call('POST', '/logout', null, token)).status, 200);
 assert.equal((await call('GET', '/all', null, token)).status, 401);
