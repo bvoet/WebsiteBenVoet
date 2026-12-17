@@ -28,3 +28,24 @@ export function fromDiscogs(item) {
     discogs_id: b.id,
   };
 }
+
+// One result of Discogs' database search for albums (type=master) → the album's fields, or null.
+// The result names artist and album in one title, "Neil Young & Crazy Horse - Ragged Glory"; the
+// artist is everything before the first " - " (album titles hold " - " more often than names do).
+// Its year is the original release, as a string.
+export function fromSearch(hit) {
+  const full = String(hit?.title || '');
+  const cut = full.indexOf(' - ');
+  if (!hit?.id || cut < 1) return null;
+  const artist = full.slice(0, cut).replace(/\s\(\d+\)(?=$|\s|,)/g, '').replace(/\*(?=$|\s|,)/g, '').trim();
+  const title = full.slice(cut + 3).trim();
+  const year = Number(hit.year);
+  return {
+    id: hit.id,
+    artist: artist.slice(0, 200),
+    title: title.slice(0, 200),
+    year: year >= 1900 && year <= 2100 ? year : null,
+    genre: hit.genre?.[0]?.slice(0, 60) || null,
+    thumb: /^https:\/\//.test(hit.thumb || '') ? hit.thumb : null,
+  };
+}

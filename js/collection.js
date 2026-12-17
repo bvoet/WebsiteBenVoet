@@ -9,6 +9,7 @@
 // by the Worker; covers come from the Cover Art Archive.
 
 import { findGroup, kind, yearOf } from '../workers/collection/match.js?v=20261217a';
+import { fromSearch } from '../workers/collection/discogs.js?v=20261217a';
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const WORKER_URL = LOCAL ? 'http://127.0.0.1:8787' : 'https://benvoet-collection.voetben.workers.dev';
@@ -276,6 +277,7 @@ function form(table, row, { isNew, onDone }) {
 
   const f = el('form', { class: 'editor', novalidate: true },
     table === 'gear' ? identifyBar(() => f) : null,
+    table === 'record' && isNew ? findBar(() => f) : null,
     el('div', { class: 'editor__fields' }, fields),
     el('div', { class: 'editor__keys' }, saveBtn, cancel, del, msg));
 
@@ -297,7 +299,7 @@ function form(table, row, { isNew, onDone }) {
     onDone(true);
   });
 
-  requestAnimationFrame(() => f.querySelector('input:not([type=checkbox]), select')?.focus());
+  requestAnimationFrame(() => f.querySelector('input:not([type=checkbox]):not([type=file]), select')?.focus());
   return f;
 }
 
@@ -338,6 +340,126 @@ function identifyBar(getForm) {
     btn.disabled = false;
   });
   return el('div', { class: 'identify' }, btn, file, note);
+}
+
+// New records: type the album (and the artist if needed), pick it from Discogs' album search,
+// and its artist, title, original year and genre fill the form. Discogs is called from this
+// browser (it throttles Cloudflare's shared IPs) with the token the Worker hands over.
+let discogsToken = null;
+
+async function findAlbums(q, signal) {
+  discogsToken ||= (await api('GET', '/discogs')).token;
+  const res = await fetch(`https://api.discogs.com/database/search?type=master&per_page=8&q=${encodeURIComponent(q)}`,
+    { headers: { Authorization: `Discogs token=${discogsToken}` }, signal });
+  if (!res.ok) throw Object.assign(new Error('discogs'), { status: res.status });
+  return ((await res.json()).results || []).map(fromSearch).filter(Boolean);
+}
+
+function findBar(getForm) {
+  const listId = `find-${Math.random().toString(36).slice(2, 8)}`;
+  const input = el('input', {
+    class: 'input', type: 'search', autocomplete: 'off', enterkeyhint: 'search', spellcheck: 'false',
+    placeholder: 'Find the album: title, and the artist if needed', 'aria-label': 'Find the album on Discogs',
+    role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': listId,
+  });
+  const list = el('ul', { class: 'find__list', role: 'listbox', id: listId, 'aria-label': 'Albums on Discogs', hidden: true });
+  const note = el('p', { class: 'identify__note', role: 'status', 'aria-live': 'polite' });
+  let albums = [];
+  let active = -1;
+  let timer = 0;
+  let pending = null;
+  let shownFor = ''; // the text the listed albums were found for
+
+  const close = () => {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    active = -1;
+  };
+  const mark = (i) => {
+    active = i;
+    [...list.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === i)));
+    if (i >= 0) {
+      input.setAttribute('aria-activedescendant', list.children[i].id);
+      list.children[i].scrollIntoView({ block: 'nearest' });
+    } else input.removeAttribute('aria-activedescendant');
+  };
+  const pick = (a) => {
+    const f = getForm();
+    f.elements.artist.value = a.artist;
+    f.elements.title.value = a.title;
+    f.elements.year.value = a.year ?? '';
+    if (a.genre) f.elements.genre.value = a.genre;
+    close();
+    input.value = '';
+    note.textContent = `${a.artist} – ${a.title}${a.year ? ` (${a.year})` : ''} filled in. Pick the format, then Add.`;
+    f.elements.format.focus();
+  };
+  const show = () => {
+    list.replaceChildren(...albums.map((a, i) => el('li', {
+      class: 'find__item', role: 'option', id: `${listId}-${i}`, 'aria-selected': 'false',
+      onmousedown: (e) => e.preventDefault(), // keeps focus in the box
+      onclick: () => pick(a),
+    },
+    a.thumb ? el('img', { class: 'find__cover', src: a.thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })
+      : el('span', { class: 'find__cover' }),
+    el('span', { class: 'find__text' },
+      el('strong', { text: a.title }),
+      el('span', { text: [a.artist, a.year, a.genre].filter(Boolean).join(' · ') })))));
+    list.hidden = !albums.length;
+    input.setAttribute('aria-expanded', String(!!albums.length));
+    active = -1;
+  };
+  const search = async () => {
+    const q = input.value.trim();
+    pending?.abort();
+    if (q.length < 2) { albums = []; show(); note.textContent = ''; return; }
+    const ctl = new AbortController();
+    pending = ctl;
+    note.textContent = 'Searching Discogs…';
+    try {
+      albums = await findAlbums(q, ctl.signal);
+      if (ctl.signal.aborted) return;
+      shownFor = q;
+      show();
+      note.textContent = albums.length ? '' : 'Nothing on Discogs by that name. Try fewer words, or fill it in below.';
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      albums = [];
+      show();
+      note.textContent = err.body?.detail === 'DISCOGS_TOKEN' ? "The Discogs token isn't set up yet (see workers/collection/README.md)."
+        : err.status === 401 ? 'You were signed out. Sign in again.'
+        : err.status === 429 ? 'Discogs is busy. Wait a few seconds and type again.'
+        : err.message === 'discogs' ? `Discogs refused the search (${err.status}).`
+        : "Can't reach Discogs right now. Fill it in below.";
+    }
+  };
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(search, 350);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && albums.length) {
+      e.preventDefault();
+      if (list.hidden) show();
+      mark(Math.min(active + 1, albums.length - 1));
+    } else if (e.key === 'ArrowUp' && !list.hidden) {
+      e.preventDefault();
+      mark(Math.max(active - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault(); // never submits the form from here
+      if (!list.hidden && albums.length && shownFor === input.value.trim()) pick(albums[Math.max(active, 0)]);
+      else { clearTimeout(timer); search(); }
+    } else if (e.key === 'Escape' && !list.hidden) {
+      e.preventDefault();
+      close();
+    }
+  });
+  input.addEventListener('blur', () => setTimeout(close, 150));
+  input.addEventListener('focus', () => { if (albums.length && input.value.trim()) show(); });
+
+  return el('div', { class: 'identify find' }, input, list, note);
 }
 
 // A photo as a JPEG of at most 1024 px a side, in base64. Also turns an iPhone's HEIC into JPEG.

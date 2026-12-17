@@ -1,7 +1,7 @@
 // Checks the Discogs → record mapping on hand-written items shaped like Discogs' collection API.
 //   node check-discogs.mjs
 import assert from 'node:assert/strict';
-import { fromDiscogs } from './discogs.js';
+import { fromDiscogs, fromSearch } from './discogs.js';
 
 const item = (b) => ({ id: b.id, instance_id: 1, basic_information: b });
 
@@ -47,5 +47,21 @@ assert.equal(r.format, 'vinyl');
 assert.equal(fromDiscogs(item({ id: 9, title: 'Tape', formats: [{ name: 'Cassette' }], artists: [{ name: 'X' }] })), null);
 assert.equal(fromDiscogs(item({ id: 10, title: 'Files', formats: [{ name: 'File' }], artists: [{ name: 'X' }] })), null);
 assert.equal(fromDiscogs({}), null);
+
+// Album search results: artist and album split at the first " - ", marks dropped, year a string.
+assert.deepEqual(fromSearch({
+  id: 33, type: 'master', title: 'Neil Young* & Crazy Horse (2) - Live Rust - Remastered', year: '1979',
+  genre: ['Rock'], thumb: 'https://i.discogs.com/x.jpg',
+}), {
+  id: 33, artist: 'Neil Young & Crazy Horse', title: 'Live Rust - Remastered', year: 1979, genre: 'Rock',
+  thumb: 'https://i.discogs.com/x.jpg',
+});
+r = fromSearch({ id: 34, title: 'Nirvana (2) - Nevermind', year: '', genre: [], thumb: '' });
+assert.equal(r.artist, 'Nirvana');
+assert.equal(r.year, null);
+assert.equal(r.genre, null);
+assert.equal(r.thumb, null);
+assert.equal(fromSearch({ id: 35, title: 'No dash here' }), null);
+assert.equal(fromSearch({}), null);
 
 console.log('discogs mapping: all checks passed');
