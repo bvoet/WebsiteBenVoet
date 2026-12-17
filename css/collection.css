@@ -923,6 +923,24 @@ button.row__head:focus-visible {
   font-weight: 700;
 }
 
+/* Fill in discographies, folded away: it's only needed for an artist new to the collection. */
+.more {
+  margin: -4px 0 16px;
+}
+
+.more summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.more[open] summary {
+  margin-bottom: 8px;
+}
+
 /* Artists the fill-in run couldn't decide on. */
 .pick {
   margin-bottom: 12px;

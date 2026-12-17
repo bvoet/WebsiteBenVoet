@@ -877,48 +877,6 @@ function recordRow(r, filedUnder) {
     slot);
 }
 
-// Imports the Discogs collection one page per request (the Worker's limit), showing progress.
-async function importDiscogs() {
-  const btn = $('import');
-  const msg = $('import-msg');
-  btn.disabled = true;
-  const total = { added: 0, linked: 0, already: 0, otherFormat: 0 };
-  try {
-    // Discogs is called from this browser, not from the Worker: Discogs throttles by IP,
-    // and Cloudflare's IPs are shared. The Worker hands over the token and saves each page.
-    msg.textContent = 'Importing from Discogs…';
-    const { token, perPage } = await api('GET', '/discogs');
-    const discogs = async (path) => {
-      const res = await fetch(`https://api.discogs.com${path}`, { headers: { Authorization: `Discogs token=${token}` } });
-      if (!res.ok) throw Object.assign(new Error('discogs'), { status: res.status, body: { error: 'discogs', status: res.status } });
-      return res.json();
-    };
-    const { username } = await discogs('/oauth/identity');
-    for (let page = 1, pages = 1; page <= pages; page++) {
-      msg.textContent = `Importing from Discogs… page ${page}${pages > 1 ? ` of ${pages}` : ''}`;
-      const list = await discogs(`/users/${encodeURIComponent(username)}/collection/folders/0/releases`
-        + `?page=${page}&per_page=${perPage}&sort=artist`);
-      pages = list.pagination?.pages || 1;
-      const r = await api('POST', '/import/discogs', { releases: list.releases || [] });
-      for (const k of Object.keys(total)) total[k] += r[k];
-    }
-    msg.textContent = [
-      `Added ${total.added}`,
-      total.linked && `linked ${total.linked} you'd typed in`,
-      total.already && `${total.already} already here`,
-      total.otherFormat && `skipped ${total.otherFormat} that aren't vinyl or CD`,
-    ].filter(Boolean).join(', ') + '.';
-    await load();
-  } catch (err) {
-    msg.textContent = err.body?.detail === 'DISCOGS_TOKEN'
-      ? 'The Discogs token isn\'t set up yet (see workers/collection/README.md).'
-      : err.status === 429 ? 'Discogs is busy. Wait a minute and press Import again; records already imported are skipped.'
-        : err.body?.error === 'discogs' ? `Discogs refused the request (${err.body.status}). Check the token.`
-          : problem(err);
-  }
-  btn.disabled = false;
-}
-
 // ── Filling in discographies from MusicBrainz ─────────────────────────
 // For every artist with records that aren't linked yet: find the artist on MusicBrainz,
 // fetch their albums and EPs (official ones: release-group-status=website-default leaves
@@ -1316,7 +1274,6 @@ function wire() {
     }, true);
   });
 
-  $('import').addEventListener('click', importDiscogs);
   $('fill-in').addEventListener('click', fillIn);
   for (const chip of document.querySelectorAll('[data-view]')) {
     chip.addEventListener('click', () => {

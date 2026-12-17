@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261217a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261211a" />
-  <link rel="stylesheet" href="../css/collection.css?v=20261217g" />
+  <link rel="stylesheet" href="../css/collection.css?v=20261217h" />
 </head>
 <body class="t-collection">
   <header class="site-bar">
@@ -101,16 +101,17 @@
           <input class="input" id="f-q" type="search" autocomplete="off" placeholder="Title, label, genre…" />
         </label>
         <button class="key" type="button" id="add-record" data-owner hidden>Add record</button>
-        <button class="chip" type="button" id="import" data-owner hidden>Import from Discogs</button>
-        <button class="chip" type="button" id="fill-in" data-owner hidden>Fill in discographies</button>
       </div>
+      <details class="more" data-owner hidden>
+        <summary>More</summary>
+        <button class="chip" type="button" id="fill-in">Fill in discographies</button>
+      </details>
       <div class="tools" id="kinds-row" hidden>
         <div class="field">
           <span class="field__label" id="f-kinds-label">In the grid</span>
           <div class="chips" role="group" aria-labelledby="f-kinds-label" id="kinds"></div>
         </div>
       </div>
-      <p class="msg msg--note" id="import-msg" role="status" aria-live="polite"></p>
       <p class="msg msg--note" id="mb-msg" role="status" aria-live="polite"></p>
       <div id="mb-pick"></div>
       <p class="tally" id="tally"></p>
@@ -128,6 +129,6 @@
     </footer>
   </div>
 
-  <script type="module" src="../js/collection.js?v=20261217p"></script>
+  <script type="module" src="../js/collection.js?v=20261217q"></script>
 </body>
 </html>

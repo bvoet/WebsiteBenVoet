@@ -24,8 +24,8 @@ All commands run in this folder (`workers/collection`).
    place it lives. To change it, run the same command again (open sessions stay signed in; to
    sign everything out, `npx wrangler@4 d1 execute benvoet-collection --remote --command "DELETE FROM session"`).
 6. **Discogs (optional):** on discogs.com → Settings → Developers, generate a personal access
-   token, then `npx wrangler@4 secret put DISCOGS_TOKEN` and paste it. "Import from Discogs" on the
-   page (or in the app's menu) then works.
+   token, then `npx wrangler@4 secret put DISCOGS_TOKEN` and paste it. The page's Find the album
+   and the app's barcode scan and Discogs import then work.
 6b. **Gemini (optional):** a key from Google AI Studio (aistudio.google.com/apikey), in a project
    WITHOUT billing so it stays on the free tier; the same kind Tone Match uses. Then
    `npx wrangler@4 secret put GEMINI_API_KEY` (or Settings → Variables and Secrets, type Secret).
