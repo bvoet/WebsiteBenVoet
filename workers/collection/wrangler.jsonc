@@ -8,9 +8,7 @@
     {
       "binding": "DB",
       "database_name": "benvoet-collection",
-      // Replace with the id that `npx wrangler@4 d1 create benvoet-collection` prints.
-      // Local dev (wrangler dev) works with this placeholder.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "a8330b1e-6ab8-4efd-a7ec-7f5e5007ae9f",
       "migrations_dir": "migrations"
     }
   ]
