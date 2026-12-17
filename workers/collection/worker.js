@@ -14,6 +14,7 @@
 // Binding: DB (D1), see wrangler.jsonc. See README.md here. No secrets live in this file.
 
 import { fromDiscogs } from './discogs.js';
+import { findGroup, yearOf } from './match.js';
 
 const ALLOWED_ORIGINS = [
   'https://benvoet.be',
@@ -80,8 +81,14 @@ const TABLES = {
 // What a visitor who isn't signed in sees. No serials, notes, maintenance or problems.
 const PUBLIC_SQL = {
   gear: 'SELECT id, category, make, model, year, finish FROM gear WHERE is_public = 1 AND deleted_at IS NULL ORDER BY category, make, model',
-  record: 'SELECT id, artist, title, format, year, pressing_year, label, genre FROM record WHERE is_public = 1 AND deleted_at IS NULL ORDER BY artist, year, title',
+  record: `SELECT id, artist, title, format, year, pressing_year, label, genre, artist_mbid, release_group_mbid
+    FROM record WHERE is_public = 1 AND deleted_at IS NULL ORDER BY artist, year, title`,
+  // The discographies of artists with a public record (MusicBrainz data, nothing private).
+  discography: `SELECT * FROM discography WHERE deleted_at IS NULL AND id IN
+    (SELECT artist_mbid FROM record WHERE is_public = 1 AND deleted_at IS NULL)`,
 };
+
+const discographies = (rows) => rows.map((d) => ({ ...d, groups: JSON.parse(d.groups) }));
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -111,11 +118,12 @@ async function route(request, env) {
   const method = request.method;
 
   if (method === 'GET' && pathname === '/public') {
-    const [gear, record] = await Promise.all([
+    const [gear, record, discography] = await Promise.all([
       env.DB.prepare(PUBLIC_SQL.gear).all(),
       env.DB.prepare(PUBLIC_SQL.record).all(),
+      env.DB.prepare(PUBLIC_SQL.discography).all(),
     ]);
-    return json({ gear: gear.results, record: record.results });
+    return json({ gear: gear.results, record: record.results, discography: discographies(discography.results) });
   }
 
   if (method === 'POST' && pathname === '/login') return login(request, env);
@@ -134,14 +142,23 @@ async function route(request, env) {
   if (method === 'GET' && pathname === '/all') {
     const since = Number(searchParams.get('since'));
     const out = { now: Date.now() };
-    await Promise.all(Object.keys(TABLES).map(async (t) => {
+    await Promise.all([...Object.keys(TABLES), 'discography'].map(async (t) => {
       const q = since > 0
         ? env.DB.prepare(`SELECT * FROM ${t} WHERE updated_at > ?`).bind(since)
         : env.DB.prepare(`SELECT * FROM ${t} WHERE deleted_at IS NULL`);
       out[t] = (await q.all()).results;
     }));
+    out.discography = discographies(out.discography);
     return json(out);
   }
+
+  // PUT /discography/<artist mbid> { name, groups }: an artist's albums and EPs from MusicBrainz.
+  if (method === 'PUT' && parts[0] === 'discography' && parts.length === 2 && ID.test(parts[1])) {
+    return putDiscography(request, env, parts[1].toLowerCase());
+  }
+  // POST /link { links: [{ id, artist_mbid, release_group_mbid, year }] }: points records at
+  // their artist and album. Only those columns change; a null year keeps the record's own.
+  if (method === 'POST' && pathname === '/link') return link(request, env);
 
   if (method === 'GET' && pathname === '/discogs') {
     if (!env.DISCOGS_TOKEN) return json({ error: 'not set up', detail: 'DISCOGS_TOKEN' }, 500);
@@ -187,6 +204,7 @@ async function put(request, env, table, id) {
     const g = await env.DB.prepare('SELECT 1 FROM gear WHERE id = ? AND deleted_at IS NULL').bind(row.gear_id).first();
     if (!g) return json({ error: 'input', detail: 'gear_id' }, 400);
   }
+  if (table === 'record' && !row.artist_mbid) await autoLink(env, row);
 
   const now = Date.now();
   const cols = Object.keys(row);
@@ -198,6 +216,76 @@ async function put(request, env, table, id) {
   await env.DB.prepare(sql).bind(id, ...cols.map((c) => row[c]), now, now).run();
   const saved = await env.DB.prepare(`SELECT * FROM ${table} WHERE id = ?`).bind(id).first();
   return json(saved);
+}
+
+// ── Discographies ─────────────────────────────────────────────────────
+// The page looks artists up on MusicBrainz and stores their albums here; records point
+// at them. A record saved without an artist link (one added on the phone, say) is linked
+// here when another record by the same artist already is, so the grid stays current
+// without another lookup.
+
+async function autoLink(env, row) {
+  const known = await env.DB.prepare(`SELECT r.artist_mbid, d.groups FROM record r JOIN discography d ON d.id = r.artist_mbid
+    WHERE r.artist = ? AND d.deleted_at IS NULL LIMIT 1`).bind(row.artist).first();
+  if (!known) return;
+  row.artist_mbid = known.artist_mbid;
+  const g = row.release_group_mbid ? null : findGroup(row.title, JSON.parse(known.groups));
+  if (g) {
+    row.release_group_mbid = g.id;
+    row.year ??= yearOf(g);
+  }
+}
+
+const GROUP_TYPES = ['Album', 'EP'];
+
+async function putDiscography(request, env, id) {
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const name = clean(body?.name, 'text', 200);
+  if (!name) return json({ error: 'input', detail: 'name' }, 400);
+  if (!Array.isArray(body.groups) || body.groups.length > 2000) return json({ error: 'input', detail: 'groups' }, 400);
+  const groups = [];
+  for (const g of body.groups) {
+    const ok = g && ID.test(g.id) && typeof g.title === 'string' && g.title.length <= 300
+      && (!g.date || /^\d{4}(-\d{2}(-\d{2})?)?$/.test(g.date)) && GROUP_TYPES.includes(g.type)
+      && (g.sec === undefined || (Array.isArray(g.sec) && g.sec.length <= 8 && g.sec.every((s) => typeof s === 'string' && s.length <= 40)));
+    if (!ok) return json({ error: 'input', detail: 'groups' }, 400);
+    groups.push({ id: g.id.toLowerCase(), title: g.title, date: g.date || '', type: g.type, sec: g.sec || [] });
+  }
+  const now = Date.now();
+  await env.DB.prepare(`INSERT INTO discography (id, name, groups, created_at, updated_at, deleted_at)
+    VALUES (?, ?, ?, ?, ?, NULL) ON CONFLICT (id) DO UPDATE SET name = excluded.name, groups = excluded.groups,
+      updated_at = excluded.updated_at, deleted_at = NULL`).bind(id, name, JSON.stringify(groups), now, now).run();
+  return json({ id, name, groups, updated_at: now });
+}
+
+async function link(request, env) {
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const links = body?.links;
+  if (!Array.isArray(links) || !links.length || links.length > 500) return json({ error: 'input', detail: 'links' }, 400);
+  const rows = [];
+  for (const l of links) {
+    const row = {
+      id: clean(l?.id, 'id'),
+      artist_mbid: clean(l?.artist_mbid, 'id'),
+      release_group_mbid: clean(l?.release_group_mbid, 'id'),
+      year: clean(l?.year, 'int', [1900, 2100]),
+    };
+    if (!row.id || Object.values(row).includes(undefined)) return json({ error: 'input', detail: 'links' }, 400);
+    rows.push(row);
+  }
+  // One statement for the lot: the free plan allows 50 queries per request.
+  const now = Date.now();
+  const r = await env.DB.prepare(`UPDATE record SET
+      artist_mbid = json_extract(l.value, '$.artist_mbid'),
+      release_group_mbid = json_extract(l.value, '$.release_group_mbid'),
+      year = COALESCE(json_extract(l.value, '$.year'), record.year),
+      updated_at = ?
+    FROM json_each(?) AS l
+    WHERE record.id = json_extract(l.value, '$.id') AND record.deleted_at IS NULL`)
+    .bind(now, JSON.stringify(rows)).run();
+  return json({ linked: r.meta.changes, updated_at: now });
 }
 
 // Returns the cleaned value, null for empty, or undefined when it's invalid.
@@ -247,6 +335,11 @@ async function importDiscogs(request, env) {
   const known = new Set(existing.map((r) => r.discogs_id).filter(Boolean));
   const key = (r) => `${r.artist.toLowerCase()}\n${r.title.toLowerCase()}\n${r.format}`;
   const byHand = new Map(existing.filter((r) => !r.discogs_id).map((r) => [key(r), r.id]));
+  // Artists already looked up on MusicBrainz: their new records go straight into the grid.
+  const names = [...new Set(releases.map((i) => i && typeof i === 'object' && fromDiscogs(i)?.artist).filter(Boolean))];
+  const looked = new Map(names.length ? (await env.DB.prepare(`SELECT r.artist, r.artist_mbid, d.groups FROM record r
+    JOIN discography d ON d.id = r.artist_mbid WHERE d.deleted_at IS NULL AND r.artist IN (SELECT value FROM json_each(?))
+    GROUP BY r.artist`).bind(JSON.stringify(names)).all()).results.map((d) => [d.artist, d]) : []);
 
   const now = Date.now();
   const out = { added: 0, linked: 0, already: 0, otherFormat: 0 };
@@ -264,9 +357,13 @@ async function importDiscogs(request, env) {
         .bind(r.discogs_id, r.pressing_year, r.label, r.catno, r.genre, now, match));
       out.linked++;
     } else {
-      statements.push(env.DB.prepare(`INSERT INTO record (id, artist, title, format, pressing_year, label, catno, genre,
-        discogs_id, is_public, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
-        .bind(crypto.randomUUID(), r.artist, r.title, r.format, r.pressing_year, r.label, r.catno, r.genre, r.discogs_id, now, now));
+      const d = looked.get(r.artist);
+      const g = d ? findGroup(r.title, (d.parsed ??= JSON.parse(d.groups))) : null;
+      statements.push(env.DB.prepare(`INSERT INTO record (id, artist, title, format, year, pressing_year, label, catno, genre,
+        discogs_id, artist_mbid, release_group_mbid, is_public, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+        .bind(crypto.randomUUID(), r.artist, r.title, r.format, yearOf(g), r.pressing_year, r.label, r.catno, r.genre,
+          r.discogs_id, d?.artist_mbid ?? null, g?.id ?? null, now, now));
       out.added++;
     }
   }

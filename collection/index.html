@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400..900&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261217a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261211a" />
-  <link rel="stylesheet" href="../css/collection.css?v=20261217b" />
+  <link rel="stylesheet" href="../css/collection.css?v=20261217d" />
 </head>
 <body class="t-collection">
   <header class="site-bar">
@@ -77,6 +77,13 @@
 
     <section class="panel" id="panel-records" role="tabpanel" aria-labelledby="tab-records" hidden>
       <div class="tools">
+        <div class="field">
+          <span class="field__label" id="f-view-label">View</span>
+          <div class="chips" role="group" aria-labelledby="f-view-label">
+            <button class="chip" type="button" data-view="list" aria-pressed="true">List</button>
+            <button class="chip" type="button" data-view="albums" aria-pressed="false">Albums</button>
+          </div>
+        </div>
         <label class="field">
           <span class="field__label">Artist</span>
           <select class="select" id="f-artist"><option value="">Every artist</option></select>
@@ -95,10 +102,20 @@
         </label>
         <button class="key" type="button" id="add-record" data-owner hidden>Add record</button>
         <button class="chip" type="button" id="import" data-owner hidden>Import from Discogs</button>
+        <button class="chip" type="button" id="fill-in" data-owner hidden>Fill in discographies</button>
+      </div>
+      <div class="tools" id="kinds-row" hidden>
+        <div class="field">
+          <span class="field__label" id="f-kinds-label">In the grid</span>
+          <div class="chips" role="group" aria-labelledby="f-kinds-label" id="kinds"></div>
+        </div>
       </div>
       <p class="msg msg--note" id="import-msg" role="status" aria-live="polite"></p>
+      <p class="msg msg--note" id="mb-msg" role="status" aria-live="polite"></p>
+      <div id="mb-pick"></div>
       <p class="tally" id="tally"></p>
       <div id="record-new"></div>
+      <section class="stats" id="stats" aria-label="Collection stats" hidden></section>
       <div id="record-list"></div>
       <p class="empty" id="record-empty" hidden>No records match.</p>
     </section>
@@ -111,6 +128,6 @@
     </footer>
   </div>
 
-  <script type="module" src="../js/collection.js?v=20261217c"></script>
+  <script type="module" src="../js/collection.js?v=20261217k"></script>
 </body>
 </html>

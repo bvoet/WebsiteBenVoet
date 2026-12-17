@@ -46,7 +46,7 @@ npx wrangler@4 dev --port 8787 --ip 127.0.0.1
 node check.mjs                                              # in a second terminal
 ```
 
-`node check-discogs.mjs` checks the Discogs mapping (`discogs.js`) on hand-written items. `check.mjs` signs in, adds gear, a maintenance entry, a problem and records, checks what the
+`node check-discogs.mjs` checks the Discogs mapping (`discogs.js`) on hand-written items, `node check-match.mjs` the title matching between records and MusicBrainz albums (`match.js`, also imported by the page). `check.mjs` signs in, adds gear, a maintenance entry, a problem and records, checks what the
 public sees, then deletes them again. The page uses `http://127.0.0.1:8787` automatically when
 it is served from `localhost` or `127.0.0.1` (`python -m http.server 8000` in the repo root).
 
@@ -57,13 +57,15 @@ create rows offline and sync them later.
 
 | Request | Who | What |
 |---|---|---|
-| `GET /public` | anyone | `{ gear, record }`: public rows only, without serials, notes, maintenance or problems |
+| `GET /public` | anyone | `{ gear, record, discography }`: public rows only, without serials, notes, maintenance or problems, and the discographies of artists with a public record |
 | `POST /login` `{ password }` | anyone | `{ token }`, valid 180 days. 5 wrong passwords per IP in 15 min → 429 `{ retry }` (s) |
 | `POST /logout` | token | ends that token |
-| `GET /all` | token | `{ now, gear, maintenance, issue, record }`, every row that isn't deleted |
+| `GET /all` | token | `{ now, gear, maintenance, issue, record, discography }`, every row that isn't deleted |
 | `GET /all?since=<ms>` | token | every row changed after `since`, deleted ones included (`deleted_at` set): for sync |
 | `PUT /<table>/<id>` | token | creates or replaces the row, answers with the saved row |
 | `DELETE /<table>/<id>` | token | marks it deleted; deleting gear also deletes its maintenance and problems |
+| `PUT /discography/<artist mbid>` | token | body `{ name, groups: [{ id, title, date, type, sec }] }`: an artist's albums and EPs from MusicBrainz, looked up by the page (MusicBrainz, like Discogs, throttles shared IPs). `type` is `Album` or `EP`, `sec` the secondary types (`Live`, `Compilation`, …) |
+| `POST /link` | token | body `{ links: [{ id, artist_mbid, release_group_mbid, year }] }` (at most 500): points records at their artist and album in one statement. Only those columns change; a null `year` keeps the record's own. A record saved with `PUT` without an artist link gets one when another record by the same artist has it (and its album when the title matches, see `match.js`); so do imported records |
 | `GET /discogs` | token | `{ token, userAgent, perPage }`: the Discogs token for the signed-in page or app. Discogs throttles by IP and Cloudflare's outgoing IPs are shared (429 on the first call), so the device calls Discogs itself |
 | `POST /import/discogs` | token | body `{ releases }`: one page (at most 40) of `/users/<name>/collection/folders/0/releases` as the device fetched it, saved into `record`: `{ added, linked, already, otherFormat }`. Only vinyl and CD; a release already here (even deleted) is skipped; a record typed in by hand with the same artist, title and format gets its Discogs id. The pressing year goes in `pressing_year`; `year` (original release) is left for the discography view |
 

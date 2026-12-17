@@ -76,19 +76,77 @@ assert.ok(!(await call('GET', '/public')).body.record.some((x) => x.artist === '
 
 // Discogs: the token only for a signed-in device; a page of releases fetched there is saved here.
 assert.equal((await call('GET', '/discogs')).status, 401);
+const D = 900000000 + Math.floor(Math.random() * 1e8); // fresh ids: a deleted import still counts as imported
 const disc = (id, format) => ({ basic_information: { id, title: `Disc ${id}`, year: 1999,
   artists: [{ name: 'Check Discogs', join: '' }], formats: [{ name: format }], labels: [{ name: 'L', catno: 'C1' }] } });
-assert.equal((await call('POST', '/import/discogs', { releases: [disc(999000001, 'Vinyl')] })).status, 401);
-r = await call('POST', '/import/discogs', { releases: [disc(999000001, 'Vinyl'), disc(999000002, 'Cassette')] }, token);
+assert.equal((await call('POST', '/import/discogs', { releases: [disc(D + 1, 'Vinyl')] })).status, 401);
+r = await call('POST', '/import/discogs', { releases: [disc(D + 1, 'Vinyl'), disc(D + 2, 'Cassette')] }, token);
 assert.deepEqual(r.body, { added: 1, linked: 0, already: 0, otherFormat: 1 });
-r = await call('POST', '/import/discogs', { releases: [disc(999000001, 'Vinyl')] }, token);
+r = await call('POST', '/import/discogs', { releases: [disc(D + 1, 'Vinyl')] }, token);
 assert.equal(r.body.already, 1, 'a second import skips it');
 assert.equal((await call('POST', '/import/discogs', { releases: 'x' }, token)).status, 400);
 assert.equal((await call('POST', '/import/discogs', { releases: Array(41).fill(disc(1, 'CD')) }, token)).status, 400);
 r = await call('GET', '/all', null, token);
-const imported = r.body.record.find((x) => x.discogs_id === 999000001);
+const imported = r.body.record.find((x) => x.discogs_id === D + 1);
 assert.equal(imported.pressing_year, 1999);
 await call('DELETE', `/record/${imported.id}`, null, token);
+
+// Discographies: stored per artist, records linked by /link, by a save, and by an import.
+const artistId = '00000000-0000-4000-8000-0000000000a1';
+const gGold = '00000000-0000-4000-8000-0000000000b1';
+const gRust = '00000000-0000-4000-8000-0000000000b2';
+const groups = [
+  { id: gGold, title: 'After the Gold Rush', date: '1970-09-19', type: 'Album' },
+  { id: gRust, title: 'Live Rust', date: '1979-11-14', type: 'Album', sec: ['Live'] },
+];
+assert.equal((await call('PUT', `/discography/${artistId}`, { name: 'Check Artist', groups })).status, 401);
+assert.equal((await call('PUT', `/discography/${artistId}`, { name: 'Check Artist', groups: [{ id: 'x', title: 't', type: 'Album' }] }, token)).status, 400);
+assert.equal((await call('PUT', `/discography/${artistId}`, { name: 'Check Artist', groups: [{ ...groups[0], type: 'Single' }] }, token)).status, 400);
+r = await call('PUT', `/discography/${artistId}`, { name: 'Check Artist', groups }, token);
+assert.equal(r.status, 200);
+assert.deepEqual(r.body.groups[0].sec, []);
+
+const recA = crypto.randomUUID();
+await call('PUT', `/record/${recA}`, { artist: 'Check Artist', title: 'After the Gold Rush (Remastered)', format: 'vinyl', is_public: true }, token);
+assert.equal((await call('POST', '/link', { links: [{ id: recA, artist_mbid: artistId }] })).status, 401);
+assert.equal((await call('POST', '/link', { links: [{ id: 'nope' }] }, token)).status, 400);
+r = await call('POST', '/link', { links: [{ id: recA, artist_mbid: artistId, release_group_mbid: gGold, year: 1970 }] }, token);
+assert.equal(r.body.linked, 1);
+r = await call('GET', '/all', null, token);
+let a = r.body.record.find((x) => x.id === recA);
+assert.equal(a.release_group_mbid, gGold);
+assert.equal(a.year, 1970);
+assert.ok(Array.isArray(r.body.discography.find((d) => d.id === artistId).groups), '/all parses groups');
+// A null year in a link keeps the record's own.
+await call('POST', '/link', { links: [{ id: recA, artist_mbid: artistId, release_group_mbid: gGold, year: null }] }, token);
+assert.equal((await call('GET', '/all', null, token)).body.record.find((x) => x.id === recA).year, 1970);
+
+// A record saved by the same artist without links gets them (the phone adds one, say).
+const recB = crypto.randomUUID();
+r = await call('PUT', `/record/${recB}`, { artist: 'Check Artist', title: 'Live Rust', format: 'cd' }, token);
+assert.equal(r.body.artist_mbid, artistId);
+assert.equal(r.body.release_group_mbid, gRust);
+assert.equal(r.body.year, 1979);
+const recC = crypto.randomUUID();
+r = await call('PUT', `/record/${recC}`, { artist: 'Check Artist', title: 'Not An Album', format: 'cd' }, token);
+assert.equal(r.body.artist_mbid, artistId, 'linked to the artist even without an album');
+assert.equal(r.body.release_group_mbid, null);
+
+// An import by a known artist lands in the grid too.
+r = await call('POST', '/import/discogs', { releases: [disc(D + 3, 'CD')].map((x) => ({
+  basic_information: { ...x.basic_information, title: 'After the Gold Rush', artists: [{ name: 'Check Artist', join: '' }] } })) }, token);
+assert.equal(r.body.added, 1);
+let imp = (await call('GET', '/all', null, token)).body.record.find((x) => x.discogs_id === D + 3);
+assert.equal(imp.release_group_mbid, gGold);
+assert.equal(imp.year, 1970);
+assert.equal(imp.pressing_year, 1999);
+
+// Visitors see the discography of an artist with a public record, and the links.
+r = await call('GET', '/public');
+assert.ok(r.body.discography.some((d) => d.id === artistId));
+assert.equal(r.body.record.find((x) => x.id === recA).release_group_mbid, gGold);
+for (const id of [recA, recB, recC, imp.id]) await call('DELETE', `/record/${id}`, null, token);
+assert.ok(!(await call('GET', '/public')).body.discography.some((d) => d.id === artistId), 'gone with its last public record');
 
 // Sign out kills the token.
 assert.equal((await call('POST', '/logout', null, token)).status, 200);

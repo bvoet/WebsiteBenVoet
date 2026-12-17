@@ -671,3 +671,263 @@ button.row__head:focus-visible {
   margin-bottom: 12px;
   color: var(--ink);
 }
+
+/* ── Albums: a sticker album per artist ────────────────────────────── */
+/* Each artist's discography in release order. A missing album is an
+   empty numbered slot on paper; an owned one is its cover in an ink
+   frame, with the formats Ben has it on. */
+
+.group--albums .group__n {
+  margin-left: auto;
+}
+
+.disco {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 18px 14px;
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.slot__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1.5px dashed var(--rule);
+  background: var(--paper-2);
+}
+
+.slot__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.slot__no {
+  color: var(--faint);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.slot.is-owned .slot__art {
+  border: 2px solid var(--ink);
+  background: var(--ink-block);
+}
+
+/* On a cover the number moves to the corner, on a paper tab. */
+.slot.is-owned .slot__no {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 6px;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.slot.is-owned .slot__art.no-cover .slot__no {
+  position: static;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lit);
+  font-size: 30px;
+}
+
+.slot__title {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.slot.is-owned .slot__title {
+  color: var(--ink);
+}
+
+.slot__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 3px;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.slot__meta .fmt {
+  padding: 0 5px;
+  font-size: 10px;
+}
+
+.loose,
+.fix {
+  border-top: 2px solid var(--ink);
+}
+
+.loose__title,
+.fix summary {
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fix summary {
+  cursor: pointer;
+}
+
+.row--link .row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 16px;
+}
+
+.row--link .row__name {
+  flex: 1 1 200px;
+  font-weight: 700;
+}
+
+.row--link .select {
+  flex: 0 1 340px;
+  min-width: 0;
+}
+
+.note-line {
+  margin: 28px 0 12px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Artists the fill-in run couldn't decide on. */
+.pick {
+  margin-bottom: 12px;
+  padding: 12px 16px 14px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.pick__q {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.pick .msg {
+  display: block;
+  margin-top: 8px;
+}
+
+/* ── Stats ─────────────────────────────────────────────────────────── */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin-bottom: 20px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.stat {
+  padding: 14px 16px 16px;
+}
+
+.stat + .stat {
+  border-left: 2px solid var(--ink);
+}
+
+.stat__title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.bars {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) 2.5em;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bar__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar__track {
+  height: 10px;
+  background: var(--paper-2);
+}
+
+.bar__fill {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+
+.bar__n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__foot {
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .disco {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 14px 10px;
+    padding: 12px;
+  }
+
+  .slot__no,
+  .slot.is-owned .slot__art.no-cover .slot__no {
+    font-size: 24px;
+  }
+
+  .stat + .stat {
+    border-top: 2px solid var(--ink);
+    border-left: 0;
+  }
+
+  .row--link .select {
+    flex-basis: 100%;
+  }
+}
