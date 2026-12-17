@@ -733,12 +733,19 @@ let mbLast = 0;
 let mbGap = 1100; // grows when MusicBrainz turns requests away, shrinks again as they get through
 let filling = false;
 let stopFill = false;
-let onRetry = null; // the run shows "busy, retrying" while MusicBrainz turns requests away
+let onRetry = null; // the run says when it tries again while MusicBrainz turns requests away
 
-async function mb(path, tries = 10) {
+// Waits, but Stop ends the run at once.
+async function pause(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end && !stopFill) await sleep(Math.min(250, end - Date.now()));
+  if (stopFill) throw new Error('stopped');
+}
+
+// MusicBrainz is busy for minutes at a time, for everyone: the run waits it out (Stop ends it).
+async function mb(path, tries = Infinity) {
   for (let attempt = 0; ; attempt++) {
-    const wait = mbLast + mbGap - Date.now();
-    if (wait > 0) await sleep(wait);
+    await pause(mbLast + mbGap - Date.now());
     mbLast = Date.now();
     const res = await fetch(`https://musicbrainz.org/ws/2/${path}&fmt=json`);
     if (res.ok) {
@@ -747,8 +754,8 @@ async function mb(path, tries = 10) {
     }
     // When it's busy it allows less than a request a second: slow down and try again.
     if ((res.status === 503 || res.status === 429) && attempt < tries) {
-      mbGap = Math.min(10000, mbGap * 2);
-      onRetry?.();
+      mbGap = Math.min(60000, mbGap * 2);
+      onRetry?.(mbGap);
       continue;
     }
     throw Object.assign(new Error('musicbrainz'), { status: res.status });
@@ -874,31 +881,24 @@ async function fillIn() {
   let found = 0;
   let linked = 0;
   let missing = 0;
-  let busy = 0;
-  let busyInRow = 0;
-  let tooBusy = false;
   let i = 0;
+  const summary = (head) => [
+    head,
+    `Found ${found} ${found === 1 ? 'artist' : 'artists'}, placed ${linked} ${linked === 1 ? 'record' : 'records'} in the grid.`,
+    picks.length && `${picks.length} to pick below.`,
+    missing && `${missing} not on MusicBrainz.`,
+  ].filter(Boolean).join(' ');
   try {
     for (const [name, recs] of order) {
       if (stopFill) break;
       i++;
       msg.textContent = `Looking up ${i} of ${todo.size}: ${name}…`;
-      onRetry = () => { msg.textContent = `Looking up ${i} of ${todo.size}: ${name}… MusicBrainz is busy, retrying.`; };
+      onRetry = (ms) => { msg.textContent = `Looking up ${i} of ${todo.size}: ${name}… MusicBrainz is busy, trying again in ${Math.round(ms / 1000)} s.`; };
       if (known.has(name)) {
         linked += await linkByTitle(name, data.discography.find((d) => d.id === known.get(name)));
         continue;
       }
-      let res;
-      try {
-        res = await findArtist(name, recs);
-        busyInRow = 0;
-      } catch (err) {
-        // One busy artist is skipped; three in a row and MusicBrainz is too busy, so stop.
-        if (err.message !== 'musicbrainz') throw err;
-        busy++;
-        if (++busyInRow >= 3) { tooBusy = true; break; }
-        continue;
-      }
+      const res = await findArtist(name, recs);
       if (res.artist) {
         found++;
         linked += await keepDiscography(name, res.artist, res.groups, res.exact);
@@ -908,18 +908,12 @@ async function fillIn() {
         missing++;
       }
     }
-    msg.textContent = [
-      tooBusy ? 'MusicBrainz is too busy right now, so this stopped. Press Fill in again later; what\'s done is kept.'
-        : stopFill ? `Stopped after ${i - 1} of ${todo.size}.` : 'Done.',
-      `Found ${found} ${found === 1 ? 'artist' : 'artists'}, placed ${linked} ${linked === 1 ? 'record' : 'records'} in the grid.`,
-      picks.length && `${picks.length} to pick below.`,
-      missing && `${missing} not on MusicBrainz.`,
-      busy && !tooBusy && `${busy} skipped because MusicBrainz was busy; press Fill in again for those.`,
-    ].filter(Boolean).join(' ');
+    msg.textContent = summary(stopFill ? `Stopped after ${i - 1} of ${todo.size}; what's done is kept.` : 'Done.');
   } catch (err) {
     if (err.status === 401) signedOut();
-    msg.textContent = err.message === 'musicbrainz'
-      ? `MusicBrainz is busy (${err.status}). Press Fill in again later; what's done is kept.`
+    msg.textContent = err.message === 'stopped' ? summary(`Stopped after ${i - 1} of ${todo.size}; what's done is kept.`)
+      : err.message === 'musicbrainz'
+      ? `MusicBrainz answered ${err.status}. Press Fill in again later; what's done is kept.`
       : problem(err);
   }
   filling = false;
