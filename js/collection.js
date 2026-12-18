@@ -1,12 +1,13 @@
-// Collection (collection/): Ben's gear and records, from the collection Worker
-// (workers/collection/). Visitors see what is marked public. After signing in,
-// everything is editable here: gear with its maintenance log and known problems,
-// and records (vinyl and CD). The Worker validates every field again; everything
-// it returns goes into the page through textContent. The Albums view lays each artist's
-// discography out as a sticker album: owned albums show their cover, missing ones an
-// empty numbered slot. Discographies come from MusicBrainz, looked up from this browser
-// (MusicBrainz, like Discogs, throttles the Worker's shared Cloudflare IPs) and stored
-// by the Worker; covers come from the Cover Art Archive.
+// Collection (collection/): Ben's records and gear, from the collection Worker
+// (workers/collection/). Visitors see what is marked public. The records are a cover flow
+// (springs, momentum, rubber-banding); a record opens in a sheet that grows out of its cover,
+// with its artist's studio albums, owned ones with their cover and missing ones empty. Artists
+// get a ring for how many of their studio albums are on the shelf. Signed in, everything is
+// editable: records, gear with its maintenance log and known problems. The Worker validates
+// every field again; everything it returns goes into the page through textContent.
+// Discographies come from MusicBrainz, looked up from this browser (MusicBrainz, like Discogs,
+// throttles the Worker's shared Cloudflare IPs) and stored by the Worker; covers come from the
+// Cover Art Archive.
 
 import { artistKey, bare, findGroup, kind, leadOf, mainArtist, plain, yearOf } from '../workers/collection/match.js?v=20261217c';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
@@ -58,7 +59,7 @@ const FORMS = {
     ['notes', 'Notes', 'textarea', { maxlength: 2000 }],
   ],
   record: [
-    ['artist', 'Artist', 'text', { required: true, maxlength: 200, list: 'artists' }],
+    ['artist', 'Artist', 'text', { required: true, maxlength: 200, list: 'artist-names' }],
     ['title', 'Title', 'text', { required: true, maxlength: 200 }],
     ['format', 'Format', 'select', FORMATS],
     ['year', 'Released', 'number', { min: 1900, max: 2100 }],
@@ -78,31 +79,13 @@ const data = { gear: [], maintenance: [], issue: [], record: [], discography: []
 let token = readToken();
 let owner = false;
 let loadFailed = false; // keeps the empty-list lines hidden when the Worker is unreachable
-let openGear = null; // the gear item whose details are open
-const filters = { artist: '', format: '', q: '' };
-const PREFS_KEY = 'benvoet.collection.prefs';
 const KINDS = [['studio', 'Studio albums'], ['live', 'Live'], ['compilation', 'Compilations'], ['ep', 'EPs'],
   ['soundtrack', 'Soundtracks'], ['other', 'Other']];
-const prefs = readPrefs(); // { view: 'list' | 'albums', kinds: ['studio', …] }
 
 // ── Small helpers ──────────────────────────────────────────────────────
 
 function readToken() {
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
-}
-
-function readPrefs() {
-  const prefs = { view: 'list', kinds: ['studio'] };
-  try {
-    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
-    if (saved.view === 'albums') prefs.view = 'albums';
-    if (Array.isArray(saved.kinds)) prefs.kinds = saved.kinds.filter((k) => KINDS.some(([v]) => v === k));
-  } catch { /* defaults */ }
-  return prefs;
-}
-
-function writePrefs() {
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* not kept */ }
 }
 
 function writeToken(t) {
@@ -494,48 +477,46 @@ function openForm(slot, table, row, isNew) {
 // ── Gear ───────────────────────────────────────────────────────────────
 
 function renderGear() {
-  const gear = live(data.gear);
-  const list = $('gear-list');
-  list.replaceChildren();
+  const order = CATEGORIES.map(([v]) => v);
+  const gear = live(data.gear).sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category)
+    || `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`));
   $('gear-empty').hidden = loadFailed || gear.length > 0;
-  $('n-gear').textContent = gear.length || '';
-
-  for (const [cat, , plural] of CATEGORIES) {
-    const items = gear.filter((g) => g.category === cat)
-      .sort((a, b) => `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`));
-    if (!items.length) continue;
-    list.append(el('section', { class: 'group' },
-      el('h2', { class: 'group__title' }, plural, el('span', { class: 'group__n', text: items.length })),
-      el('ul', { class: 'rows' }, items.map(gearRow))));
+  $('gear-lede').textContent = gear.length
+    ? owner ? 'Click a piece for its maintenance log and known problems.' : 'What the records get played along on.'
+    : '';
+  $('gear-list').replaceChildren(...gear.map(gearColumn));
+  if (sheetNow?.kind === 'gear') {
+    const g = live(data.gear).find((x) => x.id === sheetNow.id);
+    if (g) fillGearSheet(g);
+    else closeSheet();
   }
 }
 
-function gearRow(g) {
-  const name = el('span', { class: 'row__name' }, el('b', { text: g.make }), ` ${g.model}`);
-  const meta = el('span', { class: 'row__meta', text: [g.year, g.finish].filter(Boolean).join(' · ') });
-  if (!owner) return el('li', { class: 'row' }, el('div', { class: 'row__head' }, name, meta));
+function gearColumn(g) {
+  const facts = [['Make', g.make], ['Year', g.year], ['Finish', g.finish]].filter(([, v]) => v);
+  const body = [
+    el('small', { text: label(CATEGORIES, g.category) }),
+    el('h3', { text: g.model }),
+    el('dl', {}, facts.map(([k, v]) => [el('dt', { text: k }), el('dd', { text: String(v) })])),
+  ];
+  if (!owner) return el('div', { class: 'g' }, body);
 
-  const open = openGear === g.id;
-  const flags = el('span', { class: 'row__flags' });
+  const flags = [];
   const strings = lastStrings(g.id);
   if (strings) {
     const d = daysSince(strings.date);
-    flags.append(el('span', { text: `Strings ${d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`}` }));
+    flags.push(el('span', { class: 'flag', text: `Strings ${d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`}` }));
   } else if (g.category === 'guitar' || g.category === 'bass') {
-    flags.append(el('span', { class: 'faint', text: 'No string change logged' }));
+    flags.push(el('span', { class: 'flag', text: 'No string change logged' }));
   }
   const problems = live(data.issue).filter((i) => i.gear_id === g.id && i.status === 'open');
   if (problems.length) {
     const bad = problems.some((p) => p.severity === 'high');
-    flags.append(el('span', { class: bad ? 'bad' : '', text: `${problems.length} problem${problems.length > 1 ? 's' : ''}` }));
+    flags.push(el('span', { class: `flag${bad ? ' flag--bad' : ''}`, text: `${problems.length} problem${problems.length > 1 ? 's' : ''}` }));
   }
-  if (!g.is_public) flags.append(el('span', { class: 'tag', text: 'Private' }));
-
-  const head = el('button', {
-    class: 'row__head', type: 'button', 'aria-expanded': String(open), 'aria-controls': `gear-${g.id}`,
-    onclick: () => { openGear = open ? null : g.id; renderGear(); },
-  }, name, meta, flags);
-  return el('li', { class: `row${open ? ' is-open' : ''}` }, head, open ? gearDetail(g) : null);
+  if (!g.is_public) flags.push(el('span', { class: 'flag', text: 'Private' }));
+  return el('button', { class: 'g', type: 'button', onclick: (e) => openGearSheet(g, e.currentTarget) },
+    body, flags.length ? el('div', { class: 'g__flags' }, flags) : null);
 }
 
 function lastStrings(gearId) {
@@ -544,22 +525,28 @@ function lastStrings(gearId) {
     .sort((a, b) => b.date.localeCompare(a.date))[0];
 }
 
-function gearDetail(g) {
+function openGearSheet(g, from) {
+  showSheet({ kind: 'gear', id: g.id }, from, true);
+  fillGearSheet(g);
+}
+
+function fillGearSheet(g) {
   const facts = [
-    ['Serial number', g.serial], ['Strings', g.strings], ['Tuning', g.tuning], ['Notes', g.notes],
-    ['On the site', g.is_public ? 'Yes' : 'No'],
+    ['Type', label(CATEGORIES, g.category)], ['Year', g.year], ['Finish', g.finish], ['Serial number', g.serial],
+    ['Strings', g.strings], ['Tuning', g.tuning], ['On the site', g.is_public ? 'Yes' : 'No'],
   ].filter(([, v]) => v);
   const editSlot = el('div');
-  const body = el('div', { class: 'detail', id: `gear-${g.id}` });
-
-  const info = el('div', { class: 'detail__info' },
-    el('dl', { class: 'facts' }, facts.map(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })])),
+  $('sheet-body').replaceChildren(
+    el('h2', { class: 'sheet__h', id: 'sheet-title', text: `${g.make} ${g.model}` }),
+    el('p', { class: 'sheet__sub', text: label(CATEGORIES, g.category) }),
+    el('dl', { class: 'facts' },
+      facts.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) }))),
+      g.notes ? el('div', { class: 'facts__wide' }, el('dt', { text: 'Notes' }), el('dd', { text: g.notes })) : null),
     el('div', { class: 'detail__keys' },
-      el('button', { class: 'chip', type: 'button', text: 'Edit', onclick: () => openForm(editSlot, 'gear', g, false) })),
-    editSlot);
-
-  body.append(info, logSection(g), issueSection(g));
-  return body;
+      el('button', { class: 'pill pill--quiet', type: 'button', text: 'Edit', onclick: () => openForm(editSlot, 'gear', g, false) })),
+    editSlot,
+    logSection(g),
+    issueSection(g));
 }
 
 function logSection(g) {
@@ -650,150 +637,7 @@ function shelfOf() {
   return (r) => discos.get(r.artist_mbid)?.name || mainArtist(r.artist, known);
 }
 
-function renderRecords() {
-  const all = live(data.record);
-  const shelf = shelfOf();
-  $('n-records').textContent = all.length || '';
-
-  // Artist filter and the form's suggestions.
-  const byName = (a, b) => sortArtist(a).localeCompare(sortArtist(b));
-  const artists = [...new Set(all.map(shelf))].sort(byName);
-  if (filters.artist && !artists.includes(filters.artist)) filters.artist = '';
-  $('f-artist').replaceChildren(el('option', { value: '', text: 'Every artist' }),
-    artists.map((a) => el('option', { value: a, text: a })));
-  $('f-artist').value = filters.artist;
-  $('artists').replaceChildren(...[...new Set(all.map((r) => r.artist))].sort(byName).map((a) => el('option', { value: a })));
-  $('genres').replaceChildren(...[...new Set(all.map((r) => r.genre).filter(Boolean))].sort().map((g) => el('option', { value: g })));
-
-  const q = filters.q.trim().toLocaleLowerCase();
-  const shown = all.filter((r) => (!filters.artist || shelf(r) === filters.artist)
-    && (!filters.format || r.format === filters.format)
-    && (!q || [r.artist, r.title, r.label, r.genre, r.catno].some((v) => v && v.toLocaleLowerCase().includes(q))));
-
-  const vinyl = shown.filter((r) => r.format === 'vinyl').length;
-  const artistCount = new Set(shown.map(shelf)).size;
-  $('tally').textContent = shown.length
-    ? `${shown.length} ${shown.length === 1 ? 'record' : 'records'} · ${vinyl} vinyl · ${shown.length - vinyl} CD · ${artistCount} ${artistCount === 1 ? 'artist' : 'artists'}`
-    : '';
-  $('record-empty').hidden = loadFailed || shown.length > 0;
-  $('record-empty').textContent = all.length ? 'No records match.' : 'No records yet.';
-
-  for (const c of document.querySelectorAll('[data-view]')) c.setAttribute('aria-pressed', String(c.dataset.view === prefs.view));
-  const albums = prefs.view === 'albums';
-  $('kinds-row').hidden = !albums;
-  $('stats').hidden = !albums || !shown.length;
-  const list = $('record-list');
-  list.replaceChildren();
-  if (albums) {
-    renderStats(shown);
-    renderAlbums(shown, list, shelf);
-  } else {
-    renderList(shown, list, shelf);
-  }
-}
-
-function renderList(shown, list, shelf) {
-  const byArtist = new Map();
-  for (const r of shown) byArtist.set(shelf(r), [...(byArtist.get(shelf(r)) || []), r]);
-  for (const artist of [...byArtist.keys()].sort((a, b) => sortArtist(a).localeCompare(sortArtist(b)))) {
-    const rows = byArtist.get(artist).sort((a, b) => (a.year || a.pressing_year || 9999) - (b.year || b.pressing_year || 9999) || a.title.localeCompare(b.title));
-    list.append(el('section', { class: 'group' },
-      el('h2', { class: 'group__title' }, artist, el('span', { class: 'group__n', text: rows.length })),
-      el('ul', { class: 'rows' }, rows.map((r) => recordRow(r, artist)))));
-  }
-}
-
-// ── Albums: a sticker album per artist ─────────────────────────────────
-
 const byDate = (a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.title.localeCompare(b.title);
-const COVER = (id) => `https://coverartarchive.org/release-group/${id}/front-250`;
-
-function renderAlbums(shown, list, shelf) {
-  $('kinds').replaceChildren(...KINDS.map(([value, text]) => el('button', {
-    class: 'chip', type: 'button', text, 'aria-pressed': String(prefs.kinds.includes(value)),
-    onclick: () => {
-      prefs.kinds = prefs.kinds.includes(value) ? prefs.kinds.filter((k) => k !== value) : [...prefs.kinds, value];
-      writePrefs();
-      renderRecords();
-    },
-  })));
-
-  const discos = new Map(live(data.discography).map((d) => [d.id, d]));
-  // A record not linked yet whose artist is looked up already goes in that artist's sheet.
-  const named = new Map(live(data.discography).map((d) => [d.name, d]));
-  const looked = new Map();
-  const rest = [];
-  for (const r of shown) {
-    const d = r.artist_mbid ? discos.get(r.artist_mbid) : named.get(shelf(r));
-    if (d) looked.set(d, [...(looked.get(d) || []), r]);
-    else rest.push(r);
-  }
-  for (const d of [...looked.keys()].sort((a, b) => sortArtist(a.name).localeCompare(sortArtist(b.name)))) {
-    list.append(albumSheet(d, looked.get(d)));
-  }
-  if (rest.length) {
-    list.append(el('p', { class: 'note-line', text: owner
-      ? 'Not looked up on MusicBrainz yet. Fill in discographies finds their albums.'
-      : 'Not in a discography yet:' }));
-    renderList(rest, list, shelf);
-  }
-}
-
-function albumSheet(d, recs) {
-  const owned = new Map();
-  const loose = [];
-  const ids = new Set(d.groups.map((g) => g.id));
-  for (const r of recs) {
-    // Not linked yet: placed by its title until Fill in discographies (or the picker) links it.
-    const id = r.release_group_mbid || (r.artist_mbid ? null : findGroup(r.title, d.groups)?.id);
-    if (id && ids.has(id)) owned.set(id, [...(owned.get(id) || []), r]);
-    else loose.push(r);
-  }
-  const on = new Set(prefs.kinds);
-  const counted = d.groups.filter((g) => on.has(kind(g)));
-  const have = counted.filter((g) => owned.has(g.id)).length;
-  // Owned albums of a kind that's switched off still get their slot.
-  const slots = d.groups.filter((g) => on.has(kind(g)) || owned.has(g.id)).sort(byDate);
-  const what = on.size === 1 && on.has('studio') ? 'studio albums' : 'releases';
-
-  const sheet = el('section', { class: 'group group--albums' },
-    el('h2', { class: 'group__title' }, d.name,
-      el('span', { class: 'group__n', text: counted.length ? `${have} of ${counted.length} ${what}` : `none of these kinds` })),
-    slots.length ? el('ol', { class: 'disco' }, slots.map((g, i) => slot(g, i + 1, owned.get(g.id)))) : null);
-
-  if (loose.length) {
-    sheet.append(el('div', { class: 'loose' },
-      el('p', { class: 'loose__title', text: loose.length === 1 ? 'Not in the grid' : `${loose.length} not in the grid` }),
-      el('ul', { class: 'rows' }, loose.map((r) => linkRow(r, d)))));
-  }
-  if (owner && owned.size) {
-    const fix = el('details', { class: 'fix' }, el('summary', { text: 'Change which album a record is' }));
-    fix.addEventListener('toggle', () => {
-      if (fix.open && fix.children.length === 1) {
-        fix.append(el('ul', { class: 'rows' }, [...owned.values()].flat().sort((a, b) => a.title.localeCompare(b.title)).map((r) => linkRow(r, d))));
-      }
-    }, { once: false });
-    sheet.append(fix);
-  }
-  return sheet;
-}
-
-function slot(g, n, recs) {
-  const year = yearOf(g);
-  const no = el('span', { class: 'slot__no', text: String(n).padStart(2, '0') });
-  const art = el('div', { class: 'slot__art' }, no);
-  if (recs) {
-    const img = el('img', { src: COVER(g.id), alt: '', loading: 'lazy', decoding: 'async', width: 250, height: 250 });
-    img.addEventListener('error', () => { img.remove(); art.classList.add('no-cover'); }, { once: true });
-    art.prepend(img);
-  }
-  const formats = recs ? [...new Set(recs.map((r) => r.format))].sort().reverse() : [];
-  return el('li', { class: `slot${recs ? ' is-owned' : ''}`, title: kind(g) === 'studio' ? null : label(KINDS, kind(g)) },
-    art,
-    el('span', { class: 'slot__title', text: g.title }),
-    el('span', { class: 'slot__meta' }, year ? String(year) : '',
-      formats.map((f) => el('span', { class: `fmt fmt--${f}`, text: label(FORMATS, f) }))));
-}
 
 // A record and, when signed in, the album it belongs to.
 function linkRow(r, d) {
@@ -824,57 +668,6 @@ function linkRow(r, d) {
     }
   });
   return el('li', { class: 'row row--link' }, el('div', { class: 'row__head' }, text, select, msg));
-}
-
-// Counts for what's shown: original release decades, genres, formats.
-function renderStats(shown) {
-  const count = (keyOf) => {
-    const m = new Map();
-    for (const r of shown) {
-      const k = keyOf(r);
-      if (k) m.set(k, (m.get(k) || 0) + 1);
-    }
-    return m;
-  };
-  const decades = [...count((r) => (r.year ? `${Math.floor(r.year / 10) * 10}s` : null))].sort((a, b) => a[0].localeCompare(b[0]));
-  const genres = [...count((r) => r.genre)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const top = genres.slice(0, 6);
-  const others = genres.slice(6).reduce((n, [, v]) => n + v, 0);
-  if (others) top.push(['Other genres', others]);
-  const formats = FORMATS.map(([v, t]) => [t, shown.filter((r) => r.format === v).length]).filter(([, n]) => n);
-  const unknown = shown.filter((r) => !r.year).length;
-
-  const bars = (title, rows, foot) => {
-    const max = Math.max(1, ...rows.map(([, n]) => n));
-    return el('div', { class: 'stat' },
-      el('h3', { class: 'stat__title', text: title }),
-      rows.length ? el('ul', { class: 'bars' }, rows.map(([k, n]) => el('li', { class: 'bar' },
-        el('span', { class: 'bar__label', text: k }),
-        el('span', { class: 'bar__track' }, el('span', { class: 'bar__fill', style: `width: ${(n / max) * 100}%` })),
-        el('span', { class: 'bar__n', text: n })))) : el('p', { class: 'faint', text: 'Nothing yet.' }),
-      foot ? el('p', { class: 'stat__foot', text: foot }) : null);
-  };
-  $('stats').replaceChildren(
-    bars('Released', decades, unknown ? `${unknown} without an original year yet` : ''),
-    bars('Genre', top),
-    bars('Format', formats));
-}
-
-function recordRow(r, filedUnder) {
-  const parts = [
-    // Until the discography view fills the original year, an imported record shows its pressing's.
-    el('span', { class: 'row__year', text: r.year || r.pressing_year || '' }),
-    el('span', { class: 'row__name', text: r.title }),
-    el('span', { class: `fmt fmt--${r.format}`, text: label(FORMATS, r.format) }),
-    // The full credit when it's filed under its leader: 'Neil Young & Crazy Horse · Reprise · Rock'.
-    el('span', { class: 'row__meta', text: [r.artist !== filedUnder && r.artist, r.label, r.genre].filter(Boolean).join(' · ') }),
-  ];
-  if (!owner) return el('li', { class: 'row row--record' }, el('div', { class: 'row__head' }, parts));
-  if (!r.is_public) parts.push(el('span', { class: 'tag', text: 'Private' }));
-  const slot = el('div');
-  return el('li', { class: 'row row--record' },
-    el('button', { class: 'row__head', type: 'button', onclick: () => openForm(slot, 'record', r, false) }, parts),
-    slot);
 }
 
 // ── Filling in discographies from MusicBrainz ─────────────────────────
@@ -1191,62 +984,853 @@ function renderPicks(picks) {
   }));
 }
 
-// ── Page ───────────────────────────────────────────────────────────────
+// ── Motion ─────────────────────────────────────────────────────────────
+// Springs in Apple's terms (damping ratio and response, in seconds), stepped on rAF so any of
+// them can be caught mid-flight and retargeted from where it is, at the speed it has.
 
-function render() {
-  for (const node of document.querySelectorAll('[data-owner]')) node.hidden = !owner;
-  $('sign-in').hidden = owner;
-  $('signed-in').hidden = !owner;
-  if (owner) $('login').hidden = true;
-  renderGear();
-  renderRecords();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function spring(from, to, { v = 0, response = 0.4, damping = 1, onUpdate, onDone }) {
+  const k = (2 * Math.PI / response) ** 2;
+  const c = 4 * Math.PI * damping / response;
+  let x = from;
+  let vel = v;
+  let last = performance.now();
+  let id = 0;
+  const step = (now) => {
+    let dt = Math.min(0.064, (now - last) / 1000);
+    last = now;
+    while (dt > 0) {
+      const h = Math.min(dt, 1 / 240);
+      vel += (-k * (x - to) - c * vel) * h;
+      x += vel * h;
+      dt -= h;
+    }
+    if (Math.abs(vel) < 0.002 && Math.abs(x - to) < 0.0005) {
+      onUpdate(to, 0);
+      onDone?.();
+      return;
+    }
+    onUpdate(x, vel);
+    id = requestAnimationFrame(step);
+  };
+  if (reduce) {
+    onUpdate(to, 0);
+    onDone?.();
+    return { stop() {}, v: 0 };
+  }
+  id = requestAnimationFrame(step);
+  return { stop() { cancelAnimationFrame(id); }, get v() { return vel; } };
 }
 
-function selectTab(name, focus) {
-  for (const tab of document.querySelectorAll('.tab')) {
-    const on = tab.dataset.tab === name;
-    tab.setAttribute('aria-selected', String(on));
-    tab.tabIndex = on ? 0 : -1;
-    if (on && focus) tab.focus();
-  }
-  $('panel-gear').hidden = name !== 'gear';
-  $('panel-records').hidden = name !== 'records';
-  history.replaceState(null, '', `#${name}`);
+const project = (v, d = 0.998) => (v / 1000) * d / (1 - d); // where a flick comes to rest
+const rubber = (o, dim, c = 0.55) => (o * dim * c) / (dim + c * Math.abs(o));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// ── Records: the cover flow ────────────────────────────────────────────
+
+const COVER = (id, size = 250) => `https://coverartarchive.org/release-group/${id}/front-${size}`;
+const yearOfRecord = (r) => r.year || r.pressing_year || null;
+const flow = $('flow');
+const covers = new Map(); // record id → its cover element, kept across renders
+let shelf = () => '';
+let order = []; // the records in the flow, in shelf order
+let pos = 0; // the flow's position, in records (fractional while moving)
+let tgt = 0;
+let anim = null;
+let cw = 0;
+let G = 0;
+let S = 0;
+let shown = -1;
+let landed = false;
+
+function shelfOrder(records) {
+  return records.sort((a, b) => sortArtist(shelf(a)).localeCompare(sortArtist(shelf(b)))
+    || (yearOfRecord(a) || 9999) - (yearOfRecord(b) || 9999) || a.title.localeCompare(b.title));
 }
 
-function wire() {
-  document.body.append(el('datalist', { id: 'artists' }), el('datalist', { id: 'genres' }));
+function matches(r, q) {
+  return !q || [r.artist, shelf(r), r.title, r.label, r.genre, r.catno, String(yearOfRecord(r) || '')]
+    .some((v) => v && v.toLocaleLowerCase().includes(q));
+}
 
-  const tabs = [...document.querySelectorAll('.tab')];
-  for (const tab of tabs) {
-    tab.addEventListener('click', () => selectTab(tab.dataset.tab));
-    tab.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const next = tabs[(tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      selectTab(next.dataset.tab, true);
-    });
+function renderRecords() {
+  shelf = shelfOf();
+  const all = live(data.record);
+  const byName = (a, b) => sortArtist(a).localeCompare(sortArtist(b));
+  $('artist-names').replaceChildren(...[...new Set(all.map((r) => r.artist))].sort(byName).map((a) => el('option', { value: a })));
+  $('genres').replaceChildren(...[...new Set(all.map((r) => r.genre).filter(Boolean))].sort().map((g) => el('option', { value: g })));
+  renderHero(all);
+  renderFlow(all);
+  renderArtists(all);
+  renderStats(all);
+  if (sheetNow?.kind === 'record') {
+    const r = all.find((x) => x.id === sheetNow.id);
+    if (r) fillRecordSheet(r);
+    else closeSheet();
   }
-  const fromHash = () => selectTab(location.hash === '#records' ? 'records' : 'gear');
-  fromHash();
-  window.addEventListener('hashchange', fromHash);
+}
 
-  $('sign-in').addEventListener('click', () => {
-    const show = $('login').hidden;
-    $('login').hidden = !show;
-    $('sign-in').setAttribute('aria-expanded', String(show));
-    if (show) $('password').focus();
+function renderHero(all) {
+  const artists = new Set(all.map(shelf)).size;
+  const years = all.map(yearOfRecord).filter(Boolean).sort((a, b) => a - b);
+  const sub = $('hero-sub');
+  if (!all.length) {
+    sub.textContent = loadFailed ? '' : 'No records yet.';
+    return;
+  }
+  // The middle nine tenths, so one reissue of a 1950s side doesn't stretch the range.
+  const lo = years[Math.floor(years.length * 0.05)];
+  const hi = years[Math.ceil(years.length * 0.95) - 1];
+  const span = !years.length ? '.' : lo === hi ? `, from ${lo}.`
+    : `, ${lo === years[0] && hi === years.at(-1) ? '' : 'almost all '}from ${lo} to ${hi}.`;
+  sub.replaceChildren(el('b', { text: `${all.length} ${all.length === 1 ? 'record' : 'records'}` }),
+    ` by ${artists} ${artists === 1 ? 'artist' : 'artists'}${span}`);
+}
+
+function coverEl(r) {
+  const art = el('div', { class: 'c__art' });
+  const refl = el('div', { class: 'c__refl', 'aria-hidden': 'true' });
+  const node = el('div', { class: 'c', 'data-id': r.id }, art, refl);
+  node.paint = () => {
+    const placeholder = () => {
+      const ph = () => el('div', { class: 'ph' }, el('b', { text: r.title }), el('span', { text: r.artist }));
+      art.replaceChildren(ph());
+      refl.replaceChildren(ph());
+      node.src = null;
+    };
+    if (!r.release_group_mbid) return placeholder();
+    const src = COVER(r.release_group_mbid);
+    if (node.src === src) return;
+    node.src = src;
+    const img = el('img', { src, alt: '', draggable: 'false', decoding: 'async' });
+    img.addEventListener('error', placeholder, { once: true });
+    art.replaceChildren(img);
+    refl.replaceChildren(el('img', { src, alt: '', draggable: 'false', decoding: 'async' }));
+  };
+  node.painted = false;
+  return node;
+}
+
+function renderFlow(all) {
+  const q = $('f-q').value.trim().toLocaleLowerCase();
+  const was = order[Math.round(pos)]?.id;
+  order = shelfOrder(all.filter((r) => matches(r, q)));
+  const keep = new Set(order.map((r) => r.id));
+  for (const [id, node] of covers) if (!keep.has(id)) { node.remove(); covers.delete(id); }
+  order.forEach((r, i) => {
+    let node = covers.get(r.id);
+    const sig = [r.release_group_mbid, r.title, r.artist].join('|');
+    if (node && node.sig !== sig) { node.remove(); node = null; } // edited: draw it again
+    if (!node) {
+      node = coverEl(r);
+      node.sig = sig;
+      covers.set(r.id, node);
+    }
+    node.index = i;
+    node.classList.toggle('is-private', owner && !r.is_public);
+    if (owner && !r.is_public && !node.querySelector('.c__tag')) node.prepend(el('span', { class: 'c__tag', text: 'Private' }));
+    if (!(owner && !r.is_public)) node.querySelector('.c__tag')?.remove();
+    flow.append(node); // in shelf order
   });
 
-  $('login').addEventListener('submit', async (e) => {
+  const n = order.length;
+  const i = order.findIndex((r) => r.id === was);
+  if (i >= 0) pos = tgt = i;
+  else pos = tgt = clamp(Math.round(pos), 0, Math.max(0, n - 1));
+  anim?.stop();
+  shown = -1;
+  flow.hidden = !n;
+  $('scrub').hidden = n < 2;
+  $('hint').hidden = !n;
+  measure();
+  draw();
+  if (!n) {
+    $('cap-t').textContent = q ? 'Nothing on the shelf matches.' : loadFailed ? "Can't reach the collection right now." : all.length ? '' : 'No records yet.';
+    $('cap-a').textContent = q ? `Nothing by that artist, title, label or genre: “${$('f-q').value.trim()}”.` : loadFailed ? 'Check the connection and try again.' : '';
+  }
+  $('retry').hidden = !loadFailed;
+  ticks();
+
+  // The first time: the shelf sweeps in and comes to rest in the middle.
+  if (n && !landed) {
+    landed = true;
+    const end = Math.floor(n / 2);
+    pos = Math.max(0, end - 14);
+    tgt = end;
+    draw();
+    setTimeout(() => settle(0, end), 200);
+  }
+}
+
+function measure() {
+  cw = Math.round(flow.clientHeight * 0.6);
+  G = cw * 0.66;
+  S = cw * 0.2;
+  flow.style.setProperty('--cw', `${cw}px`);
+}
+
+function draw() {
+  if (!S) return;
+  const n = order.length;
+  const lim = Math.max(5, Math.ceil(flow.clientWidth / 2 / S));
+  for (const node of flow.children) {
+    const d = node.index - pos;
+    const a = Math.abs(d);
+    if (a > lim) { node.style.visibility = 'hidden'; continue; }
+    if (!node.painted && a < lim + 1) { node.painted = true; node.paint(); }
+    node.style.visibility = node.hiddenForSheet ? 'hidden' : '';
+    const s = Math.sign(d);
+    const m = Math.min(a, 1);
+    const x = a < 1 ? d * G : s * (G + (a - 1) * S);
+    node.style.transform = `translate3d(${x}px, 0, ${-m * 180}px) rotateY(${-s * m * 64}deg)`;
+    node.style.zIndex = 1000 - Math.round(a * 10);
+    node.style.opacity = a > lim - 1 ? Math.max(0, lim - a) : 1;
+  }
+  const idx = clamp(Math.round(pos), 0, n - 1);
+  if (n && idx !== shown) {
+    shown = idx;
+    caption(order[idx]);
+  }
+  const f = n > 1 ? clamp(pos / (n - 1), 0, 1) : 0;
+  $('scrub-knob').style.left = `${f * 100}%`;
+  $('scrub-fill').style.width = `${f * 100}%`;
+}
+
+function caption(r) {
+  $('cap-t').textContent = r.title;
+  $('cap-a').textContent = [r.artist, yearOfRecord(r)].filter(Boolean).join(', ');
+  const cap = $('cap');
+  for (const a of cap.getAnimations()) a.cancel();
+  if (!reduce) cap.animate([{ opacity: 0.35, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+}
+
+// Comes to rest on `target`, or where a flick at `v` (records a second) would carry it.
+function settle(v = 0, target) {
+  anim?.stop();
+  const n = order.length;
+  if (!n) return;
+  // A flick carries at most a dozen records, however hard it is.
+  const t = clamp(target ?? Math.round(pos + clamp(project(v * S) / S, -12, 12)), 0, n - 1);
+  v = clamp(v, -40, 40);
+  tgt = t;
+  anim = spring(pos, t, { v, response: 0.42, damping: Math.abs(v) > 2 ? 0.82 : 1, onUpdate: (x) => { pos = x; draw(); } });
+}
+
+// Goes to a record, keeping the speed the flow already has (a held arrow key glides).
+function goTo(i) {
+  settle(anim?.v || 0, i);
+}
+
+// The scrubber's labels: the artists with the most records, where there's room for them.
+function ticks() {
+  const sc = $('scrub');
+  for (const t of sc.querySelectorAll('.scrub__tick')) t.remove();
+  const n = order.length;
+  const width = sc.clientWidth;
+  if (n < 2 || !width) return;
+  const first = new Map();
+  const count = new Map();
+  order.forEach((r, i) => {
+    const a = shelf(r);
+    if (!first.has(a)) first.set(a, i);
+    count.set(a, (count.get(a) || 0) + 1);
+  });
+  const placed = [];
+  const short = (a) => {
+    const name = a.replace(/^the\s+/i, '');
+    return name.length > 14 && name.includes(' ') ? name.split(/\s+/).map((w) => w[0]).join('').toUpperCase() : name;
+  };
+  for (const a of [...count.keys()].sort((x, y) => count.get(y) - count.get(x)).slice(0, 10)) {
+    const x = (first.get(a) / (n - 1)) * width;
+    const text = short(a);
+    const half = text.length * 3.4 + 10;
+    if (x - half < -20 || x + half > width + 20) continue;
+    if (placed.some((p) => Math.abs(p.x - x) < p.half + half)) continue;
+    placed.push({ x, half });
+    sc.append(el('span', { class: 'scrub__tick', style: `left: ${(x / width) * 100}%`, text }));
+  }
+}
+
+function wireFlow() {
+  let drag = null;
+  flow.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    anim?.stop();
+    flow.classList.add('is-pointer');
+    flow.setPointerCapture(e.pointerId);
+    drag = { x0: e.clientX, p0: pos, hist: [[e.clientX, e.timeStamp]], moved: false, target: e.target.closest('.c') };
+  });
+  flow.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0;
+    if (!drag.moved && Math.abs(dx) > 6) {
+      drag.moved = true;
+      flow.classList.add('is-drag');
+    }
+    const max = order.length - 1;
+    let p = drag.p0 - dx / S;
+    if (p < 0) p = -rubber(-p * S, flow.clientWidth) / S;
+    if (p > max) p = max + rubber((p - max) * S, flow.clientWidth) / S;
+    pos = p;
+    draw();
+    drag.hist.push([e.clientX, e.timeStamp]);
+    if (drag.hist.length > 6) drag.hist.shift();
+  });
+  flow.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    flow.classList.remove('is-drag');
+    const h = drag.hist;
+    const dt = Math.max(1, h.at(-1)[1] - h[0][1]);
+    const v = (-(h.at(-1)[0] - h[0][0]) / dt) * 1000 / S; // records a second
+    const { moved, target } = drag;
+    drag = null;
+    if (!moved && target) {
+      if (target.index === Math.round(pos)) openRecord(order[target.index], target);
+      else goTo(target.index);
+      return;
+    }
+    // A flick stopped before letting go carries no speed.
+    settle(e.timeStamp - h.at(-1)[1] > 80 ? 0 : v);
+  });
+  flow.addEventListener('pointercancel', () => {
+    drag = null;
+    flow.classList.remove('is-drag');
+    settle();
+  });
+  let wheelT = 0;
+  flow.addEventListener('wheel', (e) => {
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+    if (!d || !order.length) return;
     e.preventDefault();
-    const msg = $('login-msg');
+    anim?.stop();
+    pos = clamp(pos + (d / S) * 0.6, -0.3, order.length - 0.7);
+    draw();
+    clearTimeout(wheelT);
+    wheelT = setTimeout(() => settle(), 90);
+  }, { passive: false });
+  flow.addEventListener('keydown', (e) => {
+    flow.classList.remove('is-pointer');
+    const n = order.length;
+    if (!n) return;
+    const step = { ArrowRight: 1, ArrowLeft: -1, PageDown: 5, PageUp: -5 }[e.key];
+    if (step) {
+      e.preventDefault();
+      goTo(clamp(tgt + step, 0, n - 1));
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      goTo(e.key === 'Home' ? 0 : n - 1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const i = clamp(Math.round(pos), 0, n - 1);
+      openRecord(order[i], covers.get(order[i].id));
+    }
+  });
+
+  const sc = $('scrub');
+  let scrubbing = false;
+  const at = (x) => {
+    const r = sc.getBoundingClientRect();
+    return clamp((x - r.left) / r.width, 0, 1) * (order.length - 1);
+  };
+  sc.addEventListener('pointerdown', (e) => {
+    scrubbing = true;
+    sc.setPointerCapture(e.pointerId);
+    anim?.stop();
+    pos = at(e.clientX);
+    draw();
+  });
+  sc.addEventListener('pointermove', (e) => {
+    if (!scrubbing) return;
+    pos = at(e.clientX);
+    draw();
+  });
+  const done = () => {
+    if (!scrubbing) return;
+    scrubbing = false;
+    settle();
+  };
+  sc.addEventListener('pointerup', done);
+  sc.addEventListener('pointercancel', done);
+
+  let resizeT = 0;
+  addEventListener('resize', () => {
+    measure();
+    draw();
+    clearTimeout(resizeT);
+    resizeT = setTimeout(ticks, 150);
+  });
+}
+
+// ── Artists ────────────────────────────────────────────────────────────
+
+// The discography a shelf artist's records are linked to (or named like), or null.
+function discoFinder() {
+  const discos = new Map(live(data.discography).map((d) => [d.id, d]));
+  const named = new Map(live(data.discography).map((d) => [d.name, d]));
+  return (r) => (r.artist_mbid ? discos.get(r.artist_mbid) : named.get(shelf(r))) || null;
+}
+
+// Which of a discography's albums these records are: release group id → records, and the rest.
+function placeIn(d, recs) {
+  const owned = new Map();
+  const loose = [];
+  const ids = new Set(d.groups.map((g) => g.id));
+  for (const r of recs) {
+    const id = r.release_group_mbid || (r.artist_mbid ? null : findGroup(r.title, d.groups)?.id);
+    if (id && ids.has(id)) owned.set(id, [...(owned.get(id) || []), r]);
+    else loose.push(r);
+  }
+  return { owned, loose };
+}
+
+function artistShelves(all) {
+  const discoOf = discoFinder();
+  const byArtist = new Map();
+  for (const r of all) byArtist.set(shelf(r), [...(byArtist.get(shelf(r)) || []), r]);
+  return [...byArtist].map(([name, recs]) => {
+    const d = recs.map(discoOf).find(Boolean) || null;
+    const mine = d ? recs.filter((r) => discoOf(r) === d) : recs;
+    const studio = d ? d.groups.filter((g) => kind(g) === 'studio') : [];
+    const { owned } = d ? placeIn(d, mine) : { owned: new Map() };
+    return { name, recs, d, have: studio.filter((g) => owned.has(g.id)).length, of: studio.length };
+  }).sort((a, b) => b.recs.length - a.recs.length || sortArtist(a.name).localeCompare(sortArtist(b.name)));
+}
+
+function renderArtists(all) {
+  const L = 2 * Math.PI * 25;
+  $('arts').replaceChildren(...artistShelves(all).map((a, k) => {
+    const ring = a.of > 0;
+    const k2 = ring ? a.have / a.of : 1;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', `ring${ring ? '' : ' ring--none'}`);
+    svg.setAttribute('viewBox', '0 0 58 58');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const cls of ['ring__bg', ring ? 'ring__fg' : null].filter(Boolean)) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('class', cls);
+      c.setAttribute('cx', '29');
+      c.setAttribute('cy', '29');
+      c.setAttribute('r', '25');
+      svg.append(c);
+    }
+    const n = a.recs.length;
+    const line = ring
+      ? [el('em', { text: a.have }), ` of ${a.of} studio ${a.of === 1 ? 'album' : 'albums'}`]
+      : [`${n} ${n === 1 ? 'record' : 'records'}`];
+    return el('button', {
+      class: 'ar', type: 'button', style: `--len: ${L}; --off: ${L * (1 - k2)}; --dl: ${Math.min(k, 16) * 40}ms`,
+      'aria-label': `${a.name}: ${ring ? `${a.have} of ${a.of} studio albums` : line[0]}. Show in the shelf.`,
+      onclick: () => showArtist(a.name),
+    }, svg, el('div', {}, el('b', { text: a.name }), el('span', {}, line)));
+  }));
+}
+
+function showArtist(name) {
+  if ($('f-q').value && !order.some((r) => shelf(r) === name)) {
+    $('f-q').value = '';
+    renderRecords();
+  }
+  const i = order.findIndex((r) => shelf(r) === name);
+  if (i < 0) return;
+  scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  setTimeout(() => goTo(i), reduce ? 0 : 250);
+  flow.focus({ preventScroll: true });
+}
+
+// Original release decades and genres of the whole shelf.
+function renderStats(all) {
+  const count = (keyOf) => {
+    const m = new Map();
+    for (const r of all) {
+      const k = keyOf(r);
+      if (k) m.set(k, (m.get(k) || 0) + 1);
+    }
+    return m;
+  };
+  const decades = [...count((r) => (r.year ? `${Math.floor(r.year / 10) * 10}s` : null))].sort((a, b) => a[0].localeCompare(b[0]));
+  const genres = [...count((r) => r.genre)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const top = genres.slice(0, 6);
+  const others = genres.slice(6).reduce((n, [, v]) => n + v, 0);
+  if (others) top.push(['Other', others]);
+  const formats = FORMATS.map(([v, t]) => [t, all.filter((r) => r.format === v).length]).filter(([, n]) => n);
+  const unknown = all.filter((r) => !r.year).length;
+
+  const bars = (title, rows, foot) => {
+    const max = Math.max(1, ...rows.map(([, n]) => n));
+    return el('div', { class: 'stat' },
+      el('h3', { class: 'stat__title', text: title }),
+      el('ul', { class: 'bars' }, rows.map(([k, n], i) => el('li', { class: 'bar' },
+        el('span', { class: 'bar__label', text: k }),
+        el('span', { class: 'bar__track' }, el('span', { class: 'bar__fill', style: `--k: ${n / max}; --dl: ${i * 50}ms` })),
+        el('span', { class: 'bar__n', text: n })))),
+      foot ? el('p', { class: 'stat__foot', text: foot }) : null);
+  };
+  $('numbers').hidden = all.length < 2;
+  $('stats').replaceChildren(...[
+    bars('Released', decades, unknown ? `${unknown} without an original year yet` : ''),
+    genres.length ? bars('Genre', top) : null,
+    formats.length > 1 ? bars('Format', formats) : null,
+  ].filter(Boolean));
+}
+
+// ── The sheet ──────────────────────────────────────────────────────────
+// One dialog for a record, a piece of gear, a form or signing in. A record's sheet grows out of
+// its cover in the flow (the cover flies into the sheet) and goes back into it when closed.
+
+const sheet = $('sheet');
+const scrim = $('scrim');
+const phone = matchMedia('(max-width: 760px)');
+let sheetNow = null; // { kind, id }
+let sheetAnim = null;
+let fly = null;
+let opener = null;
+
+function lockPage(on) {
+  document.body.classList.toggle('is-locked', on);
+  for (const n of [document.querySelector('main'), document.querySelector('.nav')]) n.inert = on;
+}
+
+// Shows the sheet; `from` is the element it grows out of (for a record, the morph does that).
+function showSheet(what, from, narrow = false) {
+  const again = !!sheetNow;
+  sheetNow = what;
+  opener = from || document.activeElement;
+  sheet.classList.toggle('sheet--narrow', narrow);
+  sheet.hidden = false;
+  sheet.scrollTop = 0;
+  scrim.classList.add('is-on');
+  lockPage(true);
+  if (again) return;
+  sheetAnim?.stop();
+  sheet.classList.remove('is-open');
+  requestAnimationFrame(() => sheet.classList.add('is-open'));
+  if (what.kind !== 'record') {
+    sheetAnim = spring(0, 1, { response: 0.4, damping: 1, onUpdate: (t) => paintSheet(t) });
+  }
+  setTimeout(() => (sheet.querySelector('input:not([type=checkbox]):not([type=file])') || $('close')).focus({ preventScroll: true }), 30);
+}
+
+// The sheet and scrim at t (0 closed, 1 open). The sheet is opaque by a third of the way, so
+// the page never shows through it.
+function paintSheet(t, dy = 0) {
+  scrim.style.opacity = t;
+  sheet.style.opacity = clamp(t * 3, 0, 1);
+  sheet.style.transform = phone.matches
+    ? `translateY(${(1 - t) * 30 + dy}%)`
+    : `translateY(${(1 - t) * 24}px) scale(${0.97 + 0.03 * t})`;
+}
+
+// `from` is where the sheet is (a pull has already moved it); a pulled sheet slides away.
+function closeSheet(v = 0, from = 1) {
+  if (!sheetNow) return;
+  const was = sheetNow;
+  sheetNow = null;
+  sheet.classList.remove('is-open');
+  sheetAnim?.stop();
+  const done = () => {
+    fly?.remove();
+    fly = null;
+    for (const node of covers.values()) node.hiddenForSheet = false;
+    draw();
+    sheet.hidden = true;
+    sheet.style.transform = '';
+    $('sheet-body').replaceChildren();
+    scrim.classList.remove('is-on');
+    scrim.style.opacity = '';
+    lockPage(false);
+    if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+    else if (was.kind === 'record') flow.focus({ preventScroll: true });
+  };
+  // A record goes back into its cover, if that cover is on screen.
+  const cover = was.kind === 'record' && covers.get(was.id);
+  const slot = $('d-slot');
+  const back = from === 1 && cover && slot && cover.style.visibility !== 'hidden' && onScreen(cover);
+  if (back) {
+    const src = slot.getBoundingClientRect();
+    flyFrom(slot);
+    slot.classList.add('is-hidden');
+    $('d-vin').style.transform = '';
+    cover.hiddenForSheet = true;
+    draw();
+    const dst = cover.querySelector('.c__art').getBoundingClientRect();
+    sheetAnim = spring(1, 0, {
+      v, response: 0.42, damping: 1,
+      onUpdate: (t) => { placeFly(dst, src, t); paintSheet(t); },
+      onDone: done,
+    });
+  } else {
+    sheetAnim = spring(from, 0, { v, response: 0.32, damping: 1, onUpdate: (t) => paintSheet(t), onDone: done });
+  }
+}
+
+function onScreen(node) {
+  const r = node.getBoundingClientRect();
+  return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+}
+
+// A copy of a cover that flies between the flow and the sheet, scaled from the sheet's size.
+function flyFrom(node) {
+  fly?.remove();
+  const img = node.querySelector('img');
+  fly = el('div', { class: 'fly', 'aria-hidden': 'true' },
+    img ? el('img', { src: img.currentSrc || img.src, alt: '' }) : node.querySelector('.ph')?.cloneNode(true));
+  const slot = $('d-slot');
+  fly.style.width = `${slot.offsetWidth}px`;
+  fly.style.height = `${slot.offsetHeight}px`;
+  document.body.append(fly);
+}
+
+// Puts the flying cover between `from` (t = 0) and `to` (t = 1); sizes are scaled from `to`'s.
+function placeFly(from, to, t) {
+  const x = from.left + (to.left - from.left) * t;
+  const y = from.top + (to.top - from.top) * t;
+  const s = (from.width + (to.width - from.width) * t) / $('d-slot').offsetWidth;
+  fly.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+}
+
+function wireSheet() {
+  $('close').addEventListener('click', () => closeSheet());
+  scrim.addEventListener('click', () => closeSheet());
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sheetNow && !e.defaultPrevented) closeSheet();
+  });
+  // On a phone the sheet is pulled down to close it.
+  let pull = null;
+  sheet.addEventListener('pointerdown', (e) => {
+    if (!phone.matches || e.pointerType === 'mouse' || sheet.scrollTop > 0 || !sheetNow) return;
+    if (e.target.closest('button, a, input, select, textarea, label, summary, .disc')) return;
+    pull = { y0: e.clientY, hist: [[e.clientY, e.timeStamp]], on: false };
+  });
+  sheet.addEventListener('pointermove', (e) => {
+    if (!pull) return;
+    let dy = e.clientY - pull.y0;
+    if (!pull.on) {
+      if (dy < -6) { pull = null; return; } // scrolling up through the sheet
+      if (dy < 8) return;
+      pull.on = true;
+      sheet.setPointerCapture(e.pointerId);
+      sheetAnim?.stop();
+    }
+    if (dy < 0) dy = -rubber(-dy, 300);
+    sheet.style.transform = `translateY(${dy}px)`;
+    pull.hist.push([e.clientY, e.timeStamp]);
+    if (pull.hist.length > 6) pull.hist.shift();
+  });
+  const letGo = (e) => {
+    if (!pull) return;
+    const { on, hist, y0 } = pull;
+    pull = null;
+    if (!on) return;
+    const v = ((hist.at(-1)[0] - hist[0][0]) / Math.max(1, hist.at(-1)[1] - hist[0][1])) * 1000;
+    const dy = e.clientY - y0;
+    if (dy + project(v, 0.99) > 160) {
+      const h = sheet.offsetHeight;
+      // Carry on from where the finger left it: t in the sheet's own terms.
+      const t0 = clamp(1 - dy / (h * 0.3), 0, 1);
+      paintSheet(t0);
+      closeSheet(-v / (h * 0.3), t0);
+    } else {
+      sheetAnim = spring(dy, 0, { v, response: 0.35, damping: 0.85, onUpdate: (x) => { sheet.style.transform = `translateY(${x}px)`; } });
+    }
+  };
+  sheet.addEventListener('pointerup', letGo);
+  sheet.addEventListener('pointercancel', letGo);
+}
+
+// ── A record's sheet ───────────────────────────────────────────────────
+
+function openRecord(r, from) {
+  const cover = from?.classList?.contains('c') ? from : null;
+  const wasOpen = !!sheetNow;
+  const morph = !wasOpen && cover && !reduce;
+  showSheet({ kind: 'record', id: r.id }, cover ? flow : from);
+  fillRecordSheet(r);
+  if (!morph) {
+    sheetAnim?.stop();
+    if (wasOpen) paintSheet(1);
+    else sheetAnim = spring(0, 1, { response: 0.4, damping: 1, onUpdate: (t) => paintSheet(t) });
+    springVinyl();
+    return;
+  }
+  // The cover flies from the flow into the sheet; the record slides out of it once it lands.
+  const slot = $('d-slot');
+  slot.classList.add('is-hidden');
+  cover.hiddenForSheet = true;
+  const src = cover.querySelector('.c__art').getBoundingClientRect();
+  draw();
+  flyFrom(cover);
+  sheetAnim?.stop();
+  sheetAnim = spring(0, 1, {
+    response: 0.5, damping: 1,
+    onUpdate: (t) => { placeFly(src, $('d-slot').getBoundingClientRect(), t); paintSheet(t); },
+    onDone: () => {
+      slot.classList.remove('is-hidden');
+      fly?.remove();
+      fly = null;
+      cover.hiddenForSheet = false;
+      draw();
+      springVinyl();
+    },
+  });
+}
+
+function springVinyl() {
+  const vin = $('d-vin');
+  if (!vin) return;
+  const out = phone.matches ? 30 : 38;
+  spring(0, 1, { response: 0.55, damping: 0.78, onUpdate: (t) => { vin.style.transform = `translateX(${t * out}%)`; } });
+}
+
+function fillRecordSheet(r) {
+  const id = r.release_group_mbid;
+  const sleeve = el('div', { class: 'rec__sleeve', id: 'd-slot' });
+  if (id) {
+    sleeve.style.background = `#2c2c2e url("${COVER(id)}") center / cover`;
+    const img = el('img', { src: COVER(id, 500), alt: `Cover of ${r.title}`, decoding: 'async' });
+    img.addEventListener('error', () => {
+      if (img.src.endsWith('front-500')) img.src = COVER(id);
+      else img.replaceWith(el('div', { class: 'ph' }, el('b', { text: r.title }), el('span', { text: r.artist })));
+    });
+    sleeve.append(img);
+  } else {
+    sleeve.append(el('div', { class: 'ph' }, el('b', { text: r.title }), el('span', { text: r.artist })));
+  }
+  if (sheet.querySelector('#d-slot.is-hidden')) sleeve.classList.add('is-hidden'); // mid-morph
+  const hole = el('i');
+  if (id) hole.style.backgroundImage = `url("${COVER(id)}")`;
+  const vinyl = el('div', { class: 'vin', id: 'd-vin', 'aria-hidden': 'true' }, hole);
+  const prev = $('d-vin')?.style.transform;
+  if (prev) vinyl.style.transform = prev;
+
+  const facts = [
+    ['Released', r.year], ['Label', r.label], ['This pressing', r.pressing_year], ['Genre', r.genre],
+    ...(owner ? [['Catalogue no.', r.catno], ['Condition', r.condition], ['Barcode', r.barcode]] : []),
+    ['Format', r.format === 'cd' ? 'CD' : ''],
+  ].filter(([, v]) => v);
+  const editSlot = el('div');
+  const meta = el('div', { class: 'rec__meta' },
+    el('p', { class: 'rec__artist', text: r.artist }),
+    el('h2', { class: 'rec__title', id: 'sheet-title', text: r.title }),
+    el('dl', { class: 'facts' },
+      facts.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) }))),
+      owner && r.notes ? el('div', { class: 'facts__wide' }, el('dt', { text: 'Notes' }), el('dd', { text: r.notes })) : null),
+    owner ? el('div', { class: 'rec__keys' },
+      el('button', { class: 'pill pill--quiet', type: 'button', text: 'Edit', onclick: () => openForm(editSlot, 'record', r, false) }),
+      r.is_public ? null : el('span', { class: 'tag', text: 'Private' })) : null,
+    editSlot);
+
+  $('sheet-body').replaceChildren(
+    el('div', { class: 'rec' }, el('div', { class: 'rec__art' }, vinyl, sleeve), meta),
+    el('div', { class: 'rec__more' }, discography(r)));
+}
+
+// The artist's studio albums, owned ones with their cover, and any record not among them.
+function discography(r) {
+  const all = live(data.record);
+  const name = shelf(r);
+  const d = discoFinder()(r);
+  const discoOf = discoFinder();
+  const mine = all.filter((x) => shelf(x) === name || (d && discoOf(x) === d));
+  if (!d) {
+    const others = shelfOrder(mine.filter((x) => x.id !== r.id));
+    return others.length ? [
+      el('h3', { class: 'more__h', text: `Also by ${name}` }),
+      el('p', { class: 'more__sub', text: owner ? 'Not looked up on MusicBrainz yet. Fill in discographies, under By artist, finds their albums.' : `${mine.length} records on the shelf.` }),
+      el('ol', { class: 'disc' }, others.map((x) => albumTile(x.title, yearOfRecord(x), x.release_group_mbid, x))),
+    ] : [];
+  }
+  const { owned, loose } = placeIn(d, mine.filter((x) => discoOf(x) === d || !x.artist_mbid));
+  const studio = d.groups.filter((g) => kind(g) === 'studio');
+  const have = studio.filter((g) => owned.has(g.id)).length;
+  const slots = d.groups.filter((g) => kind(g) === 'studio' || owned.has(g.id)).sort(byDate);
+  const out = [
+    el('h3', { class: 'more__h', text: studio.length ? `${have} of ${studio.length} ${d.name} studio albums` : `${d.name} on the shelf` }),
+    el('p', { class: 'more__sub', text: have < studio.length ? 'The empty ones are still to find.' : studio.length ? 'Every one of them.' : '' }),
+    el('ol', { class: 'disc' }, slots.map((g) => {
+      const recs = owned.get(g.id);
+      const rec = recs?.find((x) => x.id === r.id) || recs?.[0];
+      return albumTile(g.title, yearOf(g), recs ? g.id : null, rec, kind(g) === 'studio' ? '' : label(KINDS, kind(g)), recs?.some((x) => x.id === r.id));
+    })),
+  ];
+  if (loose.length) {
+    out.push(el('p', { class: 'note-line', text: loose.length === 1 ? 'Also on the shelf, not in the grid:' : `Also on the shelf, ${loose.length} not in the grid:` }),
+      el('ul', { class: 'rows' }, loose.map((x) => linkRow(x, d))));
+  }
+  if (owner && owned.size) {
+    const fix = el('details', { class: 'fix' }, el('summary', { text: 'Change which album a record is' }));
+    fix.addEventListener('toggle', () => {
+      if (fix.open && fix.children.length === 1) {
+        fix.append(el('ul', { class: 'rows' }, [...owned.values()].flat().sort((a, b) => a.title.localeCompare(b.title)).map((x) => linkRow(x, d))));
+      }
+    });
+    out.push(fix);
+  }
+  return out;
+}
+
+function albumTile(title, year, coverId, rec, note = '', here = false) {
+  const sq = el('span', { class: 'sq' });
+  if (coverId) {
+    const img = el('img', { src: COVER(coverId), alt: '', loading: 'lazy', decoding: 'async' });
+    img.addEventListener('error', () => img.remove(), { once: true });
+    sq.append(img);
+  }
+  const text = [sq, title, year ? `, ${year}` : '', note ? el('span', { class: 'kind', text: note }) : null];
+  const cls = `${rec ? 'is-owned' : 'is-missing'}${here ? ' is-here' : ''}`;
+  if (!rec || here) return el('li', { class: cls }, el('div', {}, text));
+  return el('li', { class: cls }, el('button', {
+    type: 'button', 'aria-label': `Open ${title}`,
+    onclick: () => {
+      fillRecordSheet(rec);
+      sheetNow = { kind: 'record', id: rec.id };
+      sheet.scrollTop = 0;
+      const i = order.findIndex((x) => x.id === rec.id);
+      if (i >= 0) goTo(i);
+      $('close').focus({ preventScroll: true });
+    },
+  }, text));
+}
+
+// ── Forms and signing in, in the sheet ─────────────────────────────────
+
+function sheetForm(title, table, row) {
+  showSheet({ kind: 'form' }, document.activeElement, true);
+  const f = form(table, row, {
+    isNew: true,
+    onDone: (changed) => {
+      closeSheet();
+      if (!changed) return;
+      render();
+      if (table === 'record') {
+        const i = order.findIndex((x) => x.id === row.id);
+        if (i >= 0) {
+          scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+          goTo(i);
+        }
+      }
+    },
+  });
+  $('sheet-body').replaceChildren(el('h2', { class: 'sheet__h', id: 'sheet-title', text: title }), f);
+}
+
+function openLogin() {
+  showSheet({ kind: 'login' }, $('sign-in'), true);
+  const msg = el('p', { class: 'msg', role: 'status', 'aria-live': 'polite' });
+  const pw = el('input', { class: 'input', id: 'password', type: 'password', autocomplete: 'current-password', required: true });
+  const go = el('button', { class: 'pill', type: 'submit', text: 'Sign in' });
+  const f = el('form', { class: 'login' },
+    el('label', { class: 'field', for: 'password' }, el('span', { class: 'field__label', text: 'Password' }), pw),
+    go, msg);
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
     msg.textContent = '';
-    $('login-go').disabled = true;
+    go.disabled = true;
     try {
-      const { token: t } = await api('POST', '/login', { password: $('password').value });
+      const { token: t } = await api('POST', '/login', { password: pw.value });
       writeToken(t);
-      $('password').value = '';
-      $('sign-in').setAttribute('aria-expanded', 'false');
+      pw.value = '';
+      closeSheet();
       await load();
     } catch (err) {
       msg.textContent = !(err instanceof ApiError) ? problem(err)
@@ -1254,44 +1838,77 @@ function wire() {
           : err.status === 429 ? `Too many tries. Wait ${Math.ceil((err.body.retry || 900) / 60)} minutes and try again.`
             : problem(err);
     }
-    $('login-go').disabled = false;
+    go.disabled = false;
   });
+  $('sheet-body').replaceChildren(
+    el('h2', { class: 'sheet__h', id: 'sheet-title', text: 'Sign in' }),
+    el('p', { class: 'sheet__sub', text: 'To add and edit gear and records.' }),
+    f);
+  setTimeout(() => pw.focus(), 30);
+}
 
+// ── Page ───────────────────────────────────────────────────────────────
+
+function render() {
+  for (const node of document.querySelectorAll('[data-owner]')) node.hidden = !owner;
+  $('sign-in').hidden = owner;
+  $('sign-out').hidden = !owner;
+  renderGear();
+  renderRecords();
+}
+
+function wire() {
+  document.body.append(el('datalist', { id: 'artist-names' }), el('datalist', { id: 'genres' }));
+  wireFlow();
+  wireSheet();
+
+  $('sign-in').addEventListener('click', openLogin);
   $('sign-out').addEventListener('click', async () => {
     try { await api('POST', '/logout'); } catch { /* the token is dropped here either way */ }
     writeToken(null);
-    openGear = null;
     await load();
   });
-
-  $('add-gear').addEventListener('click', () => {
-    selectTab('gear');
-    openForm($('gear-new'), 'gear', { id: crypto.randomUUID(), category: 'guitar', is_public: 0 }, true);
+  $('retry').addEventListener('click', () => {
+    $('cap-t').textContent = '\u00a0';
+    $('cap-a').textContent = 'Loading the shelf…';
+    $('retry').hidden = true;
+    load();
   });
-  $('add-record').addEventListener('click', () => {
-    openForm($('record-new'), 'record', {
-      id: crypto.randomUUID(), format: 'vinyl', artist: filters.artist, is_public: 1,
-    }, true);
-  });
-
+  $('add-gear').addEventListener('click', () => sheetForm('Add gear', 'gear', { id: crypto.randomUUID(), category: 'guitar', is_public: 0 }));
+  $('add-record').addEventListener('click', () => sheetForm('Add a record', 'record', { id: crypto.randomUUID(), format: 'vinyl', is_public: 1 }));
   $('fill-in').addEventListener('click', fillIn);
-  for (const chip of document.querySelectorAll('[data-view]')) {
-    chip.addEventListener('click', () => {
-      prefs.view = chip.dataset.view;
-      writePrefs();
+
+  let searchT = 0;
+  $('f-q').addEventListener('input', () => {
+    clearTimeout(searchT);
+    searchT = setTimeout(() => {
+      if (scrollY > flow.offsetTop) scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
       renderRecords();
-    });
+    }, 120);
+  });
+  $('f-q').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && order.length) flow.focus({ preventScroll: true });
+    if (e.key === 'Escape' && e.target.value) { e.target.value = ''; renderRecords(); }
+  });
+
+  // Sections rise in once, and the rings and bars fill, as they scroll into view.
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      e.target.classList.add('is-in');
+      io.unobserve(e.target);
+    }
+  }, { rootMargin: '0px 0px -12% 0px' });
+  for (const node of document.querySelectorAll('.s')) {
+    node.classList.add('rise');
+    io.observe(node);
   }
 
-  $('f-artist').addEventListener('change', (e) => { filters.artist = e.target.value; renderRecords(); });
-  $('f-q').addEventListener('input', (e) => { filters.q = e.target.value; renderRecords(); });
-  for (const chip of document.querySelectorAll('[data-format]')) {
-    chip.addEventListener('click', () => {
-      filters.format = chip.dataset.format;
-      for (const c of document.querySelectorAll('[data-format]')) c.setAttribute('aria-pressed', String(c === chip));
-      renderRecords();
-    });
-  }
+  // For checks: window.collectionLab.open(i) opens the i-th record of the flow.
+  window.collectionLab = {
+    get order() { return order; }, get pos() { return pos; }, goTo,
+    open: (i) => openRecord(order[i], covers.get(order[i].id)), close: () => closeSheet(),
+  };
 }
 
 wire();
