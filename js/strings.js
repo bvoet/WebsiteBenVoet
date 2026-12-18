@@ -17,6 +17,8 @@ if (box) {
   const VIS = [12, 11, 10, 9, 8, 7]; // drawn frequency, Hz: slow enough to see
   const MODES = 12;
   const PUSH = 11; // px a string is pushed before it slips off
+  // A ringing string warms from white to a tool colour: Kana, Synth Lab, SongX, Tuner, Dylanchords, Fretboard.
+  const HUE = [[255, 55, 95], [255, 159, 10], [255, 214, 10], [48, 209, 88], [100, 210, 255], [191, 90, 242]];
 
   const strings = NOTES.map((f, i) => ({ i, f, y: 0, held: null, disp: 0, p: 0.5, amps: null, t0: 0, energy: 0 }));
   let W = 0;
@@ -61,7 +63,8 @@ if (box) {
       const glow = s.held ? Math.min(1, Math.abs(s.disp) / PUSH) : Math.min(1, s.energy / PUSH);
       if (s.held || s.amps) busy = true;
       const a = 0.36 + 0.64 * glow;
-      ctx2d.strokeStyle = `rgb(245 245 247 / ${a})`;
+      const [r, g, b] = HUE[s.i].map((c, k) => Math.round([245, 245, 247][k] + (c - [245, 245, 247][k]) * glow));
+      ctx2d.strokeStyle = `rgb(${r} ${g} ${b} / ${a})`;
       ctx2d.lineWidth = WIDTH[s.i];
       ctx2d.beginPath();
       const step = s.held || s.amps ? 8 : W;
