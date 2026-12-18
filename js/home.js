@@ -1,8 +1,8 @@
-// Landing page: the tools as a cover flow, the year in the footer.
-// Without JS the tools stay a grid of tiles; with it, .tiles becomes the flow: drag, flick,
-// scroll sideways, use the arrow keys or click a side cover to bring it to the centre, click
-// the centre one to open it. Springs as on the Collection page (damping ratio + response).
-// js/now-playing.js runs the now-playing player.
+// Landing page: the tool index's preview, the year in the footer.
+// Every tool is a big name in one list (a row with its line and drawing on a phone or
+// without JS). On desktop a preview tile sits beside the list and springs to the name you
+// point at or tab to, showing that tool's drawing, line and an Open button in its colour.
+// js/strings.js runs the strings, js/now-playing.js the now-playing card.
 
 const yearEl = document.getElementById('year');
 if (yearEl) yearEl.textContent = String(new Date().getFullYear());
@@ -12,9 +12,9 @@ document.addEventListener('touchstart', () => {}, { passive: true });
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const project = (v, d = 0.998) => (v / 1000) * d / (1 - d); // where a flick comes to rest
-const rubber = (o, dim, c = 0.55) => (o * dim * c) / (dim + c * Math.abs(o));
 
+// Damping ratio + response, as on the Collection page. Re-targets from the current value
+// and velocity, so the preview can be redirected mid-flight.
 function spring(from, to, { v = 0, response = 0.4, damping = 1, onUpdate }) {
   const k = (2 * Math.PI / response) ** 2;
   const c = 4 * Math.PI * damping / response;
@@ -31,7 +31,7 @@ function spring(from, to, { v = 0, response = 0.4, damping = 1, onUpdate }) {
       x += vel * h;
       dt -= h;
     }
-    if (Math.abs(vel) < 0.002 && Math.abs(x - to) < 0.0005) {
+    if (Math.abs(vel) < 0.5 && Math.abs(x - to) < 0.2) {
       onUpdate(to);
       return;
     }
@@ -46,179 +46,65 @@ function spring(from, to, { v = 0, response = 0.4, damping = 1, onUpdate }) {
   return { stop() { cancelAnimationFrame(id); }, get v() { return vel; } };
 }
 
-// Synth Lab sits in the middle, the guitar tools around it.
-const ORDER = ['songx', 'dylanchords', 'tone', 'tuner', 'lab', 'fretboard', 'kana', 'collection', 'lol'];
+const tools = document.querySelector('.tools');
+const rows = [...document.querySelectorAll('.tool')];
+if (tools && rows.length) {
+  const peek = document.createElement('a');
+  peek.className = 'peek';
+  peek.tabIndex = -1; // the names are the links; this repeats the one you're on
+  peek.setAttribute('aria-hidden', 'true');
+  peek.innerHTML = '<div class="peek__art"></div><p class="peek__line"></p><span class="peek__go"></span>';
+  tools.append(peek);
+  tools.classList.add('has-peek');
+  const art = peek.querySelector('.peek__art');
+  const line = peek.querySelector('.peek__line');
+  const go = peek.querySelector('.peek__go');
 
-const flow = document.querySelector('.tiles');
-if (flow) {
-  const covers = ORDER.map((id) => document.getElementById(id)).filter(Boolean);
-  for (const t of flow.querySelectorAll('.tile')) if (!covers.includes(t)) covers.push(t);
-  covers.forEach((t, i) => {
-    t.index = i;
-    t.draggable = false;
-    t.setAttribute('aria-label', t.querySelector('.tile__name').textContent); // far faces are faded out
-    flow.append(t);
-  });
-
-  const cap = document.createElement('div');
-  cap.className = 'flow-cap';
-  cap.innerHTML = '<p class="flow-cap__line"></p><a class="flow-cap__go"></a><div class="flow-cap__dots" aria-label="Tools"></div>';
-  flow.after(cap);
-  const capLine = cap.querySelector('.flow-cap__line');
-  const capGo = cap.querySelector('.flow-cap__go');
-  const dots = covers.map((t, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.setAttribute('aria-label', `Show ${t.querySelector('.tile__name').textContent}`);
-    b.addEventListener('click', () => goTo(i));
-    cap.lastChild.append(b);
-    return b;
-  });
-
-  flow.classList.add('is-flow');
-  const start = covers.findIndex((t) => `#${t.id}` === location.hash);
-  let pos = start >= 0 ? start : Math.max(0, covers.findIndex((t) => t.id === 'lab'));
-  let tgt = pos;
+  let active = null;
+  let y = 0;
   let anim = null;
-  let G = 0;
-  let S = 0;
-  let shown = -1;
-  let dragged = false;
 
-  const measure = () => {
-    const cw = Math.round(Math.min(flow.clientHeight * 0.78, flow.clientWidth * 0.66));
-    G = cw * 0.7;
-    S = cw * 0.22;
-    flow.style.setProperty('--cw', `${cw}px`);
+  const place = (row) => {
+    const max = Math.max(0, tools.querySelector('.tools__list').offsetHeight - peek.offsetHeight);
+    const target = clamp(row.offsetTop + row.offsetHeight / 2 - peek.offsetHeight / 2, 0, max);
+    anim?.stop();
+    anim = spring(y, target, {
+      v: anim?.v || 0,
+      response: 0.42,
+      damping: 1,
+      onUpdate: (val) => {
+        y = val;
+        peek.style.transform = `translate3d(0, ${val}px, 0)`;
+      },
+    });
   };
 
-  const caption = (t) => {
-    capLine.textContent = t.querySelector('.tile__line').textContent;
-    capGo.textContent = t.querySelector('.tile__go').textContent;
-    capGo.href = t.getAttribute('href');
-    capGo.style.setProperty('--accent', getComputedStyle(t).getPropertyValue('--accent'));
-    capGo.style.color = getComputedStyle(t).getPropertyValue('--on-accent');
-    dots.forEach((d, i) => d.setAttribute('aria-current', String(i === shown)));
+  const show = (row) => {
+    if (row === active) return;
+    active?.classList.remove('is-active');
+    active = row;
+    row.classList.add('is-active');
+    const name = row.querySelector('.tool__name').textContent;
+    peek.className = `peek ${[...row.classList].find((c) => c.startsWith('t-'))}`;
+    peek.href = row.getAttribute('href');
+    line.textContent = row.querySelector('.tool__line').textContent;
+    go.textContent = `Open ${name}`;
+    art.replaceChildren(row.querySelector('.tool__art').cloneNode(true));
+    // Next frame, so the drawing starts from rest and does its move (needle, knobs, waves).
+    requestAnimationFrame(() => requestAnimationFrame(() => peek.classList.add('is-on')));
     if (!reduce) {
-      for (const a of capLine.getAnimations()) a.cancel();
-      capLine.animate([{ opacity: 0.3, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' });
+      art.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' });
+      line.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     }
+    place(row);
   };
 
-  const draw = () => {
-    for (const t of covers) {
-      const d = t.index - pos;
-      const a = Math.abs(d);
-      const s = Math.sign(d);
-      const m = Math.min(a, 1);
-      const x = a < 1 ? d * G : s * (G + (a - 1) * S);
-      t.style.transform = `translate3d(${x}px, 0, ${-m * 200}px) rotateY(${-s * m * 60}deg)`;
-      t.style.zIndex = String(100 - Math.round(a * 10));
-      t.style.setProperty('--face', String(clamp(2 - a, 0, 1)));
-      t.classList.toggle('is-centre', a < 0.5);
-      t.tabIndex = a < 0.5 ? 0 : -1;
-    }
-    const idx = clamp(Math.round(pos), 0, covers.length - 1);
-    if (idx !== shown) {
-      shown = idx;
-      caption(covers[idx]);
-    }
-  };
+  for (const row of rows) {
+    row.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(row); });
+    row.addEventListener('focus', () => show(row));
+  }
 
-  // Comes to rest on `target`, or where a flick at `v` (covers a second) would carry it.
-  const settle = (v = 0, target) => {
-    anim?.stop();
-    const t = clamp(target ?? Math.round(pos + clamp(project(v * S) / S, -4, 4)), 0, covers.length - 1);
-    v = clamp(v, -30, 30);
-    tgt = t;
-    anim = spring(pos, t, { v, response: 0.42, damping: Math.abs(v) > 2 ? 0.82 : 1, onUpdate: (x) => { pos = x; draw(); } });
-  };
-  const goTo = (i) => settle(anim?.v || 0, i);
-
-  let drag = null;
-  flow.addEventListener('pointerdown', (e) => {
-    if (e.button > 0) return;
-    anim?.stop();
-    dragged = false;
-    drag = { x0: e.clientX, p0: pos, hist: [[e.clientX, e.timeStamp]], moved: false, id: e.pointerId };
-  });
-  flow.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x0;
-    if (!drag.moved) {
-      if (Math.abs(dx) < 8) return;
-      drag.moved = true;
-      flow.setPointerCapture(drag.id);
-      flow.classList.add('is-drag');
-    }
-    const max = covers.length - 1;
-    let p = drag.p0 - dx / S;
-    if (p < 0) p = -rubber(-p * S, flow.clientWidth) / S;
-    if (p > max) p = max + rubber((p - max) * S, flow.clientWidth) / S;
-    pos = p;
-    draw();
-    drag.hist.push([e.clientX, e.timeStamp]);
-    if (drag.hist.length > 6) drag.hist.shift();
-  });
-  const release = (e) => {
-    if (!drag) return;
-    const { hist: h, moved } = drag;
-    drag = null;
-    flow.classList.remove('is-drag');
-    if (!moved) {
-      if (e.type === 'pointercancel') settle();
-      else if (Math.round(pos) !== pos) settle(); // caught mid-flight: finish the move
-      return; // a click: handled below
-    }
-    dragged = true;
-    const dt = Math.max(1, h.at(-1)[1] - h[0][1]);
-    const v = (-(h.at(-1)[0] - h[0][0]) / dt) * 1000 / S;
-    // A flick stopped before letting go carries no speed.
-    settle(e.timeStamp - h.at(-1)[1] > 80 ? 0 : v);
-  };
-  flow.addEventListener('pointerup', release);
-  flow.addEventListener('pointercancel', release);
-
-  // The centre cover opens its tool; a side cover comes to the centre; a drag opens nothing.
-  flow.addEventListener('click', (e) => {
-    const t = e.target.closest('.tile');
-    if (dragged) {
-      dragged = false;
-      e.preventDefault();
-      return;
-    }
-    if (t && t.index !== tgt) {
-      e.preventDefault();
-      goTo(t.index);
-    }
-  });
-
-  let wheelT = 0;
-  flow.addEventListener('wheel', (e) => {
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
-    if (!d) return;
-    e.preventDefault();
-    anim?.stop();
-    pos = clamp(pos + (d / S) * 0.5, -0.3, covers.length - 0.7);
-    draw();
-    clearTimeout(wheelT);
-    wheelT = setTimeout(() => settle(), 90);
-  }, { passive: false });
-
-  flow.addEventListener('keydown', (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    const i = step ? clamp(tgt + step, 0, covers.length - 1)
-      : e.key === 'Home' ? 0 : e.key === 'End' ? covers.length - 1 : -1;
-    if (i < 0) return;
-    e.preventDefault();
-    goTo(i);
-    covers[i].focus({ preventScroll: true });
-  });
-
-  addEventListener('resize', () => {
-    measure();
-    draw();
-  });
-  measure();
-  draw();
+  // #<tool> on the landing URL starts the preview on that tool.
+  show(rows.find((r) => `#${r.id}` === location.hash) || rows[0]);
+  addEventListener('resize', () => active && place(active));
 }

@@ -79,15 +79,17 @@ turntable). Don't bring those back.
   `--paper-2`; selects and inputs are filled, 10–14px radius.
 - **The nav is the one translucent layer.** `.site-bar` is sticky, `rgb(22 22 23 / .8)`
   with a backdrop blur. Under 900px the tool links fold into a Popover API sheet.
-- **Motion answers the visitor.** One entrance (the landing hero), tiles reveal once as
-  they scroll in, presses scale to 0.97. Springs where something is dragged (the
-  Collection cover flow). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
+- **Motion answers the visitor.** One entrance (the landing hero and its strings),
+  presses scale to 0.97. Springs where something is dragged or follows the pointer (the
+  Collection cover flow, the landing page's tool preview). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
   and `prefers-contrast`.
 
 ## Pages
 
-- **Landing (`index.html`):** a centred hero ("Ben Voet.", one line, the now-playing
-  card), then a grid of tool tiles, each with a line drawing in its accent colour.
+- **Landing (`index.html`):** a left-aligned hero ("Ben Voet.", one line), six strings
+  edge to edge to strum, the now-playing card, then every tool as one list of big names;
+  on desktop a preview tile springs beside the name you're on, with its drawing in its
+  accent colour. On a phone each name is a row with its line and drawing.
 - **Tool pages:** the `.band` head (big title, dim lead), then the tool on tiles.
   Instruments (synth panels, tuner, LCDs) stay darker hardware (`--ink-block`) inside
   their tile.

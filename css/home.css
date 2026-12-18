@@ -1,9 +1,10 @@
-/* Landing page (index.html): the name, the tools as a cover flow (a grid of tiles without JS),
-   and what Ben is listening to. On top of css/site.css. Each tile takes its tool's colour
-   from its t-<tool> class. */
+/* Landing page (index.html): the name, six strings you can strum (js/strings.js), what Ben is
+   listening to, and every tool as one big index of names (js/home.js adds the preview that
+   follows the name you're on). On top of css/site.css. Each tool takes its colour from its
+   t-<tool> class. */
 
 *, *::before, *::after { box-sizing: border-box; }
-h1, h2, p { margin: 0; }
+h1, h2, p, ul { margin: 0; }
 
 main {
   width: min(100% - 44px, 1120px);
@@ -13,22 +14,19 @@ main {
 /* ── Hero ────────────────────────────────────────────────────────────── */
 
 .hero {
-  display: grid;
-  justify-items: center;
-  padding: clamp(48px, 9vh, 104px) 0 clamp(8px, 2vh, 24px);
-  text-align: center;
+  padding: clamp(48px, 9vh, 104px) 0 0;
 }
 
 .hero__title {
-  font-size: clamp(56px, 9vw, 112px);
+  font-size: clamp(56px, 10vw, 96px);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
 }
 
 .hero__lead {
-  max-width: 30ch;
-  margin-top: 18px;
+  max-width: 28ch;
+  margin-top: 16px;
   color: var(--muted);
   font-size: clamp(19px, 2vw, 24px);
   line-height: 1.33;
@@ -36,14 +34,79 @@ main {
   text-wrap: balance;
 }
 
-/* The one entrance on the site: the hero comes up once on load. */
-.hero > * {
+/* The one entrance on the site: the hero comes up once on load, the strings settle in after. */
+.hero > *, .strings {
   animation: rise 0.9s var(--ease) both;
 }
 .hero__lead { animation-delay: 0.08s; }
+.strings { animation-delay: 0.18s; }
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(16px); }
+}
+
+/* ── Strings: edge to edge, high e on top ────────────────────────────── */
+
+.strings[hidden] { display: none; }
+
+.strings {
+  margin-top: clamp(24px, 4vh, 48px);
+}
+
+.strings__neck {
+  display: block;
+  width: 100vw;
+  height: 184px;
+  margin-inline: calc(50% - 50vw);
+  touch-action: none; /* a swipe across them strums instead of scrolling */
+  cursor: grab;
+}
+
+.strings__hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 14px;
+}
+
+.strings__sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px 8px 12px;
+  border: 0;
+  border-radius: 980px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: 500 14px var(--font);
+  cursor: pointer;
+  transition: transform 0.1s ease-out, background-color 0.2s;
+}
+
+.strings__sound:active { transform: scale(0.97); }
+.strings__sound[aria-pressed='true'] { background: var(--blue); color: #fff; }
+
+.strings__sound svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.strings__sound svg path:first-child { fill: currentColor; }
+.strings__sound .on,
+.strings__sound[aria-pressed='true'] .off { display: none; }
+.strings__sound[aria-pressed='true'] .on { display: inline; }
+
+@media (hover: hover) and (pointer: fine) {
+  .strings__sound:hover { background: var(--paper-3); }
+  .strings__sound[aria-pressed='true']:hover { background: #47a6ff; }
 }
 
 /* ── Now playing: a mini player, what's on Ben's turntable ───────────── */
@@ -184,72 +247,164 @@ main {
   .np:hover { background: var(--paper-2); }
 }
 
-/* ── Tiles ───────────────────────────────────────────────────────────── */
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+/* The card sits under the strings, on the left like everything else. */
+.np { margin: 36px 0 0; }
+
+/* ── Tools: every name at a glance ───────────────────────────────────── */
+
+.tools {
+  position: relative;
+  margin-top: clamp(72px, 11vh, 120px);
 }
 
-.tile {
+.tools__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tools__list { padding: 0; list-style: none; }
+
+/* Phone, and without JS: a row per tool with its line and drawing. */
+.tool {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 20px;
+  align-items: center;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease-out;
+}
+
+li:last-child .tool { border-bottom: 1px solid var(--line); }
+.tool:active { transform: scale(0.985); }
+
+.tool__name {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.tool__line {
+  grid-column: 1;
+  max-width: 44ch;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.tool__art {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: 104px;
+  height: 66px;
+}
+
+/* ── Desktop with JS: big names on the left, the preview follows on the right ── */
+
+@media (min-width: 900px) {
+  .tools.has-peek {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(400px, 38%);
+    gap: 48px;
+  }
+
+  .has-peek .tool {
+    display: block;
+    width: fit-content;
+    padding: 4px 0 6px;
+    border: 0;
+  }
+
+  .has-peek li:last-child .tool { border: 0; }
+
+  .has-peek .tool__name {
+    display: block;
+    font-size: clamp(44px, 5.6vw, 72px);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+    transition: color 0.25s var(--ease);
+  }
+
+  /* Read by screen readers as part of the link, shown in the preview instead. */
+  .has-peek .tool__line {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .has-peek .tool .tool__art { display: none; }
+
+  /* While you're choosing, the other names step back. */
+  .has-peek .tools__list:is(:hover, :focus-within) .tool:not(.is-active) .tool__name { color: #636366; }
+  .has-peek .tool:focus-visible { outline-offset: 6px; border-radius: 8px; }
+}
+
+.peek {
+  position: absolute;
+  top: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
-  min-height: 420px;
-  padding: 36px 36px 34px;
-  overflow: hidden;
+  width: min(400px, 38%);
+  padding: 28px 28px 30px;
   border-radius: 28px;
   background: #161617;
   color: var(--ink);
   text-decoration: none;
-  transition: transform 0.25s var(--ease), background-color 0.25s;
+  will-change: transform;
 }
 
-.tile:active { transform: scale(0.985); transition-duration: 0.1s; }
-
-.tile--wide {
-  grid-column: 1 / -1;
-  flex-direction: row;
-  align-items: center;
-  gap: 32px;
-  min-height: 360px;
+.peek__art {
+  height: 190px;
+  overflow: hidden;
+  margin-bottom: 22px;
 }
 
-.tile__text { display: flex; flex-direction: column; flex: 1 1 360px; min-width: 0; }
+.peek__art svg { width: 100%; height: 100%; }
 
-.tile__name {
-  font-size: clamp(28px, 3vw, 40px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-
-.tile--wide .tile__name { font-size: clamp(36px, 4.4vw, 56px); }
-
-.tile__line {
-  max-width: 34ch;
-  margin-top: 8px;
+.peek__line {
+  min-height: 4.2em;
   color: var(--muted);
   font-size: 17px;
-  line-height: 1.42;
+  line-height: 1.4;
   text-wrap: pretty;
 }
 
-.tile__go {
-  margin-top: 18px;
-  color: var(--blue);
-  font-size: 17px;
+.peek__go {
+  align-self: flex-start;
+  margin-top: 20px;
+  padding: 10px 20px;
+  border-radius: 980px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
+  font-weight: 600;
+  transition: transform 0.1s ease-out;
 }
 
-.tile__go::after { content: ' ›'; }
+.peek:active .peek__go { transform: scale(0.97); }
+
+@media (max-width: 899px) {
+  .peek { display: none; }
+}
 
 /* Line drawings in the tool's colour. */
-.tile__art {
+.tool__art, .peek__art svg {
   display: block;
-  width: 100%;
-  max-height: 190px;
-  margin: 0 0 auto;
-  padding-bottom: 28px;
   overflow: visible;
   fill: none;
   stroke: var(--accent);
@@ -258,147 +413,35 @@ main {
   stroke-linejoin: round;
 }
 
-.tile--wide .tile__art { flex: 1 1 420px; max-height: 240px; margin: 0; padding: 0; }
-.tile__art .grid { stroke: #48484a; stroke-width: 2; }
-.tile__art .dot { fill: var(--accent); stroke: none; }
-.tile__art .glyph { fill: var(--accent); stroke: none; font: 700 92px 'Hiragino Sans', 'Noto Sans JP', var(--font); }
-.tile__art .knob circle { fill: #2c2c2e; stroke: #48484a; stroke-width: 2; }
-.tile__art .knob path { stroke-width: 4; transition: transform 0.5s var(--ease); }
-.tile__art .sq { fill: #2c2c2e; stroke: #161617; stroke-width: 4; transition: transform 0.5s var(--ease); }
-.tile__art .s3 { fill: var(--accent); }
-.tile__art .needle { transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 120px 130px; transform: rotate(-24deg); }
-.tile__art .w { stroke-width: 3.5; transition: transform 1.2s var(--ease); }
-.tile__art .w2 { opacity: 0.7; }
-.tile__art .w3 { opacity: 0.45; }
+.tool__art { stroke-width: 5; }
+:is(.tool__art, .peek__art) .grid { stroke: #48484a; stroke-width: 2; }
+.tool__art .grid { stroke-width: 4; }
+:is(.tool__art, .peek__art) .dot { fill: var(--accent); stroke: none; }
+:is(.tool__art, .peek__art) .glyph { fill: var(--accent); stroke: none; font: 700 92px 'Hiragino Sans', 'Noto Sans JP', var(--font); }
+:is(.tool__art, .peek__art) .knob circle { fill: #2c2c2e; stroke: #48484a; stroke-width: 2; }
+:is(.tool__art, .peek__art) .knob path { stroke-width: 4; transition: transform 0.5s var(--ease); transform-box: fill-box; transform-origin: 100% 100%; }
+:is(.tool__art, .peek__art) .sq { fill: #2c2c2e; stroke: #161617; stroke-width: 4; transition: transform 0.5s var(--ease); }
+.tool__art .sq { stroke: #000; }
+:is(.tool__art, .peek__art) .s3 { fill: var(--accent); }
+:is(.tool__art, .peek__art) .needle { transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 120px 130px; transform: rotate(-24deg); }
+:is(.tool__art, .peek__art) .w { stroke-width: 3.5; transition: transform 1.2s var(--ease); }
+:is(.tool__art, .peek__art) .w2 { opacity: 0.7; }
+:is(.tool__art, .peek__art) .w3 { opacity: 0.45; }
 
-/* Hover: each drawing does its one thing. */
-@media (hover: hover) and (pointer: fine) {
-  .tile:hover { background: #1c1c1e; }
-  .tile:hover .needle { transform: rotate(0deg); }
-  .tile:hover .knob path { transform: rotate(40deg); transform-box: fill-box; transform-origin: 100% 100%; }
-  .tile:hover .s1 { transform: translateX(-14px); }
-  .tile:hover .s3 { transform: translateX(14px); }
-  .tile:hover .w { transform: translateX(-60px); }
-}
-
-/* ── The cover flow (js/home.js adds .is-flow; without JS the grid stays) ── */
-
-html { overflow-x: clip; }
-
-.tiles.is-flow {
-  display: block;
-  position: relative;
-  width: 100vw;
-  height: clamp(300px, min(52vh, 88vw), 480px);
-  margin-inline: calc(50% - 50vw);
-  overflow: hidden;
-  perspective: 1200px;
-  touch-action: pan-y;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-  animation: rise 0.9s var(--ease) 0.24s both;
-}
-
-.tiles.is-drag { cursor: grabbing; }
-
-.is-flow .tile,
-.is-flow .tile--wide {
-  position: absolute;
-  left: 50%;
-  top: 4%;
-  width: var(--cw);
-  height: var(--cw);
-  min-height: 0;
-  margin-left: calc(var(--cw) / -2);
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-  gap: 0;
-  padding: calc(var(--cw) * 0.08) calc(var(--cw) * 0.09);
-  border-radius: calc(var(--cw) * 0.07);
-  background: #1c1c1e;
-  transition: background-color 0.25s;
-  -webkit-box-reflect: below 6px linear-gradient(transparent 62%, rgb(0 0 0 / 0.28));
-  will-change: transform;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.is-flow .tile__text { flex: none; order: 1; }
-.is-flow .tile__art,
-.is-flow .tile--wide .tile__art { flex: 1 1 0; min-height: 0; max-height: none; margin: calc(var(--cw) * 0.03) 0 calc(var(--cw) * 0.06); padding: 0; }
-.is-flow .tile__name,
-.is-flow .tile--wide .tile__name { margin-top: auto; font-size: calc(var(--cw) * 0.1); }
-.is-flow .tile__line,
-.is-flow .tile__go { display: none; }
-/* Only the centre cover and its neighbours show their faces; further out they're edges. */
-.is-flow .tile > * { opacity: var(--face, 1); }
-.is-flow .tile:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+/* Each drawing does its one thing when its tool comes up in the preview (or on hover). */
+.peek.is-on .needle { transform: rotate(0deg); }
+.peek.is-on .knob path { transform: rotate(40deg); }
+.peek.is-on .s1 { transform: translateX(-14px); }
+.peek.is-on .s3 { transform: translateX(14px); }
+.peek.is-on .w { transform: translateX(-60px); }
 
 @media (hover: hover) and (pointer: fine) {
-  .is-flow .tile:hover { background: #1c1c1e; }
-  .is-flow .tile.is-centre:hover { background: #232325; }
+  .tool:hover .needle { transform: rotate(0deg); }
+  .tool:hover .knob path { transform: rotate(40deg); }
+  .tool:hover .s1 { transform: translateX(-14px); }
+  .tool:hover .s3 { transform: translateX(14px); }
+  .tool:hover .w { transform: translateX(-60px); }
 }
-
-.flow-cap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 8px;
-  text-align: center;
-  animation: rise 0.9s var(--ease) 0.32s both;
-}
-
-.flow-cap__line {
-  max-width: 44ch;
-  min-height: 2.8em;
-  color: var(--muted);
-  font-size: 19px;
-  line-height: 1.4;
-  text-wrap: balance;
-}
-
-.flow-cap__go {
-  margin-top: 10px;
-  padding: 11px 22px;
-  border-radius: 980px;
-  background: var(--accent, var(--blue));
-  color: #000;
-  font-size: 17px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: transform 0.1s, background-color 0.3s;
-}
-
-.flow-cap__go:active { transform: scale(0.97); }
-
-.flow-cap__dots {
-  display: flex;
-  gap: 2px;
-  margin-top: 26px;
-}
-
-.flow-cap__dots button {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.flow-cap__dots button::before {
-  content: '';
-  display: block;
-  width: 8px;
-  height: 8px;
-  margin: auto;
-  border-radius: 50%;
-  background: #48484a;
-  transition: background-color 0.2s, transform 0.2s;
-}
-
-.flow-cap__dots [aria-selected='true']::before { background: var(--ink); transform: scale(1.15); }
 
 /* ── Footer ──────────────────────────────────────────────────────────── */
 
@@ -417,18 +460,13 @@ html { overflow-x: clip; }
 .foot a { color: var(--muted); text-decoration: none; }
 .foot a:hover { color: var(--ink); }
 
-/* ── Phone ───────────────────────────────────────────────────────────── */
 
-@media (max-width: 760px) {
-  .tiles { grid-template-columns: 1fr; gap: 12px; }
-  .tile { min-height: 0; padding: 28px 24px 26px; border-radius: 22px; }
-  .tile--wide { flex-direction: column-reverse; align-items: stretch; gap: 20px; }
-  .tile--wide .tile__art { flex: none; max-height: 140px; }
-  .tile__art { max-height: 150px; padding-bottom: 20px; }
+@media (max-width: 600px) {
+  .strings__neck { height: 156px; }
+  .strings__how { display: none; } /* the button says enough on a phone */
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero > *, .np__bars i, .np__track.is-long span { animation: none; }
-  .tiles.is-flow, .flow-cap { animation: none; }
-  .tile__art * { transition: none !important; }
+  .hero > *, .strings, .np__bars i, .np__track.is-long span { animation: none; }
+  .tool__art *, .peek__art * { transition: none !important; }
 }
