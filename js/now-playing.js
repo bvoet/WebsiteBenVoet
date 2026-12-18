@@ -1,4 +1,7 @@
-// Landing page "On Air" unit: what Ben is listening to on Spotify.
+// Landing page: what Ben is listening to on Spotify, written as the last sentence of the
+// hero's lead ("Right now I'm listening to <cover> Title by Artist."). While a song plays, the
+// cover's colour goes out in a 'nowplaying' event and the strings under the lead hum in it
+// (js/strings.js); window.nowPlaying keeps the latest one for a late listener.
 // Primary source: a small Cloudflare Worker (workers/now-playing/) that talks to the
 // Spotify API in near real time. Fallback: Last.fm scrobbles, which lag behind.
 // Neither source needs a secret in this file: the Worker keeps Spotify's, and the
@@ -23,23 +26,20 @@ const root = document.getElementById('np');
 if (root) init(root);
 
 function init(root) {
-  const led = document.getElementById('np-led');
+  const link = document.getElementById('np-link');
   const img = document.getElementById('np-img');
-  const statusEl = document.getElementById('np-status');
+  const preEl = document.getElementById('np-pre');
   const trackEl = document.getElementById('np-track');
-  const trackText = trackEl.firstElementChild;
+  const byEl = document.getElementById('np-by');
   const artistEl = document.getElementById('np-artist');
-  const albumEl = document.getElementById('np-album');
-  const progEl = document.getElementById('np-prog');
-  const timeEl = document.getElementById('np-time');
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const postEl = document.getElementById('np-post');
 
   let current = null; // last good result, kept through network hiccups
   let source = WORKER_URL ? 'spotify' : 'lastfm';
   let timer = 0;
-  let clock = 0;
   let busy = false;
-  let endKick = false; // refetch once when a track runs out
+  let colour = null; // [r, g, b] of the current cover, made bright enough for black
+  let colourOf = '';
 
   img.addEventListener('error', () => {
     img.hidden = true;
@@ -67,38 +67,42 @@ function init(root) {
     return np;
   }
 
-  function render(np, failed) {
-    const playing = !!np && np.playing;
-    root.classList.toggle('is-playing', playing);
-    root.classList.toggle('has-progress', !!np && np.duration > 0 && (np.playing || np.paused));
-    if (led) led.classList.toggle('unit__led--on', playing);
-
-    if (!np) {
-      statusEl.textContent = failed ? 'Not connected' : 'Nothing playing';
-      trackText.textContent = '—';
-      artistEl.textContent = failed ? 'Spotify is not answering' : 'Nothing played yet';
-      albumEl.textContent = '';
-      setArt('');
-      root.href = PROFILE;
-      root.removeAttribute('title');
-      fitTrack();
-      updateProgress();
+  function render(np) {
+    // Nothing to say (never played, or no answer yet): the lead ends at its first sentence.
+    if (!np || !np.name) {
+      root.hidden = true;
+      announce(false);
       return;
     }
-
-    const when = ago(np.when);
-    if (playing) statusEl.textContent = 'Now playing';
-    else if (np.paused) statusEl.textContent = 'Paused';
-    else statusEl.textContent = when ? `Last played · ${when}` : 'Last played';
-
-    trackText.textContent = np.name || 'Unknown track';
+    const playing = np.playing;
+    root.classList.toggle('is-playing', playing);
+    if (playing) {
+      preEl.textContent = 'Right now I\u2019m listening to';
+      postEl.textContent = '.';
+    } else if (np.paused) {
+      preEl.textContent = 'I just paused';
+      postEl.textContent = '.';
+    } else {
+      const when = ago(np.when);
+      preEl.textContent = 'The last thing I played was';
+      postEl.textContent = when ? `, ${when}.` : '.';
+    }
+    trackEl.textContent = np.name;
     artistEl.textContent = np.artist;
-    albumEl.textContent = np.album;
+    byEl.hidden = !np.artist;
     setArt(np.art);
-    root.href = np.link;
-    root.title = np.artist ? `${np.name} by ${np.artist}` : np.name;
-    fitTrack();
-    updateProgress();
+    link.href = np.link;
+    link.title = np.album ? `${np.name} from ${np.album}` : np.name;
+    root.hidden = false;
+    announce(playing);
+  }
+
+  // Tell the strings whether to hum, and in which colour.
+  function announce(playing) {
+    const detail = { playing, colour: playing ? colour : null };
+    if (detail.colour) root.style.setProperty('--np-c', `rgb(${detail.colour.join(' ')})`);
+    window.nowPlaying = detail;
+    window.dispatchEvent(new CustomEvent('nowplaying', { detail }));
   }
 
   function setArt(src) {
@@ -111,47 +115,31 @@ function init(root) {
       img.hidden = true;
       img.removeAttribute('src');
     }
+    readColour(src);
   }
 
-  // Long titles scroll back and forth instead of being cut off.
-  function fitTrack() {
-    trackEl.classList.remove('is-long');
-    const overflow = trackEl.scrollWidth - trackEl.clientWidth;
-    if (overflow <= 1 || reduceMotion) return;
-    trackEl.style.setProperty('--np-shift', `${-overflow}px`);
-    trackEl.style.setProperty('--np-dur', `${Math.max(5, overflow / 22).toFixed(1)}s`);
-    trackEl.classList.add('is-long');
-  }
-
-  // Progress runs on the local clock between polls.
-  function position() {
-    if (!current || !current.duration) return 0;
-    const run = current.playing ? performance.now() - current.received : 0;
-    return Math.min(current.duration, current.progress + run);
-  }
-
-  function updateProgress() {
-    if (!current || !current.duration || !(current.playing || current.paused)) {
-      timeEl.textContent = '';
-      progEl.style.width = '0%';
-      return;
-    }
-    const pos = position();
-    progEl.style.width = `${((pos / current.duration) * 100).toFixed(2)}%`;
-    timeEl.textContent = `${mmss(pos)} / ${mmss(current.duration)}`;
-    // The track just ended: ask again soon instead of waiting for the next poll.
-    if (current.playing && pos >= current.duration && !endKick) {
-      endKick = true;
-      clearTimeout(timer);
-      timer = setTimeout(tick, 1500);
-    }
-  }
-
-  function startClock() {
-    clearInterval(clock);
-    if (current && current.playing && current.duration && !document.hidden) {
-      clock = setInterval(updateProgress, 1000);
-    }
+  // The cover's most vivid colour, from a 16 x 16 copy (both image hosts send CORS headers).
+  function readColour(src) {
+    colourOf = src;
+    colour = null;
+    if (!src) return;
+    const pic = new Image();
+    pic.crossOrigin = 'anonymous';
+    pic.referrerPolicy = 'no-referrer';
+    pic.onload = () => {
+      if (colourOf !== src) return;
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 16;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(pic, 0, 0, 16, 16);
+        colour = vivid(g.getImageData(0, 0, 16, 16).data);
+      } catch {
+        colour = null; // a tainted canvas: the strings hum white
+      }
+      if (current) announce(current.playing);
+    };
+    pic.src = src;
   }
 
   async function tick() {
@@ -160,37 +148,63 @@ function init(root) {
     busy = true;
     try {
       const np = await fetchTrack();
-      if (np) np.received = performance.now();
       current = np;
-      endKick = false;
-      render(current, false);
+      render(current);
     } catch {
-      render(current, true);
+      render(current);
     }
     busy = false;
-    startClock();
-    // Only poll while the tab is visible.
-    if (!document.hidden) timer = setTimeout(tick, source === 'spotify' ? POLL_SPOTIFY_MS : POLL_LASTFM_MS);
+    // Only poll while the tab is visible. A playing song is asked about again when it should end.
+    if (document.hidden) return;
+    let wait = source === 'spotify' ? POLL_SPOTIFY_MS : POLL_LASTFM_MS;
+    if (current && current.playing && current.duration) {
+      wait = Math.max(1500, Math.min(wait, current.duration - current.progress + 1500));
+    }
+    timer = setTimeout(tick, wait);
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      clearTimeout(timer);
-      clearInterval(clock);
-    } else {
-      tick();
-    }
+    if (document.hidden) clearTimeout(timer);
+    else tick();
   });
-
-  let resizeTimer = 0;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(fitTrack, 150);
-  });
-  // The LCD font changes text width once it loads.
-  if (document.fonts) document.fonts.ready.then(fitTrack).catch(() => {});
 
   tick();
+}
+
+// The most vivid pixel group of an RGBA buffer, lifted so it reads on black.
+function vivid(px) {
+  let best = null;
+  let bestScore = -1;
+  for (let k = 0; k < px.length; k += 4) {
+    const r = px[k] / 255;
+    const g = px[k + 1] / 255;
+    const b = px[k + 2] / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const sat = max === 0 ? 0 : (max - min) / max;
+    const score = sat * (0.35 + max);
+    if (score > bestScore) { bestScore = score; best = [r, g, b]; }
+  }
+  if (!best || bestScore < 0.12) return null; // a grey cover: hum white
+  // To HSL, then at least 60% saturation and 62% lightness.
+  const [r, g, b] = best;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+  }
+  h = (h * 60 + 360) % 360;
+  const s = Math.max(0.6, d / (1 - Math.abs(max + min - 1) || 1));
+  const l = Math.max(0.62, (max + min) / 2);
+  const c = (1 - Math.abs(2 * l - 1)) * Math.min(1, s);
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return [r1, g1, b1].map((v) => Math.round((v + m) * 255));
 }
 
 async function getJson(url) {
@@ -211,7 +225,10 @@ function parseWorker(d) {
   if (d.empty) return null;
   return {
     name: text(d.name),
-    artist: text(d.artist),
+    // Spotify credits everyone (engineers too): name the first two when the Worker lists them.
+    artist: Array.isArray(d.artists) && d.artists.length
+      ? d.artists.slice(0, 2).map(text).filter(Boolean).join(' and ')
+      : text(d.artist),
     album: text(d.album),
     art: safeArt(d.art),
     link: safeLink(d.link),
@@ -267,20 +284,15 @@ function safeLink(url) {
   return /^https:\/\/(open\.spotify\.com|www\.last\.fm)\//.test(url) ? url : PROFILE;
 }
 
-function mmss(ms) {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
 function ago(ms) {
   if (!ms) return '';
   const s = Math.max(0, (Date.now() - ms) / 1000);
   if (s < 90) return 'just now';
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return `${m} minutes ago`;
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
+  if (h < 24) return h === 1 ? 'an hour ago' : `${h} hours ago`;
   const d = Math.round(h / 24);
-  if (d < 7) return d === 1 ? '1 day ago' : `${d} days ago`;
-  return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (d < 7) return d === 1 ? 'yesterday' : `${d} days ago`;
+  return `on ${new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
 }

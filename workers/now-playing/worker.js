@@ -99,6 +99,8 @@ function describe(item) {
     artist: isEpisode
       ? (item.show && item.show.name) || ''
       : (item.artists || []).map((a) => a.name).join(', '),
+    // The credited artists one by one, so the page can name the first two.
+    artists: isEpisode ? [] : (item.artists || []).map((a) => a.name).filter(Boolean).slice(0, 6),
     album: isEpisode ? 'Podcast' : (item.album && item.album.name) || '',
     art: (fit && fit.url) || '',
     link: (item.external_urls && item.external_urls.spotify) || '',
