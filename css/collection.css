@@ -1,9 +1,7 @@
-/* Collection (collection/). Deliberately outside the site's Obi Pressing system: a black,
-   Apple-style page (Ben's choice, Dec 18 2026). One accent, Apple Music red, for rings,
-   labels and the selected state; Inter (system font on Apple devices); flat grounds, with
-   translucency only on the nav. Motion is spring-driven in js/collection.js. */
-
-@view-transition { navigation: auto; }
+/* Collection (collection/), on top of css/site.css: the page the site's Apple-style look
+   started from (Dec 18 2026). Its own sticky nav (title, search, sign in) sits under the
+   global one. One accent, Apple Music red, for rings, labels and the selected state.
+   Motion is spring-driven in js/collection.js. */
 
 :root {
   color-scheme: dark;
@@ -38,14 +36,14 @@ a:hover { text-decoration: underline; }
 [hidden] { display: none !important; }
 .num { font-variant-numeric: tabular-nums; }
 
-/* ── Nav: the one translucent layer ───────────────────────────────────── */
+/* ── Nav: the global nav scrolls away, this one stays ──────────────── */
+
+.site-bar { position: relative; z-index: 1; }
 
 .nav { position: sticky; top: 0; z-index: 50; height: var(--nav); display: flex; align-items: center; gap: 22px;
   padding: 0 max(22px, calc(50vw - 560px)); padding-top: env(safe-area-inset-top);
   height: calc(var(--nav) + env(safe-area-inset-top));
   background: rgb(0 0 0 / 0.72); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
-.nav__home { color: var(--dim); font-size: 14px; white-space: nowrap; }
-.nav__home:hover { color: var(--fg); text-decoration: none; }
 .nav__title { font-weight: 600; font-size: 19px; letter-spacing: -0.02em; margin-right: auto; }
 .nav__link { color: var(--fg); opacity: 0.8; font-size: 13px; }
 .nav__link:hover { opacity: 1; text-decoration: none; }
@@ -324,10 +322,9 @@ button.g:active { background: var(--tile-2); }
 
 @media (max-width: 760px) {
   .nav { gap: 12px; padding-left: 16px; padding-right: 16px; }
-  .nav__link, .nav__title { display: none; }
-  .nav__home { margin-right: auto; color: var(--fg); font-weight: 600; font-size: 17px; }
+  .nav__link { display: none; }
+  .nav__title { font-size: 17px; }
   .search, .search:focus-within { width: auto; flex: 1 1 auto; min-width: 0; }
-  .nav__home { margin-right: 0; }
   .hero { padding-top: 40px; }
   .hero__sub { font-size: 17px; }
   .s { padding-top: 88px; }

@@ -7,7 +7,7 @@
    tracklist on the left, the song's sheet beside it. body.is-insert means
    an album is open, body.has-song that a song is open too. Without a song
    the tracklist takes the main column; with one it moves under the sleeve.
-   The Dark button turns only the sheet into the ink block.
+   The sheet is dark like the site; the Light button prints it on white paper.
    ─────────────────────────────────────────────────────────────────────── */
 
 body {
@@ -57,7 +57,8 @@ button {
   align-items: center;
   min-width: 0;
   height: 52px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
 }
 
@@ -120,11 +121,12 @@ button {
   display: none;
 }
 
-/* Segmented controls: printed keys in one ink frame. */
+/* Segmented controls. */
 .seg {
   display: flex;
   flex: none;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
 }
 
@@ -134,7 +136,7 @@ button {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font: 800 15px var(--font);
+  font: 600 15px var(--font);
   letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
@@ -144,7 +146,7 @@ button {
 }
 
 .tab-btn + .tab-btn {
-  border-left: 2px solid var(--ink);
+  border-left: 1px solid var(--line);
 }
 
 .tab-btn.active {
@@ -240,7 +242,7 @@ button {
   padding: 12% 10% 10% calc(16.7% + 10%);
   color: var(--ink);
   font-size: clamp(15px, 1.4vw, 20px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -296,7 +298,7 @@ button {
 }
 
 .cover-card:focus-visible .album-cover {
-  outline: 2px solid var(--ink);
+  outline: 1px solid var(--line);
   outline-offset: 4px;
 }
 
@@ -308,7 +310,8 @@ button {
   z-index: 5;
   flex-wrap: wrap;
   margin: 0 0 24px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
 }
 
@@ -320,7 +323,7 @@ button {
   height: 40px;
   color: var(--ink);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -339,9 +342,9 @@ button {
 .letter-heading {
   margin: 0 0 4px;
   padding-bottom: 6px;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -386,7 +389,7 @@ button {
   border: 1.5px solid currentColor;
   color: var(--c-ink);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -442,10 +445,11 @@ body:not(.has-song) .insert__album {
   min-height: 40px;
   margin-bottom: 16px;
   padding: 0 14px 0 10px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
-  font: 800 14px var(--font);
+  font: 600 14px var(--font);
   cursor: pointer;
 }
 
@@ -474,7 +478,7 @@ body:not(.has-song) .insert__album {
 .album-detail-title {
   margin: 18px 0 0;
   font-size: 28px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -490,7 +494,7 @@ body:not(.has-song) .insert__album {
 .tracklist {
   margin: 0;
   padding: 0;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   list-style: none;
 }
 
@@ -511,7 +515,7 @@ body:not(.has-song) .insert__album {
   padding-left: 10px;
   color: var(--c-ink);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -541,7 +545,7 @@ body:not(.has-song) .insert__album {
 
 .track.is-side {
   margin-top: 4px;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .track.is-current {
@@ -560,9 +564,9 @@ body:not(.has-song) .insert__album {
 
 .tracklist-disc {
   padding: 18px 10px 6px;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -571,7 +575,8 @@ body:not(.has-song) .insert__album {
 
 .sheet {
   min-width: 0;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
 }
@@ -583,7 +588,7 @@ body:not(.has-song) .insert__album {
   align-items: flex-end;
   justify-content: space-between;
   padding: 24px 28px 18px;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .sheet__nav {
@@ -605,14 +610,14 @@ body:not(.has-song) .insert__album {
   border: 2px solid currentColor;
   background: transparent;
   color: inherit;
-  font: 800 14px var(--font);
+  font: 600 14px var(--font);
   cursor: pointer;
 }
 
 .sheet__title {
   margin: 0;
   font-size: clamp(30px, 3vw, 42px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.025em;
   text-wrap: balance;
@@ -638,7 +643,7 @@ body:not(.has-song) .insert__album {
   padding: 4px 10px;
   border: 2px solid currentColor;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -678,11 +683,12 @@ a.fact--link {
 .stepper {
   display: inline-flex;
   align-items: center;
-  height: 40px;
-  border: 2px solid currentColor;
-  background: transparent;
+  height: 36px;
+  border: 0;
+  border-radius: 980px;
+  background: rgb(127 127 127 / 0.16);
   color: inherit;
-  font: 800 14px var(--font);
+  font: 500 14px var(--font);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -699,7 +705,6 @@ a.fact--link {
 .ctl[aria-pressed='true'],
 .ctl--go {
   background: var(--accent);
-  border-color: var(--ink);
   color: var(--on-accent);
 }
 
@@ -709,9 +714,9 @@ a.fact--link {
   color: var(--paper);
 }
 
-[data-theme='dark'] .ctl--go[aria-pressed='true'] {
-  background: var(--on-ink);
-  color: var(--ink-block);
+[data-theme='light'] .ctl--go[aria-pressed='true'] {
+  background: #1d1d1f;
+  color: #f5f5f7;
 }
 
 .stepper button {
@@ -803,7 +808,7 @@ a.fact--link {
 .turn__title {
   overflow: hidden;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -816,7 +821,7 @@ a.fact--link {
 .sheet__turn {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .sheet__turn .turn {
@@ -858,7 +863,7 @@ a.fact--link {
 }
 
 .sheet__nav .turn__title b,
-[data-theme='dark'] .turn__title b {
+[data-theme='light'] .turn__title b {
   color: inherit;
 }
 
@@ -881,7 +886,7 @@ a.fact--link {
 
 .diagram figcaption {
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
 }
 
@@ -965,63 +970,62 @@ a.fact--link {
   font-size: 13px;
 }
 
-/* ── Dark sheet: the ink block, chords lit ─────────────────────────── */
+/* ── Light sheet: black on white paper, for reading or printing ───── */
 
-[data-theme='dark'] .sheet {
-  border-color: var(--ink);
-  background: var(--ink-block);
-  color: var(--on-ink);
-  scrollbar-color: rgb(241 241 236 / 0.3) var(--ink-block);
+[data-theme='light'] .sheet {
+  background: #f5f5f7;
+  color: #1d1d1f;
+  scrollbar-color: rgb(0 0 0 / 0.3) #f5f5f7;
 }
 
-[data-theme='dark'] .sheet__head,
-[data-theme='dark'] .sheet__controls,
-[data-theme='dark'] .sheet__notes,
-[data-theme='dark'] .sheet__chords {
-  border-color: rgb(241 241 236 / 0.18);
+[data-theme='light'] .sheet__head,
+[data-theme='light'] .sheet__controls,
+[data-theme='light'] .sheet__notes,
+[data-theme='light'] .sheet__chords {
+  border-color: rgb(0 0 0 / 0.12);
 }
 
-[data-theme='dark'] .sheet__album,
-[data-theme='dark'] .sheet__notes,
-[data-theme='dark'] .fact span,
-[data-theme='dark'] .stepper__label,
-[data-theme='dark'] .diagrams__note,
-[data-theme='dark'] .diagrams__key {
-  color: var(--on-ink-muted);
+[data-theme='light'] .sheet__album,
+[data-theme='light'] .sheet__notes,
+[data-theme='light'] .fact span,
+[data-theme='light'] .stepper__label,
+[data-theme='light'] .diagrams__note,
+[data-theme='light'] .diagrams__key {
+  color: #6e6e73;
 }
 
-[data-theme='dark'] .chords-display .chord,
-[data-theme='dark'] .stepper output.is-shifted {
-  color: var(--lit);
+[data-theme='light'] .chords-display .chord,
+[data-theme='light'] .stepper output.is-shifted {
+  color: color-mix(in oklab, var(--accent) 55%, #000);
 }
 
-[data-theme='dark'] .section-header {
-  color: var(--on-ink);
+[data-theme='light'] .section-header {
+  color: #1d1d1f;
 }
 
-[data-theme='dark'] .ctl[aria-pressed='true'] {
+[data-theme='light'] .ctl[aria-pressed='true'] {
   border-color: var(--accent);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [data-theme='dark'] .ctl:not([aria-pressed='true'], .ctl--go):hover,
-  [data-theme='dark'] .stepper button:hover {
-    background: rgb(241 241 236 / 0.1);
+  [data-theme='light'] .ctl:not([aria-pressed='true'], .ctl--go):hover,
+  [data-theme='light'] .stepper button:hover {
+    background: rgb(0 0 0 / 0.06);
   }
 }
 
-[data-theme='dark'] .ctl:not(.ctl--go):active,
-[data-theme='dark'] .stepper button:active {
-  background: rgb(241 241 236 / 0.14);
+[data-theme='light'] .ctl:not(.ctl--go):active,
+[data-theme='light'] .stepper button:active {
+  background: rgb(0 0 0 / 0.1);
 }
 
-[data-theme='dark'] .sheet__turn {
-  border-color: rgb(241 241 236 / 0.18);
+[data-theme='light'] .sheet__turn {
+  border-color: rgb(0 0 0 / 0.12);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [data-theme='dark'] .turn:hover {
-    background: rgb(241 241 236 / 0.1);
+  [data-theme='light'] .turn:hover {
+    background: rgb(0 0 0 / 0.06);
   }
 }
 
@@ -1032,7 +1036,8 @@ a.fact--link {
   z-index: 200;
   min-width: 128px;
   padding: 10px 12px 10px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
   text-align: center;
@@ -1042,7 +1047,7 @@ a.fact--link {
 
 .chord-pop-name {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .chord-pop .chord-svg {
@@ -1087,7 +1092,7 @@ a.fact--link {
 .foot {
   margin-top: 56px;
   padding-top: 14px;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 14px;
 }
@@ -1324,7 +1329,7 @@ a.fact--link {
   }
 
   .sheet,
-  [data-theme='dark'] .sheet {
+  [data-theme='light'] .sheet {
     border: 0;
     background: #fff;
     color: #000;
@@ -1337,7 +1342,7 @@ a.fact--link {
   }
 
   .chords-display .chord,
-  [data-theme='dark'] .chords-display .chord {
+  [data-theme='light'] .chords-display .chord {
     color: #000;
   }
 }

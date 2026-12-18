@@ -54,24 +54,24 @@ const sheetNextEl = document.getElementById('sheet-next');
 const PHONE = window.matchMedia('(max-width: 760px)');
 const btnTone = document.getElementById('btn-tone');
 
-// The Dark button turns only the sheet into the ink block; the head script
-// in index.html applies a stored choice before the first paint.
+// The sheet is dark like the site; the Light button prints it on white paper. The head
+// script in index.html applies a stored choice before the first paint.
 function initTheme() {
   let stored = null;
   try { stored = localStorage.getItem(THEME_KEY); } catch { /* storage blocked */ }
-  setTheme(stored === 'dark' ? 'dark' : 'light', false);
+  setTheme(stored === 'paper' ? 'light' : 'dark', false);
   themeToggleBtn.addEventListener('click', () => {
-    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+    setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true);
   });
 }
 
 function setTheme(theme, store) {
-  if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
+  if (theme === 'light') document.documentElement.dataset.theme = 'light';
   else delete document.documentElement.dataset.theme;
   if (store) {
-    try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage blocked */ }
+    try { localStorage.setItem(THEME_KEY, theme === 'light' ? 'paper' : 'dark'); } catch { /* storage blocked */ }
   }
-  themeToggleBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+  themeToggleBtn.setAttribute('aria-pressed', String(theme === 'light'));
 }
 
 function showToast(msg) {

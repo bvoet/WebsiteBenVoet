@@ -71,9 +71,9 @@ body:not([data-mode='quiz']) .only-quiz {
   position: relative;
   min-height: 300px;
   padding: 10px 16px 14px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background:
-    linear-gradient(color-mix(in srgb, var(--lit) 7%, transparent) 1px, transparent 1px) 0 0 / 100% 16px,
     linear-gradient(90deg, color-mix(in srgb, var(--lit) 5%, transparent) 1px, transparent 1px) 0 0 / 16px 100%,
     var(--lcd-bg);
   color: var(--lcd-fg);
@@ -225,7 +225,8 @@ body:not([data-mode='quiz']) .only-quiz {
   width: 180px;
   min-height: 46px;
   padding: 2px 12px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--lcd-bg);
   color: var(--lcd-fg);
   font-family: var(--font-lcd);
@@ -264,7 +265,8 @@ body[data-mode='words'] .typebox__in {
   position: relative;
   min-height: 72px;
   padding: 6px 8px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
   cursor: pointer;
@@ -394,7 +396,8 @@ body[data-mode='words'] .typebox__in {
   gap: 18px;
   margin-top: 18px;
   padding: 12px 14px 16px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background:
     linear-gradient(color-mix(in srgb, var(--lit) 6%, transparent) 1px, transparent 1px) 0 0 / 100% 16px,
     var(--lcd-bg);
@@ -559,7 +562,8 @@ body[data-mode='words'] .typebox__in {
   min-width: 128px;
   min-height: 36px;
   padding: 2px 10px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
   font-size: 14px;
@@ -595,7 +599,8 @@ body[data-mode='words'] .typebox__in {
   min-width: 46px;
   min-height: 46px;
   padding: 2px 6px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
   cursor: pointer;

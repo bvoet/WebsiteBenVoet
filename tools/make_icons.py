@@ -7,11 +7,11 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-PAPER = '#f7f7f4'
-VINYL = '#0b0b0c'
+PAPER = '#000000'
+VINYL = '#1c1c1e'
 EDGE = '#3a3a40'
-GROOVES = ('#141416', '#1b1b1e')
-LABEL = '#ff5a1f'
+GROOVES = ('#2c2c2e', '#232325')
+LABEL = '#2997ff'
 OUT = Path(__file__).resolve().parent.parent / 'images' / 'icons'
 
 

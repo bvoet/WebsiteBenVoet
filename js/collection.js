@@ -1503,7 +1503,7 @@ let opener = null;
 
 function lockPage(on) {
   document.body.classList.toggle('is-locked', on);
-  for (const n of [document.querySelector('main'), document.querySelector('.nav')]) n.inert = on;
+  for (const n of document.querySelectorAll('main, .nav, .site-bar')) n.inert = on;
 }
 
 // Shows the sheet; `from` is the element it grows out of (for a record, the morph does that).

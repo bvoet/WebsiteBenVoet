@@ -29,10 +29,10 @@ body {
    at dark values again, and the album colour is lit (--lit). The page
    around it (tabs, cheatsheet, footer) stays printed paper. */
 .synth {
-  --room-2: #121212;
-  --panel: #1b1b1b;
-  --panel-2: #242424;
-  --panel-edge: #34342f;
+  --room-2: #0c0c0d;
+  --panel: #161617;
+  --panel-2: #1c1c1e;
+  --panel-edge: #2c2c2e;
   --ink: var(--on-ink);
   --ink-dim: var(--on-ink-muted);
   --ink-faint: #8a8a83;
@@ -40,11 +40,11 @@ body {
   --faint: #8a8a83;
   --orange: var(--lit);
   --mustard: var(--lit);
-  --surface: #1b1b1b;
-  --surface-2: #242424;
-  --rule: rgb(241 241 236 / 0.14);
+  --surface: #161617;
+  --surface-2: #1c1c1e;
+  --rule: rgb(255 255 255 / 0.1);
   color: var(--on-ink);
-  border: 2px solid var(--ink-block);
+  border: 0;
 }
 
 *,
@@ -84,7 +84,7 @@ input {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 1px solid var(--line);
   outline-offset: 2px;
 }
 
@@ -105,25 +105,23 @@ input {
   gap: 6px;
 }
 
-/* Printed tabs on the paper; the open one is the instrument's own ink. */
+/* The instruments as pills; the open one is lit in the accent. */
 .rack-tab {
-  border: 2px solid var(--ink);
-  border-bottom: 0;
+  border: 0;
+  border-radius: 980px;
   background: var(--paper);
   color: var(--muted);
-  padding: 6px 12px 5px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 160ms var(--ease);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
 }
 
 .rack-tab b {
   color: var(--ink);
-  margin-right: 4px;
-  font-weight: 900;
+  margin-right: 5px;
+  font-weight: 700;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -133,14 +131,12 @@ input {
 }
 
 .rack-tab.is-active {
-  border-color: var(--ink-block);
-  background: var(--ink-block);
-  color: var(--on-ink-muted);
-  box-shadow: inset 0 3px 0 var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .rack-tab.is-active b {
-  color: var(--on-ink);
+  color: var(--on-accent);
 }
 
 .rack-tab:disabled {
@@ -156,7 +152,8 @@ input {
 
 .synth {
   display: flex;
-  border-radius: 0;
+  overflow: clip;
+  border-radius: 24px;
 }
 
 .cheek {
@@ -215,8 +212,6 @@ input {
 
 .brand__sub {
   font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: var(--ink-dim);
 }
 
@@ -326,8 +321,6 @@ input {
 .tiny-label {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
   color: var(--ink-dim);
 }
 
@@ -338,17 +331,12 @@ input {
   gap: 6px;
   min-height: 30px;
   padding: 3px 11px;
-  border: 1px solid #3a3b40;
-  border-radius: 0;
-  background: var(--surface-2);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.12) inset,
-    0 2px 0 #0b0b0c;
+  border: 0;
+  border-radius: 980px;
+  background: #2c2c2e;
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   cursor: pointer;
   user-select: none;
 }
@@ -358,12 +346,11 @@ input {
 }
 
 .hw-btn:hover {
-  background: #3a3a36;
+  background: #3a3a3c;
 }
 
 .hw-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 0 0 #0b0b0c;
+  transform: scale(0.96);
 }
 
 .hw-btn:disabled {
@@ -474,11 +461,10 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
-  border: 1px solid #3a3b40;
-  border-radius: 0;
-  background: #121212;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+  padding: 6px 14px 6px 12px;
+  border: 0;
+  border-radius: 980px;
+  background: #2c2c2e;
   cursor: pointer;
 }
 
@@ -498,8 +484,6 @@ input {
 .power__label {
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
   color: var(--ink-dim);
 }
 
@@ -520,9 +504,9 @@ input {
   align-items: center;
   padding: 10px 12px 12px;
   margin: 4px;
-  border: 1px solid rgba(239, 230, 208, 0.08);
-  border-radius: 0;
-  background: transparent;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel-2);
 }
 
 .module__title {
@@ -530,18 +514,18 @@ input {
   align-items: center;
   gap: 8px;
   width: 100%;
+  justify-content: center;
   margin: 0 0 8px;
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--ink);
   white-space: nowrap;
 }
 
 .module__title::before,
 .module__title::after {
-  content: '';
+  content: none;
   flex: 1;
   height: 2px;
   min-width: 8px;
@@ -581,8 +565,6 @@ input {
 .ctl__label {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -979,7 +961,7 @@ input {
 
 .card {
   padding: 12px 14px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 0;
   background: var(--paper);
 }
@@ -987,8 +969,6 @@ input {
 .card h3 {
   margin: 0 0 4px;
   font-size: 13px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: var(--orange);
 }
 
@@ -1119,9 +1099,8 @@ kbd {
 
 .hw-btn--tiny {
   min-height: 22px;
-  padding: 1px 6px;
+  padding: 1px 8px;
   font-size: 11px;
-  letter-spacing: 0.06em;
   box-shadow: none;
 }
 
@@ -1199,8 +1178,6 @@ kbd {
   min-width: 112px;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
   color: var(--orange);
 }
 

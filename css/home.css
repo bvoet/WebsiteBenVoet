@@ -1,352 +1,107 @@
-/* ───────────────────────────────────────────────────────────────────────
-   Landing page: a shelf of pressings. Left, the album in its sleeve with
-   its obi, the tracklist on a paper flap laid over the sleeve. Right, the
-   turntable printed flat: point at a track and js/home.js swings the arm
-   to its groove. js/home.js sets --accent / --on-accent on <body> to the
-   album playing, and on each .pressing when its sleeve is swapped.
-   ─────────────────────────────────────────────────────────────────────── */
+/* Landing page (index.html): the name, the tools as a cover flow (a grid of tiles without JS),
+   and what Ben is listening to. On top of css/site.css. Each tile takes its tool's colour
+   from its t-<tool> class. */
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, p { margin: 0; }
+
+main {
+  width: min(100% - 44px, 1120px);
+  margin: 0 auto;
 }
 
-main,
-.foot {
-  width: min(100% - 48px, 1280px);
-  margin-inline: auto;
-}
+/* ── Hero ────────────────────────────────────────────────────────────── */
 
-a {
-  color: var(--c-ink);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* ── First screen: the pressing left, the turntable right ────────────── */
-
-.shop {
+.hero {
   display: grid;
-  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-  grid-template-areas:
-    'press intro'
-    'press np'
-    'press table'
-    'press shelf';
-  grid-template-rows: auto auto auto 1fr;
-  column-gap: clamp(40px, 5.5vw, 88px);
-  align-items: start;
-  padding: clamp(22px, 3svh, 40px) 0 clamp(48px, 8svh, 88px);
+  justify-items: center;
+  padding: clamp(48px, 9vh, 104px) 0 clamp(8px, 2vh, 24px);
+  text-align: center;
 }
 
-.intro { grid-area: intro; }
-.np { grid-area: np; }
-.press { grid-area: press; }
-.table { grid-area: table; }
-.shelf { grid-area: shelf; }
-
-.intro__title {
-  margin: 0;
-  font-size: clamp(44px, 4.6vw, 68px);
-  font-weight: 800;
-  line-height: 0.95;
+.hero__title {
+  font-size: clamp(56px, 9vw, 112px);
+  font-weight: 700;
+  line-height: 1;
   letter-spacing: -0.045em;
 }
 
-.intro__lead {
-  max-width: 36ch;
-  margin: 14px 0 0;
+.hero__lead {
+  max-width: 30ch;
+  margin-top: 18px;
   color: var(--muted);
-  font-size: clamp(16px, 1.3vw, 18px);
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
-/* ── The pressing and its flap ───────────────────────────────────────── */
-
-.press {
-  position: relative;
-  min-width: 0;
-}
-
-.press__big {
-  width: 100%;
-}
-
-/* The tracklist is printed on a paper flap laid over the sleeve's lower
-   right corner, clear of the obi. */
-.notes {
-  position: relative;
-  z-index: 1;
-  width: calc(100% - 100% / 6); /* meets the obi's edge: one printed wrap */
-  margin: -36% 0 0 auto;
-  padding: clamp(20px, 2vw, 28px) clamp(20px, 2vw, 28px) clamp(18px, 1.8vw, 24px);
-  border: 2px solid var(--ink);
-  background: var(--paper);
-}
-
-/* All albums share one cell, so the flap keeps the tallest one's height
-   and nothing moves when the record changes. */
-.js .notes {
-  display: grid;
-}
-
-.js .note {
-  grid-area: 1 / 1;
-}
-
-.js .note[hidden] {
-  display: block;
-  visibility: hidden;
-}
-
-.note {
-  position: relative;
-  min-width: 0;
-}
-
-.note__title {
-  margin: 0;
-  font-size: clamp(30px, 2.8vw, 42px);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.035em;
+  font-size: clamp(19px, 2vw, 24px);
+  line-height: 1.33;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
-.note__line {
-  max-width: 42ch;
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.5;
-  text-wrap: pretty;
+/* The one entrance on the site: the hero comes up once on load. */
+.hero > * {
+  animation: rise 0.9s var(--ease) both;
+}
+.hero__lead { animation-delay: 0.08s; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
 }
 
-.note__tracks {
-  margin: 20px 0 0;
-  padding: 0;
-  list-style: none;
-  border-top: 2px solid var(--ink);
-}
-
-.note__tracks a {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 42px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--rule);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.3;
-  text-decoration: none;
-  transition: color 160ms var(--ease);
-}
-
-.note__side {
-  flex: none;
-  width: 24px;
-  color: var(--faint);
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  transition: color 160ms var(--ease);
-}
-
-.note__tracks a.is-on,
-.note__tracks a.is-on > .note__side {
-  color: var(--on-accent);
-}
-
-.note__tracks a:focus-visible {
-  outline-offset: -4px;
-  outline-color: var(--on-accent);
-}
-
-/* The playing track is printed on a band of the obi's colour; it slides
-   from track to track with the needle. */
-.note__cursor {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 42px;
-  background: var(--accent);
-  pointer-events: none;
-  transition: transform 240ms var(--ease), height 240ms var(--ease), background-color 300ms var(--ease);
-}
-
-.note__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 18px;
-  margin: 18px 0 0;
-}
-
-.play {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 18px 0 16px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 15px;
-  font-weight: 800;
-  text-decoration: none;
-  box-shadow: inset 0 0 0 2px var(--ink);
-  transition: transform 140ms var(--ease);
-}
-
-.play svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform 200ms var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .play:hover svg {
-    transform: translateX(3px);
-  }
-}
-
-.play:active {
-  transform: scale(0.97);
-}
-
-
-/* A new album: its notes come in from just below, top to bottom. */
-.js .note.is-current > *,
-.js .note.is-current .note__tracks li {
-  animation: note-in 420ms var(--ease) backwards;
-}
-
-.js .note.is-current > .note__line { animation-delay: 40ms; }
-.js .note.is-current > .note__tracks { animation: none; }
-.js .note.is-current > .note__foot { animation-delay: 200ms; }
-.js .note.is-current > .note__cursor { animation: none; }
-.js .note.is-current .note__tracks li:nth-child(1) { animation-delay: 80ms; }
-.js .note.is-current .note__tracks li:nth-child(2) { animation-delay: 100ms; }
-.js .note.is-current .note__tracks li:nth-child(3) { animation-delay: 120ms; }
-.js .note.is-current .note__tracks li:nth-child(4) { animation-delay: 140ms; }
-.js .note.is-current .note__tracks li:nth-child(5) { animation-delay: 160ms; }
-.js .note.is-current .note__tracks li:nth-child(6) { animation-delay: 180ms; }
-.js .note.is-current .note__tracks li:nth-child(7) { animation-delay: 200ms; }
-
-@keyframes note-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-/* Small pressings drop the obi's catalogue number. */
-@container (max-width: 180px) {
-  .obi__cat {
-    display: none;
-  }
-}
-
-/* ── Now playing: what's on Ben's own turntable ──────────────────────── */
+/* ── Now playing: a mini player, what's on Ben's turntable ───────────── */
 
 .np {
   display: flex;
   align-items: center;
   gap: 14px;
-  max-width: 440px;
-  margin-top: clamp(20px, 3svh, 32px);
+  width: min(100%, 420px);
+  margin: 72px auto 0;
+  padding: 12px 18px 12px 12px;
+  border-radius: 18px;
+  background: var(--paper);
   color: var(--ink);
+  text-align: left;
   text-decoration: none;
+  transition: background-color 0.2s, transform 0.12s ease-out;
 }
+
+.np:active { transform: scale(0.98); }
 
 .np__cover {
   position: relative;
   flex: none;
-  width: 48px;
-  height: 48px;
-  margin-right: 16px; /* the record peeks out */
-}
-
-.np__vinyl {
-  position: absolute;
-  inset: 3px;
-  width: 42px;
-  height: 42px;
-  color: var(--accent);
-  transform: translateX(15px);
-  transition: transform 600ms var(--ease);
-}
-
-.np.is-playing .np__vinyl {
-  animation: np-spin 3.6s linear infinite;
-}
-
-@keyframes np-spin {
-  from { transform: translateX(15px) rotate(0deg); }
-  to { transform: translateX(15px) rotate(360deg); }
-}
-
-.np__sleeve {
-  position: absolute;
-  inset: 0;
+  width: 56px;
+  height: 56px;
   overflow: hidden;
+  border-radius: 8px;
   background: var(--paper-2);
-  box-shadow: 0 0 0 1px rgb(18 18 18 / 0.3);
 }
 
-.np__sleeve img {
+.np__cover img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.np__sleeve img[hidden] {
-  display: none;
-}
+.np__cover img[hidden] { display: none; }
 
 .np__info {
   display: grid;
   flex: 1;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
 .np__top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 500;
 }
 
-.np__status {
-  white-space: nowrap;
-}
-
-.is-playing .np__status {
-  color: var(--c-ink);
-}
+.np__status { white-space: nowrap; }
+.is-playing .np__status { color: var(--blue); }
 
 .np__time {
   margin-left: auto;
@@ -354,30 +109,20 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.np__track,
-.np__artist,
-.np__album {
+.np__track, .np__artist, .np__album {
   overflow: hidden;
   white-space: nowrap;
 }
 
 .np__track {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
 }
 
-.np__track span {
-  display: inline-block;
-}
-
-.np__track.is-long {
-  text-overflow: clip;
-}
-
-.np__track.is-long span {
-  animation: np-scroll var(--np-dur, 6s) ease-in-out infinite alternate;
-}
+.np__track span { display: inline-block; }
+.np__track.is-long { text-overflow: clip; }
+.np__track.is-long span { animation: np-scroll var(--np-dur, 6s) ease-in-out infinite alternate; }
 
 .np__sub {
   display: flex;
@@ -386,32 +131,20 @@ a {
   font-size: 13px;
 }
 
-.np__artist {
-  flex: none;
-  max-width: 60%;
-  text-overflow: ellipsis;
-}
-
-.np__album {
-  text-overflow: ellipsis;
-}
-
-.np__album:not(:empty)::before {
-  content: ' · ';
-  white-space: pre;
-}
+.np__artist { flex: none; max-width: 60%; text-overflow: ellipsis; }
+.np__album { text-overflow: ellipsis; }
+.np__album:not(:empty)::before { content: ' · '; white-space: pre; }
 
 .np__prog {
   display: none;
   height: 3px;
-  margin-top: 6px;
-  background: var(--rule);
+  margin-top: 7px;
+  border-radius: 2px;
+  background: var(--paper-3);
   overflow: hidden;
 }
 
-.has-progress .np__prog {
-  display: block;
-}
+.has-progress .np__prog { display: block; }
 
 .np__prog i {
   display: block;
@@ -428,14 +161,13 @@ a {
   height: 10px;
 }
 
-.is-playing .np__bars {
-  display: inline-flex;
-}
+.is-playing .np__bars { display: inline-flex; }
 
 .np__bars i {
   width: 2px;
   height: 100%;
-  background: var(--c-ink);
+  border-radius: 1px;
+  background: var(--blue);
   transform-origin: bottom;
   animation: np-eq 0.9s ease-in-out infinite alternate;
 }
@@ -445,480 +177,258 @@ a {
 .np__bars i:nth-child(4) { animation-duration: 0.75s; animation-delay: -0.3s; }
 .np__bars i:nth-child(5) { animation-duration: 0.95s; animation-delay: -0.7s; }
 
-@keyframes np-eq {
-  from { transform: scaleY(0.25); }
-  to { transform: scaleY(1); }
-}
-
-@keyframes np-scroll {
-  0%, 15% { transform: translateX(0); }
-  85%, 100% { transform: translateX(var(--np-shift, 0)); }
-}
+@keyframes np-eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+@keyframes np-scroll { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--np-shift, 0)); } }
 
 @media (hover: hover) and (pointer: fine) {
-  .np:hover .np__track {
-    text-decoration: underline 2px var(--accent);
-    text-underline-offset: 4px;
-  }
+  .np:hover { background: var(--paper-2); }
 }
 
-/* ── The turntable, printed flat ─────────────────────────────────────── */
+/* ── Tiles ───────────────────────────────────────────────────────────── */
 
-.table {
-  min-width: 0;
-  margin-top: clamp(24px, 3.4svh, 40px);
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
 }
 
-/* On a wide screen the big pressing is already in view. */
-.press__small {
-  display: none;
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  padding: 36px 36px 34px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #161617;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.25s var(--ease), background-color 0.25s;
 }
 
-/* Every position inside .player is in the 1000 × 740 units of its SVG
-   body, as a percentage. */
-.player {
-  position: relative;
+.tile:active { transform: scale(0.985); transition-duration: 0.1s; }
+
+.tile--wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 32px;
+  min-height: 360px;
+}
+
+.tile__text { display: flex; flex-direction: column; flex: 1 1 360px; min-width: 0; }
+
+.tile__name {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.tile--wide .tile__name { font-size: clamp(36px, 4.4vw, 56px); }
+
+.tile__line {
+  max-width: 34ch;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.tile__go {
+  margin-top: 18px;
+  color: var(--blue);
+  font-size: 17px;
+}
+
+.tile__go::after { content: ' ›'; }
+
+/* Line drawings in the tool's colour. */
+.tile__art {
+  display: block;
   width: 100%;
-  max-width: 600px;
-  aspect-ratio: 1000 / 740;
-  touch-action: pan-y;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.player__body,
-.player__arm {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.player__arm {
-  z-index: 2;
+  max-height: 190px;
+  margin: 0 0 auto;
+  padding-bottom: 28px;
   overflow: visible;
-  pointer-events: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* The start key and the needle's mark take the album's colour. */
-.player__start {
-  fill: var(--accent);
-  transition: fill 400ms var(--ease);
+.tile--wide .tile__art { flex: 1 1 420px; max-height: 240px; margin: 0; padding: 0; }
+.tile__art .grid { stroke: #48484a; stroke-width: 2; }
+.tile__art .dot { fill: var(--accent); stroke: none; }
+.tile__art .glyph { fill: var(--accent); stroke: none; font: 700 92px 'Hiragino Sans', 'Noto Sans JP', var(--font); }
+.tile__art .knob circle { fill: #2c2c2e; stroke: #48484a; stroke-width: 2; }
+.tile__art .knob path { stroke-width: 4; transition: transform 0.5s var(--ease); }
+.tile__art .sq { fill: #2c2c2e; stroke: #161617; stroke-width: 4; transition: transform 0.5s var(--ease); }
+.tile__art .s3 { fill: var(--accent); }
+.tile__art .needle { transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 120px 130px; transform: rotate(-24deg); }
+.tile__art .w { stroke-width: 3.5; transition: transform 1.2s var(--ease); }
+.tile__art .w2 { opacity: 0.7; }
+.tile__art .w3 { opacity: 0.45; }
+
+/* Hover: each drawing does its one thing. */
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover { background: #1c1c1e; }
+  .tile:hover .needle { transform: rotate(0deg); }
+  .tile:hover .knob path { transform: rotate(40deg); transform-box: fill-box; transform-origin: 100% 100%; }
+  .tile:hover .s1 { transform: translateX(-14px); }
+  .tile:hover .s3 { transform: translateX(14px); }
+  .tile:hover .w { transform: translateX(-60px); }
 }
 
-.arm__mark {
-  fill: var(--accent);
-  transition: fill 400ms var(--ease);
+/* ── The cover flow (js/home.js adds .is-flow; without JS the grid stays) ── */
+
+html { overflow-x: clip; }
+
+.tiles.is-flow {
+  display: block;
+  position: relative;
+  width: 100vw;
+  height: clamp(300px, min(52vh, 88vw), 480px);
+  margin-inline: calc(50% - 50vw);
+  overflow: hidden;
+  perspective: 1200px;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: rise 0.9s var(--ease) 0.24s both;
 }
 
-.player__key {
-  transform-box: fill-box;
-  transition: fill 200ms var(--ease), transform 160ms var(--ease);
-}
+.tiles.is-drag { cursor: grabbing; }
 
-.player__key.is-on {
-  fill: var(--ink);
-  transform: translateY(2px);
-}
-
-.player__speed {
-  fill: var(--faint);
-  transition: fill 200ms var(--ease);
-}
-
-.player__speed.is-on {
-  fill: var(--ink);
-}
-
-/* The cue lever goes up with the arm. */
-.player__cue {
-  transition: transform 260ms var(--ease);
-}
-
-.player.is-lifted .player__cue {
-  transform: translateY(-22px);
-}
-
-/* The tonearm turns on its pivot; js/home.js sets the angle. */
-.arm__rot {
-  transform-box: view-box;
-  transform-origin: 850px 150px;
-  transition: transform 620ms var(--ease-in-out);
-}
-
-/* Lifted, the arm's shadow falls further away. */
-.arm__shadow-off {
-  transform: translate(6px, 9px);
-  transition: transform 260ms var(--ease), opacity 260ms var(--ease);
-}
-
-.player.is-lifted .arm__shadow-off {
-  transform: translate(15px, 22px);
-  opacity: 0.65;
-}
-
-.player.is-still .arm__rot,
-.player.is-still .arm__shadow-off {
-  transition: none;
-}
-
-/* Platter: the record's 330-unit radius around (405, 370). */
-.player__platter {
+.is-flow .tile,
+.is-flow .tile--wide {
   position: absolute;
-  top: 5.405%;
-  left: 7.5%;
-  width: 66%;
-  aspect-ratio: 1;
-  border-radius: 50%;
+  left: 50%;
+  top: 4%;
+  width: var(--cw);
+  height: var(--cw);
+  min-height: 0;
+  margin-left: calc(var(--cw) / -2);
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+  padding: calc(var(--cw) * 0.08) calc(var(--cw) * 0.09);
+  border-radius: calc(var(--cw) * 0.07);
+  background: #1c1c1e;
+  transition: background-color 0.25s;
+  -webkit-box-reflect: below 6px linear-gradient(transparent 62%, rgb(0 0 0 / 0.28));
+  will-change: transform;
   -webkit-tap-highlight-color: transparent;
 }
 
-.player__platter:focus-visible {
-  outline-offset: 6px;
-}
-
-.disc-slot,
-.disc,
-.disc__bands {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-}
-
-.disc {
-  /* Flat black; js/home.js prints the grooves as hairlines. */
-  background: #161616;
-  animation: spin 1.8s linear infinite; /* 33⅓ rpm */
-}
-
-.disc.is-45 {
-  animation-duration: 1.333s;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* The track playing: its band's edges printed as accent hairlines. */
-.disc__band {
-  stroke: var(--accent);
-  opacity: 0;
-  transition: opacity 300ms var(--ease);
-}
-
-.disc__band.is-on {
-  opacity: 1;
-}
-
-.disc__label {
-  position: absolute;
-  top: 33.333%;
-  left: 33.333%;
-  width: 33.334%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 50%;
-}
-
-.disc__label svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.disc__spindle {
-  position: absolute;
-  top: calc(50% - 1.2%);
-  left: calc(50% - 1.2%);
-  width: 2.4%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--paper-2);
-  box-shadow: 0 0 0 1.5px var(--ink);
-}
-
-/* ── The shelf: the other pressings, obi showing ─────────────────────── */
-
-.shelf {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 600px;
-  margin-top: clamp(12px, 2svh, 24px);
-}
-
-.shelf__row {
-  display: flex;
-  flex: 1;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  padding: 8px 0 14px;
-}
-
-.shelf__item {
-  position: relative;
-  flex: 0 1 68px;
-  min-width: 0;
-  aspect-ratio: 1;
-  transition: transform 240ms var(--ease);
-}
-
-.shelf__item svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  box-shadow: 0 0 0 1px rgb(18 18 18 / 0.3);
-}
-
-/* A sliver of each album's obi on its left edge. */
-.shelf__item::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(100% / 6); /* lies on the sleeve's blank obi band */
-  background: var(--obi);
-  box-shadow: 1px 0 0 rgb(0 0 0 / 0.2);
-}
-
-/* The one on the platter: lifted, an ink rule underneath. */
-.shelf__item::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: -12px;
-  left: 0;
-  height: 3px;
-  background: var(--ink);
-  opacity: 0;
-  transform: scaleX(0.3);
-  transition: opacity 200ms var(--ease), transform 240ms var(--ease);
-}
-
-.shelf__item[aria-current='true'] {
-  transform: translateY(-5px);
-}
-
-.shelf__item[aria-current='true']::after {
-  opacity: 1;
-  transform: none;
-}
+.is-flow .tile__text { flex: none; order: 1; }
+.is-flow .tile__art,
+.is-flow .tile--wide .tile__art { flex: 1 1 0; min-height: 0; max-height: none; margin: calc(var(--cw) * 0.03) 0 calc(var(--cw) * 0.06); padding: 0; }
+.is-flow .tile__name,
+.is-flow .tile--wide .tile__name { margin-top: auto; font-size: calc(var(--cw) * 0.1); }
+.is-flow .tile__line,
+.is-flow .tile__go { display: none; }
+/* Only the centre cover and its neighbours show their faces; further out they're edges. */
+.is-flow .tile > * { opacity: var(--face, 1); }
+.is-flow .tile:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .shelf__item:not([aria-current='true']):hover {
-    transform: translateY(-3px);
-  }
+  .is-flow .tile:hover { background: #1c1c1e; }
+  .is-flow .tile.is-centre:hover { background: #232325; }
 }
 
-.shelf__item:active {
-  transform: translateY(-1px) scale(0.96);
+.flow-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 8px;
+  text-align: center;
+  animation: rise 0.9s var(--ease) 0.32s both;
 }
 
-
-
-
-
-
-/* ── Credits ─────────────────────────────────────────────────────────── */
-
-.credits {
-  padding: clamp(48px, 8svh, 88px) 0 clamp(48px, 8svh, 88px);
-  border-top: 2px solid var(--ink);
-}
-
-.credits__title {
-  margin: 0 0 24px;
-  font-size: clamp(28px, 3vw, 40px);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-}
-
-.credits__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  columns: 2 420px;
-  column-gap: 56px;
-}
-
-/* Liner-note credits: the item, a muted detail, the role last. */
-.credits__list li {
-  padding: 12px 0;
-  border-top: 1px solid var(--rule);
-  font-size: 16px;
-  line-height: 1.4;
-  break-inside: avoid;
-}
-
-.credits__list b {
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.credits__list span {
+.flow-cap__line {
+  max-width: 44ch;
+  min-height: 2.8em;
   color: var(--muted);
+  font-size: 19px;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
-.credits__list span::before {
-  content: '· ';
+.flow-cap__go {
+  margin-top: 10px;
+  padding: 11px 22px;
+  border-radius: 980px;
+  background: var(--accent, var(--blue));
+  color: #000;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.1s, background-color 0.3s;
 }
 
-.credits__list i {
-  color: var(--faint);
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 700;
+.flow-cap__go:active { transform: scale(0.97); }
+
+.flow-cap__dots {
+  display: flex;
+  gap: 2px;
+  margin-top: 26px;
 }
 
-.credits__list i::before {
-  content: '— ';
+.flow-cap__dots button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
-.credits__list a {
-  color: var(--ink);
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+.flow-cap__dots button::before {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: auto;
+  border-radius: 50%;
+  background: #48484a;
+  transition: background-color 0.2s, transform 0.2s;
 }
+
+.flow-cap__dots [aria-selected='true']::before { background: var(--ink); transform: scale(1.15); }
 
 /* ── Footer ──────────────────────────────────────────────────────────── */
 
 .foot {
   display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 22px 0 36px;
-  border-top: 2px solid var(--ink);
+  gap: 20px;
+  width: min(100% - 44px, 1120px);
+  margin: 80px auto 0;
+  padding: 20px 0 calc(40px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
   color: var(--faint);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
 }
 
-.foot p {
-  margin: 0 auto 0 0;
-}
+.foot p { margin-right: auto; }
+.foot a { color: var(--muted); text-decoration: none; }
+.foot a:hover { color: var(--ink); }
 
-.foot a {
-  color: var(--muted);
-  text-decoration: none;
-}
+/* ── Phone ───────────────────────────────────────────────────────────── */
 
-@media (hover: hover) {
-  .foot a:hover {
-    color: var(--ink);
-  }
-}
-
-/* ── Tablet and phone: the turntable docks, the tracklist below ──────── */
-
-@media (max-width: 960px) {
-  .shop {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    padding-top: 24px;
-  }
-
-  .intro { order: 1; }
-  .np { order: 2; }
-  .table { order: 3; }
-  .press { order: 4; }
-  .shelf { order: 5; }
-
-  .press__big {
-    display: none;
-  }
-
-  /* The sleeve and the turntable stay in view above the tracklist, so the
-     needle can be seen moving while you go down the tracks. */
-  .table {
-    position: sticky;
-    top: var(--bar-space);
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(12px, 3vw, 28px);
-    margin-top: 20px;
-    padding: 12px 0;
-    border-bottom: 2px solid var(--ink);
-    background: var(--room);
-  }
-
-  .press__small {
-    display: block;
-    flex: none;
-    width: clamp(96px, 28%, 220px);
-  }
-
-  .player {
-    flex: 0 1 520px;
-    width: auto;
-    min-width: 0;
-  }
-
-  .notes {
-    width: 100%;
-    margin: 24px 0 0;
-  }
-
-  .shelf {
-    align-self: center;
-    width: 100%;
-    max-width: 560px;
-    margin-top: 28px;
-  }
-}
-
-@media (max-width: 560px) {
-  main,
-  .foot {
-    width: min(100% - 32px, 1280px);
-  }
-
-  .notes {
-    padding: 18px 16px 18px;
-  }
-
-  .note__tracks a {
-    padding: 0 8px;
-  }
-
-  .shelf {
-    gap: 6px;
-  }
-
-  .shelf__row {
-    gap: 6px;
-  }
-
-  .foot {
-    flex-wrap: wrap;
-    gap: 16px;
-  }
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: 1fr; gap: 12px; }
+  .tile { min-height: 0; padding: 28px 24px 26px; border-radius: 22px; }
+  .tile--wide { flex-direction: column-reverse; align-items: stretch; gap: 20px; }
+  .tile--wide .tile__art { flex: none; max-height: 140px; }
+  .tile__art { max-height: 150px; padding-bottom: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arm__rot,
-  .note__cursor {
-    transition: none;
-  }
-
-  .disc,
-  .np.is-playing .np__vinyl,
-  .np__bars i,
-  .np__track.is-long span {
-    animation: none;
-  }
-
-  .js .note.is-current > *,
-  .js .note.is-current .note__tracks li {
-    animation-name: note-fade;
-  }
-}
-
-@keyframes note-fade {
-  from { opacity: 0; }
+  .hero > *, .np__bars i, .np__track.is-long span { animation: none; }
+  .tiles.is-flow, .flow-cap { animation: none; }
+  .tile__art * { transition: none !important; }
 }

@@ -25,8 +25,8 @@
 .ask__guitar .select,
 .ask__go {
   height: 56px;
-  border: 2px solid var(--ink);
-  border-radius: 0;
+  border: 0;
+  border-radius: 14px;
 }
 
 .ask__q input {
@@ -61,7 +61,7 @@
   padding: 0 26px;
   background: var(--accent);
   color: var(--on-accent);
-  font: 800 17px var(--font);
+  font: 600 17px var(--font);
   letter-spacing: -0.01em;
   cursor: pointer;
   transition: transform 140ms var(--ease);
@@ -150,7 +150,7 @@
   justify-content: space-between;
   margin: 4px 0 16px;
   padding-bottom: 14px;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .result__head > div:first-child {
@@ -161,7 +161,7 @@
 .result__title {
   margin: 0;
   font-size: clamp(28px, 2.8vw, 36px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.025em;
   text-wrap: balance;
@@ -179,7 +179,7 @@
 .tabs {
   display: flex;
   flex: none;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
 }
 
 .tab {
@@ -188,14 +188,14 @@
   border: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 800 16px var(--font);
+  font: 600 16px var(--font);
   letter-spacing: -0.01em;
   cursor: pointer;
   transition: background-color 160ms var(--ease), color 160ms var(--ease);
 }
 
 .tab + .tab {
-  border-left: 2px solid var(--ink);
+  border-left: 1px solid var(--line);
 }
 
 .tab[aria-selected='true'] {
@@ -273,7 +273,8 @@
   width: 100%;
   min-height: 100px;
   padding: 9px 12px 11px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -284,7 +285,7 @@
 
 .blk__slot {
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--c-ink);
 }
@@ -292,7 +293,7 @@
 .blk__model {
   margin-top: 2px;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   overflow-wrap: break-word;
   hyphens: auto;
@@ -348,14 +349,15 @@
 .detail {
   margin-top: 14px;
   padding: 16px 24px 20px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 14px;
   background: var(--paper);
 }
 
 .detail__model {
   margin: 0;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.015em;
 }
@@ -432,7 +434,7 @@
 .knob__val {
   margin-top: 4px;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -449,7 +451,7 @@
   align-self: center;
   max-width: 200px;
   padding: 8px 12px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
 }
 
 .plate .knob__val {
@@ -488,8 +490,8 @@
 .adjust__q input,
 .adjust__go {
   height: 48px;
-  border: 2px solid var(--ink);
-  border-radius: 0;
+  border: 0;
+  border-radius: 14px;
 }
 
 .adjust__q input {
@@ -520,7 +522,7 @@
   padding: 0 20px;
   background: var(--paper);
   color: var(--ink);
-  font: 800 16px var(--font);
+  font: 600 16px var(--font);
   letter-spacing: -0.01em;
   cursor: pointer;
   transition: transform 140ms var(--ease);
@@ -568,8 +570,8 @@
 .listen__rec {
   height: 48px;
   padding: 0 16px;
-  border: 2px dashed var(--ink);
-  border-radius: 0;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
   background: transparent;
   color: var(--ink);
   font: 700 15px var(--font);
@@ -625,11 +627,11 @@
   gap: 10px;
   height: 48px;
   padding: 0 22px;
-  border: 2px solid var(--ink);
-  border-radius: 0;
+  border: 0;
+  border-radius: 14px;
   background: var(--accent);
   color: var(--on-accent);
-  font: 800 16px var(--font);
+  font: 600 16px var(--font);
   letter-spacing: -0.01em;
   cursor: pointer;
   transition: transform 140ms var(--ease);
@@ -688,7 +690,7 @@
 .notes__title {
   margin: 0 0 4px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .notes__facts dd {
@@ -699,7 +701,7 @@
 .tips {
   margin: 0;
   padding: 0;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   list-style: none;
 }
 
@@ -717,13 +719,13 @@
 .recent__title {
   margin: 0 0 8px;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .recent__list {
   margin: 0;
   padding: 0;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   list-style: none;
 }
 

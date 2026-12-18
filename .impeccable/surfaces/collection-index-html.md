@@ -3,7 +3,8 @@
 Mode: Experience (browse and show off records), with Operate tools behind sign-in.
 
 Direction (Dec 18 2026, chosen by Ben after two rejected rounds): "like Apple would do".
-This page deliberately breaks from the site's Obi Pressing world. Don't pull it back.
+The rest of the site then took this look (see DESIGN.md); this contract holds for every
+page, with each tool's own system colour in place of the red.
 
 ## Contract
 

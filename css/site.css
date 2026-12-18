@@ -1,13 +1,12 @@
 /* ───────────────────────────────────────────────────────────────────────
-   Shared by every page: tokens, the site bar, the page head with the
-   tool's sleeve and obi, and the page transitions.
+   Shared by every page: tokens, the global nav and the page head.
 
-   The site is a shelf of Japanese pressings. Every tool is an album
-   (images/covers.svg) held by a paper obi in the tool's colour. Two
-   materials: paper (ground, lists, forms) and ink (type, rules and the
-   instrument hardware: synth panels, displays, the neck). The tool's
-   colour is a flat field of print ink, never a glow. Tool stylesheets
-   map their old variable names onto these tokens on `body`.
+   The site is black and Apple-like (Dec 18 2026, after the Collection page):
+   pure black ground, raised dark tiles, white type in the system font, one
+   colour per tool (Apple's dark-mode system colours) for its highlights,
+   system blue for links and primary buttons. Translucency only on the nav.
+   Tool stylesheets map their old variable names onto these tokens; the old
+   names (--paper, --ink, --ink-block…) keep working with dark values.
    ─────────────────────────────────────────────────────────────────────── */
 
 @view-transition {
@@ -15,466 +14,306 @@
 }
 
 :root {
-  --accent: #ff5a1f; /* the landing page sets it from js; tool pages below */
-  --on-accent: #121212;
-  --font: 'M PLUS 1', 'Hiragino Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --accent: #2997ff;
+  --on-accent: #ffffff;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
   --display: var(--font);
 
-  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease: cubic-bezier(0.25, 0.8, 0.25, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  /* Paper */
-  --ground: #e2e2de; /* the printed insert the record sits on */
-  --paper: #f7f7f4; /* coated obi stock */
-  --paper-2: #ecece8;
-  /* Ink */
-  --ink: #121212;
-  --muted: #4c4c47;
-  --faint: #62625c;
-  --ink-block: #161616; /* instrument hardware printed solid */
-  --on-ink: #f1f1ec;
-  --on-ink-muted: #a9a9a2;
-  --black: #121212; /* text on a light accent field */
+  /* Grounds: black, then raised tiles. (Old names, dark values.) */
+  --ground: #000000;
+  --paper: #1c1c1e;
+  --paper-2: #2c2c2e;
+  --paper-3: #3a3a3c;
+  /* Type */
+  --ink: #f5f5f7;
+  --muted: #a1a1a6;
+  --faint: #8e8e93;
+  /* Instrument hardware: displays and panels darker than the tiles. */
+  --ink-block: #0c0c0d;
+  --on-ink: #f5f5f7;
+  --on-ink-muted: #a1a1a6;
+  --black: #000000; /* text on a light colour field */
 
-  --good: #0b8a4f;
-  --bad: #c8261b;
+  --blue: #2997ff;
+  --good: #30d158;
+  --bad: #ff453a;
+  --line: #38383a;
 
-  --bar-space: 56px; /* sticky toolbars dock under the site bar */
+  --bar-space: 48px; /* sticky toolbars dock under the nav */
+  --tab-space: 0px;
 
-  color-scheme: light;
+  color-scheme: dark;
 }
 
-/* Album colours: the obi's print ink, the ink that reads on it, and
-   --lit, the colour as lit segments on an instrument's black display. */
-.t-lab { --accent: #ff5a1f; --on-accent: #121212; --lit: #ff5a1f; }
-.t-songx { --accent: #f5b800; --on-accent: #121212; --lit: #f5b800; }
-.t-dylanchords { --accent: #1f4fd8; --on-accent: #ffffff; --lit: #7d9bff; }
-.t-tuner { --accent: #00a676; --on-accent: #121212; --lit: #19c98f; }
-.t-fret { --accent: #6b3fd4; --on-accent: #ffffff; --lit: #a98bff; }
-.t-kana { --accent: #ff6fa5; --on-accent: #121212; --lit: #ff6fa5; }
-.t-lol { --accent: #d8261c; --on-accent: #ffffff; --lit: #ff6b5e; }
-.t-tone { --accent: #9a5a2c; --on-accent: #ffffff; --lit: #e39a5f; }
-.t-collection { --accent: #00a0c8; --on-accent: #121212; --lit: #00a0c8; }
+/* Each tool's colour (Apple's dark-mode system colours), the text that reads
+   on it, and --lit, the colour as lit segments on a display. */
+.t-lab { --accent: #ff9f0a; --on-accent: #000; --lit: #ff9f0a; }
+.t-songx { --accent: #ffd60a; --on-accent: #000; --lit: #ffd60a; }
+.t-dylanchords { --accent: #64d2ff; --on-accent: #000; --lit: #64d2ff; }
+.t-tuner { --accent: #30d158; --on-accent: #000; --lit: #30d158; }
+.t-fret { --accent: #bf5af2; --on-accent: #fff; --lit: #bf5af2; }
+.t-kana { --accent: #ff375f; --on-accent: #fff; --lit: #ff375f; }
+.t-lol { --accent: #ff453a; --on-accent: #fff; --lit: #ff453a; }
+.t-tone { --accent: #c69c6d; --on-accent: #000; --lit: #e0b07a; }
+.t-collection { --accent: #fa2d48; --on-accent: #fff; --lit: #fa2d48; }
 
 /* Derived on body, not :root, so they follow body's --accent. */
 body {
   --c: var(--accent);
-  --c-ink: color-mix(in oklab, var(--accent) 58%, #000); /* the colour as text on paper */
+  --c-ink: var(--accent); /* the colour as text: on black it reads as it is */
   --room: var(--ground);
   --surface: var(--paper);
   --surface-2: var(--paper-2);
   --tile: var(--surface);
-  --rule: rgb(18 18 18 / 0.16);
-  --rule-strong: var(--ink);
-  --bar: var(--paper);
+  --rule: rgb(255 255 255 / 0.12);
+  --rule-strong: var(--line);
+  --bar: rgb(22 22 23 / 0.8);
 
   margin: 0;
   background-color: var(--room);
   color: var(--ink);
   font-family: var(--font);
-  font-feature-settings: 'palt' 0;
+  letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  scrollbar-color: rgb(18 18 18 / 0.35) var(--room);
+  scrollbar-color: #48484a var(--room);
 }
 
 html {
-  overflow-x: clip; /* the bar's paper reaches past the column */
+  overflow-x: clip;
+  background: #000;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: #fff;
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--blue);
   outline-offset: 3px;
 }
 
-/* ── Site bar: printed across the top, the current tool on its obi ───── */
+/* ── Global nav: every tool, one translucent bar ─────────────────────── */
 
 .site-bar {
   position: sticky;
   top: 0;
   z-index: 100;
   display: flex;
-  align-items: stretch;
-  gap: 24px;
-  /* One column on every page, so the bar never shifts between pages. */
-  width: min(100% - 48px, 1280px);
+  align-items: center;
+  gap: 8px;
   height: var(--bar-space);
-  margin-inline: auto;
-  font-family: var(--font);
-}
-
-/* The paper runs to the viewport edges; content stays on the column. */
-.site-bar::before {
-  content: '';
-  position: absolute;
-  inset: 0 calc(50% - 50vw);
-  z-index: -1;
+  padding: 0 max(22px, calc(50vw - 640px));
   background: var(--bar);
-  box-shadow: 0 2px 0 var(--ink);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  font-family: var(--font);
 }
 
 .site-bar__home {
   display: flex;
   flex: none;
   align-items: center;
+  gap: 9px;
+  margin-right: auto;
   color: var(--ink);
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 600;
   letter-spacing: -0.01em;
   text-decoration: none;
 }
 
+/* The site's mark: a record with a label in the page's colour. */
+.site-bar__home::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent) 0 22%, #3a3a3c 23% 100%);
+}
+
 .site-bar__tools {
   display: flex;
-  gap: 0;
+  align-items: center;
+  gap: 2px;
   min-width: 0;
-  margin-left: auto;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-
-.site-bar__tools::-webkit-scrollbar {
-  display: none;
-}
-
-/* Each tool's own obi colour, whichever page the bar is on. */
-.site-bar__tools a[href$='lab/'] { --obi: #ff5a1f; --on-obi: #121212; }
-.site-bar__tools a[href$='songx/'] { --obi: #f5b800; --on-obi: #121212; }
-.site-bar__tools a[href$='dylanchords/'] { --obi: #1f4fd8; --on-obi: #ffffff; }
-.site-bar__tools a[href$='tuner/'] { --obi: #00a676; --on-obi: #121212; }
-.site-bar__tools a[href$='fretboard/'] { --obi: #6b3fd4; --on-obi: #ffffff; }
-.site-bar__tools a[href$='kana/'] { --obi: #ff6fa5; --on-obi: #121212; }
-.site-bar__tools a[href$='lol/'] { --obi: #d8261c; --on-obi: #ffffff; }
-.site-bar__tools a[href$='tone/'] { --obi: #9a5a2c; --on-obi: #ffffff; }
-.site-bar__tools a[href$='collection/'] { --obi: #00a0c8; --on-obi: #121212; }
 
 .site-bar__tools a {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
+  padding: 6px 10px;
+  border-radius: 8px;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
+  opacity: 0.8;
+  font-size: 12.5px;
+  font-weight: 400;
   text-decoration: none;
-  isolation: isolate;
-}
-
-/* The obi colour rises from the rule under the bar. */
-.site-bar__tools a::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--obi);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 260ms var(--ease);
-}
-
-/* Wide screens name the tools; narrow ones show their sleeves instead. */
-.mini {
-  display: none;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  box-shadow: 0 0 0 1px rgb(18 18 18 / 0.25);
+  white-space: nowrap;
+  transition: opacity 0.2s, background-color 0.2s;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .site-bar__tools a:hover::before {
-    transform: scaleY(0.1);
+  .site-bar__tools a:hover {
+    opacity: 1;
   }
-}
-
-.site-bar__tools a:active::before {
-  transform: scaleY(0.16);
-  transition-duration: 100ms;
 }
 
 .site-bar__tools a[aria-current='page'] {
-  color: var(--on-obi);
-}
-
-.site-bar__tools a[aria-current='page']::before {
-  transform: none;
-}
-
-.site-bar a:focus-visible {
-  outline-offset: -4px;
-}
-
-/* ── The obi: a paper strip round the sleeve's left edge ─────────────── */
-
-/* Sized as a container, so one rule serves the landing page's big
-   pressing, the phone deck and the tool page head. The obi lies on the
-   sleeve's left sixth, which every sleeve in images/covers.svg keeps
-   blank for it (100 of its 600 units), flush top, bottom and left. */
-.pressing {
-  position: relative;
-  container-type: inline-size;
-  aspect-ratio: 1;
-}
-
-.pressing__sleeve {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 14px 28px -14px rgb(0 0 0 / 0.4);
-}
-
-.obi {
-  position: absolute;
-  inset: 0 auto 0 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: calc(100% / 6);
-  padding: 7cqw 0 5cqw;
-  box-sizing: border-box;
-  background: var(--accent);
-  color: var(--on-accent);
-  /* the strip's thickness where it wraps the sleeve's edge */
-  box-shadow: 1px 0 0 rgb(0 0 0 / 0.2), 4px 0 8px -4px rgb(0 0 0 / 0.3);
-  overflow: hidden;
-  transition: background-color 400ms var(--ease), color 400ms var(--ease);
-}
-
-/* The fold where the strip goes round to the back. */
-.obi::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 1.6cqw;
-  width: 1px;
-  background: currentColor;
-  opacity: 0.22;
-}
-
-.obi__kana {
-  writing-mode: vertical-rl;
-  /* js sets --n, the number of kana, so long names still fit the strip */
-  font-size: min(9.5cqw, calc(62cqw / var(--n, 6)));
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.obi__cat {
-  margin-top: auto;
-  font-size: 2.8cqw;
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ── Page head: the tool's pressing, its record peeking out ──────────── */
-
-.band {
-  display: flex;
-  align-items: center;
-  gap: clamp(20px, 2.4vw, 36px);
-  margin: 0 0 clamp(24px, 3vw, 40px);
-  padding: clamp(24px, 4vw, 48px) 0 clamp(20px, 2.4vw, 28px);
-  border-bottom: 2px solid var(--ink);
-}
-
-.band__record {
-  position: relative;
-  flex: none;
-  width: clamp(96px, 11vw, 148px);
-  aspect-ratio: 1;
-  margin-right: clamp(40px, 5vw, 66px); /* room for the vinyl */
-  color: inherit;
-}
-
-.band__record .pressing {
-  position: absolute;
-  inset: 0;
-}
-
-/* Behind the sleeve, 4% in. */
-.band__vinyl {
-  position: absolute;
-  inset: 4%;
-  width: 92%;
-  height: 92%;
+  opacity: 1;
   color: var(--accent);
-  transform: translateX(46%) rotate(0deg);
-  transition: transform 700ms var(--ease);
+  font-weight: 600;
 }
 
-.band__record .pressing__sleeve {
-  view-transition-name: sleeve;
+.site-bar__menu {
+  display: none;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .band__record:hover .band__vinyl {
-    transform: translateX(56%) rotate(70deg);
+/* Desktop: the popover nav is simply the row of links. */
+@media (min-width: 900px) {
+  .site-bar__tools[popover] {
+    position: static;
+    inset: auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+
+  .site-bar__tools[popover]:not(:popover-open) {
+    display: flex;
   }
 }
 
-.band__text {
-  min-width: 0;
+/* Narrower: a menu button drops the tools down in a full-width sheet. */
+@media (max-width: 899px) {
+  .site-bar__menu {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .site-bar__menu svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+
+  .site-bar__menu:active {
+    background: var(--paper-2);
+  }
+
+  .site-bar__tools[popover] {
+    position: fixed;
+    inset: var(--bar-space) 0 auto;
+    width: auto;
+    max-height: calc(100dvh - var(--bar-space));
+    margin: 0;
+    padding: 12px max(22px, env(safe-area-inset-left)) 28px;
+    overflow: auto;
+    border: 0;
+    background: #161617;
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    color: var(--ink);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), overlay 0.35s allow-discrete, display 0.35s allow-discrete;
+  }
+
+  .site-bar__tools[popover]:popover-open {
+    display: flex;
+  }
+
+  @starting-style {
+    .site-bar__tools[popover]:popover-open {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+  }
+
+  .site-bar__tools[popover]:not(:popover-open) {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+
+  .site-bar__tools[popover]::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+
+  .site-bar__tools a {
+    padding: 10px 0;
+    border-radius: 0;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    opacity: 1;
+  }
+
+  .site-bar__tools a + a {
+    border-top: 1px solid var(--rule);
+  }
+}
+
+/* ── Page head: the tool's name, large, with one line under it ───────── */
+
+.band {
+  margin: 0 0 clamp(24px, 3vw, 40px);
+  padding: clamp(32px, 5vw, 64px) 0 0;
+}
+
+.band__record {
+  display: none;
 }
 
 .band__title {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(36px, 5vw, 64px);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 .band__lead {
-  max-width: 48ch;
-  margin: 12px 0 0;
+  max-width: 52ch;
+  margin: 10px 0 0;
   color: var(--muted);
-  font-size: clamp(16px, 1.5vw, 19px);
+  font-size: clamp(17px, 1.6vw, 21px);
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.38;
+  letter-spacing: -0.015em;
   text-wrap: pretty;
 }
 
 /* ── Page transitions (Chrome, Edge, Safari 18.2+) ───────────────────── */
 
-::view-transition-group(*) {
-  animation-duration: 460ms;
-  animation-timing-function: var(--ease);
-}
-
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 260ms;
-}
-
-/* Synth Lab has no page head: its mini sleeve in the bar catches the morph. */
-.t-lab .site-bar__tools a[aria-current='page'] .mini {
-  view-transition-name: sleeve;
-}
-
-/* ── Narrower screens: sleeves only; names stay for screen readers ───── */
-
-@media (max-width: 1000px) {
-  .site-bar__tools a {
-    padding: 0 9px;
-  }
-
-  .mini {
-    display: block;
-  }
-
-  .site-bar__tools a span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* Phones: the bar is a tab bar along the bottom, in thumb reach. Home is
-   the record, every tool its sleeve, ten equal cells. */
-.site-bar__home .mini {
-  display: none;
-}
-
-@media (max-width: 760px) {
-  .band {
-    gap: 18px;
-  }
-
-  :root {
-    --bar-space: 0px; /* nothing on top any more; sticky toolbars dock at the edge */
-    --tab-space: 56px;
-  }
-
-  body {
-    padding-bottom: calc(var(--tab-space) + env(safe-area-inset-bottom, 0px));
-  }
-
-  .site-bar {
-    position: fixed;
-    inset: auto 0 0;
-    gap: 0;
-    width: auto;
-    height: auto;
-    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-  }
-
-  .site-bar::before {
-    inset: 0;
-    box-shadow: 0 -2px 0 var(--ink);
-  }
-
-  .site-bar__home {
-    flex: 1 1 0;
-  }
-
-  .site-bar__tools {
-    flex: 8 1 0;
-    margin-left: 0;
-    overflow: visible;
-  }
-
-  .site-bar__home,
-  .site-bar__tools a {
-    justify-content: center;
-    min-width: 0;
-    height: var(--tab-space);
-    padding: 0;
-    touch-action: manipulation;
-    -webkit-touch-callout: none;
-  }
-
-  .site-bar__tools a {
-    flex: 1 1 0;
-  }
-
-  /* The obi colour drops from the rule, now on top. */
-  .site-bar__tools a::before {
-    transform-origin: top;
-  }
-
-  .site-bar__home .mini {
-    display: block;
-    color: #ff5a1f; /* the record's label, as on the home-screen icon */
-    box-shadow: none;
-  }
-
-  .mini {
-    width: 28px;
-    height: 28px;
-  }
-
-  .site-bar__home span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .site-bar__home:active .mini {
-    transform: scale(0.92);
-  }
+  animation-duration: 240ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -482,19 +321,28 @@ html {
     navigation: none;
   }
 
-  .site-bar__tools a::before,
-  .band__vinyl {
+  .site-bar__tools[popover] {
     transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .site-bar,
+  .site-bar__tools[popover] {
+    background: #161617;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
 @media (prefers-contrast: more) {
   :root {
-    --muted: #2e2e2a;
-    --faint: #3c3c37;
+    --muted: #d1d1d6;
+    --faint: #aeaeb2;
+    --line: #636366;
   }
 
   body {
-    --rule: rgb(18 18 18 / 0.45);
+    --rule: rgb(255 255 255 / 0.3);
   }
 }
