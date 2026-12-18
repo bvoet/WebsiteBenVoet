@@ -373,9 +373,11 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
   width: min(400px, 38%);
   padding: 28px 28px 30px;
   border-radius: 28px;
-  background: #161617;
+  --peek-bg: color-mix(in srgb, var(--accent) 12%, #161617);
+  background: var(--peek-bg);
   color: var(--ink);
   text-decoration: none;
+  transition: background-color 0.3s var(--ease);
   will-change: transform;
 }
 
@@ -431,13 +433,17 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 :is(.tool__art, .peek__art) .glyph { fill: var(--accent); stroke: none; font: 700 92px 'Hiragino Sans', 'Noto Sans JP', var(--font); }
 :is(.tool__art, .peek__art) .knob circle { fill: #2c2c2e; stroke: #48484a; stroke-width: 2; }
 :is(.tool__art, .peek__art) .knob path { stroke-width: 4; transition: transform 0.5s var(--ease); transform-box: fill-box; transform-origin: 100% 100%; }
-:is(.tool__art, .peek__art) .sq { fill: #2c2c2e; stroke: #161617; stroke-width: 4; transition: transform 0.5s var(--ease); }
+:is(.tool__art, .peek__art) .sq { fill: #2c2c2e; stroke: var(--peek-bg); stroke-width: 4; transition: transform 0.5s var(--ease); }
 .tool__art .sq { stroke: #000; }
 :is(.tool__art, .peek__art) .s3 { fill: var(--accent); }
 :is(.tool__art, .peek__art) .needle { transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 120px 130px; transform: rotate(-24deg); }
 :is(.tool__art, .peek__art) .w { stroke-width: 3.5; transition: transform 1.2s var(--ease); }
 :is(.tool__art, .peek__art) .w2 { opacity: 0.7; }
 :is(.tool__art, .peek__art) .w3 { opacity: 0.45; }
+
+/* Synth Lab's live scope (js/home.js). */
+.peek__art .scope__grid { opacity: 0.5; }
+.peek__art .scope__trace { stroke-width: 3; }
 
 /* Phone rows: each drawing does its one move on hover. */
 @media (hover: hover) and (pointer: fine) {
