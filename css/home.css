@@ -11,7 +11,7 @@ main {
   margin: 0 auto;
 }
 
-/* ── Hero: the name on the left, what Ben's listening to on the right ── */
+/* ── Hero: the name, one line, and what Ben's listening to, as one column ── */
 
 .hero {
   display: flex;
@@ -40,7 +40,7 @@ main {
 }
 
 /* The one entrance on the site: the hero comes up once on load, the strings settle in after. */
-.hero__text > *, .hero .np, .strings {
+.hero__text > *, .strings {
   animation: rise 0.9s var(--ease) both;
 }
 .hero__lead { animation-delay: 0.08s; }
@@ -258,8 +258,65 @@ main {
 }
 
 
-/* In the hero, beside the name. */
-.hero .np { flex: 0 1 380px; margin: 0; }
+/* In the hero it's the third line of the introduction, not a card: the cover and two
+   lines of type on the name's left edge, set in the lead's colours. */
+.hero .np {
+  width: fit-content;
+  max-width: min(100%, 460px);
+  margin: clamp(20px, 3.2vh, 32px) 0 0;
+  padding: 0;
+  gap: 14px;
+  border-radius: 0;
+  background: none;
+}
+
+.hero .np__cover {
+  width: 52px;
+  height: 52px;
+  border-radius: 7px;
+  transition: transform 0.25s var(--ease);
+}
+
+.hero .np__info { gap: 2px; }
+
+.hero .np__top { font-size: 13px; color: var(--faint); }
+
+.hero .np__track {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.hero .np__sub { font-size: 15px; }
+
+.hero .np__prog { margin-top: 8px; height: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .hero .np:hover { background: none; }
+  .hero .np:hover .np__cover { transform: scale(1.06); }
+  .hero .np:hover .np__track { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+/* Desktop: the hero takes the same two columns as the tool list under the strings, so what's
+   playing sits on the lead's row, on the preview tile's left edge, and adds no height. */
+@media (min-width: 900px) {
+  .hero__text {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) min(400px, 38%);
+    column-gap: 48px;
+    align-items: end;
+  }
+
+  .hero__title { grid-column: 1 / -1; }
+
+  .hero .np { margin: 0 0 4px; }
+}
+
+.hero .np:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 6px;
+  border-radius: 10px;
+}
 
 /* ── Tools: every name at a glance ───────────────────────────────────── */
 
@@ -518,6 +575,6 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
 
 @media (prefers-reduced-motion: reduce) {
-  .hero__text > *, .hero .np, .strings, .np__bars i, .np__track.is-long span { animation: none; }
+  .hero__text > *, .strings, .np__bars i, .np__track.is-long span { animation: none; }
   .tool__art *, .peek__art * { transition: none !important; animation: none !important; }
 }
