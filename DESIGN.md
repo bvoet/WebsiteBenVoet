@@ -86,10 +86,9 @@ turntable). Don't bring those back.
 
 ## Pages
 
-- **Landing (`index.html`):** a hero with "Ben Voet." on the left and the lead in the
-  right-hand column; its last sentence is what Ben's listening to, with the cover inline as a
-  word. While a song plays, the six strings under it hum in the cover's colour. Strings edge to
-  edge to strum, then every tool as one list of big names;
+- **Landing (`index.html`):** a left-aligned hero ("Ben Voet.", one line), then six
+  strings edge to edge to strum. What Ben's listening to is a record set into the strings
+  like a guitar's soundhole, spinning while it plays, with a small caption above it, then every tool as one list of big names;
   on desktop a preview tile springs beside the name you're on, with its drawing in its
   accent colour. On a phone each name is a row with its line and drawing.
 - **Tool pages:** a slim sticky `.tbar` under the global bar (which scrolls away there):

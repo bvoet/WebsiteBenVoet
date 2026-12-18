@@ -1,7 +1,6 @@
-// Landing page: what Ben is listening to on Spotify, written as the last sentence of the
-// hero's lead ("Right now I'm listening to <cover> Title by Artist."). While a song plays, the
-// cover's colour goes out in a 'nowplaying' event and the strings under the lead hum in it
-// (js/strings.js); window.nowPlaying keeps the latest one for a late listener.
+// Landing page: what Ben is listening to on Spotify. The cover is a record set into the six
+// strings where a guitar's soundhole would be (#np-hole): it spins while the song plays and the
+// ring round it fills as the song goes; the caption above it (#np) links to the song.
 // Primary source: a small Cloudflare Worker (workers/now-playing/) that talks to the
 // Spotify API in near real time. Fallback: Last.fm scrobbles, which lag behind.
 // Neither source needs a secret in this file: the Worker keeps Spotify's, and the
@@ -26,23 +25,22 @@ const root = document.getElementById('np');
 if (root) init(root);
 
 function init(root) {
-  const link = document.getElementById('np-link');
+  const hole = document.getElementById('np-hole');
   const img = document.getElementById('np-img');
-  const preEl = document.getElementById('np-pre');
+  const statusEl = document.getElementById('np-status');
   const trackEl = document.getElementById('np-track');
-  const byEl = document.getElementById('np-by');
   const artistEl = document.getElementById('np-artist');
-  const postEl = document.getElementById('np-post');
+  const progEl = document.getElementById('np-prog');
 
   let current = null; // last good result, kept through network hiccups
   let source = WORKER_URL ? 'spotify' : 'lastfm';
   let timer = 0;
+  let clock = 0;
   let busy = false;
-  let colour = null; // [r, g, b] of the current cover, made bright enough for black
-  let colourOf = '';
 
   img.addEventListener('error', () => {
     img.hidden = true;
+    hole.classList.remove('has-art');
   });
 
   async function fetchTrack() {
@@ -67,47 +65,38 @@ function init(root) {
     return np;
   }
 
-  function render(np) {
-    // Nothing to say (never played, or no answer yet): the lead ends at its first sentence.
-    if (!np || !np.name) {
-      root.hidden = true;
-      announce(false);
+  function render(np, failed) {
+    const playing = !!np && np.playing;
+    root.classList.toggle('is-playing', playing);
+    hole.classList.toggle('is-playing', playing);
+
+    if (!np) {
+      statusEl.textContent = failed ? 'Not connected' : 'Nothing playing';
+      trackEl.textContent = '';
+      artistEl.textContent = '';
+      setArt('');
+      root.href = PROFILE;
+      root.removeAttribute('title');
+      updateProgress();
       return;
     }
-    const playing = np.playing;
-    root.classList.toggle('is-playing', playing);
-    if (playing) {
-      preEl.textContent = 'Right now I\u2019m listening to';
-      postEl.textContent = '.';
-    } else if (np.paused) {
-      preEl.textContent = 'I just paused';
-      postEl.textContent = '.';
-    } else {
-      const when = ago(np.when);
-      preEl.textContent = 'The last thing I played was';
-      postEl.textContent = when ? `, ${when}.` : '.';
-    }
-    trackEl.textContent = np.name;
-    artistEl.textContent = np.artist;
-    byEl.hidden = !np.artist;
-    setArt(np.art);
-    link.href = np.link;
-    link.title = np.album ? `${np.name} from ${np.album}` : np.name;
-    root.hidden = false;
-    announce(playing);
-  }
 
-  // Tell the strings whether to hum, and in which colour.
-  function announce(playing) {
-    const detail = { playing, colour: playing ? colour : null };
-    if (detail.colour) root.style.setProperty('--np-c', `rgb(${detail.colour.join(' ')})`);
-    window.nowPlaying = detail;
-    window.dispatchEvent(new CustomEvent('nowplaying', { detail }));
+    const when = ago(np.when);
+    if (playing) statusEl.textContent = 'Now playing';
+    else if (np.paused) statusEl.textContent = 'Paused';
+    else statusEl.textContent = when ? `Last played · ${when}` : 'Last played';
+    trackEl.textContent = np.name || 'Unknown track';
+    artistEl.textContent = np.artist;
+    setArt(np.art);
+    root.href = np.link;
+    root.title = np.album ? `${np.name} from ${np.album}` : np.name;
+    updateProgress();
   }
 
   function setArt(src) {
     if (img.dataset.src === src) return;
     img.dataset.src = src;
+    hole.classList.toggle('has-art', !!src);
     if (src) {
       img.hidden = false;
       img.src = src;
@@ -115,31 +104,32 @@ function init(root) {
       img.hidden = true;
       img.removeAttribute('src');
     }
-    readColour(src);
   }
 
-  // The cover's most vivid colour, from a 16 x 16 copy (both image hosts send CORS headers).
-  function readColour(src) {
-    colourOf = src;
-    colour = null;
-    if (!src) return;
-    const pic = new Image();
-    pic.crossOrigin = 'anonymous';
-    pic.referrerPolicy = 'no-referrer';
-    pic.onload = () => {
-      if (colourOf !== src) return;
-      try {
-        const c = document.createElement('canvas');
-        c.width = c.height = 16;
-        const g = c.getContext('2d', { willReadFrequently: true });
-        g.drawImage(pic, 0, 0, 16, 16);
-        colour = vivid(g.getImageData(0, 0, 16, 16).data);
-      } catch {
-        colour = null; // a tainted canvas: the strings hum white
-      }
-      if (current) announce(current.playing);
-    };
-    pic.src = src;
+  // Progress runs on the local clock between polls.
+  function position() {
+    if (!current || !current.duration) return 0;
+    const run = current.playing ? performance.now() - current.received : 0;
+    return Math.min(current.duration, current.progress + run);
+  }
+
+  function updateProgress() {
+    const on = !!current && current.duration > 0 && (current.playing || current.paused);
+    hole.classList.toggle('has-progress', on);
+    const pct = on ? (position() / current.duration) * 100 : 0;
+    progEl.style.strokeDasharray = `${pct.toFixed(2)} 100`;
+    // The track just ended: ask again soon instead of waiting for the next poll.
+    if (on && current.playing && position() >= current.duration) {
+      clearTimeout(timer);
+      timer = setTimeout(tick, 1500);
+    }
+  }
+
+  function startClock() {
+    clearInterval(clock);
+    if (current && current.playing && current.duration && !document.hidden) {
+      clock = setInterval(updateProgress, 1000);
+    }
   }
 
   async function tick() {
@@ -148,63 +138,28 @@ function init(root) {
     busy = true;
     try {
       const np = await fetchTrack();
+      if (np) np.received = performance.now();
       current = np;
-      render(current);
+      render(current, false);
     } catch {
-      render(current);
+      render(current, true);
     }
     busy = false;
-    // Only poll while the tab is visible. A playing song is asked about again when it should end.
-    if (document.hidden) return;
-    let wait = source === 'spotify' ? POLL_SPOTIFY_MS : POLL_LASTFM_MS;
-    if (current && current.playing && current.duration) {
-      wait = Math.max(1500, Math.min(wait, current.duration - current.progress + 1500));
-    }
-    timer = setTimeout(tick, wait);
+    startClock();
+    // Only poll while the tab is visible.
+    if (!document.hidden) timer = setTimeout(tick, source === 'spotify' ? POLL_SPOTIFY_MS : POLL_LASTFM_MS);
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearTimeout(timer);
-    else tick();
+    if (document.hidden) {
+      clearTimeout(timer);
+      clearInterval(clock);
+    } else {
+      tick();
+    }
   });
 
   tick();
-}
-
-// The most vivid pixel group of an RGBA buffer, lifted so it reads on black.
-function vivid(px) {
-  let best = null;
-  let bestScore = -1;
-  for (let k = 0; k < px.length; k += 4) {
-    const r = px[k] / 255;
-    const g = px[k + 1] / 255;
-    const b = px[k + 2] / 255;
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    const sat = max === 0 ? 0 : (max - min) / max;
-    const score = sat * (0.35 + max);
-    if (score > bestScore) { bestScore = score; best = [r, g, b]; }
-  }
-  if (!best || bestScore < 0.12) return null; // a grey cover: hum white
-  // To HSL, then at least 60% saturation and 62% lightness.
-  const [r, g, b] = best;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const d = max - min;
-  let h = 0;
-  if (d) {
-    if (max === r) h = ((g - b) / d) % 6;
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-  }
-  h = (h * 60 + 360) % 360;
-  const s = Math.max(0.6, d / (1 - Math.abs(max + min - 1) || 1));
-  const l = Math.max(0.62, (max + min) / 2);
-  const c = (1 - Math.abs(2 * l - 1)) * Math.min(1, s);
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = l - c / 2;
-  const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  return [r1, g1, b1].map((v) => Math.round((v + m) * 255));
 }
 
 async function getJson(url) {
@@ -289,10 +244,10 @@ function ago(ms) {
   const s = Math.max(0, (Date.now() - ms) / 1000);
   if (s < 90) return 'just now';
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} minutes ago`;
+  if (m < 60) return `${m} min ago`;
   const h = Math.round(m / 60);
-  if (h < 24) return h === 1 ? 'an hour ago' : `${h} hours ago`;
+  if (h < 24) return `${h} h ago`;
   const d = Math.round(h / 24);
-  if (d < 7) return d === 1 ? 'yesterday' : `${d} days ago`;
-  return `on ${new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
+  if (d < 7) return d === 1 ? '1 day ago' : `${d} days ago`;
+  return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }

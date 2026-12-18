@@ -3,8 +3,7 @@
 // and rings, drawn as the sum of its first modes so the kink travels like a real one.
 // Sound is a Karplus-Strong pluck, off until the visitor turns it on (the button, or
 // pressing on the strings, which is playing them). Nothing loads or plays before that.
-// While Ben's music plays (js/now-playing.js sends a 'nowplaying' event), the strings hum in
-// sympathy, each swelling in turn, tinted with the album cover's colour.
+// Each string casts a faint shadow: unseen on black, it falls on the record set under them.
 
 const box = document.getElementById('strings');
 if (box) {
@@ -27,9 +26,6 @@ if (box) {
   let H = 0;
   let dpr = 1;
   let raf = 0;
-  // The sympathetic hum: level eases to 1 while a song plays, 0 when it stops.
-  const hum = { on: false, level: 0, colour: [245, 245, 247], t0: performance.now() };
-  let seen = true; // the strings are on screen
 
   const layout = () => {
     dpr = Math.min(2, devicePixelRatio || 1);
@@ -42,24 +38,14 @@ if (box) {
     draw(performance.now());
   };
 
-  // The hum on string s at x: its first two modes, each string swelling on its own slow cycle.
-  const humAt = (s, u, now) => {
-    const t = (now - hum.t0) / 1000;
-    const swell = 0.35 + 0.65 * Math.max(0, Math.sin(t * (0.5 + s.i * 0.13) + s.i * 1.7)) ** 2;
-    const amp = hum.level * swell * (1.6 + s.i * 0.75); // the low strings move most
-    const f = VIS[s.i] * 0.8;
-    return amp * (Math.sin(Math.PI * u) * Math.cos(2 * Math.PI * f * t) + 0.35 * Math.sin(2 * Math.PI * u) * Math.cos(4 * Math.PI * f * t + 1));
-  };
-
   // Displacement of string s at x (px) at time now.
   const shape = (s, x, now) => {
     if (reduce) return 0;
     const u = x / W;
     if (s.held) return s.disp * (u < s.p ? u / s.p : (1 - u) / (1 - s.p));
-    const h = hum.level > 0.001 ? humAt(s, u, now) : 0;
-    if (!s.amps) return h;
+    if (!s.amps) return 0;
     const t = (now - s.t0) / 1000;
-    let d = h;
+    let d = 0;
     for (let n = 1; n <= MODES; n++) {
       d += s.amps[n] * Math.sin(n * Math.PI * u) * Math.cos(2 * Math.PI * n * VIS[s.i] * t) * Math.exp(-t * (2.2 + n * 0.9));
     }
@@ -70,12 +56,6 @@ if (box) {
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx2d.clearRect(0, 0, W, H);
     let busy = false;
-    const target = hum.on ? 1 : 0;
-    hum.level += (target - hum.level) * (reduce ? 1 : 0.025);
-    if (Math.abs(target - hum.level) < 0.002) hum.level = target;
-    if (hum.level > 0 && hum.level < 1) busy = true;
-    if (hum.level > 0 && !reduce) busy = true;
-    const base = [245, 245, 247].map((c, k) => c + (hum.colour[k] - c) * hum.level * 0.85);
     for (const s of strings) {
       if (s.amps) {
         s.energy = Math.abs(s.a0) * Math.exp(-((now - s.t0) / 1000) * 2.2);
@@ -83,40 +63,30 @@ if (box) {
       }
       const glow = s.held ? Math.min(1, Math.abs(s.disp) / PUSH) : Math.min(1, s.energy / PUSH);
       if (s.held || s.amps) busy = true;
-      const a = 0.36 + 0.64 * glow + hum.level * 0.3 * (1 - glow);
-      const [r, g, b] = HUE[s.i].map((c, k) => Math.round(base[k] + (c - base[k]) * glow));
-      ctx2d.strokeStyle = `rgb(${r} ${g} ${b} / ${a})`;
-      ctx2d.lineWidth = WIDTH[s.i];
-      ctx2d.beginPath();
-      const step = s.held || s.amps || (hum.level > 0 && !reduce) ? 8 : W;
+      const a = 0.36 + 0.64 * glow;
+      const [r, g, b] = HUE[s.i].map((c, k) => Math.round([245, 245, 247][k] + (c - [245, 245, 247][k]) * glow));
+      const step = s.held || s.amps ? 8 : W;
+      const path = new Path2D();
       for (let x = 0; x <= W + step - 1; x += step) {
         const xx = Math.min(x, W);
         const yy = s.y + shape(s, xx, now);
-        if (x === 0) ctx2d.moveTo(xx, yy);
-        else ctx2d.lineTo(xx, yy);
+        if (x === 0) path.moveTo(xx, yy);
+        else path.lineTo(xx, yy);
       }
-      ctx2d.stroke();
+      // Its shadow, down and right: invisible on black, it falls on the record under the strings.
+      ctx2d.translate(2, 4);
+      ctx2d.strokeStyle = 'rgb(0 0 0 / 0.55)';
+      ctx2d.lineWidth = WIDTH[s.i] + 1.5;
+      ctx2d.stroke(path);
+      ctx2d.translate(-2, -4);
+      ctx2d.strokeStyle = `rgb(${r} ${g} ${b} / ${a})`;
+      ctx2d.lineWidth = WIDTH[s.i];
+      ctx2d.stroke(path);
     }
-    raf = busy && seen ? requestAnimationFrame(draw) : 0;
+    raf = busy ? requestAnimationFrame(draw) : 0;
   }
 
   const wake = () => { if (!raf) raf = requestAnimationFrame(draw); };
-
-  const listen = (d) => {
-    hum.on = !!(d && d.playing);
-    if (d && d.colour) hum.colour = d.colour;
-    else if (!hum.on) hum.colour = hum.level > 0 ? hum.colour : [245, 245, 247];
-    else hum.colour = [245, 245, 247];
-    wake();
-  };
-  window.addEventListener('nowplaying', (e) => listen(e.detail));
-  if (window.nowPlaying) listen(window.nowPlaying);
-
-  // No drawing while the strings are scrolled away.
-  new IntersectionObserver(([e]) => {
-    seen = e.isIntersecting;
-    if (seen) wake();
-  }).observe(canvas);
 
   // ── Sound ────────────────────────────────────────────────────────────
   let ac = null;

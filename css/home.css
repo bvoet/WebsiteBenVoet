@@ -30,32 +30,13 @@ main {
 }
 
 .hero__lead {
-  max-width: 32ch;
+  max-width: 28ch;
   margin-top: 16px;
   color: var(--muted);
   font-size: clamp(19px, 2vw, 24px);
   line-height: 1.33;
   letter-spacing: -0.02em;
   text-wrap: balance;
-}
-
-/* Desktop: the name on the left, the lead in the column the preview tile takes under the
-   strings, ending on the same line as the name. */
-@media (min-width: 900px) {
-  .hero__text {
-    display: grid;
-    flex: 1;
-    grid-template-columns: minmax(0, 1fr) min(400px, 38%);
-    column-gap: 48px;
-    align-items: end;
-  }
-
-  .hero__lead {
-    max-width: none;
-    margin: 0;
-    /* the last line sits on the name's baseline */
-    padding-bottom: 0.08em;
-  }
 }
 
 /* The one entrance on the site: the hero comes up once on load, the strings settle in after. */
@@ -137,57 +118,135 @@ main {
   .strings__sound[aria-pressed='true']:hover { color: #47a6ff; }
 }
 
-/* ── Now playing: the lead's last sentence. The cover sits in the line like a word;
-   while the song plays, the strings under it hum in the cover's colour (js/strings.js). ── */
+/* ── Now playing: a record set into the strings where a guitar's soundhole would be ──
+   The disc sits under the canvas, so the strings run over it and their shadows fall on it
+   (js/strings.js). On desktop it takes the preview tile's column, with its caption above. */
 
-.np {
-  color: var(--muted);
-  animation: np-in 0.6s var(--ease) both;
+.strings { --hole: clamp(112px, 16.5vh, 216px); }
+
+.strings__neck { position: relative; z-index: 1; }
+
+.hole {
+  position: absolute;
+  top: calc(clamp(88px, 13vh, 176px) / 2);
+  left: calc(100% - min(400px, 38%));
+  width: var(--hole);
+  height: var(--hole);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  margin-left: calc(var(--hole) * 0.09); /* the rosette's outer ring on the column's edge */
+  background: #0c0c0d;
+  box-shadow: inset 0 6px 22px rgb(0 0 0 / 0.9);
 }
 
-.np[hidden] { display: none; }
+.hole__disc {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  border-radius: 50%;
+  object-fit: cover;
+  animation: spin 1.8s linear infinite paused; /* 33⅓ rpm */
+}
 
-@keyframes np-in { from { opacity: 0; } }
+.hole__disc[hidden] { display: none; }
+.hole.is-playing .hole__disc { animation-play-state: running; }
 
-.np__link {
+/* The spindle hole, once there's a record. */
+.hole.has-art::after {
+  content: '';
+  position: absolute;
+  inset: 47.5%;
+  border-radius: 50%;
+  background: #000;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.18);
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* The rosette: two fine rings, the outer one filling with the song. */
+.hole__ring {
+  position: absolute;
+  inset: -9%;
+  width: 118%;
+  height: 118%;
+  overflow: visible;
+  transform: rotate(-90deg);
+  fill: none;
+}
+
+.hole__rosette { stroke: #2c2c2e; stroke-width: 0.9; }
+.hole__rosette--in { stroke: #1c1c1e; stroke-width: 0.5; }
+
+.hole__prog {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 0 100;
+  opacity: 0;
+  transition: stroke-dasharray 1s linear, opacity 0.4s;
+}
+
+.hole.has-progress .hole__prog { opacity: 1; }
+
+/* The caption: what's on, above the record. */
+.np {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% - clamp(88px, 13vh, 176px) / 2 + var(--hole) * 0.59 + 14px);
+  left: calc(100% - min(400px, 38%));
+  display: grid;
+  gap: 1px;
+  max-width: min(400px, 38%);
   color: var(--ink);
   text-decoration: none;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
-.np__cover {
-  display: inline-block;
-  width: 1.3em;
-  height: 1.3em;
-  margin: 0 0.28em 0 0.06em;
-  border-radius: 0.2em;
-  vertical-align: -0.3em;
-  object-fit: cover;
-  background: var(--paper-2);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
-  transition: transform 0.3s var(--ease);
-}
-
-.np__cover[hidden] { display: none; }
-
+.np__status,
 .np__track,
-.np__artist { color: var(--ink); }
+.np__artist {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
-/* While it plays, the title takes the colour the strings hum in. */
-.np.is-playing .np__track { color: var(--np-c, var(--ink)); transition: color 0.8s; }
+.np__status { color: var(--faint); font-size: 13px; }
+.np.is-playing .np__status { color: var(--blue); }
+.np__track { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.np__artist { color: var(--muted); font-size: 15px; }
+.np__track:empty, .np__artist:empty { display: none; }
 
 @media (hover: hover) and (pointer: fine) {
-  .np__link:hover .np__cover { transform: scale(1.12) rotate(-3deg); }
-  .np__link:hover .np__track {
-    text-decoration: underline;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 0.16em;
-  }
+  .np:hover .np__track { text-decoration: underline; text-underline-offset: 3px; }
 }
 
-.np__link:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
+.np:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+
+/* Phone: the record at the right end of the strings, the caption under them. */
+@media (max-width: 899px) {
+  .strings {
+    --hole: 120px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .np { order: 1; }
+
+  .strings__sound { top: calc(clamp(88px, 13vh, 176px) + 10px); }
+
+  .hole {
+    top: calc(clamp(88px, 13vh, 176px) / 2);
+    right: calc(var(--hole) * 0.09);
+    left: auto;
+    margin-left: 0;
+  }
+
+  .np {
+    position: static;
+    max-width: calc(100% - 48px); /* clear of the speaker */
+    margin-top: 22px;
+  }
 }
 
 /* ── Tools: every name at a glance ───────────────────────────────────── */
@@ -447,6 +506,6 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
 
 @media (prefers-reduced-motion: reduce) {
-  .hero__text > *, .strings, .np { animation: none; }
+  .hero__text > *, .strings, .hole__disc { animation: none; }
   .tool__art *, .peek__art * { transition: none !important; animation: none !important; }
 }
