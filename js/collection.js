@@ -111,7 +111,22 @@ function el(tag, attrs, ...children) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 const label = (list, value) => (list.find(([v]) => v === value) || [value, value])[1];
-const sortArtist = (a) => a.replace(/^the\s+/i, '').toLocaleLowerCase();
+// Shelf order: a person by surname ('Neil Young' under Y), a band by its name without 'The'.
+// Nothing says whether a name is a person, so a name of two or three words that starts with a
+// common first name counts as one ('Pink Floyd' and 'Dire Straits' don't); add names as needed.
+const FIRST_NAMES = new Set(`al alan albert alex alice andy ann anne art arthur barbara ben bill billy bob bobby bonnie
+  bruce buddy carl carly carole cat charles charlie chet chris chuck dan daniel dave david dean dolly don donald doug
+  eddie elton elvis emmylou eric etta frank fred gene george glen gordon graham gram greg hank harry ian jack jackson
+  jackie james jane janis jeff jerry jim jimi jimmy joan joe john johnny joni josh judy karen keith ken kevin kris
+  leonard lou lucinda marvin mark mary michael mick mike nancy neil nick nina norah otis patti paul pete peter phil prince randy
+  ray richard rick rickie ricky robert robbie rod ron roy ry sam sandy sheryl stephen steve stevie sufjan suzanne
+  ted tom tommy tony townes van warren willie`.split(/\s+/));
+const sortArtist = (a) => {
+  const name = a.replace(/^the\s+/i, '').toLocaleLowerCase().trim();
+  const words = name.split(/\s+/);
+  if (/[&,=+/]/.test(name) || words.length < 2 || words.length > 3 || !FIRST_NAMES.has(words[0])) return name;
+  return `${words.at(-1)} ${words.slice(0, -1).join(' ')}`;
+};
 const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const showDate = (iso) => (iso ? dateFmt.format(new Date(`${iso}T12:00:00`)) : '');
 const daysSince = (iso) => Math.max(0, Math.round((Date.now() - Date.parse(`${iso}T12:00:00`)) / 86400000));
