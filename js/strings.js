@@ -10,8 +10,6 @@ if (box) {
   const canvas = box.querySelector('canvas');
   const ctx2d = canvas.getContext('2d');
   const btn = box.querySelector('.strings__sound');
-  const how = box.querySelector('.strings__how');
-  if (matchMedia('(pointer: coarse)').matches) how.textContent = 'Swipe across the strings.';
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NOTES = [329.63, 246.94, 196.0, 146.83, 110.0, 82.41]; // e B G D A E
@@ -118,7 +116,8 @@ if (box) {
     if (on) ac.resume();
     else ac?.suspend();
     btn.setAttribute('aria-pressed', String(on));
-    btn.querySelector('span').textContent = on ? 'Sound on' : 'Turn on sound';
+    btn.title = on ? 'Turn off sound' : 'Turn on sound';
+    btn.querySelector('span').textContent = btn.title;
   };
 
   const soundOn = () => btn.getAttribute('aria-pressed') === 'true';

@@ -11,14 +11,19 @@ main {
   margin: 0 auto;
 }
 
-/* ── Hero ────────────────────────────────────────────────────────────── */
+/* ── Hero: the name on the left, what Ben's listening to on the right ── */
 
 .hero {
-  padding: clamp(48px, 9vh, 104px) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px 40px;
+  padding: clamp(24px, 5vh, 88px) 0 0;
 }
 
 .hero__title {
-  font-size: clamp(56px, 10vw, 96px);
+  font-size: clamp(56px, min(10vw, 9vh), 96px);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -35,10 +40,11 @@ main {
 }
 
 /* The one entrance on the site: the hero comes up once on load, the strings settle in after. */
-.hero > *, .strings {
+.hero__text > *, .hero .np, .strings {
   animation: rise 0.9s var(--ease) both;
 }
 .hero__lead { animation-delay: 0.08s; }
+.hero .np { animation-delay: 0.14s; }
 .strings { animation-delay: 0.18s; }
 
 @keyframes rise {
@@ -50,48 +56,52 @@ main {
 .strings[hidden] { display: none; }
 
 .strings {
-  margin-top: clamp(24px, 4vh, 48px);
+  position: relative;
+  margin-top: clamp(16px, 3vh, 40px);
 }
 
 .strings__neck {
   display: block;
   width: 100vw;
-  height: 184px;
+  height: clamp(88px, 13vh, 176px);
   margin-inline: calc(50% - 50vw);
   touch-action: none; /* a swipe across them strums instead of scrolling */
   cursor: grab;
 }
 
-.strings__hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  margin-top: 6px;
-  color: var(--faint);
-  font-size: 14px;
-}
-
+/* A quiet speaker under the end of the strings; it takes no room of its own. */
 .strings__sound {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 15px 8px 12px;
+  position: absolute;
+  top: 100%;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: 0;
-  border-radius: 980px;
-  background: var(--paper-2);
-  color: var(--ink);
-  font: 500 14px var(--font);
+  border-radius: 50%;
+  background: none;
+  color: var(--faint);
   cursor: pointer;
-  transition: transform 0.1s ease-out, background-color 0.2s;
+  transition: transform 0.1s ease-out, color 0.2s, background-color 0.2s;
 }
 
-.strings__sound:active { transform: scale(0.97); }
-.strings__sound[aria-pressed='true'] { background: var(--blue); color: #fff; }
+.strings__sound:active { transform: scale(0.92); }
+.strings__sound[aria-pressed='true'] { color: var(--blue); }
+
+.strings__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 .strings__sound svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -105,8 +115,8 @@ main {
 .strings__sound[aria-pressed='true'] .on { display: inline; }
 
 @media (hover: hover) and (pointer: fine) {
-  .strings__sound:hover { background: var(--paper-3); }
-  .strings__sound[aria-pressed='true']:hover { background: #47a6ff; }
+  .strings__sound:hover { background: var(--paper); color: var(--ink); }
+  .strings__sound[aria-pressed='true']:hover { color: #47a6ff; }
 }
 
 /* ── Now playing: a mini player, what's on Ben's turntable ───────────── */
@@ -248,14 +258,14 @@ main {
 }
 
 
-/* The card sits under the strings, on the left like everything else. */
-.np { margin: 36px 0 0; }
+/* In the hero, beside the name. */
+.hero .np { flex: 0 1 380px; margin: 0; }
 
 /* ── Tools: every name at a glance ───────────────────────────────────── */
 
 .tools {
   position: relative;
-  margin-top: clamp(72px, 11vh, 120px);
+  margin-top: clamp(32px, 5vh, 88px);
 }
 
 .tools__title {
@@ -323,7 +333,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
   .has-peek .tool {
     display: block;
     width: fit-content;
-    padding: 4px 0 6px;
+    padding: 2px 0;
     border: 0;
   }
 
@@ -331,8 +341,8 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
   .has-peek .tool__name {
     display: block;
-    font-size: clamp(44px, 5.6vw, 72px);
-    line-height: 1.04;
+    font-size: clamp(30px, min(5.6vw, 4.4vh), 72px);
+    line-height: 1.02;
     letter-spacing: -0.04em;
     transition: color 0.25s var(--ease);
   }
@@ -369,7 +379,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 }
 
 .peek__art {
-  height: 190px;
+  height: clamp(110px, 17vh, 190px);
   overflow: hidden;
   margin-bottom: 22px;
 }
@@ -461,12 +471,8 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 .foot a:hover { color: var(--ink); }
 
 
-@media (max-width: 600px) {
-  .strings__neck { height: 156px; }
-  .strings__how { display: none; } /* the button says enough on a phone */
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .hero > *, .strings, .np__bars i, .np__track.is-long span { animation: none; }
+  .hero__text > *, .hero .np, .strings, .np__bars i, .np__track.is-long span { animation: none; }
   .tool__art *, .peek__art * { transition: none !important; }
 }

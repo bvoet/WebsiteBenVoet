@@ -254,7 +254,10 @@ html {
     }
   }
 
+  /* Closed, it must leave the page: .site-bar__tools' display: flex would otherwise keep
+     its invisible links over the top of the page, catching taps. */
   .site-bar__tools[popover]:not(:popover-open) {
+    display: none;
     opacity: 0;
     transform: translateY(-12px);
   }

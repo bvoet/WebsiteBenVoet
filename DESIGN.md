@@ -86,8 +86,8 @@ turntable). Don't bring those back.
 
 ## Pages
 
-- **Landing (`index.html`):** a left-aligned hero ("Ben Voet.", one line), six strings
-  edge to edge to strum, the now-playing card, then every tool as one list of big names;
+- **Landing (`index.html`):** a left-aligned hero ("Ben Voet.", one line, the now-playing
+  card on the right), six strings edge to edge to strum, then every tool as one list of big names;
   on desktop a preview tile springs beside the name you're on, with its drawing in its
   accent colour. On a phone each name is a row with its line and drawing.
 - **Tool pages:** the `.band` head (big title, dim lead), then the tool on tiles.
