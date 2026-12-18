@@ -504,7 +504,7 @@ $('try').replaceChildren(
 );
 
 // ── Listen: Gemini compares the record with the player and writes the feedback ──
-const REC_LABEL = { orig: '1 · Record the record', mine: '2 · Record yourself' };
+const REC_LABEL = { orig: 'Record the record', mine: 'Record yourself' };
 const listenMsg = $('listen-msg');
 
 function drawListen(msg = null, error = false) {

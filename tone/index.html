@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261218n" />
+  <link rel="stylesheet" href="../css/site.css?v=20261218s" />
   <link rel="stylesheet" href="../css/tools.css?v=20261218k" />
-  <link rel="stylesheet" href="../css/tone.css?v=20261218k" />
+  <link rel="stylesheet" href="../css/tone.css?v=20261218s" />
 </head>
 <body class="t-tone">
   <header class="site-bar">
@@ -32,27 +32,28 @@
       <a href="../collection/">Collection</a>
     </nav>
   </header>
-  <div class="room">
+  <nav class="tbar" aria-label="Tone Match settings">
+    <h1 class="tbar__title">Tone Match</h1>
+    <label class="tbar__group">
+      <span class="tbar__label">Guitar</span>
+      <select class="select" id="guitar" form="ask">
+        <option value="lp">Les Paul</option>
+        <option value="tele">Telecaster Thinline</option>
+        <option value="">Another guitar</option>
+      </select>
+    </label>
+  </nav>
 
-    <section class="band">
-        <h1 class="band__title">Tone Match</h1>
-        <p class="band__lead">Name a song or describe a sound. Get the settings for the Mustang Micro Plus and the GP-200.</p>
-    </section>
-
+  <main class="tone">
     <form class="ask" id="ask">
+      <h2 class="ask__title">What should it sound like?</h2>
+      <p class="ask__lead">A song or a sound in your own words. You get the settings for the Mustang Micro Plus and the GP-200.</p>
       <div class="ask__row">
         <label class="ask__q">
           <span class="sr-only">Song or sound</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="m11 11 3.5 3.5" /></svg>
           <input id="q" type="text" minlength="2" maxlength="200" required autocomplete="off" enterkeyhint="go"
-            placeholder="A song or a sound…" />
-        </label>
-        <label class="ask__guitar">
-          <span class="sr-only">Guitar</span>
-          <select class="select" id="guitar">
-            <option value="lp">Les Paul</option>
-            <option value="tele">Telecaster Thinline</option>
-            <option value="">Another guitar</option>
-          </select>
+            placeholder="Neil Young – Cortez the Killer" />
         </label>
         <button class="ask__go" id="go" type="submit"><span id="go-text">Find the tone</span></button>
       </div>
@@ -67,37 +68,17 @@
           <h2 class="result__title" id="r-title"></h2>
           <p class="result__sum" id="r-sum"></p>
         </div>
-        <div class="tabs" role="tablist" aria-label="Device">
+        <div class="seg-ctl tabs" role="tablist" aria-label="Device">
           <button class="tab" type="button" role="tab" id="tab-mustang" data-dev="mustang" aria-controls="rig">Mustang<span class="tab__long"> Micro Plus</span></button>
           <button class="tab" type="button" role="tab" id="tab-gp200" data-dev="gp200" aria-controls="rig">GP-200</button>
         </div>
       </div>
+
       <div class="result__body">
         <div class="rig" id="rig" role="tabpanel">
           <ol class="chain" id="chain" aria-label="Signal chain"></ol>
           <div class="detail" id="detail" aria-live="polite"></div>
           <p class="chain__notes" id="chain-notes" hidden></p>
-          <form class="adjust" id="adjust">
-            <label class="adjust__q">
-              <span class="sr-only">What to change</span>
-              <input id="fb" type="text" minlength="2" maxlength="200" required autocomplete="off" enterkeyhint="send"
-                placeholder="Less gain, more reverb…" />
-            </label>
-            <button class="adjust__go" id="fb-go" type="submit">Adjust</button>
-          </form>
-          <div class="listen">
-            <p class="listen__lead">Or let Gemini listen: 10 seconds of the record from your speakers, then 10 of you through the unit, and it writes what to change.</p>
-            <div class="listen__row">
-              <button class="listen__rec" id="rec-orig" type="button" aria-pressed="false">1 · Record the record</button>
-              <button class="listen__rec" id="rec-mine" type="button" aria-pressed="false">2 · Record yourself</button>
-              <button class="adjust__go" id="listen-go" type="button" disabled>Compare</button>
-            </div>
-            <p class="listen__msg" id="listen-msg" role="status" aria-live="polite"></p>
-          </div>
-          <div class="send">
-            <button class="send__go" id="send-go" type="button">Send to the unit</button>
-            <p class="send__msg" id="send-msg" role="status" aria-live="polite"></p>
-          </div>
         </div>
         <aside class="notes">
           <dl class="notes__facts" id="r-facts"></dl>
@@ -107,35 +88,63 @@
           </div>
         </aside>
       </div>
+
+      <div class="refine">
+        <form class="refine__tile adjust" id="adjust">
+          <h3 class="refine__title">Adjust</h3>
+          <p class="refine__lead">Say what's off and the answer comes back reworked.</p>
+          <div class="adjust__row">
+            <label class="adjust__q">
+              <span class="sr-only">What to change</span>
+              <input id="fb" type="text" minlength="2" maxlength="200" required autocomplete="off" enterkeyhint="send"
+                placeholder="Less gain, more reverb" />
+            </label>
+            <button class="adjust__go" id="fb-go" type="submit">Adjust</button>
+          </div>
+        </form>
+        <div class="refine__tile listen">
+          <h3 class="refine__title">Listen</h3>
+          <p class="refine__lead">10 seconds of the record from your speakers, then 10 of you through the unit. Gemini writes what to change into Adjust.</p>
+          <div class="listen__row">
+            <button class="listen__rec" id="rec-orig" type="button" aria-pressed="false">Record the record</button>
+            <button class="listen__rec" id="rec-mine" type="button" aria-pressed="false">Record yourself</button>
+            <button class="adjust__go" id="listen-go" type="button" disabled>Compare</button>
+          </div>
+          <p class="listen__msg" id="listen-msg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="refine__tile send">
+          <h3 class="refine__title">Send</h3>
+          <p class="send__msg" id="send-msg" role="status" aria-live="polite"></p>
+          <button class="send__go" id="send-go" type="button">Send to the unit</button>
+        </div>
+      </div>
     </section>
 
     <section class="recent" id="recent" hidden aria-labelledby="recent-title">
       <h2 class="recent__title" id="recent-title">Recent</h2>
       <ol class="recent__list" id="recent-list"></ol>
     </section>
+  </main>
 
-    <footer class="foot">
-      <p>
-        <strong>Where the settings come from:</strong> Google Gemini works them out from what it knows about
-        the record and the two units. Treat the knob positions as a starting point and finish by ear.
-      </p>
-      <p>
-        <strong>Name unsure</strong> marks a model that isn't on the unit's list, so it can't be sent; the original it
-        is based on is listed under it. Ask in Dutch and the answer comes back in Dutch.
-      </p>
-      <p>
-        <strong>Listen</strong> sends the two recordings to Google Gemini once, to compare them; this site doesn't keep them.
-      </p>
-      <p>
-        <strong>Sending to the unit</strong> uses protocols worked out by
-        <a href="https://github.com/phash/gp200editor">Preset Forge</a> (GP-200) and by
-        <a href="https://github.com/tim-littlefair/maneline">Maneline</a> and the
-        <a href="https://github.com/jonasjancarik/micro-plus-editor">Micro Plus editor</a> (Mustang Micro Plus).
-        Not affiliated with Valeton or Fender.
-      </p>
-    </footer>
-  </div>
+  <footer class="tnotes">
+    <div>
+      <h2>Where the settings come from</h2>
+      <p>Google Gemini works them out from what it knows about the record and the two units. Treat the knob positions as a starting point and finish by ear.</p>
+    </div>
+    <div>
+      <h2>Name unsure</h2>
+      <p>Marks a model that isn't on the unit's list, so it can't be sent; the original it is based on is listed under it. Ask in Dutch and the answer comes back in Dutch.</p>
+    </div>
+    <div>
+      <h2>Listen</h2>
+      <p>Sends the two recordings to Google Gemini once, to compare them; this site doesn't keep them.</p>
+    </div>
+    <div>
+      <h2>Sending to the unit</h2>
+      <p>Uses protocols worked out by <a href="https://github.com/phash/gp200editor">Preset Forge</a> (GP-200) and by <a href="https://github.com/tim-littlefair/maneline">Maneline</a> and the <a href="https://github.com/jonasjancarik/micro-plus-editor">Micro Plus editor</a> (Mustang Micro Plus). Not affiliated with Valeton or Fender.</p>
+    </div>
+  </footer>
 
-  <script type="module" src="../js/tone.js?v=20261216b"></script>
+  <script type="module" src="../js/tone.js?v=20261218r"></script>
 </body>
 </html>

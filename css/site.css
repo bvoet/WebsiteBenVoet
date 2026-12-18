@@ -349,3 +349,193 @@ html {
     --rule: rgb(255 255 255 / 0.3);
   }
 }
+
+/* ── Tool pages: a local bar, then the instrument, notes at the end ─────
+   Same structure as the Collection page: the global bar scrolls away and
+   the tool's own bar stays, with its name on the left and the switches
+   that change the whole tool on the right. The instrument owns the first
+   screen; how-to notes sit in quiet columns at the bottom. */
+
+body:has(.tbar) .site-bar {
+  position: relative;
+}
+
+.tbar {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 52px;
+  padding: 8px max(22px, calc(50vw - 640px));
+  background: rgb(0 0 0 / 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  font-family: var(--font);
+}
+
+.tbar__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 0 0;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.tbar__label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.tbar__group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Segmented control, Apple dark: a track with a grey thumb on the choice. */
+.seg-ctl {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: #1c1c1e;
+}
+
+.seg-ctl > button {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 13px/1 var(--font);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .seg-ctl > button:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+}
+
+.seg-ctl > button[aria-pressed='true'],
+.seg-ctl > button[aria-selected='true'],
+.seg-ctl > button.active,
+.seg-ctl > button.is-on {
+  background: #636366;
+  color: #fff;
+}
+
+.tbar .select,
+.tbar-select {
+  min-height: 32px;
+  padding: 0 30px 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a1a1a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center,
+    #1c1c1e;
+  color: var(--ink);
+  font: 500 13px var(--font);
+  letter-spacing: -0.01em;
+  appearance: none;
+  cursor: pointer;
+}
+
+.tbar .select option {
+  background: var(--paper);
+}
+
+/* Small round buttons in the bar (steppers). */
+.tbar__btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #1c1c1e;
+  color: var(--ink);
+  font: 500 17px/1 var(--font);
+  cursor: pointer;
+}
+
+.tbar__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tbar__btn:not(:disabled):hover,
+  .tbar .select:hover {
+    background-color: #2c2c2e;
+  }
+}
+
+.tbar__btn:active {
+  transform: scale(0.94);
+}
+
+/* Narrow screens: the bar scrolls with the page and its controls wrap. */
+@media (max-width: 760px) {
+  .tbar {
+    position: relative;
+    padding-block: 12px;
+  }
+
+  .tbar__title {
+    flex: 1 0 100%;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* The notes at the end of a tool page. */
+.tnotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 22px 44px;
+  margin: clamp(56px, 8vw, 112px) max(22px, calc(50vw - 640px)) 0;
+  padding: 28px 0 56px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tnotes h2 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.tnotes p {
+  margin: 0 0 6px;
+  max-width: 60ch;
+}
+
+.tnotes a {
+  color: var(--blue);
+}
+
+.tnotes em {
+  font-style: italic;
+}

@@ -542,12 +542,12 @@ function renderStage() {
   // Top bar.
   if (settings.mode === 'quiz' && state.quiz) {
     const qz = state.quiz;
-    els.barL.textContent = phase === 'done' ? 'QUIZ · RESULT' : `QUIZ ${Math.min(qz.i + (phase === 'ask' ? 1 : 0), qz.items.length)}/${qz.items.length}`;
+    els.barL.textContent = phase === 'done' ? 'Result' : `Question ${Math.min(qz.i + (phase === 'ask' ? 1 : 0), qz.items.length)}/${qz.items.length}`;
     els.barR.textContent = `✓ ${qz.right}  ✗ ${qz.missed.length}`;
   } else {
     const d = state.drill;
-    els.barL.textContent = settings.mode === 'words' ? `WORDS · ${pool.length}` : `DRILL · ${pool.length} KANA`;
-    els.barR.textContent = d.total ? `STREAK ${d.streak}  ${d.right}/${d.total}` : 'STREAK 0';
+    els.barL.textContent = settings.mode === 'words' ? `${pool.length} words` : `${pool.length} kana`;
+    els.barR.textContent = d.total ? `Streak ${d.streak} · ${d.right}/${d.total}` : 'Streak 0';
   }
 
   if (phase === 'idle' || !q) {
@@ -555,7 +555,7 @@ function renderStage() {
     els.prompt.className = 'card__prompt';
     els.prompt.removeAttribute('lang');
     els.prompt.style.removeProperty('--len');
-    els.msg.textContent = pool.length ? '' : settings.mode === 'words' ? 'ADD MORE ROWS BELOW' : 'PICK SOME ROWS BELOW';
+    els.msg.textContent = pool.length ? '' : settings.mode === 'words' ? 'Add more rows below' : 'Pick some rows below';
     els.answerBox.hidden = true;
     return;
   }
@@ -586,7 +586,7 @@ function renderStage() {
     if (state.last) {
       els.msg.textContent = `✓ ${state.last.char} = ${state.last.romaji}${gloss(state.last)}`;
     } else {
-      els.msg.textContent = q.dir === 'k2r' ? (q.answer === 'type' ? 'TYPE THE ROMAJI' : 'PICK THE READING') : `PICK THE ${item.script === 'h' ? 'HIRAGANA' : 'KATAKANA'}`;
+      els.msg.textContent = q.dir === 'k2r' ? (q.answer === 'type' ? 'Type the romaji' : 'Pick the reading') : `Pick the ${item.script === 'h' ? 'hiragana' : 'katakana'}`;
     }
     els.msg.classList.toggle('is-ok', Boolean(state.last));
   } else if (phase === 'reveal') {
@@ -647,8 +647,8 @@ function renderResults() {
   const missed = qz.missed;
   els.results.innerHTML = `
     <p class="results__score"><span>${qz.right}</span>/${total}</p>
-    <p class="results__sub">${pct}% · ${fmtTime(qz.time)}${missed.length ? '' : ' · CLEAN RUN'}</p>
-    ${missed.length ? `<p class="results__label">MISSED</p><ul class="results__missed">${missed
+    <p class="results__sub">${pct}% · ${fmtTime(qz.time)}${missed.length ? '' : ' · clean run'}</p>
+    ${missed.length ? `<p class="results__label">Missed</p><ul class="results__missed">${missed
       .map((it) => `<li><span class="jp jp--textbook" lang="ja">${it.char}</span>${it.romaji}</li>`)
       .join('')}</ul>` : ''}
     <div class="results__actions">

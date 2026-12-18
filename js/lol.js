@@ -247,7 +247,7 @@ function select(id, { scroll = false } = {}) {
   );
   detail.querySelector('.detail__close').addEventListener('click', () => select(null));
   detail.hidden = false;
-  if (scroll) detail.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  if (scroll && matchMedia('(max-width: 900px)').matches) detail.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 
 // ─── Boot ─────────────────────────────────────────────────────────────────

@@ -90,9 +90,13 @@ turntable). Don't bring those back.
   card on the right), six strings edge to edge to strum, then every tool as one list of big names;
   on desktop a preview tile springs beside the name you're on, with its drawing in its
   accent colour. On a phone each name is a row with its line and drawing.
-- **Tool pages:** the `.band` head (big title, dim lead), then the tool on tiles.
-  Instruments (synth panels, tuner, LCDs) stay darker hardware (`--ink-block`) inside
-  their tile.
+- **Tool pages:** a slim sticky `.tbar` under the global bar (which scrolls away there):
+  the tool's name on the left, the switches that change the whole tool on the right as
+  segmented controls (`.seg-ctl`, pressed segment `#636366`) and filled selects. The
+  instrument itself fills the first screen; how-to notes sit at the bottom in a `.tnotes`
+  grid. Instrument parts (synth modules, the neck, the meter, the rig) are `#161617`
+  tiles with 16–24px radii; no fake model labels, knurling or decorative LEDs. An LCD
+  readout may stay uppercase: it's a real instrument display.
 - **Songbooks:** the chord sheet is dark like the site; Light prints it black on white.
 - **Collection:** keeps its own sticky nav under the global bar; see
   `.impeccable/surfaces/collection-index-html.md`.

@@ -166,7 +166,7 @@ function render() {
     els.oct.textContent = '';
     els.cents.innerHTML = '&nbsp;';
     els.freq.innerHTML = '&nbsp;';
-    els.hint.textContent = running() ? 'Play a string' : 'Power on and play a string';
+    els.hint.textContent = running() ? 'Play a string' : 'Start the tuner and play a string';
     setFlags(null);
     renderStrings();
     return;
@@ -243,7 +243,7 @@ const running = () => !!input;
 
 function setPower(on) {
   els.power.setAttribute('aria-pressed', String(on));
-  els.powerText.textContent = on ? 'Power off' : 'Power on';
+  els.powerText.textContent = on ? 'Stop' : 'Start tuner';
   els.powerLed.classList.toggle('is-on', on);
 }
 
@@ -269,7 +269,7 @@ async function startMic() {
   } catch (err) {
     const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
     showStatus(denied
-      ? 'Microphone access was blocked. Allow it in the address bar, then press Power on again.'
+      ? 'Microphone access was blocked. Allow it in the address bar, then press Start tuner again.'
       : 'No microphone found. Plug one in (or use the built-in mic) and try again.');
     render();
     return;
@@ -455,7 +455,7 @@ els.strings.addEventListener('click', (e) => {
 function pause() {
   if (!running()) return;
   stop();
-  showStatus('Paused while the page was in the background. Press Power on to continue.');
+  showStatus('Paused while the page was in the background. Press Start tuner to continue.');
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();

@@ -1,122 +1,116 @@
-/* FB-8 fretboard explorer. */
+/* Fretboard: the neck runs wide across the page; the scale or chord's
+   name sits large above it with its notes, and play controls on the right. */
 
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 16px;
+.fb {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vh, 56px) max(22px, calc(50vw - 640px)) 0;
 }
 
-.field--grow {
-  flex: 1 1 200px;
-}
+/* ── Head: name, notes, play ───────────────────────────────────────── */
 
-.seg {
-  display: flex;
-  gap: 4px;
-}
-
-.select--small {
-  min-height: 40px;
-  font-size: 19px;
-}
-
-/* ── Readout ───────────────────────────────────────────────────────── */
-
-.readout {
+.fb__head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 14px 24px;
-  margin: 18px 0 14px;
-  padding: 12px 16px;
-  border: 0;
-  border-radius: 14px;
-  background:
-    var(--lcd-bg);
-  font-family: var(--font-lcd);
+  gap: 20px 32px;
+  margin-bottom: clamp(24px, 4vh, 40px);
 }
 
-.readout__main {
-  min-width: 0;
+.fb__name {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(36px, 5vw, 64px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
-.readout__name {
-  margin: 0 0 4px;
-  color: var(--lcd-fg);
-  font-size: clamp(28px, 4vw, 38px);
-  font-weight: 400;
-  line-height: 1;
-}
-
-.readout__notes {
+.fb__notes {
+  margin-top: 14px;
   border-collapse: collapse;
-  font-size: 22px;
+  font-variant-numeric: tabular-nums;
 }
 
-.readout__notes td {
-  min-width: 38px;
-  padding: 0 8px 0 0;
-  color: var(--lcd-fg);
-  line-height: 1.1;
+.fb__notes td {
+  min-width: 44px;
+  padding: 0 12px 0 0;
+  line-height: 1.25;
+}
+
+#row-notes td {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+#row-notes td.is-root {
+  color: var(--accent);
 }
 
 #row-ivs td {
-  color: var(--lcd-dim);
-  font-size: 18px;
+  color: var(--faint);
+  font-size: 14px;
+  font-weight: 500;
 }
 
-.readout__notes td.is-root {
-  color: var(--on-ink);
-  font-weight: 700;
-}
-
-.readout__side {
+.fb__side {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
+  gap: 10px;
 }
 
-.play {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+.fb__sound {
+  min-height: 36px;
+  font-size: 14px;
 }
 
-.power-btn--small {
+.fb__play {
   min-height: 40px;
+  padding: 0 20px 0 16px;
+  gap: 9px;
+  font-size: 15px;
   white-space: nowrap;
-  padding: 6px 16px;
-  font-size: 16px;
+}
+
+.fb__play-icon {
+  width: 11px;
+  height: 13px;
+  fill: currentColor;
 }
 
 /* ── Neck ──────────────────────────────────────────────────────────── */
 
 .neck-scroll {
   overflow-x: auto;
-  margin: 0 -6px;
-  padding: 4px 6px 10px;
-  scrollbar-color: var(--edge) transparent;
+  margin: 0 -8px;
+  padding: 8px 8px 12px;
+  scrollbar-color: #3a3a3c transparent;
 }
 
 .neck {
   display: grid;
-  grid-template-rows: repeat(6, 38px) 24px;
-  min-width: 880px;
+  grid-template-rows: repeat(6, clamp(38px, 5.6vh, 52px)) 32px;
+  min-width: 900px;
 }
 
+/* The board: one flat dark plane, rounded at the body end. */
 .neck__board {
   grid-row: 1 / 7;
   grid-column: 3 / -1;
-  background: var(--ink-block); /* the neck, printed solid */
+  border-radius: 0 18px 18px 0;
+  background: #161617;
 }
 
 .neck__nut {
   grid-row: 1 / 7;
   grid-column: 2;
-  border-right: 7px solid var(--paper-2);
+  border-right: 6px solid #d1d1d6;
+  border-radius: 0 2px 2px 0;
 }
 
 .neck__fret {
@@ -125,23 +119,26 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 76px;
-  border-right: 3px solid #77776f;
+  gap: calc(clamp(38px, 5.6vh, 52px) * 2 - 12px);
+  border-right: 2px solid #48484a;
+}
+
+.neck__fret:last-of-type {
+  border-right-color: transparent;
 }
 
 .neck__fret i {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--paper);
-  opacity: 0.5;
+  background: #2c2c2e;
 }
 
 .neck__string {
   grid-column: 2 / -1;
   align-self: center;
   height: var(--gauge);
-  background: #c9c9c3;
+  background: #8e8e93;
   pointer-events: none;
 }
 
@@ -149,22 +146,23 @@
   grid-column: 1;
   display: grid;
   place-items: center;
-  color: var(--ink-dim);
-  font-family: var(--font-lcd);
-  font-size: 20px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .neck__num {
   grid-row: 7;
-  padding-top: 4px;
-  color: var(--ink-faint);
-  font-family: var(--font-lcd);
-  font-size: 16px;
+  padding-top: 10px;
+  color: #48484a;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
 .neck__num.is-marked {
-  color: var(--ink-dim);
+  color: var(--muted);
 }
 
 /* Each string × fret is a button. */
@@ -183,29 +181,30 @@
 .spot__dot {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   color: var(--ink);
-  font-family: var(--font-panel);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1;
   opacity: 0;
   transform: scale(0.6);
-  transition: transform 0.12s ease, opacity 0.12s ease;
+  transition: transform 0.18s var(--ease), opacity 0.18s var(--ease), background-color 0.18s var(--ease);
 }
 
-.spot:hover .spot__dot {
-  opacity: 0.35;
-  transform: scale(0.7);
-  background: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .spot:hover .spot__dot {
+    opacity: 1;
+    transform: scale(0.75);
+    background: #3a3a3c;
+  }
 }
 
 .spot.is-in .spot__dot {
   opacity: 1;
   transform: none;
-  background: var(--paper);
+  background: #3a3a3c;
 }
 
 .spot.is-root .spot__dot {
@@ -214,7 +213,7 @@
 }
 
 .spot.is-shape .spot__dot {
-  box-shadow: 0 0 0 3px var(--ink-block), 0 0 0 6px var(--lit);
+  box-shadow: 0 0 0 2px #161617, 0 0 0 4px var(--ink);
 }
 
 .spot--open .spot__dot {
@@ -227,8 +226,8 @@
 }
 
 @keyframes ping {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 90%, transparent); transform: scale(1.25); }
-  100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--good) 0%, transparent); transform: none; }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 80%, transparent); transform: scale(1.2); }
+  100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); transform: none; }
 }
 
 .spot:focus-visible {
@@ -237,35 +236,24 @@
 
 .spot:focus-visible .spot__dot {
   opacity: 1;
-  outline: 2px solid var(--lit);
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
-.neck-hint {
-  display: none;
-  margin: 0;
-  color: var(--ink-faint);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-align: center;
-}
-
-/* ── Extras ────────────────────────────────────────────────────────── */
+/* ── Below the neck: chords in the key, the shape ──────────────────── */
 
 .extras {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px 32px;
-  margin-top: 12px;
+  gap: 24px 56px;
+  margin-top: clamp(24px, 4vh, 40px);
 }
 
 .extras__title {
-  margin: 0 0 8px;
-  color: var(--ink-faint);
+  margin: 0 0 12px;
+  color: var(--muted);
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 500;
 }
 
 .diatonic[hidden],
@@ -276,23 +264,23 @@
 .diatonic__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .dia {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
-  color: var(--ink);
-  font-size: 17px;
-  letter-spacing: 0.04em;
-  text-transform: none;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .dia__roman {
-  color: var(--c-ink);
-  font-family: var(--font-lcd);
-  font-size: 18px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .is-on > .dia__roman,
@@ -304,13 +292,14 @@
 .shape__body {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
 }
 
 .shape__note {
   max-width: 34ch;
   margin: 0;
-  color: var(--ink-dim);
+  color: var(--muted);
+  font-size: 14px;
 }
 
 /* Chord diagram from songx/js/chords.js */
@@ -319,7 +308,7 @@
   padding: 4px;
   border: 0;
   border-radius: 14px;
-  background: var(--paper);
+  background: #161617;
 }
 
 .chord-svg .fret,
@@ -356,22 +345,17 @@
 }
 
 @media (max-width: 600px) {
-  .readout {
-    padding: 10px 12px;
+  .fb__side {
+    width: 100%;
   }
 
-  .readout__side {
-    width: 100%;
-    justify-content: space-between;
+  .fb__sound {
+    flex: 1;
   }
 
   .neck {
-    grid-template-rows: repeat(6, 34px) 22px;
-    min-width: 720px;
-  }
-
-  .neck-hint {
-    display: block;
+    grid-template-rows: repeat(6, 40px) 28px;
+    min-width: 760px;
   }
 
   .neck__fret {
@@ -379,8 +363,8 @@
   }
 
   .spot__dot {
-    width: 26px;
-    height: 26px;
-    font-size: 13px;
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
   }
 }

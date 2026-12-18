@@ -13,9 +13,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261218n" />
+  <link rel="stylesheet" href="../css/site.css?v=20261218s" />
   <link rel="stylesheet" href="../css/tools.css?v=20261218k" />
-  <link rel="stylesheet" href="../css/kana.css?v=20261218k" />
+  <link rel="stylesheet" href="../css/kana.css?v=20261218s" />
 </head>
 <body class="t-kana" data-mode="drill">
   <header class="site-bar">
@@ -33,172 +33,148 @@
       <a href="../collection/">Collection</a>
     </nav>
   </header>
-  <div class="room">
-
-    <section class="band">
-        <h1 class="band__title">Kana</h1>
-        <p class="band__lead">Hiragana and katakana. Study the chart, drill what you miss, quiz yourself, then read whole words.</p>
-    </section>
-
-    <div class="device">
-      <div class="ear" aria-hidden="true"><i></i><i></i></div>
-      <div class="device__face">
-        <div class="device__label">
-          <span class="device__model">KN-46</span>
-          <span class="led is-on" aria-hidden="true"></span>
-          <span>Kana trainer</span>
-        </div>
-
-        <div class="controls">
-          <div class="field">
-            <span class="field__label" id="lbl-mode">Mode</span>
-            <div class="seg" role="group" aria-labelledby="lbl-mode">
-              <button type="button" class="chip" data-set="mode" data-value="chart" aria-pressed="false">Chart</button>
-              <button type="button" class="chip" data-set="mode" data-value="drill" aria-pressed="true">Drill</button>
-              <button type="button" class="chip" data-set="mode" data-value="quiz" aria-pressed="false">Quiz</button>
-              <button type="button" class="chip" data-set="mode" data-value="words" aria-pressed="false">Words</button>
-            </div>
-          </div>
-          <div class="field">
-            <span class="field__label" id="lbl-script">Script</span>
-            <div class="seg" role="group" aria-labelledby="lbl-script">
-              <button type="button" class="chip chip--jp" data-set="script" data-value="h" aria-pressed="true"><span lang="ja">ひらがな</span></button>
-              <button type="button" class="chip chip--jp" data-set="script" data-value="k" aria-pressed="false"><span lang="ja">カタカナ</span></button>
-              <button type="button" class="chip" data-set="script" data-value="hk" aria-pressed="false">Both</button>
-            </div>
-          </div>
-          <label class="field">
-            <span class="field__label">Font</span>
-            <select class="select" id="font">
-              <option value="textbook">Textbook</option>
-              <option value="gothic">Gothic</option>
-              <option value="pixel">Pixel</option>
-              <option value="mix">Mix</option>
-            </select>
-          </label>
-          <div class="field">
-            <span class="field__label" id="lbl-voice">Voice</span>
-            <div class="seg" role="group" aria-labelledby="lbl-voice">
-              <button type="button" class="chip" data-set="voice" data-value="true" aria-pressed="false">On</button>
-              <button type="button" class="chip" data-set="voice" data-value="false" aria-pressed="false">Off</button>
-            </div>
-          </div>
-        </div>
-        <p class="voice-note" id="voice-note" hidden>
-          No Japanese voice found in this browser, so there's no pronunciation. On Windows, add Japanese under
-          Settings → Time &amp; language → Speech; Edge and Chrome also bring their own.
-        </p>
-
-        <div class="controls controls--sub">
-          <div class="field only-train">
-            <span class="field__label" id="lbl-dir">Direction</span>
-            <div class="seg" role="group" aria-labelledby="lbl-dir">
-              <button type="button" class="chip chip--jp" data-set="dir" data-value="k2r" aria-pressed="true"><span lang="ja">かな</span>→abc</button>
-              <button type="button" class="chip chip--jp" data-set="dir" data-value="r2k" aria-pressed="false">abc→<span lang="ja">かな</span></button>
-              <button type="button" class="chip" data-set="dir" data-value="mix" aria-pressed="false">Mix</button>
-            </div>
-          </div>
-          <div class="field only-train">
-            <span class="field__label" id="lbl-answer">Answer</span>
-            <div class="seg" role="group" aria-labelledby="lbl-answer">
-              <button type="button" class="chip" data-set="answer" data-value="type" aria-pressed="true">Type</button>
-              <button type="button" class="chip" data-set="answer" data-value="choice" aria-pressed="false">Choice</button>
-            </div>
-          </div>
-          <div class="field only-quiz">
-            <span class="field__label" id="lbl-length">Questions</span>
-            <div class="seg" role="group" aria-labelledby="lbl-length">
-              <button type="button" class="chip" data-set="length" data-value="10" aria-pressed="false">10</button>
-              <button type="button" class="chip" data-set="length" data-value="20" aria-pressed="true">20</button>
-              <button type="button" class="chip" data-set="length" data-value="0" aria-pressed="false">All</button>
-            </div>
-          </div>
-          <div class="field only-chart">
-            <span class="field__label" id="lbl-romaji">Romaji</span>
-            <div class="seg" role="group" aria-labelledby="lbl-romaji">
-              <button type="button" class="chip" data-set="romaji" data-value="true" aria-pressed="true">Show</button>
-              <button type="button" class="chip" data-set="romaji" data-value="false" aria-pressed="false">Hide</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Drill / quiz -->
-        <div class="stage" id="stage">
-          <div class="screen" id="screen">
-            <div class="screen__bar">
-              <span id="bar-left">DRILL</span>
-              <span id="bar-right"></span>
-            </div>
-            <button type="button" class="say" id="say" aria-label="Say it" title="Say it" hidden>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" class="say__waves" /></svg>
-            </button>
-            <div class="card" id="card">
-              <span class="card__prompt" id="prompt">- -</span>
-            </div>
-            <p class="screen__msg" id="msg" role="status" aria-live="polite"></p>
-            <div class="results" id="results" hidden></div>
-          </div>
-
-          <div class="answer" id="answer" hidden>
-            <form class="typebox" id="type-form" autocomplete="off">
-              <label class="sr-only" for="type-in">Romaji</label>
-              <input class="typebox__in" id="type-in" type="text" enterkeyhint="go"
-                autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="romaji" />
-              <button type="submit" class="chip">Enter</button>
-              <button type="button" class="chip" id="skip">Show</button>
-            </form>
-            <div class="choices" id="choices" role="group" aria-label="Answers"></div>
-            <button type="button" class="power-btn power-btn--small" id="next" hidden>
-              <span class="power-btn__led" aria-hidden="true"></span>
-              Next
-            </button>
-          </div>
-        </div>
-
-        <!-- Chart -->
-        <div class="chart" id="chart" hidden></div>
-
-        <!-- Pool -->
-        <div class="pool">
-          <div class="pool__head">
-            <span class="field__label">Rows in the pool</span>
-            <span class="pool__count" id="pool-count"></span>
-          </div>
-          <div class="rows" id="rows"></div>
-        </div>
+  <nav class="tbar" aria-label="Kana settings">
+    <h1 class="tbar__title">Kana</h1>
+    <div class="seg-ctl" role="group" aria-label="Mode">
+      <button type="button" data-set="mode" data-value="chart" aria-pressed="false">Chart</button>
+      <button type="button" data-set="mode" data-value="drill" aria-pressed="true">Drill</button>
+      <button type="button" data-set="mode" data-value="quiz" aria-pressed="false">Quiz</button>
+      <button type="button" data-set="mode" data-value="words" aria-pressed="false">Words</button>
+    </div>
+    <div class="seg-ctl" role="group" aria-label="Script">
+      <button type="button" class="jp-btn" data-set="script" data-value="h" aria-pressed="true"><span lang="ja">ひらがな</span></button>
+      <button type="button" class="jp-btn" data-set="script" data-value="k" aria-pressed="false"><span lang="ja">カタカナ</span></button>
+      <button type="button" data-set="script" data-value="hk" aria-pressed="false">Both</button>
+    </div>
+    <label class="tbar__group">
+      <span class="sr-only">Font</span>
+      <select class="select" id="font">
+        <option value="textbook">Textbook</option>
+        <option value="gothic">Gothic</option>
+        <option value="pixel">Pixel</option>
+        <option value="mix">Mixed fonts</option>
+      </select>
+    </label>
+    <div class="tbar__group" role="group" aria-labelledby="lbl-voice">
+      <span class="tbar__label" id="lbl-voice">Voice</span>
+      <div class="seg-ctl">
+        <button type="button" data-set="voice" data-value="true" aria-pressed="false">On</button>
+        <button type="button" data-set="voice" data-value="false" aria-pressed="false">Off</button>
       </div>
-      <div class="ear" aria-hidden="true"><i></i><i></i></div>
+    </div>
+  </nav>
+
+  <main class="kana">
+    <p class="voice-note" id="voice-note" hidden>
+      No Japanese voice in this browser, so there's no pronunciation. On Windows, add Japanese under
+      Settings → Time &amp; language → Speech; Edge and Chrome also bring their own.
+    </p>
+
+    <!-- Drill / quiz -->
+    <div class="stage" id="stage">
+      <div class="screen" id="screen">
+        <div class="screen__bar">
+          <span id="bar-left"></span>
+          <span id="bar-right"></span>
+        </div>
+        <div class="card" id="card">
+          <span class="card__prompt" id="prompt">- -</span>
+        </div>
+        <button type="button" class="say" id="say" aria-label="Say it" title="Say it" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" class="say__waves" /></svg>
+        </button>
+        <p class="screen__msg" id="msg" role="status" aria-live="polite"></p>
+        <div class="results" id="results" hidden></div>
+      </div>
+
+      <div class="answer" id="answer" hidden>
+        <form class="typebox" id="type-form" autocomplete="off">
+          <label class="sr-only" for="type-in">Romaji</label>
+          <input class="typebox__in" id="type-in" type="text" enterkeyhint="go"
+            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="8" placeholder="romaji" />
+          <button type="submit" class="chip">Enter</button>
+          <button type="button" class="chip" id="skip">Show</button>
+        </form>
+        <div class="choices" id="choices" role="group" aria-label="Answers"></div>
+        <button type="button" class="power-btn" id="next" hidden>Next</button>
+      </div>
     </div>
 
-    <footer class="foot">
-      <p>
-        <strong>Drill</strong> never ends and serves the kana you miss more often. Each one moves up a box when
-        you get it right and drops back to zero when you don't; the pips on the chart show where it stands.
-      </p>
-      <p>
-        <strong>Quiz</strong> asks a fixed number of questions, scores you and lets you retry the misses.
-      </p>
-      <p>
-        <strong>Words</strong> gives you whole words to read, using only the rows you've picked, so it grows
-        with you. Long vowels can be typed as written (<em>toukyou</em>, <em>koohii</em>) or with macrons
-        (<em>tōkyō</em>); っ doubles the next consonant (<em>gakkou</em>).
-      </p>
-      <p>
-        <strong>Voice</strong> says each kana or word after you answer, using your browser's Japanese voice.
-        The speaker button on the screen plays the current card; tap a cell in the chart to hear it.
-      </p>
-      <p>
-        <strong>Keys:</strong> type the romaji (Hepburn, or the common IME spellings like <em>si</em>, <em>tu</em>, <em>sya</em>); a correct answer goes
-        through on its own. Enter submits or moves on, 1–4 picks a choice.
-        Switch the font to learn the shapes as they appear in print and on screens.
-      </p>
-      <p>
-        Progress stays in this browser.
-        <button type="button" class="chip chip--small" id="reset">Reset progress</button>
-      </p>
-    </footer>
-  </div>
+    <!-- Chart -->
+    <div class="chart" id="chart" hidden></div>
 
-  <script type="module" src="../js/kana.js?v=20261122b"></script>
+    <!-- How the questions are asked, under what they change -->
+    <div class="ask">
+      <div class="ask__field only-train">
+        <span class="ask__label" id="lbl-dir">Direction</span>
+        <div class="seg-ctl" role="group" aria-labelledby="lbl-dir">
+          <button type="button" data-set="dir" data-value="k2r" aria-pressed="true"><span lang="ja">かな</span> to romaji</button>
+          <button type="button" data-set="dir" data-value="r2k" aria-pressed="false">Romaji to <span lang="ja">かな</span></button>
+          <button type="button" data-set="dir" data-value="mix" aria-pressed="false">Mix</button>
+        </div>
+      </div>
+      <div class="ask__field only-train">
+        <span class="ask__label" id="lbl-answer">Answer</span>
+        <div class="seg-ctl" role="group" aria-labelledby="lbl-answer">
+          <button type="button" data-set="answer" data-value="type" aria-pressed="true">Type</button>
+          <button type="button" data-set="answer" data-value="choice" aria-pressed="false">Choice</button>
+        </div>
+      </div>
+      <div class="ask__field only-quiz">
+        <span class="ask__label" id="lbl-length">Questions</span>
+        <div class="seg-ctl" role="group" aria-labelledby="lbl-length">
+          <button type="button" data-set="length" data-value="10" aria-pressed="false">10</button>
+          <button type="button" data-set="length" data-value="20" aria-pressed="true">20</button>
+          <button type="button" data-set="length" data-value="0" aria-pressed="false">All</button>
+        </div>
+      </div>
+      <div class="ask__field only-chart">
+        <span class="ask__label" id="lbl-romaji">Romaji</span>
+        <div class="seg-ctl" role="group" aria-labelledby="lbl-romaji">
+          <button type="button" data-set="romaji" data-value="true" aria-pressed="true">Show</button>
+          <button type="button" data-set="romaji" data-value="false" aria-pressed="false">Hide</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pool -->
+    <section class="pool" aria-labelledby="pool-title">
+      <div class="pool__head">
+        <h2 class="pool__title" id="pool-title">Rows to practise</h2>
+        <span class="pool__count" id="pool-count"></span>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+  </main>
+
+  <footer class="tnotes">
+    <div>
+      <h2>Drill</h2>
+      <p>Never ends and serves the kana you miss more often. Each one moves up a box when you get it right and drops back to zero when you don't; the pips on the chart show where it stands.</p>
+    </div>
+    <div>
+      <h2>Quiz</h2>
+      <p>Asks a fixed number of questions, scores you and lets you retry the misses.</p>
+    </div>
+    <div>
+      <h2>Words</h2>
+      <p>Whole words to read, using only the rows you've picked, so it grows with you. Long vowels can be typed as written (<em>toukyou</em>, <em>koohii</em>) or with macrons (<em>tōkyō</em>); っ doubles the next consonant (<em>gakkou</em>).</p>
+    </div>
+    <div>
+      <h2>Voice</h2>
+      <p>Says each kana or word after you answer, using your browser's Japanese voice. The speaker button plays the current card; tap a cell in the chart to hear it.</p>
+    </div>
+    <div>
+      <h2>Keys</h2>
+      <p>Type the romaji (Hepburn, or the common IME spellings like <em>si</em>, <em>tu</em>, <em>sya</em>); a right answer goes through on its own. Enter submits or moves on, 1–4 picks a choice. Switch the font to learn the shapes as they appear in print and on screens.</p>
+    </div>
+    <div>
+      <h2>Progress</h2>
+      <p>Stays in this browser.</p>
+      <p><button type="button" class="chip chip--small" id="reset">Reset progress</button></p>
+    </div>
+  </footer>
+
+  <script type="module" src="../js/kana.js?v=20261218r"></script>
 </body>
 </html>

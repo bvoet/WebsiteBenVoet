@@ -1,33 +1,19 @@
-/* KN-46 kana trainer. */
+/* Kana: the card is the page. A large character on black, the answer
+   right under it, how questions are asked under that, then the rows. */
 
-/* Japanese faces for the drill (the site font, M PLUS 1, carries kana too). */
+/* Japanese faces for the drill. */
 .jp { font-weight: 600; }
 .jp--textbook { font-family: 'Klee One', 'Yu Kyokasho', 'Hiragino Mincho ProN', serif; }
 .jp--gothic { font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif; font-weight: 500; }
 .jp--pixel { font-family: 'DotGothic16', 'Noto Sans JP', sans-serif; font-weight: 400; }
 
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 18px;
-}
-
-.controls--sub {
-  margin-top: 12px;
-}
-
-.seg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.chip--jp span[lang='ja'] {
+button > [lang='ja'] {
   font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+}
+
+.seg-ctl > button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .chip:disabled {
@@ -37,7 +23,7 @@
 
 .chip--small {
   min-height: 30px;
-  margin-left: 6px;
+  padding: 0 14px;
   font-size: 12px;
 }
 
@@ -54,30 +40,32 @@ body:not([data-mode='quiz']) .only-quiz {
   display: none;
 }
 
-.power-btn--small {
-  min-height: 42px;
-  padding: 6px 18px;
-  font-size: 16px;
-  white-space: nowrap;
+.kana {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: clamp(16px, 3vh, 40px) 22px 0;
 }
 
-/* ── Screen ────────────────────────────────────────────────────────── */
+.voice-note {
+  max-width: 60ch;
+  margin: 0 auto 8px;
+  color: var(--faint);
+  font-size: 13px;
+  text-align: center;
+}
 
-.stage {
-  margin-top: 18px;
+.voice-note[hidden] {
+  display: none;
+}
+
+/* ── The card ──────────────────────────────────────────────────────── */
+
+.stage[hidden] {
+  display: none;
 }
 
 .screen {
   position: relative;
-  min-height: 300px;
-  padding: 10px 16px 14px;
-  border: 0;
-  border-radius: 14px;
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--lit) 5%, transparent) 1px, transparent 1px) 0 0 / 16px 100%,
-    var(--lcd-bg);
-  color: var(--lcd-fg);
-  font-family: var(--font-lcd);
   text-align: center;
 }
 
@@ -85,16 +73,18 @@ body:not([data-mode='quiz']) .only-quiz {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: var(--lcd-dim);
-  font-size: 20px;
-  letter-spacing: 0.06em;
+  max-width: 640px;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
   white-space: pre;
 }
 
 .card {
   display: grid;
   place-items: center;
-  min-height: 200px;
+  min-height: clamp(180px, 34vh, 320px);
 }
 
 .card[hidden],
@@ -103,67 +93,76 @@ body:not([data-mode='quiz']) .only-quiz {
 }
 
 .card__prompt {
-  color: var(--lcd-fg);
-  font-size: clamp(110px, 22vw, 170px);
-  line-height: 1.1;
-  transition: color 0.12s;
+  color: var(--ink);
+  font-size: clamp(120px, 26vh, 240px);
+  line-height: 1.05;
+  transition: color 0.15s var(--ease);
 }
 
 .card__prompt:not(.jp) {
-  font-family: var(--font-lcd);
-  font-weight: 400;
+  font-family: var(--font);
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 .card__prompt--romaji {
-  font-size: clamp(90px, 18vw, 140px);
-  letter-spacing: 0.04em;
+  font-size: clamp(88px, 18vh, 168px);
 }
 
 /* Whole words: shrink with the number of kana so long ones stay on one line. */
 .card__prompt--word {
-  font-size: clamp(40px, calc(min(92vw, 1000px) * 0.8 / var(--len, 2)), 150px);
+  font-size: clamp(40px, calc(min(92vw, 1000px) * 0.8 / var(--len, 2)), 168px);
   white-space: nowrap;
 }
 
-/* A right answer moves straight on; a green frame flashes to confirm it. */
-.screen.is-hit {
-  animation: hit 0.35s ease-out;
+.card[data-state='reveal'] .card__prompt {
+  color: var(--accent);
+}
+
+/* A right answer moves straight on; the character flashes green to confirm. */
+.screen.is-hit .card__prompt {
+  animation: hit 0.4s var(--ease);
 }
 
 @keyframes hit {
-  from { box-shadow: inset 0 0 0 4px var(--good); }
+  from { color: var(--good); transform: scale(1.04); }
 }
 
 .say {
-  position: absolute;
-  top: 40px;
-  right: 12px;
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 4px;
   padding: 0;
-  border: 2px solid color-mix(in srgb, var(--lit) 45%, transparent);
+  border: 0;
   border-radius: 50%;
-  background: transparent;
-  color: var(--lcd-fg);
+  background: #1c1c1e;
+  color: var(--ink);
   cursor: pointer;
+  transition: background-color 0.2s var(--ease), transform 0.12s var(--ease);
 }
 
 .say[hidden] {
   display: none;
 }
 
-.say:hover {
-  border-color: var(--lcd-fg);
+@media (hover: hover) and (pointer: fine) {
+  .say:hover {
+    background: #2c2c2e;
+  }
+}
+
+.say:active {
+  transform: scale(0.94);
 }
 
 .say svg {
-  width: 22px;
-  height: 22px;
+  width: 19px;
+  height: 19px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -172,30 +171,20 @@ body:not([data-mode='quiz']) .only-quiz {
   fill: currentColor;
 }
 
-.voice-note {
-  margin: 10px 0 0;
-  color: var(--ink-faint);
-  font-size: 14px;
-}
-
-.voice-note[hidden] {
-  display: none;
-}
-
-.card[data-state='reveal'] .card__prompt {
-  color: var(--orange);
-}
-
 .screen__msg {
-  min-height: 28px;
+  min-height: 1.5em;
   margin: 0;
-  color: var(--lcd-dim);
-  font-size: 24px;
-  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-size: 17px;
 }
 
-.screen__msg.is-ok { color: var(--lcd-fg); }
-.card[data-state='reveal'] + .screen__msg { color: var(--orange); }
+.screen__msg.is-ok {
+  color: var(--good);
+}
+
+.card[data-state='reveal'] ~ .screen__msg {
+  color: var(--accent);
+}
 
 /* ── Answer ────────────────────────────────────────────────────────── */
 
@@ -205,7 +194,7 @@ body:not([data-mode='quiz']) .only-quiz {
   justify-content: center;
   align-items: center;
   gap: 12px;
-  margin-top: 14px;
+  margin-top: 18px;
 }
 
 .answer[hidden],
@@ -222,35 +211,39 @@ body:not([data-mode='quiz']) .only-quiz {
 }
 
 .typebox__in {
-  width: 180px;
-  min-height: 46px;
-  padding: 2px 12px;
+  width: 220px;
+  min-height: 52px;
+  padding: 0 18px;
   border: 0;
-  border-radius: 14px;
-  background: var(--lcd-bg);
-  color: var(--lcd-fg);
-  font-family: var(--font-lcd);
-  font-size: 30px;
+  border-radius: 980px;
+  background: #1c1c1e;
+  color: var(--ink);
+  caret-color: var(--accent);
+  font: 500 24px var(--font);
   text-align: center;
 }
 
 body[data-mode='words'] .typebox__in {
-  width: 280px;
+  width: 300px;
 }
 
 .typebox__in::placeholder {
-  color: var(--lcd-dim);
-  opacity: 0.6;
+  color: #636366;
 }
 
 .typebox__in:focus-visible {
-  outline: 2px solid var(--mustard);
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
 .typebox__in.is-bad {
-  color: var(--orange);
+  color: var(--bad);
   text-decoration: line-through;
+}
+
+.typebox .chip {
+  min-height: 52px;
+  padding: 0 20px;
 }
 
 .choices {
@@ -258,34 +251,34 @@ body[data-mode='words'] .typebox__in {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
-  max-width: 640px;
+  max-width: 680px;
 }
 
 .choice {
   position: relative;
-  min-height: 72px;
+  min-height: 80px;
   padding: 6px 8px;
   border: 0;
-  border-radius: 14px;
-  background: var(--paper);
+  border-radius: 18px;
+  background: #1c1c1e;
   color: var(--ink);
   cursor: pointer;
+  transition: background-color 0.2s var(--ease), transform 0.12s var(--ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .choice:hover:not(:disabled) {
-    background: var(--paper-2);
+    background: #2c2c2e;
   }
 }
 
 .choice:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: none;
+  transform: scale(0.97);
 }
 
 .choice:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .choice.is-right,
@@ -294,28 +287,28 @@ body[data-mode='words'] .typebox__in {
 }
 
 .choice.is-right {
-  background: color-mix(in srgb, var(--good) 18%, var(--paper));
-  box-shadow: inset 0 0 0 3px var(--good);
+  background: color-mix(in srgb, var(--good) 22%, #1c1c1e);
+  box-shadow: inset 0 0 0 2px var(--good);
 }
 
 .choice.is-wrong {
-  background: color-mix(in srgb, var(--bad) 14%, var(--paper));
-  box-shadow: inset 0 0 0 3px var(--bad);
+  background: color-mix(in srgb, var(--bad) 18%, #1c1c1e);
+  box-shadow: inset 0 0 0 2px var(--bad);
 }
 
 .choice__key {
   position: absolute;
-  top: 4px;
-  left: 7px;
-  color: var(--ink-faint);
-  font-family: var(--font-lcd);
-  font-size: 16px;
+  top: 8px;
+  left: 11px;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .choice__r {
-  font-family: var(--font-lcd);
-  font-size: 34px;
-  letter-spacing: 0.04em;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .choice__k {
@@ -326,33 +319,35 @@ body[data-mode='words'] .typebox__in {
 /* ── Quiz results ──────────────────────────────────────────────────── */
 
 .results {
-  padding: 18px 0 6px;
+  padding: 24px 0 6px;
 }
 
 .results__score {
   margin: 0;
-  color: var(--lcd-dim);
-  font-size: 48px;
+  color: var(--muted);
+  font-size: 40px;
+  font-weight: 600;
   line-height: 1;
 }
 
 .results__score span {
-  color: var(--lcd-fg);
-  font-size: 110px;
+  color: var(--ink);
+  font-size: 120px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
 }
 
 .results__sub {
-  margin: 4px 0 14px;
-  color: var(--lcd-dim);
-  font-size: 24px;
-  letter-spacing: 0.06em;
+  margin: 8px 0 20px;
+  color: var(--muted);
+  font-size: 17px;
 }
 
 .results__label {
-  margin: 0 0 6px;
-  color: var(--orange);
-  font-size: 20px;
-  letter-spacing: 0.12em;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .results__missed {
@@ -360,7 +355,7 @@ body[data-mode='words'] .typebox__in {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin: 0 0 16px;
+  margin: 0 0 20px;
   padding: 0;
   list-style: none;
 }
@@ -369,15 +364,16 @@ body[data-mode='words'] .typebox__in {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  padding: 2px 10px;
-  border: 1px solid color-mix(in srgb, var(--lit) 45%, transparent);
-  color: var(--lcd-dim);
-  font-size: 22px;
+  padding: 4px 14px;
+  border-radius: 980px;
+  background: #1c1c1e;
+  color: var(--muted);
+  font-size: 15px;
 }
 
 .results__missed .jp {
-  color: var(--orange);
-  font-size: 28px;
+  color: var(--accent);
+  font-size: 24px;
 }
 
 .results__actions {
@@ -388,19 +384,33 @@ body[data-mode='words'] .typebox__in {
   gap: 12px;
 }
 
+/* ── How questions are asked ───────────────────────────────────────── */
+
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 28px;
+  margin-top: clamp(28px, 5vh, 48px);
+}
+
+.ask__field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ask__label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* ── Chart ─────────────────────────────────────────────────────────── */
 
 .chart {
   display: grid;
   grid-template-columns: 5fr 5fr 3.4fr;
-  gap: 18px;
-  margin-top: 18px;
-  padding: 12px 14px 16px;
-  border: 0;
-  border-radius: 14px;
-  background:
-    linear-gradient(color-mix(in srgb, var(--lit) 6%, transparent) 1px, transparent 1px) 0 0 / 100% 16px,
-    var(--lcd-bg);
+  gap: 32px;
 }
 
 .chart[hidden] {
@@ -419,18 +429,17 @@ body[data-mode='words'] .typebox__in {
 }
 
 .chart__title {
-  margin: 0 0 8px;
-  color: var(--lcd-dim);
-  font-family: var(--font-lcd);
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .chart__grid {
   display: grid;
   grid-template-columns: 30px repeat(5, minmax(0, 1fr));
-  gap: 4px;
+  gap: 5px;
 }
 
 .chart__group--3 .chart__grid {
@@ -440,9 +449,9 @@ body[data-mode='words'] .typebox__in {
 .chart__col,
 .chart__row {
   align-self: center;
-  color: var(--lcd-dim);
-  font-family: var(--font-lcd);
-  font-size: 17px;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 500;
   text-align: center;
 }
 
@@ -455,20 +464,24 @@ body[data-mode='words'] .typebox__in {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 62px;
-  padding: 4px 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--lit) 18%, transparent);
-  background: color-mix(in srgb, var(--lit) 4%, transparent);
-  color: var(--lcd-fg);
+  min-height: 68px;
+  padding: 6px 2px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #161617;
+  color: var(--ink);
   cursor: pointer;
+  transition: background-color 0.2s var(--ease);
 }
 
-.kcell:hover {
-  border-color: color-mix(in srgb, var(--lit) 55%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .kcell:hover {
+    background: #2c2c2e;
+  }
 }
 
 .kcell.is-off {
-  opacity: 0.32;
+  opacity: 0.3;
 }
 
 .kcell__k {
@@ -486,14 +499,14 @@ body[data-mode='words'] .typebox__in {
 
 .kcell__alt {
   font-size: 0.72em;
-  opacity: 0.75;
+  opacity: 0.7;
 }
 
 .kcell__r {
-  color: var(--lcd-dim);
-  font-family: var(--font-lcd);
-  font-size: 18px;
-  line-height: 1;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .chart.is-hide-romaji .kcell:not(.is-shown) .kcell__r {
@@ -502,7 +515,7 @@ body[data-mode='words'] .typebox__in {
 
 .kcell__pips {
   position: absolute;
-  bottom: 3px;
+  bottom: 4px;
   left: 50%;
   display: flex;
   gap: 2px;
@@ -512,83 +525,97 @@ body[data-mode='words'] .typebox__in {
 .kcell__pips i {
   width: 6px;
   height: 2px;
-  background: color-mix(in srgb, var(--lit) 18%, transparent);
+  border-radius: 1px;
+  background: #3a3a3c;
 }
 
 .kcell__pips i.is-on {
-  background: var(--lcd-fg);
+  background: var(--accent);
 }
 
 .kcell__pips.is-weak i:first-child {
-  background: var(--orange);
+  background: var(--bad);
 }
 
-/* ── Pool (row selection) ──────────────────────────────────────────── */
+/* ── Rows to practise ──────────────────────────────────────────────── */
 
 .pool {
-  margin-top: 18px;
+  margin-top: clamp(40px, 7vh, 72px);
 }
 
 .pool__head {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
+}
+
+.pool__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .pool__count {
-  color: var(--ink-dim);
+  color: var(--muted);
   font-size: 14px;
-  letter-spacing: 0.08em;
 }
 
 .rows {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .rowgroup {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 14px;
 }
 
 .rowgroup__head {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-width: 128px;
+  min-width: 140px;
   min-height: 36px;
-  padding: 2px 10px;
+  padding: 0 14px 0 12px;
   border: 0;
-  border-radius: 14px;
-  background: var(--paper);
+  border-radius: 980px;
+  background: #1c1c1e;
   color: var(--ink);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
 }
 
-.rowgroup__head:hover {
-  color: var(--ink);
-}
-
 .rowgroup__head small {
-  color: var(--ink-faint);
+  color: var(--faint);
   font-size: 12px;
+  font-weight: 500;
 }
 
-.led.is-part {
-  background: var(--mustard);
+.rowgroup__head .led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3a3a3c;
+}
+
+.rowgroup__head .led.is-on {
+  background: var(--accent);
+}
+
+.rowgroup__head .led.is-part {
+  background: color-mix(in srgb, var(--accent) 50%, #3a3a3c);
 }
 
 .rowgroup__rows {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 5px;
 }
 
 .rowchip {
@@ -596,19 +623,20 @@ body[data-mode='words'] .typebox__in {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 46px;
-  min-height: 46px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 2px 6px;
   border: 0;
-  border-radius: 14px;
-  background: var(--paper);
+  border-radius: 12px;
+  background: #161617;
   color: var(--ink);
   cursor: pointer;
+  transition: background-color 0.2s var(--ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .rowchip:hover {
-    background: var(--paper-2);
+    background: #2c2c2e;
   }
 }
 
@@ -624,8 +652,7 @@ body[data-mode='words'] .typebox__in {
 
 .rowchip__r {
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 600;
 }
 
 /* ── Small screens ─────────────────────────────────────────────────── */
@@ -644,7 +671,6 @@ body[data-mode='words'] .typebox__in {
 @media (max-width: 640px) {
   .chart {
     grid-template-columns: 1fr;
-    padding: 10px 8px 12px;
   }
 
   .chart__group--3 {
@@ -659,30 +685,22 @@ body[data-mode='words'] .typebox__in {
     grid-template-columns: 24px repeat(3, minmax(0, 1fr));
   }
 
-  .screen {
-    min-height: 0;
-    padding: 8px 10px 10px;
-  }
-
-  .screen__bar {
-    font-size: 17px;
-  }
-
-  .card {
-    min-height: 150px;
-  }
-
   .choices {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .choice {
-    min-height: 60px;
+    min-height: 64px;
   }
 
   .typebox__in,
   body[data-mode='words'] .typebox__in {
     width: 150px;
+  }
+
+  .ask {
+    flex-direction: column;
+    align-items: center;
   }
 
   .rowgroup__head {

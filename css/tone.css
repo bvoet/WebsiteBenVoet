@@ -1,56 +1,89 @@
 /* Tone Match (tone/). Loads after site.css and tools.css.
-   Everything is printed on paper. The answer is one device's signal
-   chain: paper blocks on an ink cable, the selected one lifted on the
-   album colour, its knobs drawn large underneath like the sleeve's. */
+   One question in the middle of the page; the answer is the unit itself:
+   its signal chain as a row of blocks on a cable, the chosen block's knobs
+   drawn large under it, the liner notes beside it. Adjust, Listen and Send
+   sit as three tiles under the unit. */
 
-/* The page head sits tighter here, so the knobs reach the first screen. */
-.t-tone .band {
-  margin-bottom: 20px;
-  padding-top: clamp(20px, 3vw, 32px);
+.tone {
+  padding: 0 max(22px, calc(50vw - 640px));
 }
 
-/* ── The question: one printed row ─────────────────────────────────── */
+/* ── The question ──────────────────────────────────────────────────── */
+
+.ask {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(40px, 9vh, 104px) 0 0;
+  text-align: center;
+}
+
+.ask__title {
+  margin: 0;
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.ask__lead {
+  max-width: 46ch;
+  margin: 12px auto 0;
+  color: var(--muted);
+  font-size: clamp(17px, 1.5vw, 19px);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
 
 .ask__row {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 28px;
+  padding: 6px;
+  border-radius: 980px;
+  background: #1c1c1e;
+  transition: box-shadow 0.2s var(--ease);
+}
+
+.ask__row:focus-within {
+  box-shadow: 0 0 0 2px var(--blue);
 }
 
 .ask__q {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
+  padding-left: 16px;
 }
 
-.ask__q input,
-.ask__guitar .select,
-.ask__go {
-  height: 56px;
-  border: 0;
-  border-radius: 14px;
+.ask__q svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
 .ask__q input {
   width: 100%;
-  padding: 0 16px;
-  background: var(--paper);
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink);
   caret-color: var(--accent);
-  font: 700 clamp(18px, 1.9vw, 22px) / 1.2 var(--font);
-  letter-spacing: -0.01em;
+  font: 500 19px / 1.2 var(--font);
+  letter-spacing: -0.015em;
   outline: none;
 }
 
 .ask__q input::placeholder {
-  color: var(--faint);
-  font-weight: 500;
-}
-
-.ask__q input:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.ask__guitar .select {
-  min-width: 190px;
+  color: #636366;
 }
 
 .ask__go {
@@ -58,13 +91,16 @@
   flex: none;
   align-items: center;
   gap: 10px;
-  padding: 0 26px;
+  height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 980px;
   background: var(--accent);
   color: var(--on-accent);
-  font: 600 17px var(--font);
+  font: 600 16px var(--font);
   letter-spacing: -0.01em;
   cursor: pointer;
-  transition: transform 140ms var(--ease);
+  transition: transform 0.12s var(--ease), background-color 0.2s var(--ease);
 }
 
 .ask__go:active {
@@ -72,17 +108,19 @@
 }
 
 .ask__go:disabled {
-  background: var(--paper-2);
+  background: #3a3a3c;
   color: var(--muted);
   cursor: default;
   transform: none;
 }
 
 /* While Gemini works, a small dial turns in the button. */
-.ask__go.is-busy::before {
+.ask__go.is-busy::before,
+.adjust__go.is-busy::before,
+.send__go.is-busy::before {
   content: '';
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border: 2px solid currentColor;
   border-top-color: transparent;
   border-radius: 50%;
@@ -96,8 +134,9 @@
 .ask__try {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 18px;
 }
 
 .ask__try[hidden] {
@@ -106,7 +145,19 @@
 
 .ask__try .chip {
   min-height: 34px;
-  font-weight: 600;
+  padding: 0 14px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #3a3a3c;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ask__try .chip:hover {
+    background: #1c1c1e;
+    color: var(--ink);
+  }
 }
 
 /* ── Status line ───────────────────────────────────────────────────── */
@@ -114,43 +165,45 @@
 .tone-status {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px 14px;
   align-items: center;
   min-height: 24px;
-  margin: 14px 0;
+  margin: 20px 0;
   color: var(--muted);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .tone-status:empty {
-  margin: 6px 0;
+  margin: 8px 0;
 }
 
 .tone-status.is-error {
   color: var(--bad);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ── The answer ────────────────────────────────────────────────────── */
 
 .result {
-  transition: opacity 200ms var(--ease);
+  scroll-margin-top: 72px;
+  margin-top: clamp(24px, 5vh, 56px);
+  transition: opacity 0.2s var(--ease);
 }
 
 .result.is-stale {
-  opacity: 0.4;
+  opacity: 0.45;
 }
 
 .result__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 32px;
-  align-items: end;
   justify-content: space-between;
-  margin: 4px 0 16px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
+  align-items: flex-end;
+  gap: 16px 32px;
+  margin-bottom: 24px;
 }
 
 .result__head > div:first-child {
@@ -160,85 +213,63 @@
 
 .result__title {
   margin: 0;
-  font-size: clamp(28px, 2.8vw, 36px);
+  font-size: clamp(30px, 3.6vw, 44px);
   font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.025em;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
 .result__sum {
-  max-width: 70ch;
+  max-width: 62ch;
   margin: 8px 0 0;
   color: var(--muted);
   font-size: 17px;
-  line-height: 1.5;
-  text-wrap: pretty;
+  line-height: 1.45;
 }
 
-.tabs {
-  display: flex;
-  flex: none;
-  border: 1px solid var(--line);
+.result__sum[hidden] {
+  display: none;
 }
 
-.tab {
-  min-height: 46px;
-  padding: 0 20px;
-  border: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 600 16px var(--font);
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  transition: background-color 160ms var(--ease), color 160ms var(--ease);
-}
-
-.tab + .tab {
-  border-left: 1px solid var(--line);
-}
-
-.tab[aria-selected='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tab:not([aria-selected='true']):hover {
-    background: var(--paper-2);
-  }
-}
-
-.tab:focus-visible {
-  outline-offset: -6px;
-  outline-color: currentColor;
+.tabs .tab {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
 }
 
 .result__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
   align-items: start;
 }
 
-/* The chain: paper blocks threaded on one ink cable. */
+/* The unit: a dark plate with the chain across the top. */
+.rig {
+  min-width: 0;
+  padding: 8px 28px 28px;
+  border-radius: 28px;
+  background: #161617;
+}
+
 .chain {
-  --gap: 16px;
+  --gap: 12px;
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: var(--gap);
-  margin: 0;
-  /* room for the lifted block and its shadow inside the scroller */
-  padding: 16px 0 18px;
+  margin: 0 -28px;
+  padding: 20px 28px 20px;
   list-style: none;
   overflow-x: auto;
   scrollbar-width: thin;
+  scrollbar-color: #3a3a3c transparent;
 }
 
 /* Up to twelve blocks: the chain scrolls, and fades out where more follow. */
 .chain--long {
-  grid-auto-columns: minmax(124px, 1fr);
+  grid-auto-columns: minmax(118px, 1fr);
 }
 
 .chain--long.is-more {
@@ -254,11 +285,11 @@
 .chain li::before {
   content: '';
   position: absolute;
-  top: 48px;
+  top: 50%;
   right: calc(-1 * var(--gap));
   left: 0;
-  height: 6px;
-  background: var(--ink);
+  height: 2px;
+  background: #48484a;
 }
 
 .chain li:last-child::before {
@@ -271,30 +302,35 @@
   flex-direction: column;
   align-items: flex-start;
   width: 100%;
-  min-height: 100px;
-  padding: 9px 12px 11px;
+  min-height: 84px;
+  padding: 11px 13px 12px;
   border: 0;
-  border-radius: 14px;
-  background: var(--paper);
+  border-radius: 16px;
+  background: #2c2c2e;
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 320ms var(--ease), box-shadow 320ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease);
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.12s var(--ease);
+}
+
+.blk:active {
+  transform: scale(0.97);
 }
 
 .blk__slot {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--c-ink);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .blk__model {
-  margin-top: 2px;
-  font-size: 17px;
-  font-weight: 700;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.2;
+  letter-spacing: -0.01em;
   overflow-wrap: break-word;
   hyphens: auto;
 }
@@ -303,26 +339,24 @@
   margin-top: auto;
   padding-top: 4px;
   color: var(--faint);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.3;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .blk:not([aria-pressed='true']):hover {
-    background: var(--paper-2);
+    background: #3a3a3c;
   }
 }
 
 .blk[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
-  transform: translateY(-8px);
-  box-shadow: 0 14px 22px -14px rgb(0 0 0 / 0.5);
+  background: var(--ink);
+  color: #000;
 }
 
 .blk[aria-pressed='true'] .blk__slot,
 .blk[aria-pressed='true'] .blk__based {
-  color: inherit;
+  color: #48484a;
 }
 
 .blk:focus-visible {
@@ -330,53 +364,54 @@
 }
 
 .blk--empty {
-  border-style: dashed;
-  background: var(--room);
+  background: #161617;
+  box-shadow: inset 0 0 0 1px #3a3a3c;
   cursor: default;
 }
 
 .blk--empty .blk__model {
-  color: var(--faint);
+  color: #636366;
 }
 
 .chain__notes {
-  margin: 12px 0 0;
+  margin: 18px 0 0;
   color: var(--muted);
   font-size: 15px;
 }
 
-/* The selected block, large. */
+.chain__notes[hidden] {
+  display: none;
+}
+
+/* The chosen block, large. */
 .detail {
-  margin-top: 14px;
-  padding: 16px 24px 20px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--paper);
+  padding-top: 8px;
 }
 
 .detail__model {
   margin: 0;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
 }
 
 .detail__unsure {
   display: inline-block;
   margin-left: 10px;
-  padding: 1px 7px;
-  border: 1px solid var(--muted);
+  padding: 2px 9px;
+  border-radius: 980px;
+  background: #2c2c2e;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0;
   vertical-align: 5px;
   white-space: nowrap;
 }
 
 .detail__based {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: 15px;
 }
@@ -384,8 +419,8 @@
 .knobs {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px 26px;
-  margin: 14px 0 0;
+  gap: 22px 30px;
+  margin: 26px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -398,19 +433,19 @@
 }
 
 .knob svg {
-  width: 72px;
-  height: 72px;
+  width: 76px;
+  height: 76px;
 }
 
 .knob__ticks {
   stroke: var(--ink);
-  stroke-width: 1.5;
+  stroke-width: 1.4;
   stroke-linecap: round;
-  opacity: 0.4;
+  opacity: 0.35;
 }
 
 .knob__cap {
-  fill: var(--ink);
+  fill: #e5e5ea;
 }
 
 .knob--lead .knob__cap {
@@ -418,12 +453,12 @@
 }
 
 .knob__ptr {
-  stroke: var(--paper);
+  stroke: #161617;
   stroke-width: 3;
   stroke-linecap: round;
   transform: rotate(var(--deg, -135deg));
   transform-origin: 24px 24px;
-  transition: transform 520ms var(--ease);
+  transition: transform 0.52s var(--ease);
 }
 
 .knob.is-zeroed .knob__ptr {
@@ -432,8 +467,8 @@
 }
 
 .knob__val {
-  margin-top: 4px;
-  font-size: 22px;
+  margin-top: 6px;
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -446,12 +481,13 @@
   overflow-wrap: anywhere;
 }
 
-/* A setting that isn't a knob position, printed on a plate. */
+/* A setting that isn't a knob position. */
 .plate {
   align-self: center;
   max-width: 200px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #2c2c2e;
 }
 
 .plate .knob__val {
@@ -462,8 +498,8 @@
 }
 
 .detail__note {
-  margin: 20px 0 0;
-  padding-top: 12px;
+  margin: 24px 0 0;
+  padding-top: 14px;
   border-top: 1px solid var(--rule);
   color: var(--muted);
   font-size: 15px;
@@ -471,213 +507,15 @@
 }
 
 .detail__empty {
-  margin: 0;
+  margin: 12px 0 0;
   color: var(--muted);
 }
 
-/* Not quite right: say what to change and the answer comes back adjusted. */
-.adjust {
-  display: flex;
-  gap: 10px;
-  margin-top: 14px;
-}
-
-.adjust__q {
-  flex: 1;
-  min-width: 0;
-}
-
-.adjust__q input,
-.adjust__go {
-  height: 48px;
-  border: 0;
-  border-radius: 14px;
-}
-
-.adjust__q input {
-  width: 100%;
-  padding: 0 14px;
-  background: var(--paper);
-  color: var(--ink);
-  caret-color: var(--accent);
-  font: 600 16px / 1.2 var(--font);
-  outline: none;
-}
-
-.adjust__q input::placeholder {
-  color: var(--faint);
-  font-weight: 500;
-}
-
-.adjust__q input:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-/* Secondary to Send: printed in ink on paper. */
-.adjust__go {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-  padding: 0 20px;
-  background: var(--paper);
-  color: var(--ink);
-  font: 600 16px var(--font);
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  transition: transform 140ms var(--ease);
-}
-
-.adjust__go:active {
-  transform: scale(0.97);
-}
-
-.adjust__go:disabled {
-  background: var(--paper-2);
-  color: var(--muted);
-  cursor: default;
-  transform: none;
-}
-
-.adjust__go.is-busy::before {
-  content: '';
-  width: 13px;
-  height: 13px;
-  border: 2px solid currentColor;
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: turn 1.1s linear infinite;
-}
-
-/* Listen: two recordings, then Compare fills the Adjust field. */
-.listen {
-  margin-top: 14px;
-}
-
-.listen__lead {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.listen__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.listen__rec {
-  height: 48px;
-  padding: 0 16px;
-  border: 1px dashed var(--line);
-  border-radius: 14px;
-  background: transparent;
-  color: var(--ink);
-  font: 700 15px var(--font);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-
-.listen__rec[aria-pressed='true'] {
-  border-style: solid;
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.listen__msg {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.listen__msg:empty {
-  display: none;
-}
-
-.listen__msg.is-error {
-  color: var(--bad);
-  font-weight: 700;
-}
-
-#listen-go.is-busy::before {
-  content: '';
-  width: 13px;
-  height: 13px;
-  border: 2px solid currentColor;
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: turn 1.1s linear infinite;
-}
-
-/* Send the chain to the unit: one printed button and a line saying what happens. */
-.send {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  align-items: center;
-  margin-top: 14px;
-}
-
-.send__go {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 600 16px var(--font);
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  transition: transform 140ms var(--ease);
-}
-
-.send__go:active {
-  transform: scale(0.97);
-}
-
-.send__go:disabled {
-  background: var(--paper-2);
-  color: var(--muted);
-  cursor: default;
-  transform: none;
-}
-
-.send__go[hidden] {
-  display: none;
-}
-
-.send__go.is-busy::before {
-  content: '';
-  width: 13px;
-  height: 13px;
-  border: 2px solid currentColor;
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: turn 1.1s linear infinite;
-}
-
-.send__msg {
-  flex: 1 1 240px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.45;
-  font-variant-numeric: tabular-nums;
-}
-
-.send__msg.is-error {
-  color: var(--bad);
-  font-weight: 700;
-}
-
-/* Liner notes beside the chain. */
+/* Liner notes beside the unit. */
 .notes {
+  padding: 24px 24px 18px;
+  border-radius: 28px;
+  background: #161617;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -689,8 +527,9 @@
 .notes__facts dt,
 .notes__title {
   margin: 0 0 4px;
+  color: var(--ink);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .notes__facts dd {
@@ -698,194 +537,323 @@
   color: var(--muted);
 }
 
+#tips-box[hidden] {
+  display: none;
+}
+
 .tips {
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--line);
   list-style: none;
 }
 
 .tips li {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--rule);
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
 }
 
-/* ── Recent questions ──────────────────────────────────────────────── */
+/* ── Adjust, Listen, Send ──────────────────────────────────────────── */
+
+.refine {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 1fr;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.refine__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 22px 22px 24px;
+  border-radius: 28px;
+  background: #161617;
+}
+
+.refine__title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.refine__lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.adjust__row,
+.listen__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.adjust__q {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.adjust__q input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 980px;
+  background: #2c2c2e;
+  color: var(--ink);
+  caret-color: var(--accent);
+  font: 500 15px / 1.2 var(--font);
+  outline: none;
+}
+
+.adjust__q input::placeholder {
+  color: #8e8e93;
+}
+
+.adjust__q input:focus-visible {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+
+.adjust__go,
+.listen__rec,
+.send__go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 980px;
+  font: 600 15px var(--font);
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 0.12s var(--ease), background-color 0.2s var(--ease);
+}
+
+.adjust__go {
+  background: #3a3a3c;
+  color: var(--ink);
+}
+
+.adjust__go:active,
+.listen__rec:active,
+.send__go:active {
+  transform: scale(0.97);
+}
+
+.adjust__go:disabled,
+.send__go:disabled {
+  background: #2c2c2e;
+  color: #636366;
+  cursor: default;
+  transform: none;
+}
+
+.listen__rec {
+  background: #2c2c2e;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.listen__rec[aria-pressed='true'] {
+  background: var(--bad);
+  color: #fff;
+}
+
+.listen__msg {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.listen__msg:empty {
+  display: none;
+}
+
+.listen__msg.is-error {
+  color: var(--bad);
+}
+
+.send__go {
+  align-self: flex-start;
+  margin-top: auto;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.send__go[hidden] {
+  display: none;
+}
+
+.send__msg {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.send__msg.is-error {
+  color: var(--bad);
+}
+
+/* ── Recent ────────────────────────────────────────────────────────── */
 
 .recent {
-  margin-top: 44px;
+  margin-top: clamp(48px, 8vh, 88px);
+}
+
+.recent[hidden] {
+  display: none;
 }
 
 .recent__title {
-  margin: 0 0 8px;
-  font-size: 18px;
+  margin: 0 0 14px;
+  font-size: 24px;
   font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .recent__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--line);
   list-style: none;
 }
 
 .recent__list button {
   display: flex;
-  gap: 16px;
+  align-items: baseline;
   justify-content: space-between;
-  align-items: center;
+  gap: 12px;
   width: 100%;
-  min-height: 44px;
-  padding: 8px 4px;
+  min-height: 52px;
+  padding: 0 18px;
   border: 0;
-  border-bottom: 1px solid var(--rule);
-  background: transparent;
+  border-radius: 16px;
+  background: #161617;
   color: var(--ink);
-  font-weight: 600;
+  font: 500 15px var(--font);
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.2s var(--ease);
+}
+
+.recent__list button {
+  align-items: center;
 }
 
 .recent__list button span {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .recent__list time {
   flex: none;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+  font-size: 13px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .recent__list button:hover {
-    background: var(--paper);
+    background: #2c2c2e;
   }
 }
 
-/* ── Narrower: notes under the chain ───────────────────────────────── */
+/* ── Smaller screens ───────────────────────────────────────────────── */
 
 @media (max-width: 1040px) {
   .result__body {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 
-  .notes {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 0 32px;
+  .refine {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .send {
+    grid-column: 1 / -1;
   }
 }
 
-/* ── Phone: the cable runs down the left ───────────────────────────── */
-
 @media (max-width: 720px) {
+  .ask {
+    text-align: left;
+  }
+
+  .ask__lead {
+    margin-left: 0;
+  }
+
   .ask__row {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .ask__row:focus-within {
+    box-shadow: none;
   }
 
   .ask__q {
-    flex-basis: 100%;
+    padding: 0 16px;
+    border-radius: 980px;
+    background: #1c1c1e;
   }
 
-  .ask__guitar {
-    flex: 1;
+  .ask__q:focus-within {
+    box-shadow: 0 0 0 2px var(--blue);
   }
 
-  .ask__guitar .select {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .ask__q input,
-  .ask__guitar .select,
   .ask__go {
-    height: 50px;
+    justify-content: center;
   }
 
-  .tabs {
-    width: 100%;
+  .ask__try {
+    justify-content: flex-start;
   }
 
-  .tab {
-    flex: 1;
-    padding: 0 10px;
+  .tone-status {
+    justify-content: flex-start;
+    text-align: left;
   }
 
   .tab__long {
     display: none;
   }
 
-  .chain,
-  .chain--long {
-    grid-auto-flow: row;
-    gap: 10px;
-    padding: 0;
-    overflow: visible;
-    mask-image: none;
+  .rig {
+    padding: 4px 18px 22px;
+    border-radius: 22px;
   }
 
-  /* The cable runs down behind the slot labels and shows in the gaps. */
-  .chain li::before,
-  .chain li:last-child::before {
-    top: 0;
-    right: auto;
-    bottom: -10px;
-    left: 26px;
-    width: 6px;
-    height: auto;
+  .chain {
+    margin: 0 -18px;
+    padding: 16px 18px;
+    grid-auto-columns: minmax(108px, 1fr);
   }
 
-  .chain li:last-child::before {
-    bottom: 0;
-  }
-
-  .chain li > * {
-    margin-right: 8px;
-  }
-
-  .blk {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 0 10px;
-    align-items: baseline;
-    min-height: 0;
-    padding: 10px 12px;
-  }
-
-  .blk__based {
-    grid-column: 2;
-    margin: 0;
-    padding: 0;
-  }
-
-  .blk[aria-pressed='true'] {
-    transform: translateX(8px);
-  }
-
-  .detail {
-    padding: 16px;
-  }
-
-  .send__go {
-    flex: 1 1 100%;
-    justify-content: center;
-  }
-
-  .listen__rec {
-    flex: 1 1 140px;
-    padding: 0 10px;
-  }
-
-  #listen-go {
-    flex: 1 1 100%;
-    justify-content: center;
+  .refine {
+    grid-template-columns: 1fr;
   }
 
   .knobs {
-    gap: 14px 10px;
+    gap: 18px 14px;
   }
 
   .knob {
@@ -893,7 +861,7 @@
   }
 
   .knob svg {
-    width: 60px;
-    height: 60px;
+    width: 64px;
+    height: 64px;
   }
 }
