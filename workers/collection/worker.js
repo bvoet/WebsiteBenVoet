@@ -12,7 +12,7 @@
 //   ADMIN_PASSWORD
 //   DISCOGS_TOKEN    handed to the signed-in page/app by GET /discogs (Discogs → Settings → Developers)
 //   GEMINI_API_KEY   for POST /identify and /artist-hint (Google AI Studio, in a project WITHOUT billing)
-// Binding: DB (D1), see wrangler.jsonc. See README.md here. No secrets live in this file.
+// Bindings: DB (D1) and COVERS (KV, cover images for GET /cover), see wrangler.jsonc. See README.md here. No secrets live in this file.
 
 import { fromDiscogs } from './discogs.js';
 import { artistKey, findGroup, leadOf, yearOf } from './match.js';
@@ -95,7 +95,7 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin');
     // Browsers on other sites are turned away; the app and curl send no Origin.
     if (origin && !ALLOWED_ORIGINS.includes(origin)) return json({ error: 'origin' }, 403);
@@ -103,7 +103,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     try {
-      const res = await route(request, env);
+      const res = await route(request, env, ctx);
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
       return res;
     } catch (err) {
@@ -113,10 +113,12 @@ export default {
   },
 };
 
-async function route(request, env) {
+async function route(request, env, ctx) {
   const { pathname, searchParams } = new URL(request.url);
   const parts = pathname.split('/').filter(Boolean);
   const method = request.method;
+
+  if (method === 'GET' && parts[0] === 'cover' && parts.length === 3) return cover(parts[1], parts[2], env, ctx);
 
   if (method === 'GET' && pathname === '/public') {
     const [gear, record, discography] = await Promise.all([
@@ -437,6 +439,45 @@ async function signedIn(request, env) {
 async function sha256(text) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// GET /cover/<release-group mbid>/<250|500>: the Cover Art Archive's front cover, kept in KV.
+// The archive answers through two redirects in 1–3 s a cover; KV answers in tens of ms.
+// Only albums the collection knows (a record or a discography) are fetched, so it's no open proxy.
+const COVER_SIZES = ['250', '500'];
+const COVER_MISS_DAYS = 7; // a cover the archive doesn't have is asked for again after a week
+const COVER_MAX = 2 * 1024 * 1024;
+
+async function cover(rawId, size, env, ctx) {
+  const id = rawId.toLowerCase();
+  if (!ID.test(id) || !COVER_SIZES.includes(size)) return json({ error: 'input' }, 400);
+  const key = `${id}/${size}`;
+  const send = (body, type) => new Response(body, {
+    headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=604800' },
+  });
+  const kept = await env.COVERS?.getWithMetadata(key, 'arrayBuffer').catch(() => null); // KV down: ask the archive
+  if (kept?.value) return kept.value.byteLength ? send(kept.value, kept.metadata?.type || 'image/jpeg') : json({ error: 'none' }, 404);
+
+  const known = await env.DB.prepare(`SELECT 1 FROM record WHERE lower(release_group_mbid) = ?1 AND deleted_at IS NULL
+    UNION ALL SELECT 1 FROM discography d, json_each(d.groups) g
+      WHERE d.deleted_at IS NULL AND instr(d.groups, ?1) > 0 AND json_extract(g.value, '$.id') = ?1 LIMIT 1`)
+    .bind(id).first();
+  if (!known) return json({ error: 'unknown' }, 404);
+
+  const res = await fetch(`https://coverartarchive.org/release-group/${id}/front-${size}`, {
+    headers: { 'User-Agent': 'benvoet-collection/1.0 (+https://benvoet.be/collection/)' },
+  });
+  const type = res.headers.get('Content-Type') || '';
+  const keep = (value, opts) => env.COVERS && ctx.waitUntil(env.COVERS.put(key, value, opts).catch(console.error));
+  if (res.status === 404) {
+    keep(new ArrayBuffer(0), { expirationTtl: COVER_MISS_DAYS * 86400 });
+    return json({ error: 'none' }, 404);
+  }
+  if (!res.ok || !type.startsWith('image/')) return json({ error: 'upstream', status: res.status }, 502);
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength > COVER_MAX) return json({ error: 'upstream' }, 502);
+  keep(buf, { metadata: { type } });
+  return send(buf, type);
 }
 
 function corsHeaders(origin) {

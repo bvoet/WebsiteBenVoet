@@ -11,5 +11,9 @@
       "database_id": "a8330b1e-6ab8-4efd-a7ec-7f5e5007ae9f",
       "migrations_dir": "migrations"
     }
+  ],
+  // Cover images for GET /cover (namespace benvoet-collection-covers, made by the first deploy).
+  "kv_namespaces": [
+    { "binding": "COVERS", "id": "69702e4a7df542aeade727c30e88a7dc" }
   ]
 }

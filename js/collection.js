@@ -1044,7 +1044,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // ── Records: the cover flow ────────────────────────────────────────────
 
-const COVER = (id, size = 250) => `https://coverartarchive.org/release-group/${id}/front-${size}`;
+// Through the Worker, which keeps the Cover Art Archive's images in KV (the archive takes 1–3 s a cover).
+const COVER = (id, size = 250) => `${WORKER_URL}/cover/${id}/${size}`;
 const yearOfRecord = (r) => r.year || r.pressing_year || null;
 const flow = $('flow');
 const covers = new Map(); // record id → its cover element, kept across renders
@@ -1704,7 +1705,7 @@ function fillRecordSheet(r) {
     sleeve.style.background = `#2c2c2e url("${COVER(id)}") center / cover`;
     const img = el('img', { src: COVER(id, 500), alt: `Cover of ${r.title}`, decoding: 'async' });
     img.addEventListener('error', () => {
-      if (img.src.endsWith('front-500')) img.src = COVER(id);
+      if (img.src.endsWith('/500')) img.src = COVER(id);
       else img.replaceWith(el('div', { class: 'ph' }, el('b', { text: r.title }), el('span', { text: r.artist })));
     });
     sleeve.append(img);
@@ -1761,11 +1762,11 @@ function discography(r) {
   const slots = d.groups.filter((g) => kind(g) === 'studio' || owned.has(g.id)).sort(byDate);
   const out = [
     el('h3', { class: 'more__h', text: studio.length ? `${have} of ${studio.length} ${d.name} studio albums` : `${d.name} on the shelf` }),
-    el('p', { class: 'more__sub', text: have < studio.length ? 'The empty ones are still to find.' : studio.length ? 'Every one of them.' : '' }),
+    el('p', { class: 'more__sub', text: have < studio.length ? 'The grey ones are still to find.' : studio.length ? 'Every one of them.' : '' }),
     el('ol', { class: 'disc' }, slots.map((g) => {
       const recs = owned.get(g.id);
       const rec = recs?.find((x) => x.id === r.id) || recs?.[0];
-      return albumTile(g.title, yearOf(g), recs ? g.id : null, rec, kind(g) === 'studio' ? '' : label(KINDS, kind(g)), recs?.some((x) => x.id === r.id));
+      return albumTile(g.title, yearOf(g), g.id, rec, kind(g) === 'studio' ? '' : label(KINDS, kind(g)), recs?.some((x) => x.id === r.id));
     })),
   ];
   if (loose.length) {

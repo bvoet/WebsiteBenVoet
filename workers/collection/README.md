@@ -36,6 +36,15 @@ All commands run in this folder (`workers/collection`).
 
 D1 is on Cloudflare's free plan (5 GB, 5 million reads a day); no card needed.
 
+The covers' KV namespace (binding `COVERS`, for `GET /cover`) has no id in `wrangler.jsonc`:
+`npx wrangler@4 deploy` should create it the first time. If the deploy complains about it instead,
+run `npx wrangler@4 kv namespace create COVERS` and put the printed id in `wrangler.jsonc`
+(`{ "binding": "COVERS", "id": "..." }`). KV's free plan has 1 GB, 100,000 reads and 1,000 writes a
+day; a cover is ~20 KB (250 px) or ~60 KB (500 px). When reads or writes run out, covers still come
+from the archive (slowly), just not from or into KV until the next day.
+
+Deploy the Worker before pushing a page that uses `GET /cover`: the old Worker answers it with 401.
+
 Redeploy after changing `worker.js`: `npx wrangler@4 deploy`. New tables or columns go in a
 new numbered file in `migrations/`, then `npx wrangler@4 d1 migrations apply benvoet-collection --remote`.
 
@@ -63,6 +72,7 @@ create rows offline and sync them later.
 | Request | Who | What |
 |---|---|---|
 | `GET /public` | anyone | `{ gear, record, discography }`: public rows only, without serials, notes, maintenance or problems, and the discographies of artists with a public record |
+| `GET /cover/<release-group mbid>/<250\|500>` | anyone | the Cover Art Archive's front cover as an image, kept in KV (`COVERS`) after the first request: the archive takes 1–3 s a cover through two redirects, KV tens of ms. Only albums of a record or a stored discography (else 404 `unknown`); a cover the archive lacks answers 404 `none` and is asked again after a week; archive errors are 502 and not kept. The page's covers all load through it |
 | `POST /login` `{ password }` | anyone | `{ token }`, valid 180 days. 5 wrong passwords per IP in 15 min → 429 `{ retry }` (s) |
 | `POST /logout` | token | ends that token |
 | `GET /all` | token | `{ now, gear, maintenance, issue, record, discography }`, every row that isn't deleted |
