@@ -1388,7 +1388,9 @@ function discoFinder() {
 }
 
 // Which of a discography's albums these records are: release group id → records, and the rest.
-function placeIn(d, recs) {
+// `all`: every record, so one filed under another artist still counts here when its album is in
+// this discography too (a joint album like The Basement Tapes, filed under Dylan, counts for The Band).
+function placeIn(d, recs, all = []) {
   const owned = new Map();
   const loose = [];
   const ids = new Set(d.groups.map((g) => g.id));
@@ -1396,6 +1398,9 @@ function placeIn(d, recs) {
     const id = r.release_group_mbid || (r.artist_mbid ? null : findGroup(r.title, d.groups)?.id);
     if (id && ids.has(id)) owned.set(id, [...(owned.get(id) || []), r]);
     else loose.push(r);
+  }
+  for (const r of all) {
+    if (!recs.includes(r) && ids.has(r.release_group_mbid)) owned.set(r.release_group_mbid, [...(owned.get(r.release_group_mbid) || []), r]);
   }
   return { owned, loose };
 }
@@ -1408,7 +1413,7 @@ function artistShelves(all) {
     const d = recs.map(discoOf).find(Boolean) || null;
     const mine = d ? recs.filter((r) => discoOf(r) === d) : recs;
     const studio = d ? d.groups.filter((g) => kind(g) === 'studio') : [];
-    const { owned } = d ? placeIn(d, mine) : { owned: new Map() };
+    const { owned } = d ? placeIn(d, mine, all) : { owned: new Map() };
     return { name, recs, d, have: studio.filter((g) => owned.has(g.id)).length, of: studio.length };
   }).sort((a, b) => b.recs.length - a.recs.length || sortArtist(a.name).localeCompare(sortArtist(b.name)));
 }
@@ -1756,7 +1761,7 @@ function discography(r) {
       el('ol', { class: 'disc' }, others.map((x) => albumTile(x.title, yearOfRecord(x), x.release_group_mbid, x))),
     ] : [];
   }
-  const { owned, loose } = placeIn(d, mine.filter((x) => discoOf(x) === d || !x.artist_mbid));
+  const { owned, loose } = placeIn(d, mine.filter((x) => discoOf(x) === d || !x.artist_mbid), all);
   const studio = d.groups.filter((g) => kind(g) === 'studio');
   const have = studio.filter((g) => owned.has(g.id)).length;
   const slots = d.groups.filter((g) => kind(g) === 'studio' || owned.has(g.id)).sort(byDate);
