@@ -399,3 +399,23 @@
     width: 100%;
   }
 }
+
+/* A leaving note's ghost (js/fretboard.js render). */
+.spot__ghost { position: absolute; inset: 0; margin: auto; transform: none; pointer-events: none; }
+
+/* The dot that travels the neck while a scale plays (js/fretboard.js travel). */
+.neck { position: relative; }
+.traveller {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  z-index: 10;
+  width: 44px;
+  height: 44px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.3s ease;
+}
+.traveller.is-on { opacity: 1; }

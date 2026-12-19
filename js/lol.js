@@ -75,7 +75,25 @@ MATCHUPS.forEach((m, i) => {
       el('span', { text: v.close ? `${MINE[v.pick].name}?` : MINE[v.pick].name }),
     ),
   );
-  btn.addEventListener('click', () => select(m.id, { scroll: true }));
+  btn.addEventListener('click', () => {
+    // The portrait grows out of the tile into the card (same-page view transition). Under
+    // 900px the card is below the grid and the page scrolls to it instead.
+    const from = btn.querySelector('.tile__img');
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce), (max-width: 900px)').matches) {
+      select(m.id, { scroll: true });
+      return;
+    }
+    from.style.viewTransitionName = 'champ';
+    const vt = document.startViewTransition(() => {
+      from.style.viewTransitionName = '';
+      select(m.id);
+      detail.querySelector('.detail__img').style.viewTransitionName = 'champ';
+    });
+    vt.finished.finally(() => {
+      const to = detail.querySelector('.detail__img');
+      if (to) to.style.viewTransitionName = '';
+    });
+  });
   const li = el('li', {}, btn);
   li.style.setProperty('--i', Math.min(i, 24)); // the wave (css/lol.css)
   tiles.set(m.id, { li, btn, m });

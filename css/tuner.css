@@ -374,3 +374,14 @@
 .meter text:nth-of-type(3) {
   display: none;
 }
+
+/* Out of tune, the mark pulses; faster the further out (--rate from js/tuner.js). */
+@media (prefers-reduced-motion: no-preference) {
+  .flag--flat.is-on, .flag--sharp.is-on {
+    animation: flag-pulse var(--rate, 1s) ease-in-out infinite;
+  }
+}
+
+@keyframes flag-pulse {
+  50% { opacity: 0.45; scale: 0.88; }
+}

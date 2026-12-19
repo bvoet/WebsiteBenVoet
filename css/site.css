@@ -135,8 +135,16 @@ html {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--accent) 0 22%, #3a3a3c 23% 100%);
+  background: radial-gradient(circle, var(--mark) 0 22%, #3a3a3c 23% 100%);
 }
+
+/* The mark's colour can crossfade between pages (js/site.js). */
+@property --mark {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2997ff;
+}
+.site-bar__home { --mark: var(--accent); }
 
 .site-bar__tools {
   display: flex;
@@ -346,6 +354,18 @@ html {
 ::view-transition-new(root) {
   animation-duration: 240ms;
 }
+
+/* Between two tool pages, the old page slides out and the new one in, in the bar's order
+   (types set by js/site.js). */
+html:active-view-transition-type(slide-next)::view-transition-old(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-out-left; }
+html:active-view-transition-type(slide-next)::view-transition-new(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-in-right; }
+html:active-view-transition-type(slide-prev)::view-transition-old(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-out-right; }
+html:active-view-transition-type(slide-prev)::view-transition-new(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-in-left; }
+
+@keyframes page-out-left { to { transform: translateX(-30%); opacity: 0; } }
+@keyframes page-in-right { from { transform: translateX(30%); opacity: 0; } }
+@keyframes page-out-right { to { transform: translateX(30%); opacity: 0; } }
+@keyframes page-in-left { from { transform: translateX(-30%); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition {

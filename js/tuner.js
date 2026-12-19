@@ -212,6 +212,12 @@ function setFlags(cents) {
     els.note.parentElement.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }], { duration: 420, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
   }
   els.ok.classList.toggle('is-on', on && Math.abs(cents) <= IN_TUNE);
+  // The further out, the faster the flat or sharp mark pulses (css/tuner.css).
+  if (on) {
+    const rate = `${Math.max(0.22, 1.2 - Math.min(50, Math.abs(cents)) / 50).toFixed(2)}s`;
+    els.flat.style.setProperty('--rate', rate);
+    els.sharp.style.setProperty('--rate', rate);
+  }
   els.flat.classList.toggle('is-on', on && cents < -IN_TUNE);
   els.sharp.classList.toggle('is-on', on && cents > IN_TUNE);
 }
@@ -247,6 +253,14 @@ function ensureCtx() {
 const running = () => !!input;
 
 function setPower(on) {
+  // Starting up, the string buttons light in order, low E to high e.
+  if (on && els.power.getAttribute('aria-pressed') !== 'true' && !reduceMotion) {
+    const acc = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+    [...els.strings.children].forEach((b, k) => b.animate(
+      [{ backgroundColor: acc, color: '#000', transform: 'translateY(-4px)' }, {}],
+      { duration: 520, delay: k * 70, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
+    ));
+  }
   els.power.setAttribute('aria-pressed', String(on));
   els.powerText.textContent = on ? 'Stop' : 'Start tuner';
   els.powerLed.classList.toggle('is-on', on);

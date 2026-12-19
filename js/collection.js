@@ -1134,7 +1134,17 @@ function renderFlow(all) {
   const was = order[Math.round(pos)]?.id;
   order = shelfOrder(all.filter((r) => matches(r, q)));
   const keep = new Set(order.map((r) => r.id));
-  for (const [id, node] of covers) if (!keep.has(id)) { node.remove(); covers.delete(id); }
+  for (const [id, node] of covers) {
+    if (keep.has(id)) continue;
+    covers.delete(id);
+    // A record the search drops falls out of the flow instead of vanishing.
+    if (reduce || node.style.visibility === 'hidden') { node.remove(); continue; }
+    node.falling = true;
+    node.style.pointerEvents = 'none';
+    node.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 60vh', opacity: 0 }], {
+      duration: 520, delay: Math.random() * 120, easing: 'cubic-bezier(0.55, 0, 1, 0.45)', fill: 'forwards',
+    }).onfinish = () => node.remove();
+  }
   order.forEach((r, i) => {
     let node = covers.get(r.id);
     const sig = [r.release_group_mbid, r.title, r.artist].join('|');
@@ -1203,6 +1213,7 @@ function draw() {
   const n = order.length;
   const lim = Math.max(5, Math.ceil(flow.clientWidth / 2 / S));
   for (const node of flow.children) {
+    if (node.falling) continue;
     const d = node.index - pos;
     const a = Math.abs(d);
     if (a > lim) { node.style.visibility = 'hidden'; continue; }
@@ -1282,6 +1293,14 @@ function ticks() {
 
 function wireFlow() {
   let drag = null;
+  // The flow leans slightly toward the cursor: the view's vanishing point follows it.
+  if (!reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    flow.addEventListener('pointermove', (e) => {
+      const r = flow.getBoundingClientRect();
+      flow.style.perspectiveOrigin = `${(35 + 30 * (e.clientX - r.left) / r.width).toFixed(1)}% ${(35 + 30 * (e.clientY - r.top) / r.height).toFixed(1)}%`;
+    });
+    flow.addEventListener('pointerleave', () => { flow.style.perspectiveOrigin = ''; });
+  }
   flow.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
     anim?.stop();
@@ -1679,6 +1698,13 @@ function openRecord(r, from) {
   const morph = !wasOpen && cover && !reduce;
   showSheet({ kind: 'record', id: r.id }, cover ? flow : from);
   fillRecordSheet(r);
+  // The facts come in once the cover has landed.
+  if (!reduce && !wasOpen) {
+    [...sheet.querySelectorAll('.rec__artist, .rec__title, .facts > div, .rec__keys')].forEach((n, k) => n.animate(
+      [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 420, delay: (morph ? 380 : 140) + k * 45, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
+    ));
+  }
   if (!morph) {
     sheetAnim?.stop();
     if (wasOpen) paintSheet(1);

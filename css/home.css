@@ -744,8 +744,17 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 }
 
 .foot p { margin-right: auto; }
-.foot a { color: var(--muted); text-decoration: none; }
-.foot a:hover { color: var(--ink); }
+.foot a {
+  color: var(--muted);
+  text-decoration: none;
+  /* The underline draws itself from the left on hover. */
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+  transition: color 0.2s ease, background-size 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .foot a:hover { color: var(--ink); background-size: 100% 1px; }
+}
 
 
 

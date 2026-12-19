@@ -719,3 +719,17 @@ body[data-mode='words'] .typebox__in {
 @keyframes cell-in {
   from { opacity: 0; transform: translateY(12px) scale(0.8); }
 }
+
+/* Hovering a kana in the chart writes it in: a brush wipe from the top left, the way the
+   strokes broadly run. shortcut: not true per-stroke order, that needs stroke data (KanjiVG). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .kcell:hover .kcell__k > span:first-child {
+    animation: kana-write 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}
+
+@keyframes kana-write {
+  from { clip-path: polygon(0 0, 0 0, 0 0); }
+  60% { clip-path: polygon(0 0, 130% 0, 0 130%); }
+  to { clip-path: polygon(0 0, 260% 0, 0 260%); }
+}

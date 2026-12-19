@@ -143,6 +143,23 @@ function albumSlug(name) {
 }
 
 // Albums from songs.json, enriched with MusicBrainz data when available.
+// Grows `from` into whatever `find()` returns after `update()` runs (a same-page view
+// transition named `name`). Without support or with reduced motion it just updates.
+function morph(from, name, update, find) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    update();
+    return;
+  }
+  from.style.viewTransitionName = name;
+  const vt = document.startViewTransition(() => {
+    from.style.viewTransitionName = '';
+    update();
+    const to = find();
+    if (to) to.style.viewTransitionName = name;
+  });
+  vt.finished.finally(() => { const to = find(); if (to) to.style.viewTransitionName = ''; });
+}
+
 function getAllAlbums() {
   if (!appData) return [];
   const meta = new Map((albumMeta?.albums || []).map(a => [a.name, a]));
@@ -244,23 +261,8 @@ function renderAlbumView() {
     card.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return; // allow open in new tab
       e.preventDefault();
-      // The cover grows out of the grid into the album's sleeve (same-page view transition).
-      const small = card.querySelector('.album-cover');
-      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        openAlbum(album, true);
-        return;
-      }
-      small.style.viewTransitionName = 'sleeve';
-      const vt = document.startViewTransition(() => {
-        small.style.viewTransitionName = '';
-        openAlbum(album, true);
-        const big = document.querySelector('.album-cover--large');
-        if (big) big.style.viewTransitionName = 'sleeve';
-      });
-      vt.finished.finally(() => {
-        const big = document.querySelector('.album-cover--large');
-        if (big) big.style.viewTransitionName = '';
-      });
+      // The cover grows out of the grid into the album's sleeve.
+      morph(card.querySelector('.album-cover'), 'sleeve', () => openAlbum(album, true), () => document.querySelector('.album-cover--large'));
     });
     grid.appendChild(card);
   });
@@ -515,7 +517,8 @@ function createSongLink(song) {
   a.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return; // allow open in new tab
     e.preventDefault();
-    openSong(song, true);
+    // The title flies from the list into the sheet's heading.
+    morph(titleSpan, 'song-title', () => openSong(song, true), () => songTitleEl);
   });
 
   return a;
@@ -888,6 +891,13 @@ function changeTranspose(delta) {
   if (transposeDelta > 11) transposeDelta = -11;
   if (transposeDelta < -11) transposeDelta = 11;
   renderTransposedBody();
+  // The chord names roll to the new key, up or down with the transpose.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    chordsDisplayEl.querySelectorAll('.chord').forEach((c, k) => c.animate(
+      [{ opacity: 0, transform: `translateY(${delta > 0 ? 0.7 : -0.7}em)` }, { opacity: 1, transform: 'none' }],
+      { duration: 280, delay: Math.min(k, 40) * 6, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
+    ));
+  }
 }
 
 function resetTranspose() {
@@ -1113,6 +1123,10 @@ function setupEvents() {
     if (e.key === '/' && document.activeElement !== searchInput) {
       e.preventDefault();
       searchInput.focus();
+      // A short flash shows where the key went.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        searchInput.animate([{ boxShadow: '0 0 0 6px var(--accent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 450, easing: 'ease-out' });
+      }
     } else if (e.key === 'Escape') {
       if (currentSong) {
         closeSong(true);
@@ -1124,6 +1138,27 @@ function setupEvents() {
       }
     }
   });
+
+  // The segmented controls' grey thumb slides to the chosen segment.
+  for (const group of new Set([...tabButtons].map((b) => b.parentElement))) {
+    const thumb = document.createElement('span');
+    thumb.className = 'seg-thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    group.prepend(thumb);
+    group.classList.add('has-thumb');
+    const place = () => {
+      const on = group.querySelector('.tab-btn.active');
+      thumb.hidden = !on;
+      if (!on) return;
+      thumb.style.width = `${on.offsetWidth}px`;
+      thumb.style.transform = `translateX(${on.offsetLeft}px)`;
+    };
+    place();
+    requestAnimationFrame(() => group.classList.add('is-ready')); // no slide on the first placement
+    new MutationObserver(place).observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    addEventListener('resize', place);
+    document.fonts?.ready.then(place);
+  }
 
   // Tabs
   tabButtons.forEach(btn => {

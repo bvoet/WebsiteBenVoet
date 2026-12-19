@@ -1425,3 +1425,26 @@ a.fact--link {
 }
 
 ::view-transition-group(sleeve) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* Chord names can roll (js/songbook.js changeTranspose): transforms need a box. */
+.chords-display .chord { display: inline-block; }
+
+/* The segmented controls' thumb slides between segments (js/songbook.js). */
+.seg-ctl.has-thumb { position: relative; }
+.seg-ctl.has-thumb > .tab-btn { position: relative; z-index: 1; }
+.seg-ctl.has-thumb > .tab-btn.active { background: transparent; }
+.seg-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-radius: 7px;
+  background: #636366;
+}
+.seg-ctl.is-ready .seg-thumb { transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), width 0.35s cubic-bezier(0.23, 1, 0.32, 1); }
+
+::view-transition-group(song-title) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-ctl.is-ready .seg-thumb { transition: none; }
+}

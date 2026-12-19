@@ -268,6 +268,16 @@ function render() {
         duration: 460, delay: f * 32 + s * 10, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards',
       });
     }
+    // A note that leaves (scale to chord, a new root) shrinks away instead of vanishing.
+    if (!n && b.classList.contains('is-in') && !reduceMotion.matches) {
+      const dot = b.querySelector('.spot__dot');
+      const cs = getComputedStyle(dot);
+      const ghost = dot.cloneNode(true);
+      ghost.classList.add('spot__ghost');
+      Object.assign(ghost.style, { background: cs.backgroundColor, color: cs.color, boxShadow: cs.boxShadow, opacity: '1' });
+      b.append(ghost);
+      ghost.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.2 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).onfinish = () => ghost.remove();
+    }
     b.classList.toggle('is-in', !!n);
     b.classList.toggle('is-root', !!n && n.iv === '1');
     b.classList.toggle('is-shape', !!shape && shape.frets[s] === f);
@@ -345,6 +355,33 @@ function flash(midi) {
   }
 }
 
+// While the scale plays, a small dot travels along the neck from note to note, staying in
+// one hand position: each note takes the spot nearest the last one.
+let traveller = null;
+function travel(midis, step) {
+  if (reduceMotion.matches) return;
+  traveller?.remove();
+  const dot = traveller = document.createElement('span');
+  dot.className = 'traveller';
+  els.neck.append(dot);
+  const box = els.neck.getBoundingClientRect();
+  let last = null;
+  const path = midis.map((m) => {
+    const spots = [...els.neck.querySelectorAll(`.spot[data-midi="${m}"]`)].map((b) => b.getBoundingClientRect());
+    const pick = spots.sort((a, b) => (last ? Math.hypot(a.x - last.x, a.y - last.y) - Math.hypot(b.x - last.x, b.y - last.y) : a.y === b.y ? a.x - b.x : b.y - a.y))[0];
+    last = pick;
+    return pick && { x: pick.x + pick.width / 2 - box.x, y: pick.y + pick.height / 2 - box.y };
+  }).filter(Boolean);
+  path.forEach((p, i) => setTimeout(() => {
+    if (traveller !== dot) return;
+    dot.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    dot.classList.add('is-on');
+    if (i === 0) dot.style.transition = 'none';
+    else dot.style.transition = '';
+  }, i * step * 1000 + 30));
+  setTimeout(() => { if (traveller === dot) { dot.classList.remove('is-on'); setTimeout(() => dot.remove(), 400); } }, path.length * step * 1000 + 500);
+}
+
 function playCurrent() {
   if (state.mode === 'scale') {
     // One octave up from the lowest root on the neck, plus the top root.
@@ -352,6 +389,7 @@ function playCurrent() {
     const root = low + ((state.pc - (low % 12) + 12) % 12);
     const semis = [...SCALES[state.scale][1].map(intervalSemis), 12];
     playNotes(semis.map((s, i) => ({ midi: root + s, at: i * 0.26, dur: 0.55 })));
+    travel(semis.map((s) => root + s), 0.26);
     return;
   }
   const shape = chordShape();

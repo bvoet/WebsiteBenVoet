@@ -91,6 +91,22 @@ if (box) {
     return [...yearEl.querySelectorAll('.digit__strip')];
   };
   let strips = [];
+
+  // Scroll to year. A year with no album from either artist takes a third of the scroll of
+  // one with albums, so the clock rolls fast through the quiet stretches.
+  let marks = null; // cumulative scroll weight at the start of each year
+  const weigh = () => {
+    const busy = new Set(LANES.flatMap((l) => l.albums.map((a) => a.y)));
+    marks = [0];
+    for (let y = FIRST; y < LAST; y++) marks.push(marks.at(-1) + (busy.has(y) ? 1 : 0.33));
+  };
+  const yearAt = (p) => {
+    const w = p * marks.at(-1);
+    let k = 1;
+    while (k < marks.length - 1 && marks[k] <= w) k++;
+    const y = FIRST + k - 1 + (w - marks[k - 1]) / (marks[k] - marks[k - 1]);
+    return Math.min(LAST - 0.001, y);
+  };
   let shown = '';
 
   const GROW = 0.4; // the album under the year, this much bigger
@@ -102,7 +118,7 @@ if (box) {
     const stage = box.firstElementChild;
     // The stage sticks under the bar; the clock runs while it's stuck.
     const p = Math.min(1, Math.max(0, (parseFloat(getComputedStyle(stage).top) - r.top) / (r.height - stage.offsetHeight)));
-    const Y = FIRST + p * (LAST - FIRST - 0.001);
+    const Y = yearAt(p);
     const year = String(Math.floor(Y));
     if (year !== shown) {
       shown = year;
@@ -162,6 +178,7 @@ if (box) {
     }
     box.classList.add('is-live');
     strips = digits();
+    weigh();
     addEventListener('scroll', tick, { passive: true });
     addEventListener('resize', tick);
     frame();

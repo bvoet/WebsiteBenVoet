@@ -659,6 +659,19 @@ function renderResults() {
     </div>`;
   const first = els.results.querySelector('button');
   if (first) first.focus({ preventScroll: true });
+  // The score counts up to the result.
+  const n = els.results.querySelector('.results__score span');
+  if (qz.right > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const t0 = performance.now();
+    const dur = Math.min(1400, 300 + qz.right * 60);
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      n.textContent = Math.round(qz.right * (1 - (1 - k) ** 3));
+      if (k < 1 && n.isConnected) requestAnimationFrame(step);
+    };
+    n.textContent = '0';
+    requestAnimationFrame(step);
+  }
 }
 
 function renderAll() {

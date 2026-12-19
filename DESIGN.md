@@ -94,7 +94,17 @@ turntable). Don't bring those back.
   album's sleeve (same-page view transition), chord diagrams pop in, the tuner's note jumps when
   it locks in tune, Tone Match's chain blocks come in in signal order, Kana's chart comes in as
   a wave, and on Collection the records fly in from the right on load, the numbers count up
-  with their bars, the artist rings pop as they fill and the gear columns rise in. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
+  with their bars, the artist rings pop as they fill and the gear columns rise in. A third round (Dec 20): between two tool pages the old page
+  slides out sideways in the bar's order and the bar mark crossfades to the new colour
+  (`js/site.js`); the year clock rolls fast through years with no album; footer links draw
+  their underline; Synth Lab's knobs turn to a loaded preset, the playing step lifts, the
+  display flickers on and Panic shakes; a songbook track title flies into the sheet, chord
+  names roll on transpose and segmented controls get a sliding thumb; the tuner's strings
+  light in order and its ♭/♯ marks pulse faster the further out; fretboard notes shrink away
+  and a ring travels the neck as a scale plays; Tone Match's knobs idle while it waits; Kana's
+  score counts up and a hovered kana wipes in; a LoL portrait grows into its card; Collection's
+  facts arrive after the cover, the flow leans toward the cursor and searched-out records fall
+  away. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the
   Collection cover flow, the landing page's tool preview). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
   and `prefers-contrast`.

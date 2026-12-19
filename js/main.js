@@ -219,7 +219,16 @@ function markModified() {
 const powerBtn = $('#power');
 let poweredAt = -1;
 
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function setPowered(on) {
+  // Powering up, the display flickers on like an old screen warming up.
+  if (on && !document.body.classList.contains('is-powered') && !REDUCE) {
+    $('.lcd').animate([
+      { opacity: 0.15 }, { opacity: 0.9, offset: 0.12 }, { opacity: 0.3, offset: 0.2 },
+      { opacity: 1, offset: 0.34 }, { opacity: 0.55, offset: 0.42 }, { opacity: 1 },
+    ], { duration: 620, easing: 'linear' });
+  }
   document.body.classList.toggle('is-powered', on);
   powerBtn.setAttribute('aria-pressed', String(on));
 }
@@ -365,6 +374,9 @@ document.addEventListener('visibilitychange', () => {
 $('#oct-down').addEventListener('click', () => keys.shiftOctave(-1));
 $('#oct-up').addEventListener('click', () => keys.shiftOctave(1));
 $('#panic').addEventListener('click', () => {
+  if (!REDUCE) {
+    $('#panic').animate([{ translate: '0' }, { translate: '-5px' }, { translate: '5px' }, { translate: '-3px' }, { translate: '2px' }, { translate: '0' }], { duration: 360, easing: 'ease-out' });
+  }
   releaseHeld();
   transport.arp.clear();
   if (transport.playing) seq.togglePlay();
@@ -579,7 +591,13 @@ function renderPresetList(selectValue = 'f:0') {
 function applyPatch(patch, name) {
   const p = sanitizePatch(cur.def.PARAMS, patch);
   cur.synth.load(p);
-  for (const [k, ctl] of controls) ctl.set(p[k], false);
+  for (const [k, ctl] of controls) {
+    // The sound changes at once; the knobs turn to their new places so you see what moved.
+    const from = ctl.rotor?.style.transform;
+    ctl.set(p[k], false);
+    const to = ctl.rotor?.style.transform;
+    if (from && to !== from && !REDUCE) ctl.rotor.animate([{ transform: from }, { transform: to }], { duration: 520, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  }
   cur.presetName = name;
   cur.modified = false;
   renderPresetName();

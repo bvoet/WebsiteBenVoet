@@ -1392,3 +1392,11 @@ kbd {
 @keyframes module-in {
   from { opacity: 0; transform: translateY(24px) scale(0.97); }
 }
+
+/* The step under the playhead lifts as it plays. */
+.mstep, .dcell { transition: background 0.06s, translate 0.09s ease-out; }
+.mstep.is-playing, .dcell.is-playing { translate: 0 -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mstep.is-playing, .dcell.is-playing { translate: none; }
+}

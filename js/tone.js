@@ -443,7 +443,14 @@ async function ask(e, feedback = '') {
   if (!result.hidden) result.classList.add('is-stale');
   const t0 = performance.now();
   const doing = feedback ? 'Adjusting the settings' : 'Working out the settings';
-  const tick = () => say(`${doing}… ${Math.round((performance.now() - t0) / 1000)} s`);
+  // While Gemini works, a small knob idles back and forth beside the count (and the stale
+  // answer's knobs do too, css/tone.css), like someone dialling in a sound.
+  const dial = svgEl('svg', { class: 'status__dial', viewBox: '0 0 48 48', 'aria-hidden': 'true' });
+  dial.append(svgEl('circle', { class: 'knob__cap', cx: 24, cy: 24, r: 17 }), svgEl('line', { class: 'knob__ptr', x1: 24, y1: 24, x2: 24, y2: 10 }));
+  const line = document.createTextNode('');
+  say('');
+  status.append(dial, line);
+  const tick = () => { line.data = `${doing}… ${Math.round((performance.now() - t0) / 1000)} s`; };
   tick();
   const timer = setInterval(tick, 1000);
 

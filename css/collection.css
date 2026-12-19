@@ -376,3 +376,6 @@ button.g:active { background: var(--tile-2); }
 @keyframes ring-pop {
   from { opacity: 0; transform: scale(0.5) rotate(-90deg); }
 }
+
+/* The vanishing point eases after the cursor (js/collection.js wireFlow). */
+.flow { transition: perspective-origin 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
