@@ -2,8 +2,6 @@
    name sits large above it with its notes, and play controls on the right. */
 
 .fb {
-  max-width: 1440px;
-  margin: 0 auto;
   padding: clamp(24px, 5vh, 56px) max(22px, calc(50vw - 640px)) 0;
 }
 
