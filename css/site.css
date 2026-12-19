@@ -169,114 +169,142 @@ html {
   font-weight: 600;
 }
 
+/* The menu button and the sheet of tools it drops down: phones, and every
+   width on tool pages, whose bar holds the tool's own switches instead. */
 .site-bar__menu {
-  display: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
 }
 
-/* Desktop: the popover nav is simply the row of links. */
-@media (min-width: 900px) {
-  .site-bar__tools[popover] {
-    position: static;
-    inset: auto;
-    width: auto;
-    height: auto;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    background: none;
-    color: inherit;
-  }
-
-  .site-bar__tools[popover]:not(:popover-open) {
-    display: flex;
-  }
+.site-bar__menu svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
-/* Narrower: a menu button drops the tools down in a full-width sheet. */
-@media (max-width: 899px) {
-  .site-bar__menu {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    margin-right: -10px;
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background: none;
-    color: var(--ink);
-    cursor: pointer;
-  }
+.site-bar__menu:active {
+  background: var(--paper-2);
+}
 
-  .site-bar__menu svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-  }
+.site-bar__tools[popover] {
+  position: fixed;
+  inset: var(--bar-space) 0 auto;
+  width: auto;
+  max-height: calc(100dvh - var(--bar-space));
+  margin: 0;
+  padding: 12px max(22px, calc(50vw - 640px), env(safe-area-inset-left)) 28px;
+  overflow: auto;
+  border: 0;
+  background: #161617;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  color: var(--ink);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), overlay 0.35s allow-discrete, display 0.35s allow-discrete;
+}
 
-  .site-bar__menu:active {
-    background: var(--paper-2);
-  }
+.site-bar__tools[popover]:popover-open {
+  display: flex;
+}
 
-  .site-bar__tools[popover] {
-    position: fixed;
-    inset: var(--bar-space) 0 auto;
-    width: auto;
-    max-height: calc(100dvh - var(--bar-space));
-    margin: 0;
-    padding: 12px max(22px, env(safe-area-inset-left)) 28px;
-    overflow: auto;
-    border: 0;
-    background: #161617;
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
-    color: var(--ink);
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    opacity: 1;
-    transform: none;
-    transition: opacity 0.25s var(--ease), transform 0.35s var(--ease), overlay 0.35s allow-discrete, display 0.35s allow-discrete;
-  }
-
+@starting-style {
   .site-bar__tools[popover]:popover-open {
-    display: flex;
-  }
-
-  @starting-style {
-    .site-bar__tools[popover]:popover-open {
-      opacity: 0;
-      transform: translateY(-12px);
-    }
-  }
-
-  /* Closed, it must leave the page: .site-bar__tools' display: flex would otherwise keep
-     its invisible links over the top of the page, catching taps. */
-  .site-bar__tools[popover]:not(:popover-open) {
-    display: none;
     opacity: 0;
     transform: translateY(-12px);
   }
+}
 
-  .site-bar__tools[popover]::backdrop {
-    background: rgb(0 0 0 / 0.5);
+/* Closed, it must leave the page: .site-bar__tools' display: flex would otherwise keep
+   its invisible links over the top of the page, catching taps. */
+.site-bar__tools[popover]:not(:popover-open) {
+  display: none;
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+.site-bar__tools[popover]::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.site-bar__tools[popover] a {
+  padding: 10px 0;
+  border-radius: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  opacity: 1;
+}
+
+.site-bar__tools[popover] a + a {
+  border-top: 1px solid var(--rule);
+}
+
+/* Desktop pages without a tool bar: the popover nav is simply the row of links. */
+@media (min-width: 900px) {
+  .site-bar:not(:has(.tbar)) .site-bar__menu {
+    display: none;
   }
 
-  .site-bar__tools a {
-    padding: 10px 0;
-    border-radius: 0;
-    font-size: 24px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+  .site-bar:not(:has(.tbar)) .site-bar__tools[popover] {
+    position: static;
+    inset: auto;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: inherit;
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+    transition: none;
+  }
+
+  .site-bar:not(:has(.tbar)) .site-bar__tools[popover]:not(:popover-open) {
+    display: flex;
     opacity: 1;
+    transform: none;
   }
 
-  .site-bar__tools a + a {
-    border-top: 1px solid var(--rule);
+  .site-bar:not(:has(.tbar)) .site-bar__tools[popover] a {
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 400;
+    letter-spacing: normal;
+    opacity: 0.8;
+  }
+
+  .site-bar:not(:has(.tbar)) .site-bar__tools[popover] a + a {
+    border-top: 0;
+  }
+
+  .site-bar:not(:has(.tbar)) .site-bar__tools[popover] a[aria-current='page'] {
+    opacity: 1;
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .site-bar:not(:has(.tbar)) .site-bar__tools[popover] a:hover {
+    opacity: 1;
   }
 }
 
@@ -356,24 +384,32 @@ html {
    that change the whole tool on the right. The instrument owns the first
    screen; how-to notes sit in quiet columns at the bottom. */
 
-body:has(.tbar) .site-bar {
-  position: relative;
+/* One bar: the site's mark, the tool's name and switches, then the menu
+   with the other tools. The tool's bar sits inside .site-bar. */
+body:has(.site-bar .tbar) {
+  --bar-space: 52px;
+}
+
+.site-bar:has(.tbar) {
+  gap: 14px;
+  height: auto;
+  min-height: var(--bar-space);
+}
+
+.site-bar:has(.tbar) .site-bar__home {
+  gap: 0;
+  margin-right: 0;
+  font-size: 0; /* the mark alone; "Ben Voet" stays its accessible name */
 }
 
 .tbar {
-  position: sticky;
-  top: 0;
-  z-index: 90;
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  min-height: 52px;
-  padding: 8px max(22px, calc(50vw - 640px));
-  background: rgb(0 0 0 / 0.72);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  font-family: var(--font);
+  min-width: 0;
+  padding: 8px 0;
 }
 
 .tbar__title {
@@ -490,11 +526,26 @@ body:has(.tbar) .site-bar {
   transform: scale(0.94);
 }
 
-/* Narrow screens: the bar scrolls with the page and its controls wrap. */
+/* Narrow screens: the bar scrolls with the page; under the mark and the
+   menu come the tool's name, large, and its controls. */
 @media (max-width: 760px) {
-  .tbar {
+  .site-bar:has(.tbar) {
     position: relative;
-    padding-block: 12px;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    padding-bottom: 12px;
+  }
+
+  .site-bar:has(.tbar) .site-bar__home {
+    gap: 9px;
+    margin-right: auto;
+    font-size: 15px;
+  }
+
+  .tbar {
+    flex: 1 0 100%;
+    order: 1;
+    padding: 4px 0 0;
   }
 
   .tbar__title {

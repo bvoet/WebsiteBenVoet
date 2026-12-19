@@ -12,13 +12,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261218s" />
+  <link rel="stylesheet" href="../css/site.css?v=20261219a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261218k" />
   <link rel="stylesheet" href="../css/tone.css?v=20261218s" />
 </head>
 <body class="t-tone">
   <header class="site-bar">
     <a class="site-bar__home" href="../">Ben Voet</a>
+    <nav class="tbar" aria-label="Tone Match settings">
+      <h1 class="tbar__title">Tone Match</h1>
+      <label class="tbar__group">
+        <span class="tbar__label">Guitar</span>
+        <select class="select" id="guitar" form="ask">
+          <option value="lp">Les Paul</option>
+          <option value="tele">Telecaster Thinline</option>
+          <option value="">Another guitar</option>
+        </select>
+      </label>
+    </nav>
     <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
     <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
       <a href="../lab/">Synth Lab</a>
@@ -32,17 +43,6 @@
       <a href="../collection/">Collection</a>
     </nav>
   </header>
-  <nav class="tbar" aria-label="Tone Match settings">
-    <h1 class="tbar__title">Tone Match</h1>
-    <label class="tbar__group">
-      <span class="tbar__label">Guitar</span>
-      <select class="select" id="guitar" form="ask">
-        <option value="lp">Les Paul</option>
-        <option value="tele">Telecaster Thinline</option>
-        <option value="">Another guitar</option>
-      </select>
-    </label>
-  </nav>
 
   <main class="tone">
     <form class="ask" id="ask">

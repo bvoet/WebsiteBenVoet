@@ -12,13 +12,32 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261218s" />
+  <link rel="stylesheet" href="../css/site.css?v=20261219a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261218k" />
   <link rel="stylesheet" href="../css/fretboard.css?v=20261218r" />
 </head>
 <body class="t-fret">
   <header class="site-bar">
     <a class="site-bar__home" href="../">Ben Voet</a>
+    <nav class="tbar" aria-label="Fretboard settings">
+      <h1 class="tbar__title">Fretboard</h1>
+      <div class="seg-ctl" role="group" aria-label="Show">
+        <button type="button" data-mode="scale" aria-pressed="true">Scale</button>
+        <button type="button" data-mode="chord" aria-pressed="false">Chord</button>
+      </div>
+      <label class="tbar__group">
+        <span class="sr-only">Root</span>
+        <select class="select" id="root"></select>
+      </label>
+      <label class="tbar__group">
+        <span class="sr-only" id="type-label">Scale</span>
+        <select class="select" id="type"></select>
+      </label>
+      <label class="tbar__group">
+        <span class="tbar__label">Tuning</span>
+        <select class="select" id="tuning"></select>
+      </label>
+    </nav>
     <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
     <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
       <a href="../lab/">Synth Lab</a>
@@ -32,25 +51,6 @@
       <a href="../collection/">Collection</a>
     </nav>
   </header>
-  <nav class="tbar" aria-label="Fretboard settings">
-    <h1 class="tbar__title">Fretboard</h1>
-    <div class="seg-ctl" role="group" aria-label="Show">
-      <button type="button" data-mode="scale" aria-pressed="true">Scale</button>
-      <button type="button" data-mode="chord" aria-pressed="false">Chord</button>
-    </div>
-    <label class="tbar__group">
-      <span class="sr-only">Root</span>
-      <select class="select" id="root"></select>
-    </label>
-    <label class="tbar__group">
-      <span class="sr-only" id="type-label">Scale</span>
-      <select class="select" id="type"></select>
-    </label>
-    <label class="tbar__group">
-      <span class="tbar__label">Tuning</span>
-      <select class="select" id="tuning"></select>
-    </label>
-  </nav>
 
   <main class="fb">
     <header class="fb__head">

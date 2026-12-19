@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&amp;family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261218s" />
+  <link rel="stylesheet" href="../css/site.css?v=20261219a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261218k" />
   <link rel="stylesheet" href="../css/songbook.css?v=20261218s" />
   <script>
@@ -23,6 +23,20 @@
 <body class="t-dylanchords">
   <header class="site-bar">
     <a class="site-bar__home" href="../">Ben Voet</a>
+    <nav class="tbar" aria-label="Dylanchords">
+      <h1 class="tbar__title">Dylanchords</h1>
+      <label class="search-box">
+        <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="m11 11 3.5 3.5" /></svg>
+        <span class="sr-only">Search</span>
+        <input type="search" id="search-input" class="search-input" placeholder="Songs, albums, lyrics, chords" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+        <button id="search-clear" class="search-clear" type="button" aria-label="Clear search"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="2.2"/></svg></button>
+        <kbd class="search-hint" aria-hidden="true">/</kbd>
+      </label>
+      <div class="seg-ctl" role="group" aria-label="Browse">
+        <button class="tab-btn active" data-tab="album" type="button">Albums</button>
+        <button class="tab-btn" data-tab="az" type="button">A–Z</button>
+      </div>
+    </nav>
     <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
     <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
       <a href="../lab/">Synth Lab</a>
@@ -36,20 +50,6 @@
       <a href="../collection/">Collection</a>
     </nav>
   </header>
-  <nav class="tbar" aria-label="Dylanchords">
-    <h1 class="tbar__title">Dylanchords</h1>
-    <label class="search-box">
-      <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="m11 11 3.5 3.5" /></svg>
-      <span class="sr-only">Search</span>
-      <input type="search" id="search-input" class="search-input" placeholder="Songs, albums, lyrics, chords" autocomplete="off" spellcheck="false" enterkeyhint="search" />
-      <button id="search-clear" class="search-clear" type="button" aria-label="Clear search"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="2.2"/></svg></button>
-      <kbd class="search-hint" aria-hidden="true">/</kbd>
-    </label>
-    <div class="seg-ctl" role="group" aria-label="Browse">
-      <button class="tab-btn active" data-tab="album" type="button">Albums</button>
-      <button class="tab-btn" data-tab="az" type="button">A–Z</button>
-    </div>
-  </nav>
   <div class="room">
 
     <header class="book-head">

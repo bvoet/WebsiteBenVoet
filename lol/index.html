@@ -12,12 +12,25 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261218s" />
+  <link rel="stylesheet" href="../css/site.css?v=20261219a" />
   <link rel="stylesheet" href="../css/lol.css?v=20261218s" />
 </head>
 <body class="t-lol">
   <header class="site-bar">
     <a class="site-bar__home" href="../">Ben Voet</a>
+    <nav class="tbar" aria-label="Find a matchup">
+      <h1 class="tbar__title">Top Lane Matchups</h1>
+      <label class="search">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="m11 11 3.5 3.5" /></svg>
+        <span class="sr-only">Enemy champion</span>
+        <input id="search" type="search" placeholder="Enemy champion" autocomplete="off" spellcheck="false" enterkeyhint="search" autofocus />
+      </label>
+      <div class="seg-ctl" role="group" aria-label="Filter by pick">
+        <button type="button" class="chip is-on" data-filter="all">All</button>
+        <button type="button" class="chip" data-filter="olaf">Olaf</button>
+        <button type="button" class="chip" data-filter="illaoi">Illaoi</button>
+      </div>
+    </nav>
     <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
     <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
       <a href="../lab/">Synth Lab</a>
@@ -31,19 +44,6 @@
       <a href="../collection/">Collection</a>
     </nav>
   </header>
-  <nav class="tbar" aria-label="Find a matchup">
-    <h1 class="tbar__title">Top Lane Matchups</h1>
-    <label class="search">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="m11 11 3.5 3.5" /></svg>
-      <span class="sr-only">Enemy champion</span>
-      <input id="search" type="search" placeholder="Enemy champion" autocomplete="off" spellcheck="false" enterkeyhint="search" autofocus />
-    </label>
-    <div class="seg-ctl" role="group" aria-label="Filter by pick">
-      <button type="button" class="chip is-on" data-filter="all">All</button>
-      <button type="button" class="chip" data-filter="olaf">Olaf</button>
-      <button type="button" class="chip" data-filter="illaoi">Illaoi</button>
-    </div>
-  </nav>
 
   <main class="lol">
     <div class="lol__list">

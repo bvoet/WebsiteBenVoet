@@ -12,12 +12,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261218s" />
+  <link rel="stylesheet" href="../css/site.css?v=20261219a" />
   <link rel="stylesheet" href="../css/synthlab.css?v=20261218v" />
 </head>
 <body class="t-lab">
   <header class="site-bar">
     <a class="site-bar__home" href="../">Ben Voet</a>
+    <div class="tbar">
+      <h1 class="tbar__title">Synth Lab</h1>
+      <nav class="rack-tabs seg-ctl" id="rack-tabs" aria-label="Instruments"></nav>
+      <div class="utils">
+        <button type="button" class="hw-btn hw-btn--led" id="midi" title="Connect a MIDI keyboard"><span class="led" aria-hidden="true"></span>MIDI</button>
+        <button type="button" class="hw-btn hw-btn--led" id="guitar" aria-pressed="false" title="Play with your guitar, best through a cable into an audio interface such as the GP-200 over USB; one note at a time"><span class="led" aria-hidden="true"></span>Guitar</button>
+        <select id="guitar-input" class="hw-select hw-select--input" aria-label="Guitar input" hidden></select>
+        <button type="button" class="hw-btn hw-btn--warn" id="panic" title="Stop all sound">Panic</button>
+        <button type="button" class="power" id="power" aria-pressed="false" title="Power">
+          <span class="power__led" aria-hidden="true"></span>
+          <span class="power__label">Power</span>
+        </button>
+      </div>
+    </div>
     <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
     <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
       <a href="../lab/" aria-current="page">Synth Lab</a>
@@ -30,20 +44,6 @@
       <a href="../tone/">Tone Match</a>
       <a href="../collection/">Collection</a>
     </nav>
-  </header>
-  <header class="tbar">
-    <h1 class="tbar__title">Synth Lab</h1>
-    <nav class="rack-tabs seg-ctl" id="rack-tabs" aria-label="Instruments"></nav>
-    <div class="utils">
-      <button type="button" class="hw-btn hw-btn--led" id="midi" title="Connect a MIDI keyboard"><span class="led" aria-hidden="true"></span>MIDI</button>
-      <button type="button" class="hw-btn hw-btn--led" id="guitar" aria-pressed="false" title="Play with your guitar, best through a cable into an audio interface such as the GP-200 over USB; one note at a time"><span class="led" aria-hidden="true"></span>Guitar</button>
-      <select id="guitar-input" class="hw-select hw-select--input" aria-label="Guitar input" hidden></select>
-      <button type="button" class="hw-btn hw-btn--warn" id="panic" title="Stop all sound">Panic</button>
-      <button type="button" class="power" id="power" aria-pressed="false" title="Power">
-        <span class="power__led" aria-hidden="true"></span>
-        <span class="power__label">Power</span>
-      </button>
-    </div>
   </header>
   <div class="room">
 

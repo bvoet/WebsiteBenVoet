@@ -13,13 +13,43 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261218s" />
+  <link rel="stylesheet" href="../css/site.css?v=20261219a" />
   <link rel="stylesheet" href="../css/tools.css?v=20261218k" />
   <link rel="stylesheet" href="../css/kana.css?v=20261218s" />
 </head>
 <body class="t-kana" data-mode="drill">
   <header class="site-bar">
     <a class="site-bar__home" href="../">Ben Voet</a>
+    <nav class="tbar" aria-label="Kana settings">
+      <h1 class="tbar__title">Kana</h1>
+      <div class="seg-ctl" role="group" aria-label="Mode">
+        <button type="button" data-set="mode" data-value="chart" aria-pressed="false">Chart</button>
+        <button type="button" data-set="mode" data-value="drill" aria-pressed="true">Drill</button>
+        <button type="button" data-set="mode" data-value="quiz" aria-pressed="false">Quiz</button>
+        <button type="button" data-set="mode" data-value="words" aria-pressed="false">Words</button>
+      </div>
+      <div class="seg-ctl" role="group" aria-label="Script">
+        <button type="button" class="jp-btn" data-set="script" data-value="h" aria-pressed="true"><span lang="ja">ひらがな</span></button>
+        <button type="button" class="jp-btn" data-set="script" data-value="k" aria-pressed="false"><span lang="ja">カタカナ</span></button>
+        <button type="button" data-set="script" data-value="hk" aria-pressed="false">Both</button>
+      </div>
+      <label class="tbar__group">
+        <span class="sr-only">Font</span>
+        <select class="select" id="font">
+          <option value="textbook">Textbook</option>
+          <option value="gothic">Gothic</option>
+          <option value="pixel">Pixel</option>
+          <option value="mix">Mixed fonts</option>
+        </select>
+      </label>
+      <div class="tbar__group" role="group" aria-labelledby="lbl-voice">
+        <span class="tbar__label" id="lbl-voice">Voice</span>
+        <div class="seg-ctl">
+          <button type="button" data-set="voice" data-value="true" aria-pressed="false">On</button>
+          <button type="button" data-set="voice" data-value="false" aria-pressed="false">Off</button>
+        </div>
+      </div>
+    </nav>
     <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
     <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
       <a href="../lab/">Synth Lab</a>
@@ -33,36 +63,6 @@
       <a href="../collection/">Collection</a>
     </nav>
   </header>
-  <nav class="tbar" aria-label="Kana settings">
-    <h1 class="tbar__title">Kana</h1>
-    <div class="seg-ctl" role="group" aria-label="Mode">
-      <button type="button" data-set="mode" data-value="chart" aria-pressed="false">Chart</button>
-      <button type="button" data-set="mode" data-value="drill" aria-pressed="true">Drill</button>
-      <button type="button" data-set="mode" data-value="quiz" aria-pressed="false">Quiz</button>
-      <button type="button" data-set="mode" data-value="words" aria-pressed="false">Words</button>
-    </div>
-    <div class="seg-ctl" role="group" aria-label="Script">
-      <button type="button" class="jp-btn" data-set="script" data-value="h" aria-pressed="true"><span lang="ja">ひらがな</span></button>
-      <button type="button" class="jp-btn" data-set="script" data-value="k" aria-pressed="false"><span lang="ja">カタカナ</span></button>
-      <button type="button" data-set="script" data-value="hk" aria-pressed="false">Both</button>
-    </div>
-    <label class="tbar__group">
-      <span class="sr-only">Font</span>
-      <select class="select" id="font">
-        <option value="textbook">Textbook</option>
-        <option value="gothic">Gothic</option>
-        <option value="pixel">Pixel</option>
-        <option value="mix">Mixed fonts</option>
-      </select>
-    </label>
-    <div class="tbar__group" role="group" aria-labelledby="lbl-voice">
-      <span class="tbar__label" id="lbl-voice">Voice</span>
-      <div class="seg-ctl">
-        <button type="button" data-set="voice" data-value="true" aria-pressed="false">On</button>
-        <button type="button" data-set="voice" data-value="false" aria-pressed="false">Off</button>
-      </div>
-    </div>
-  </nav>
 
   <main class="kana">
     <p class="voice-note" id="voice-note" hidden>
