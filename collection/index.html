@@ -13,12 +13,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261219a" />
-  <link rel="stylesheet" href="../css/collection.css?v=20261218l" />
+  <link rel="stylesheet" href="../css/site.css?v=20261219b" />
+  <link rel="stylesheet" href="../css/collection.css?v=20261219a" />
 </head>
 <body class="t-collection">
   <header class="site-bar">
     <a class="site-bar__home" href="../">Ben Voet</a>
+    <nav class="nav tbar" aria-label="Collection">
+      <span class="nav__title">Collection</span>
+      <label class="search">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="m11 11 3.5 3.5" /></svg>
+        <input id="f-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Search" aria-label="Search records by artist, title, label or genre" />
+      </label>
+      <a class="nav__link" href="#artists">Artists</a>
+      <a class="nav__link" href="#gear">Gear</a>
+      <button class="nav__btn" type="button" id="sign-in">Sign in</button>
+      <button class="nav__btn" type="button" id="sign-out" hidden>Sign out</button>
+    </nav>
     <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
     <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
       <a href="../lab/">Synth Lab</a>
@@ -32,17 +43,6 @@
       <a href="../collection/" aria-current="page">Collection</a>
     </nav>
   </header>
-  <nav class="nav" aria-label="Collection">
-    <span class="nav__title">Collection</span>
-    <label class="search">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="m11 11 3.5 3.5" /></svg>
-      <input id="f-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Search" aria-label="Search records by artist, title, label or genre" />
-    </label>
-    <a class="nav__link" href="#artists">Artists</a>
-    <a class="nav__link" href="#gear">Gear</a>
-    <button class="nav__btn" type="button" id="sign-in">Sign in</button>
-    <button class="nav__btn" type="button" id="sign-out" hidden>Sign out</button>
-  </nav>
 
   <main>
     <header class="hero">

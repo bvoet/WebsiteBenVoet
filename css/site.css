@@ -396,6 +396,17 @@ body:has(.site-bar .tbar) {
   min-height: var(--bar-space);
 }
 
+/* When the switches wrap to a second row, the mark and the menu stay on the first. */
+.site-bar:has(.tbar) .site-bar__home {
+  align-self: flex-start;
+  margin-top: calc(var(--bar-space) / 2 - 9px);
+}
+
+.site-bar:has(.tbar) .site-bar__menu {
+  align-self: flex-start;
+  margin-top: calc(var(--bar-space) / 2 - 20px);
+}
+
 .site-bar:has(.tbar) .site-bar__home {
   gap: 0;
   margin-right: 0;

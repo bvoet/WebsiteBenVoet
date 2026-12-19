@@ -64,11 +64,6 @@
   gap: 10px;
 }
 
-.fb__sound {
-  min-height: 36px;
-  font-size: 14px;
-}
-
 .fb__play {
   min-height: 40px;
   padding: 0 20px 0 16px;
@@ -86,16 +81,13 @@
 /* ── Neck ──────────────────────────────────────────────────────────── */
 
 .neck-scroll {
-  overflow-x: auto;
   margin: 0 -8px;
   padding: 8px 8px 12px;
-  scrollbar-color: #3a3a3c transparent;
 }
 
 .neck {
   display: grid;
   grid-template-rows: repeat(6, clamp(38px, 5.6vh, 52px)) 32px;
-  min-width: 900px;
 }
 
 /* The board: one flat dark plane, rounded at the body end. */
@@ -140,6 +132,58 @@
   height: var(--gauge);
   background: #8e8e93;
   pointer-events: none;
+}
+
+/* Phones: the neck stands up, nut on top and low E on the left, like a
+   chord box, so every fret fits without scrolling. js/fretboard.js places
+   the cells; these turn the lines. */
+.neck.is-vertical {
+  grid-template-rows: none;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.neck.is-vertical .neck__board {
+  grid-row: 3 / -1;
+  grid-column: 2 / -1;
+  border-radius: 0 0 18px 18px;
+}
+
+.neck.is-vertical .neck__nut {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  border-right: 0;
+  border-bottom: 6px solid #d1d1d6;
+  border-radius: 0 0 2px 2px;
+}
+
+.neck.is-vertical .neck__fret {
+  grid-row: auto;
+  grid-column: 2 / -1;
+  flex-direction: row;
+  justify-content: space-evenly;
+  gap: 0;
+  border-right: 0;
+  border-bottom: 2px solid #48484a;
+}
+
+.neck.is-vertical .neck__fret:last-of-type {
+  border-bottom-color: transparent;
+}
+
+.neck.is-vertical .neck__string {
+  grid-row: 2 / -1;
+  grid-column: auto;
+  align-self: stretch;
+  justify-self: center;
+  width: var(--gauge);
+  height: auto;
+}
+
+.neck.is-vertical .neck__num {
+  padding: 0 10px 0 0;
+  align-self: center;
+  text-align: right;
 }
 
 .neck__open {
@@ -344,27 +388,16 @@
   font-size: 14px;
 }
 
-@media (max-width: 600px) {
-  .fb__side {
-    width: 100%;
-  }
-
-  .fb__sound {
-    flex: 1;
-  }
-
-  .neck {
-    grid-template-rows: repeat(6, 40px) 28px;
-    min-width: 760px;
-  }
-
-  .neck__fret {
-    gap: 68px;
-  }
-
+@media (max-width: 900px) {
   .spot__dot {
     width: 28px;
     height: 28px;
     font-size: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .fb__side {
+    width: 100%;
   }
 }

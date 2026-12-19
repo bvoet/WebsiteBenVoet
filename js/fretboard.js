@@ -1,17 +1,16 @@
 // FB-8: scales and chords on a guitar neck, in any tuning.
-// Notes play through Synth Lab instruments (no DOM inside the synths).
+// Notes play as a plucked guitar string (guitar-pluck.js) through AudioEngine.
 
 import { TUNINGS, STANDARD, ROOTS, parseTuning, tuningLabel, pitchClass, spell, intervalSemis, bestRoot, octaveOf } from './music.js';
 import { libraryFingering, diagramSVG, parseFret } from '../songx/js/chords.js';
 import { AudioEngine } from './engine/audio-engine.js';
-import subtractive from './synths/subtractive.js';
-import fm from './synths/fm.js';
+import { createGuitar } from './guitar-pluck.js?v=20261219a';
 
 const $ = (id) => document.getElementById(id);
 const els = {
   root: $('root'), type: $('type'), typeLabel: $('type-label'), tuning: $('tuning'),
   name: $('name'), rowNotes: $('row-notes'), rowIvs: $('row-ivs'),
-  neck: $('neck'), sound: $('sound'), play: $('play'), playText: $('play-text'),
+  neck: $('neck'), play: $('play'), playText: $('play-text'),
   diatonic: $('diatonic'), diatonicChips: $('diatonic-chips'),
   shape: $('shape'), shapeSvg: $('shape-svg'), shapeNote: $('shape-note'),
 };
@@ -56,17 +55,6 @@ const CHORDS = {
   'aug': ['aug', 'augmented', ['1', '3', '#5']],
 };
 
-const SOUNDS = [
-  { id: 'pluck', name: 'Pluck · SL-1', def: subtractive, patch: {
-    osc1Wave: 'sawtooth', osc2Wave: 'square', osc2Oct: 0, osc2Fine: 6, osc1Level: 0.8, osc2Level: 0.3,
-    cutoff: 1300, resonance: 0.12, envAmount: 0.5, keyTrack: 0.6,
-    fAttack: 0.001, fDecay: 0.35, fSustain: 0.05, fRelease: 0.3,
-    aAttack: 0.002, aDecay: 1.4, aSustain: 0, aRelease: 0.6, reverbMix: 0.18, volume: 0.7,
-  } },
-  { id: 'epiano', name: 'E.Piano · FM-2', def: fm, preset: 'Tine E.Piano' },
-  { id: 'marimba', name: 'Marimba · FM-2', def: fm, preset: 'Exotica Marimba' },
-];
-
 // ─── State ───────────────────────────────────────────────────────────────
 
 const state = {
@@ -78,7 +66,6 @@ const state = {
   tuningId: 'EADGBE',
   tuning: STANDARD,
   labels: 'notes',
-  sound: 'pluck',
 };
 
 const STORE_KEY = 'benvoet.fretboard';
@@ -119,14 +106,13 @@ function writeHash() {
 function loadPrefs() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-    if (SOUNDS.some((x) => x.id === s.sound)) state.sound = s.sound;
     if (parseTuning(s.tuning)) prefTuning = s.tuning;
   } catch { /* storage blocked or corrupt */ }
 }
 
 function savePrefs() {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ sound: state.sound, tuning: state.tuningId }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ tuning: state.tuningId }));
   } catch { /* storage blocked */ }
 }
 
@@ -194,7 +180,6 @@ function buildSelects() {
   if (!TUNINGS.some((t) => t.id === state.tuningId)) tun.push(`<option value="${state.tuningId}">${state.tuning.names.join(' ')}</option>`);
   els.tuning.innerHTML = tun.join('');
 
-  els.sound.innerHTML = SOUNDS.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
 }
 
 function buildTypeSelect() {
@@ -209,29 +194,52 @@ function buildTypeSelect() {
   }
 }
 
+// Phones get a standing neck (nut on top, low E on the left) so it fits.
+const upright = matchMedia('(max-width: 700px)');
+
 function buildNeck() {
   const t = state.tuning;
-  // Frets get narrower up the neck, like the real thing.
-  const cols = ['30px', '46px'];
-  for (let f = 1; f <= FRETS; f++) cols.push(`${(Math.pow(2, -f / 12) * 10).toFixed(3)}fr`);
-  els.neck.style.gridTemplateColumns = cols.join(' ');
+  const v = upright.matches;
+  els.neck.classList.toggle('is-vertical', v);
+  // A string's line and a fret's line, as grid row/column for either way up.
+  const at = (line, fret) => (v
+    ? `grid-column:${line + 2};grid-row:${fret + 2}`
+    : `grid-row:${line + 1};grid-column:${fret + 2}`);
+  const fretAt = (f) => (v ? `grid-row:${f + 2}` : `grid-column:${f + 2}`);
+  const numAt = (f) => (v ? `grid-column:1;grid-row:${f + 2}` : `grid-row:7;grid-column:${f + 2}`);
+  const openAt = (line) => (v ? `grid-row:1;grid-column:${line + 2}` : `grid-row:${line + 1};grid-column:1`);
+  const stringAt = (line) => (v ? `grid-column:${line + 2}` : `grid-row:${line + 1}`);
+
+  // Frets get shorter up the neck, like the real thing.
+  const frets = [];
+  for (let f = 1; f <= FRETS; f++) {
+    const k = Math.pow(2, -f / 12);
+    frets.push(v ? `${Math.max(36, Math.round(k * 66))}px` : `${(k * 10).toFixed(3)}fr`);
+  }
+  els.neck.style.gridTemplateColumns = v ? '30px repeat(6, 1fr)' : ['30px', '46px', ...frets, '14px'].join(' ');
+  els.neck.style.gridTemplateRows = v ? ['24px', '44px', ...frets].join(' ') : '';
 
   let html = '<div class="neck__board" aria-hidden="true"></div><div class="neck__nut" aria-hidden="true"></div>';
   for (let f = 1; f <= FRETS; f++) {
-    html += `<div class="neck__fret" style="grid-column:${f + 2}" aria-hidden="true">${'<i></i>'.repeat(INLAYS[f] || 0)}</div>`;
-    html += `<div class="neck__num${INLAYS[f] ? ' is-marked' : ''}" style="grid-column:${f + 2}" aria-hidden="true">${f}</div>`;
+    html += `<div class="neck__fret" style="${fretAt(f)}" aria-hidden="true">${'<i></i>'.repeat(INLAYS[f] || 0)}</div>`;
+    html += `<div class="neck__num${INLAYS[f] ? ' is-marked' : ''}" style="${numAt(f)}" aria-hidden="true">${f}</div>`;
   }
-  for (let row = 0; row < 6; row++) {
-    const s = 5 - row; // high e on top, like tab
-    html += `<div class="neck__open" style="grid-row:${row + 1}">${t.names[s]}</div>`;
-    html += `<div class="neck__string" style="grid-row:${row + 1};--gauge:${(0.8 + s * 0.28).toFixed(2)}px" aria-hidden="true"></div>`;
+  for (let s = 0; s < 6; s++) {
+    const line = v ? s : 5 - s; // flat: high e on top, like tab; upright: low E left, like a chord box
+    html += `<div class="neck__open" style="${openAt(line)}">${t.names[s]}</div>`;
+    html += `<div class="neck__string" style="${stringAt(line)};--gauge:${(0.8 + s * 0.28).toFixed(2)}px" aria-hidden="true"></div>`;
     for (let f = 0; f <= FRETS; f++) {
       const midi = t.midi[s] + f;
-      html += `<button type="button" class="spot${f === 0 ? ' spot--open' : ''}" style="grid-row:${row + 1};grid-column:${f + 2}" data-s="${s}" data-f="${f}" data-midi="${midi}"><span class="spot__dot"></span></button>`;
+      html += `<button type="button" class="spot${f === 0 ? ' spot--open' : ''}" style="${at(line, f)}" data-s="${s}" data-f="${f}" data-midi="${midi}"><span class="spot__dot"></span></button>`;
     }
   }
   els.neck.innerHTML = html;
 }
+
+upright.addEventListener('change', () => {
+  buildNeck();
+  render();
+});
 
 function render() {
   const notes = currentNotes();
@@ -281,7 +289,6 @@ function render() {
   // Controls.
   els.root.value = String(state.pc);
   els.tuning.value = state.tuningId;
-  els.sound.value = state.sound;
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode));
   for (const b of document.querySelectorAll('[data-labels]')) b.setAttribute('aria-pressed', String(b.dataset.labels === state.labels));
   els.playText.textContent = state.mode === 'scale' ? 'Play scale' : 'Strum';
@@ -294,18 +301,11 @@ const spellAny = (midi) => SHARP_NAMES[midi % 12];
 // ─── Sound ───────────────────────────────────────────────────────────────
 
 const engine = new AudioEngine();
-const synths = new Map();
+let guitar = null;
 
 function currentSynth() {
-  let s = synths.get(state.sound);
-  if (!s) {
-    const def = SOUNDS.find((x) => x.id === state.sound);
-    s = def.def.create();
-    s.load(def.patch || def.def.PRESETS.find((p) => p.name === def.preset)?.patch || {});
-    synths.set(state.sound, s);
-  }
-  if (!s.ctx && engine.ctx) s.attach(engine);
-  return s;
+  guitar ||= createGuitar(engine);
+  return guitar;
 }
 
 /** Synchronous, so a note on the very first click is never lost. */
@@ -344,7 +344,7 @@ function playCurrent() {
     const low = state.tuning.midi[0];
     const root = low + ((state.pc - (low % 12) + 12) % 12);
     const semis = [...SCALES[state.scale][1].map(intervalSemis), 12];
-    playNotes(semis.map((s, i) => ({ midi: root + s, at: i * 0.24, dur: 0.3 })));
+    playNotes(semis.map((s, i) => ({ midi: root + s, at: i * 0.26, dur: 0.55 })));
     return;
   }
   const shape = chordShape();
@@ -355,7 +355,7 @@ function playCurrent() {
     const root = 48 + state.pc; // around C3
     notes = intervals().map((iv) => root + intervalSemis(iv));
   }
-  playNotes(notes.map((midi, i) => ({ midi, at: i * 0.035, dur: 1.8, vel: 0.7 })));
+  playNotes(notes.map((midi, i) => ({ midi, at: i * 0.03, dur: 3, vel: 0.7 })));
 }
 
 // ─── Events ──────────────────────────────────────────────────────────────
@@ -396,16 +396,11 @@ els.tuning.addEventListener('change', () => {
   render();
 });
 
-els.sound.addEventListener('change', () => {
-  state.sound = els.sound.value;
-  savePrefs();
-});
-
 els.play.addEventListener('click', playCurrent);
 
 els.neck.addEventListener('click', (e) => {
   const b = e.target.closest('.spot');
-  if (b) playNotes([{ midi: Number(b.dataset.midi), at: 0, dur: 0.9 }]);
+  if (b) playNotes([{ midi: Number(b.dataset.midi), at: 0, dur: 2 }]);
 });
 
 els.diatonicChips.addEventListener('click', (e) => {
@@ -422,7 +417,7 @@ els.diatonicChips.addEventListener('click', (e) => {
 
 // Stop anything still ringing when the page is hidden.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) for (const s of synths.values()) s.allNotesOff?.();
+  if (document.hidden) guitar?.allNotesOff();
 });
 
 // ─── Start ───────────────────────────────────────────────────────────────
@@ -441,4 +436,4 @@ applyHash();
 // Links and back/forward change the hash without a reload.
 window.addEventListener('hashchange', applyHash);
 
-window.fretboardLab = { state, engine, synths, playCurrent };
+window.fretboardLab = { state, engine, get guitar() { return guitar; }, playCurrent };

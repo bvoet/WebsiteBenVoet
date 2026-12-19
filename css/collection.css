@@ -36,14 +36,9 @@ a:hover { text-decoration: underline; }
 [hidden] { display: none !important; }
 .num { font-variant-numeric: tabular-nums; }
 
-/* ── Nav: the global nav scrolls away, this one stays ──────────────── */
+/* ── Nav: sits inside the site bar as its tool bar (site.css .tbar) ── */
 
-.site-bar { position: relative; z-index: 1; }
-
-.nav { position: sticky; top: 0; z-index: 50; height: var(--nav); display: flex; align-items: center; gap: 22px;
-  padding: 0 max(22px, calc(50vw - 560px)); padding-top: env(safe-area-inset-top);
-  height: calc(var(--nav) + env(safe-area-inset-top));
-  background: rgb(0 0 0 / 0.72); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.nav { flex-wrap: nowrap; gap: 22px; }
 .nav__title { font-weight: 600; font-size: 19px; letter-spacing: -0.02em; margin-right: auto; }
 .nav__link { color: var(--fg); opacity: 0.8; font-size: 13px; }
 .nav__link:hover { opacity: 1; text-decoration: none; }
@@ -322,7 +317,7 @@ button.g:active { background: var(--tile-2); }
 /* ── Phone ────────────────────────────────────────────────────────────── */
 
 @media (max-width: 760px) {
-  .nav { gap: 12px; padding-left: 16px; padding-right: 16px; }
+  .nav { gap: 12px; }
   .nav__link { display: none; }
   .nav__title { font-size: 17px; }
   .search, .search:focus-within { width: auto; flex: 1 1 auto; min-width: 0; }
@@ -346,9 +341,6 @@ button.g:active { background: var(--tile-2); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01s !important; animation: none !important; }
   .rise { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .nav { background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
   :root { --dim: #d1d1d6; --faint: #a1a1a6; --line: #48484a; }
