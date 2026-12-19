@@ -1380,3 +1380,15 @@ kbd {
     width: 200px;
   }
 }
+
+/* Switching instrument: its modules cascade in (--i from js/main.js buildPanel). */
+@media (prefers-reduced-motion: no-preference) {
+  .module {
+    animation: module-in 0.6s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+}
+
+@keyframes module-in {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+}

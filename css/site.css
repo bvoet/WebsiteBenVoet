@@ -655,3 +655,37 @@ body:has(.site-bar .tbar) {
 @keyframes tool-fade {
   from { opacity: 0; }
 }
+
+/* The tools menu: its links drop in one after another as it opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .site-bar__tools[popover]:popover-open a {
+    animation: menu-in 0.45s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  .site-bar__tools[popover]:popover-open a:nth-child(1) { animation-delay: 0.03s; }
+  .site-bar__tools[popover]:popover-open a:nth-child(2) { animation-delay: 0.06s; }
+  .site-bar__tools[popover]:popover-open a:nth-child(3) { animation-delay: 0.09s; }
+  .site-bar__tools[popover]:popover-open a:nth-child(4) { animation-delay: 0.12s; }
+  .site-bar__tools[popover]:popover-open a:nth-child(5) { animation-delay: 0.15s; }
+  .site-bar__tools[popover]:popover-open a:nth-child(6) { animation-delay: 0.18s; }
+  .site-bar__tools[popover]:popover-open a:nth-child(7) { animation-delay: 0.21s; }
+  .site-bar__tools[popover]:popover-open a:nth-child(8) { animation-delay: 0.24s; }
+  .site-bar__tools[popover]:popover-open a:nth-child(9) { animation-delay: 0.27s; }
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-14px); }
+}
+
+/* Cross-page: the landing page's big tool name flies into the tool's bar title, and the bar
+   itself stays put. */
+.site-bar { view-transition-name: site-bar; }
+.t-lab .tbar__title, .t-lab .nav__title { view-transition-name: name-lab; }
+.t-songx .tbar__title, .t-songx .nav__title { view-transition-name: name-songx; }
+.t-dylanchords .tbar__title, .t-dylanchords .nav__title { view-transition-name: name-dylanchords; }
+.t-tone .tbar__title, .t-tone .nav__title { view-transition-name: name-tone; }
+.t-tuner .tbar__title, .t-tuner .nav__title { view-transition-name: name-tuner; }
+.t-fret .tbar__title, .t-fret .nav__title { view-transition-name: name-fretboard; }
+.t-collection .tbar__title, .t-collection .nav__title { view-transition-name: name-collection; }
+.t-kana .tbar__title, .t-kana .nav__title { view-transition-name: name-kana; }
+.t-lol .tbar__title, .t-lol .nav__title { view-transition-name: name-lol; }
+::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }

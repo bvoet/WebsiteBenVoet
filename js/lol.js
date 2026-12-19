@@ -65,7 +65,7 @@ for (const m of MATCHUPS) m.verdict = verdict(m);
 
 const tiles = new Map();
 
-for (const m of MATCHUPS) {
+MATCHUPS.forEach((m, i) => {
   const v = m.verdict;
   const btn = el('button.tile', { type: 'button', 'data-id': m.id, 'aria-label': `${m.name}: pick ${MINE[v.pick].name}` },
     img(champImg(m.id), '', 'tile__img', 64),
@@ -77,9 +77,10 @@ for (const m of MATCHUPS) {
   );
   btn.addEventListener('click', () => select(m.id, { scroll: true }));
   const li = el('li', {}, btn);
+  li.style.setProperty('--i', Math.min(i, 24)); // the wave (css/lol.css)
   tiles.set(m.id, { li, btn, m });
   grid.append(li);
-}
+});
 
 // ─── Filtering ────────────────────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 // Dylanchords, the Bob Dylan songbook. The page itself is js/songbook.js.
-import { start } from '../../js/songbook.js?v=20261219b';
+import { start } from '../../js/songbook.js?v=20261219c';
 import * as chords from './chords.js';
 
 start({

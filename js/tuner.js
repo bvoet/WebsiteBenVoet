@@ -206,6 +206,11 @@ function render() {
 
 function setFlags(cents) {
   const on = cents != null;
+  // Landing in tune: the note jumps once, so you feel the lock without staring at the needle.
+  const lock = on && Math.abs(cents) <= IN_TUNE;
+  if (lock && !els.ok.classList.contains('is-on') && !reduceMotion) {
+    els.note.parentElement.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }], { duration: 420, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
+  }
   els.ok.classList.toggle('is-on', on && Math.abs(cents) <= IN_TUNE);
   els.flat.classList.toggle('is-on', on && cents < -IN_TUNE);
   els.sharp.classList.toggle('is-on', on && cents > IN_TUNE);

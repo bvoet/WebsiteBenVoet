@@ -345,3 +345,34 @@ button.g:active { background: var(--tile-2); }
 @media (prefers-contrast: more) {
   :root { --dim: #d1d1d6; --faint: #a1a1a6; --line: #48484a; }
 }
+
+/* The gear columns come up one after another when their section scrolls in. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise.is-in .gear > * {
+    animation: gear-in 0.8s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  .rise.is-in .gear > :nth-child(1) { animation-delay: 0.23s; }
+  .rise.is-in .gear > :nth-child(2) { animation-delay: 0.31s; }
+  .rise.is-in .gear > :nth-child(3) { animation-delay: 0.39s; }
+  .rise.is-in .gear > :nth-child(4) { animation-delay: 0.47s; }
+  .rise.is-in .gear > :nth-child(5) { animation-delay: 0.55s; }
+  .rise.is-in .gear > :nth-child(6) { animation-delay: 0.63s; }
+  .rise.is-in .gear > :nth-child(7) { animation-delay: 0.71s; }
+  .rise.is-in .gear > :nth-child(8) { animation-delay: 0.79s; }
+}
+
+@keyframes gear-in {
+  from { opacity: 0; transform: translateY(40px) scale(0.94); }
+}
+
+/* The artist rings pop as they fill. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise.is-in .ar .ring {
+    animation: ring-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    animation-delay: var(--dl, 0s);
+  }
+}
+
+@keyframes ring-pop {
+  from { opacity: 0; transform: scale(0.5) rotate(-90deg); }
+}

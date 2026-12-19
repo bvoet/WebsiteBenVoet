@@ -707,3 +707,15 @@ body[data-mode='words'] .typebox__in {
     min-width: 0;
   }
 }
+
+/* Opening the chart: the cells come in as a wave. */
+@media (prefers-reduced-motion: no-preference) {
+  .chart__grid > * {
+    animation: cell-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+    animation-delay: calc(var(--k, 0) * 9ms);
+  }
+}
+
+@keyframes cell-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.8); }
+}

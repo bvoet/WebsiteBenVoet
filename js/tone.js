@@ -240,6 +240,13 @@ function drawDevice() {
       return li;
     }),
   );
+  // The blocks come in left to right, in signal order.
+  if (!reduce.matches) {
+    [...chain.children].forEach((li, k) => li.animate(
+      [{ opacity: 0, transform: 'translateX(-28px) scale(0.9)' }, { opacity: 1, transform: 'none' }],
+      { duration: 520, delay: k * 80, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
+    ));
+  }
   chain.classList.toggle('chain--long', chain.children.length > 5);
   chain.scrollLeft = 0;
   more();

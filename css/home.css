@@ -754,3 +754,15 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
   .digit__strip { transition: none; }
   .tool__art *, .peek__art * { transition: none !important; animation: none !important; }
 }
+
+/* Opening a tool, its name flies from this list into the tool's bar (a cross-page view
+   transition; css/site.css names the title on the other side). */
+#lab .tool__name { view-transition-name: name-lab; }
+#songx .tool__name { view-transition-name: name-songx; }
+#dylanchords .tool__name { view-transition-name: name-dylanchords; }
+#tone .tool__name { view-transition-name: name-tone; }
+#tuner .tool__name { view-transition-name: name-tuner; }
+#fretboard .tool__name { view-transition-name: name-fretboard; }
+#collection .tool__name { view-transition-name: name-collection; }
+#kana .tool__name { view-transition-name: name-kana; }
+#lol .tool__name { view-transition-name: name-lol; }

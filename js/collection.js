@@ -1128,6 +1128,7 @@ function coverEl(r) {
   return node;
 }
 
+let flowIn = false;
 function renderFlow(all) {
   const q = $('f-q').value.trim().toLocaleLowerCase();
   const was = order[Math.round(pos)]?.id;
@@ -1149,6 +1150,17 @@ function renderFlow(all) {
     if (!(owner && !r.is_public)) node.querySelector('.c__tag')?.remove();
     flow.append(node); // in shelf order
   });
+  // The first time the shelf fills, the records fly in from the right, nearest first. The
+  // translate property, so the flow's own transforms stay untouched.
+  if (!flowIn && order.length && !reduce) {
+    flowIn = true;
+    for (const node of covers.values()) {
+      if (node.index > 12) continue;
+      node.animate([{ translate: '80vw 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], {
+        duration: 1100, delay: 120 + node.index * 70, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards',
+      });
+    }
+  }
 
   const n = order.length;
   const i = order.findIndex((r) => r.id === was);
@@ -1918,6 +1930,19 @@ function wire() {
       if (!e.isIntersecting) continue;
       e.target.classList.add('is-in');
       io.unobserve(e.target);
+      // The counts run up with their bars.
+      if (!reduce) {
+        for (const n of e.target.querySelectorAll('.bar__n')) {
+          const to = Number(n.textContent);
+          const t0 = performance.now();
+          const step = (now) => {
+            const u = Math.min(1, (now - t0) / 1100);
+            n.textContent = String(Math.round(to * (1 - (1 - u) ** 3)));
+            if (u < 1) requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }
+      }
     }
   }, { rootMargin: '0px 0px -12% 0px' });
   for (const node of document.querySelectorAll('.s')) {

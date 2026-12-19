@@ -244,7 +244,23 @@ function renderAlbumView() {
     card.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return; // allow open in new tab
       e.preventDefault();
-      openAlbum(album, true);
+      // The cover grows out of the grid into the album's sleeve (same-page view transition).
+      const small = card.querySelector('.album-cover');
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        openAlbum(album, true);
+        return;
+      }
+      small.style.viewTransitionName = 'sleeve';
+      const vt = document.startViewTransition(() => {
+        small.style.viewTransitionName = '';
+        openAlbum(album, true);
+        const big = document.querySelector('.album-cover--large');
+        if (big) big.style.viewTransitionName = 'sleeve';
+      });
+      vt.finished.finally(() => {
+        const big = document.querySelector('.album-cover--large');
+        if (big) big.style.viewTransitionName = '';
+      });
     });
     grid.appendChild(card);
   });
@@ -774,6 +790,7 @@ function renderDiagrams() {
     if (/capo/.test(f.note)) capoNote = f.note;
     const fig = document.createElement('figure');
     fig.className = 'diagram';
+    fig.style.setProperty('--i', songChordDefsEl.childElementCount); // the pop (css/songbook.css)
     fig.innerHTML = diagramSVG(f.frets, { strings });
     const cap = document.createElement('figcaption');
     cap.textContent = name;

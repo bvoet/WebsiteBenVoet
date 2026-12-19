@@ -101,6 +101,13 @@ function init(root) {
     if (src) {
       img.hidden = false;
       img.src = src;
+      // A new record drops onto the spindle (scale, not transform: the spin owns that).
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        img.decode().catch(() => {}).then(() => img.animate(
+          [{ opacity: 0, scale: 1.5 }, { opacity: 1, scale: 0.96, offset: 0.7 }, { opacity: 1, scale: 1 }],
+          { duration: 700, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+        ));
+      }
     } else {
       img.hidden = true;
       img.removeAttribute('src');

@@ -521,6 +521,8 @@ function renderChart() {
     sec.append(grid);
     els.chart.append(sec);
   }
+  // The chart comes in as a wave, cell by cell (css/kana.css).
+  els.chart.querySelectorAll('.chart__grid > *').forEach((c, k) => c.style.setProperty('--k', Math.min(k, 80)));
 }
 
 function fmtTime(ms) {

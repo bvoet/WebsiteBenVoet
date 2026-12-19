@@ -82,6 +82,7 @@ function buildPanel() {
   for (const sec of [...def.LAYOUT, ...FX_LAYOUT]) {
     const el = document.createElement('section');
     el.className = `module${sec.wide ? ' module--wide' : ''}`;
+    el.style.setProperty('--i', panel.childElementCount); // the cascade (css/synthlab.css)
     el.setAttribute('aria-label', sec.title);
     const h = document.createElement('h2');
     h.className = 'module__title';
@@ -314,6 +315,13 @@ function allOff() {
 }
 
 const piano = new PianoKeyboard($('#piano'), { lo: 36, hi: 84, onNoteOn: noteOn, onNoteOff: noteOff });
+// On load a glissando runs up the keys, so the keyboard reads as playable. Seen, not heard.
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  $('#piano').querySelectorAll('.key').forEach((k) => k.animate(
+    [{ transform: 'none' }, { transform: 'translateY(4px)', filter: 'brightness(0.8)' }, { transform: 'none' }],
+    { duration: 240, delay: 500 + (Number(k.dataset.note) - 36) * 16, easing: 'ease-in-out' },
+  ));
+}
 
 const keys = new ComputerKeys({
   onNoteOn: noteOn,

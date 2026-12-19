@@ -87,7 +87,14 @@ turntable). Don't bring those back.
   rolls its figures, enlarges the album under the year and folds past ones away. Tool pages:
   the title and instrument rise in on load, the notes come in on scroll (`site.css`), the
   tuner's needle swings across on load, fretboard notes pop in from the nut, songbook covers
-  rise in a wave. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
+  rise in a wave, LoL champions come in as a wave, Synth Lab's modules cascade in on each
+  instrument switch and a glissando runs up its keys on load, the tools menu's links drop in
+  one after another, and a new now-playing record drops onto the spindle. Then ten more: a landing tool name flies
+  into its tool's bar title (cross-page view transition), a songbook cover grows into the open
+  album's sleeve (same-page view transition), chord diagrams pop in, the tuner's note jumps when
+  it locks in tune, Tone Match's chain blocks come in in signal order, Kana's chart comes in as
+  a wave, and on Collection the records fly in from the right on load, the numbers count up
+  with their bars, the artist rings pop as they fill and the gear columns rise in. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the
   Collection cover flow, the landing page's tool preview). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
   and `prefers-contrast`.
