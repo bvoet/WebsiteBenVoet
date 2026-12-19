@@ -100,6 +100,26 @@ function scope(host) {
 
 const tools = document.querySelector('.tools');
 const rows = [...document.querySelectorAll('.tool')];
+
+// The names come in one after another (css/home.css), and every line in a drawing gets
+// pathLength=1 so it can draw itself.
+rows.forEach((row, i) => row.style.setProperty('--i', i));
+for (const el of document.querySelectorAll('.tool__art :is(path, circle, rect, line)')) el.setAttribute('pathLength', '1');
+
+// In the preview, a drawing draws itself each time its tool comes up.
+const drawIn = (svg) => {
+  if (reduce) return;
+  svg.querySelectorAll(':is(path, circle, rect, line):not(.dot, .scope__trace, .trace)').forEach((el, k) => {
+    el.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], {
+      duration: 700, delay: k * 60, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'backwards',
+    });
+  });
+  svg.querySelectorAll('.dot, .glyph').forEach((el, k) => {
+    el.animate([{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1 }], {
+      duration: 420, delay: 300 + k * 50, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards',
+    });
+  });
+};
 if (tools && rows.length) {
   const peek = document.createElement('a');
   peek.className = 'peek';
@@ -145,7 +165,10 @@ if (tools && rows.length) {
     live?.stop();
     live = null;
     if (row.id === 'lab') live = scope(art);
-    else art.replaceChildren(row.querySelector('.tool__art').cloneNode(true));
+    else {
+      art.replaceChildren(row.querySelector('.tool__art').cloneNode(true));
+      drawIn(art.firstElementChild);
+    }
     // Next frame, so the drawing starts from rest and does its move (needle, knobs, waves).
     requestAnimationFrame(() => requestAnimationFrame(() => peek.classList.add('is-on')));
     if (!reduce) {

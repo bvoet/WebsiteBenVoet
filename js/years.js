@@ -77,6 +77,24 @@ if (box) {
     return as.length - 1;
   };
 
+  // The clock's figures roll like an odometer: four strips of 0-9.
+  const digits = () => {
+    yearEl.replaceChildren(...[...String(FIRST)].map(() => {
+      const d = document.createElement('span');
+      d.className = 'digit';
+      const strip = document.createElement('span');
+      strip.className = 'digit__strip';
+      strip.innerHTML = '<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>';
+      d.append(strip);
+      return d;
+    }));
+    return [...yearEl.querySelectorAll('.digit__strip')];
+  };
+  let strips = [];
+  let shown = '';
+
+  const GROW = 0.4; // the album under the year, this much bigger
+  const STACK = 0.28; // past albums, this much of a slot apart as they fold away
   let raf = 0;
   const frame = () => {
     raf = 0;
@@ -85,17 +103,42 @@ if (box) {
     // The stage sticks under the bar; the clock runs while it's stuck.
     const p = Math.min(1, Math.max(0, (parseFloat(getComputedStyle(stage).top) - r.top) / (r.height - stage.offsetHeight)));
     const Y = FIRST + p * (LAST - FIRST - 0.001);
-    yearEl.textContent = String(Math.floor(Y));
+    const year = String(Math.floor(Y));
+    if (year !== shown) {
+      shown = year;
+      strips.forEach((st, k) => { st.style.transform = `translate3d(0, ${-Number(year[k]) * 10}%, 0)`; });
+    }
     for (const lane of LANES) {
       if (!lane.albums) continue;
       const f = at(lane, Y);
-      const slot = lane.albums[0].el.offsetWidth + parseFloat(getComputedStyle(lane.track).columnGap || 0);
-      lane.track.style.transform = `translate3d(${(-f * slot).toFixed(1)}px, 0, 0)`;
+      const size = lane.albums[0].el.offsetWidth;
+      const slot = size + parseFloat(getComputedStyle(lane.track).columnGap || 0);
       lane.albums.forEach((a, i) => {
-        a.el.style.opacity = i <= f + 0.02 ? '' : String(Math.max(0.24, 1 - (i - f) * 1.6).toFixed(2));
+        const d = i - f;
+        const near = Math.max(0, 1 - Math.abs(d)); // 1 on the focus, 0 a slot away
+        const scale = 1 + GROW * near;
+        let x;
+        let turn = 0;
+        let fade = 1;
+        if (d >= 0) {
+          x = d * slot + GROW * size * Math.min(1, d); // the ones to come make room for the focus
+          fade = d < 0.02 ? 1 : Math.max(0.22, 1 - d * 1.6);
+        } else {
+          x = d * slot * STACK; // folded behind the focus, like records leaned in a crate
+          turn = Math.min(1, -d) * 58;
+          fade = Math.max(0, 1 + d / 5);
+        }
+        a.el.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0) rotateY(${turn.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        a.el.style.opacity = fade.toFixed(2);
+        a.el.style.zIndex = String(1000 - Math.round(Math.abs(d) * 10));
+        a.el.style.visibility = fade < 0.01 || d > 14 ? 'hidden' : '';
       });
       const cur = lane.albums[Math.round(f)];
-      lane.now.textContent = cur ? cur.name : `From ${lane.albums[0].y}`;
+      const text = cur ? cur.name : `From ${lane.albums[0].y}`;
+      if (lane.now.textContent !== text) {
+        lane.now.textContent = text;
+        lane.now.animate([{ opacity: 0, transform: 'translateY(0.5em)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+      }
     }
   };
   const tick = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -118,6 +161,7 @@ if (box) {
       return;
     }
     box.classList.add('is-live');
+    strips = digits();
     addEventListener('scroll', tick, { passive: true });
     addEventListener('resize', tick);
     frame();

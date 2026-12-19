@@ -79,8 +79,15 @@ turntable). Don't bring those back.
   `--paper-2`; selects and inputs are filled, 10–14px radius.
 - **The nav is the one translucent layer.** `.site-bar` is sticky, `rgb(22 22 23 / .8)`
   with a backdrop blur. Under 900px the tool links fold into a Popover API sheet.
-- **Motion answers the visitor.** One entrance (the landing hero and its strings), one
-  scroll-driven moment (the landing page's year clock under the tools, 1:1 with the scroll),
+- **Motion answers the visitor, and the site has more of it since Dec 19 2026 (Ben asked for
+  more, and more drastic).** Landing: the hero and the tool names come in on load, the name
+  folds toward the bar as you scroll (scroll-driven CSS, "Ben Voet" fades into the bar), a
+  quick scroll sets the strings ringing (seen, not heard), phone rows draw their drawings as
+  they scroll in, the preview draws each drawing as its tool comes up, and the year clock
+  rolls its figures, enlarges the album under the year and folds past ones away. Tool pages:
+  the title and instrument rise in on load, the notes come in on scroll (`site.css`), the
+  tuner's needle swings across on load, fretboard notes pop in from the nut, songbook covers
+  rise in a wave. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the
   Collection cover flow, the landing page's tool preview). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
   and `prefers-contrast`.

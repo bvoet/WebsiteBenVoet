@@ -232,6 +232,28 @@ if (box) {
     last = pt;
   });
 
+  // Scrolling past drags the strings: a quick flick sets them ringing, low E first. Seen,
+  // not heard: sound stays for the visitor's own strums.
+  let lastY = scrollY;
+  let lastT = performance.now();
+  let rung = 0;
+  addEventListener('scroll', () => {
+    const now = performance.now();
+    const v = (scrollY - lastY) / Math.max(1, now - lastT); // px/ms
+    lastY = scrollY;
+    lastT = now;
+    if (reduce || now - rung < 180 || Math.abs(v) < 0.6) return;
+    const r = canvas.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    rung = now;
+    const amp = Math.sign(v) * Math.min(PUSH, 3 + Math.abs(v) * 3);
+    [...strings].reverse().forEach((s, k) => setTimeout(() => {
+      if (s.held) return;
+      s.p = 0.5;
+      release(s, amp * (0.7 + 0.3 * Math.random()), 0, false);
+    }, k * 18));
+  }, { passive: true });
+
   new ResizeObserver(layout).observe(canvas);
   layout();
 }

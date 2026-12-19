@@ -616,3 +616,42 @@ body:has(.site-bar .tbar) {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ── Tool pages: motion ─────────────────────────────────────────────────
+   On load the tool's name and the instrument come up in order; the notes at
+   the bottom come in as they scroll into view. Collection has its own. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.t-collection) .tbar__title,
+  body:not(.t-collection):has(.site-bar .tbar) main > * {
+    animation: tool-rise 0.9s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  body:not(.t-collection):has(.site-bar .tbar) main > :nth-child(1) { animation-delay: 0.08s; }
+  body:not(.t-collection):has(.site-bar .tbar) main > :nth-child(2) { animation-delay: 0.16s; }
+  body:not(.t-collection):has(.site-bar .tbar) main > :nth-child(3) { animation-delay: 0.24s; }
+  body:not(.t-collection):has(.site-bar .tbar) main > :nth-child(n + 4) { animation-delay: 0.32s; }
+
+  @supports (animation-timeline: view()) {
+    .tnotes > * {
+      animation: tool-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+  }
+}
+
+@keyframes tool-rise {
+  from { opacity: 0; transform: translateY(36px) scale(0.98); }
+}
+
+/* Reduced motion: the same entrance as a plain fade. */
+@media (prefers-reduced-motion: reduce) {
+  body:not(.t-collection) .tbar__title,
+  body:not(.t-collection):has(.site-bar .tbar) main > * {
+    animation: tool-fade 0.4s ease-out backwards;
+  }
+}
+
+@keyframes tool-fade {
+  from { opacity: 0; }
+}

@@ -196,6 +196,7 @@ function buildTypeSelect() {
 
 // Phones get a standing neck (nut on top, low E on the left) so it fits.
 const upright = matchMedia('(max-width: 700px)');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function buildNeck() {
   const t = state.tuning;
@@ -261,6 +262,12 @@ function render() {
     const midi = Number(b.dataset.midi);
     const n = notes.get(midi % 12);
     const label = n ? (state.labels === 'notes' ? n.name : ivLabel(n.iv)) : '';
+    // A note that joins the scale pops in, in a wave from the nut along the neck.
+    if (n && !b.classList.contains('is-in') && !reduceMotion.matches) {
+      b.querySelector('.spot__dot').animate([{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1 }], {
+        duration: 460, delay: f * 32 + s * 10, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards',
+      });
+    }
     b.classList.toggle('is-in', !!n);
     b.classList.toggle('is-root', !!n && n.iv === '1');
     b.classList.toggle('is-shape', !!shape && shape.frets[s] === f);

@@ -101,6 +101,24 @@
   transition: stroke 0.2s var(--ease);
 }
 
+/* On load the needle swings across the scale and settles on zero, like a meter powering
+   up. The rotate property stacks with the transform js/tuner.js sets. */
+@media (prefers-reduced-motion: no-preference) {
+  .meter__needle {
+    transform-box: view-box;
+    transform-origin: 150px 158px;
+    animation: needle-sweep 1.5s cubic-bezier(0.45, 0, 0.2, 1) 0.45s backwards;
+  }
+}
+
+@keyframes needle-sweep {
+  0% { rotate: -62deg; }
+  45% { rotate: 62deg; }
+  72% { rotate: -14deg; }
+  88% { rotate: 5deg; }
+  100% { rotate: 0deg; }
+}
+
 .screen:not(.is-live) .meter__needle {
   stroke: #48484a;
 }

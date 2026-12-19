@@ -272,6 +272,27 @@ button {
   }
 }
 
+/* The covers rise in a wave when the grid appears (or a filter changes it); further down,
+   each comes up as it scrolls into view. */
+@media (prefers-reduced-motion: no-preference) {
+  .cover-card {
+    animation: cover-rise 0.8s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+
+  @supports (animation-timeline: view()) {
+    .cover-card:nth-child(n + 17) {
+      animation: cover-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+@keyframes cover-rise {
+  from { opacity: 0; transform: translateY(48px) scale(0.92); }
+}
+
 .cover-card:active .album-cover {
   transform: scale(0.98);
   transition-duration: 0.1s;

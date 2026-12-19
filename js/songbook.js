@@ -220,12 +220,13 @@ function renderAlbumView() {
   const grid = document.createElement('div');
   grid.className = 'cover-grid';
 
-  filteredAlbums.forEach(album => {
+  filteredAlbums.forEach((album, i) => {
     const songs = album.song_ids.map(songById).filter(Boolean);
     const count = songs.filter(matchesTuning).length;
 
     const card = document.createElement('a');
     card.className = 'cover-card';
+    card.style.setProperty('--i', Math.min(i, 16)); // the wave (css/songbook.css)
     card.href = `?album=${albumSlug(album.name)}`;
     card.appendChild(albumCover(album, 250));
 

@@ -50,6 +50,39 @@ main {
   from { opacity: 0; transform: translateY(16px); }
 }
 
+/* The tool names follow the hero in, one after another (--i from js/home.js). */
+.tool {
+  animation: rise 0.8s cubic-bezier(0.23, 1, 0.32, 1) backwards; /* backwards: :active keeps its press */
+  animation-delay: calc(0.3s + var(--i, 0) * 45ms);
+}
+
+/* Scrolling away, the name shrinks up toward the bar, where "Ben Voet" fades in: a large
+   title folding into the nav. Scroll-driven, so it follows the scroll 1:1. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__text {
+      transform-origin: left bottom;
+      animation: hero-away linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 clamp(160px, 28vh, 260px);
+    }
+
+    .t-home .site-bar__home {
+      animation: bar-name linear both;
+      animation-timeline: scroll(root);
+      animation-range: clamp(60px, 10vh, 120px) clamp(160px, 28vh, 260px);
+    }
+  }
+}
+
+@keyframes hero-away {
+  to { opacity: 0; transform: translateY(-28px) scale(0.72); }
+}
+
+@keyframes bar-name {
+  from { color: transparent; }
+}
+
 /* ── Strings: edge to edge, high e on top ────────────────────────────── */
 
 .strings[hidden] { display: none; }
@@ -309,6 +342,36 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
   height: 66px;
 }
 
+/* Phone rows: each drawing draws itself as its row scrolls in (js/home.js sets pathLength=1
+   on its lines). */
+@supports (animation-timeline: view()) {
+  @media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+    .tool__art :is(path, circle, rect, line):not(.dot) {
+      stroke-dasharray: 1;
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+
+    .tool__art .dot,
+    .tool__art .glyph {
+      animation: pop linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 50%;
+    }
+
+    .tool__name {
+      animation: slide-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pop { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-40px); } }
+
 /* ── Desktop with JS: big names on the left, the preview follows on the right ── */
 
 @media (min-width: 900px) {
@@ -493,7 +556,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 .years[hidden] { display: none; }
 
 .years {
-  --cover: clamp(64px, min(11vw, 13vh), 136px);
+  --cover: clamp(56px, min(10vw, 10.5vh), 128px);
   --gap: clamp(10px, 1.2vw, 16px);
   position: relative;
   margin-top: clamp(96px, 14vh, 180px);
@@ -630,6 +693,37 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
 .lane__cover:active { transform: scale(0.97); }
 
+/* The clock: each lane is a stage of covers placed by js/years.js, the focus one bigger,
+   the past ones folded away behind it. */
+.years.is-live .lane__track {
+  position: relative;
+  height: calc(var(--cover) * 1.4);
+  perspective: 900px;
+}
+
+.years.is-live .lane__cover {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  transform-origin: left bottom;
+}
+
+/* Odometer figures (js/years.js): each strip rolls to its figure. */
+.digit {
+  display: inline-block;
+  height: 0.9em;
+  overflow: hidden;
+  line-height: 0.9;
+  vertical-align: top;
+}
+
+.digit__strip {
+  display: block;
+  transition: transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.digit__strip > span { display: block; height: 0.9em; }
+
 /* Reduced motion: no clock, each lane a row you scroll sideways. */
 .years.is-static .lane__track {
   overflow-x: auto;
@@ -656,6 +750,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
 
 @media (prefers-reduced-motion: reduce) {
-  .hero__text > *, .strings, .hole__disc { animation: none; }
+  .hero__text > *, .strings, .hole__disc, .tool { animation: none; }
+  .digit__strip { transition: none; }
   .tool__art *, .peek__art * { transition: none !important; animation: none !important; }
 }
