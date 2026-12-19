@@ -17,8 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="css/site.css?v=20261219c" />
-  <link rel="stylesheet" href="css/home.css?v=20261218v" />
+  <link rel="stylesheet" href="css/site.css?v=20261219d" />
+  <link rel="stylesheet" href="css/home.css?v=20261219c" />
 </head>
 <body class="t-home">
     <header class="site-bar">
@@ -147,6 +147,27 @@
         </a></li>
       </ul>
     </section>
+
+    <!-- Both songbooks on one clock (js/years.js): scrolling runs the years. -->
+    <section class="years" id="years" aria-labelledby="years-title" hidden>
+      <div class="years__stage">
+        <div class="years__head">
+          <h2 class="years__title" id="years-title">Neil Young and Bob Dylan, year by year.</h2>
+          <p class="years__lead">Every album in the two songbooks on one timeline. Open a cover for its chords.</p>
+        </div>
+        <p class="years__year" aria-hidden="true">1962</p>
+        <div class="years__lanes">
+          <div class="lane t-songx">
+            <p class="lane__label"><a class="lane__name" href="songx/">Neil Young</a> <span class="lane__now"></span></p>
+            <div class="lane__track" aria-hidden="true"></div>
+          </div>
+          <div class="lane t-dylanchords">
+            <p class="lane__label"><a class="lane__name" href="dylanchords/">Bob Dylan</a> <span class="lane__now"></span></p>
+            <div class="lane__track" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="foot">
@@ -156,6 +177,7 @@
   </footer>
 
   <script type="module" src="js/home.js?v=20261218q"></script>
+  <script type="module" src="js/years.js?v=20261219b"></script>
   <script type="module" src="js/strings.js?v=20261218r"></script>
   <script type="module" src="js/now-playing.js?v=20261219a"></script>
 </body>

@@ -540,11 +540,16 @@ body:has(.site-bar .tbar) {
 /* Narrow screens: the bar scrolls with the page; under the mark and the
    menu come the tool's name, large, and its controls. */
 @media (max-width: 760px) {
+  /* It scrolls away here, so nothing passes under it: no material, the title sits on the
+     ground like a large title. */
   .site-bar:has(.tbar) {
     position: relative;
     flex-wrap: wrap;
     gap: 0 14px;
     padding-bottom: 12px;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .site-bar:has(.tbar) .site-bar__home {

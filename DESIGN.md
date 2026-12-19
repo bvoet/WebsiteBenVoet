@@ -79,7 +79,8 @@ turntable). Don't bring those back.
   `--paper-2`; selects and inputs are filled, 10–14px radius.
 - **The nav is the one translucent layer.** `.site-bar` is sticky, `rgb(22 22 23 / .8)`
   with a backdrop blur. Under 900px the tool links fold into a Popover API sheet.
-- **Motion answers the visitor.** One entrance (the landing hero and its strings),
+- **Motion answers the visitor.** One entrance (the landing hero and its strings), one
+  scroll-driven moment (the landing page's year clock under the tools, 1:1 with the scroll),
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the
   Collection cover flow, the landing page's tool preview). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
   and `prefers-contrast`.
@@ -91,7 +92,11 @@ turntable). Don't bring those back.
   like a guitar's soundhole, spinning while it plays, with a small caption above it, then every tool as one list of big names;
   on desktop a preview tile springs beside the name you're on, with its drawing in its
   accent colour. On a phone each name is a row with its line and drawing.
-- **Tool pages:** a slim sticky `.tbar` under the global bar (which scrolls away there):
+  Under the tools, a sticky stage runs a big year clock (1962 to 2024) as you scroll, with
+  Neil Young's and Bob Dylan's albums from the two songbooks as lanes of covers sliding
+  under it; with reduced motion they're two plain rows.
+- **Tool pages:** one sticky bar: the `.tbar` sits inside the site bar (on phones it scrolls
+  away and has no material, so the title sits on the ground):
   the tool's name on the left, the switches that change the whole tool on the right as
   segmented controls (`.seg-ctl`, pressed segment `#636366`) and filled selects. The
   instrument itself fills the first screen; how-to notes sit at the bottom in a `.tnotes`

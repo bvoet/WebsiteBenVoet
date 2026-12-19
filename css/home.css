@@ -486,6 +486,156 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 @keyframes kana-swap { 0%, 42%, 100% { opacity: 1; } 50%, 92% { opacity: 0; } }
 @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
+/* ── Years: both songbooks on one clock (js/years.js) ──────────────────
+   A tall section whose stage sticks under the bar; scrolling through it runs the year.
+   Each lane slides so its latest album sits under the year, at the column's left edge. */
+
+.years[hidden] { display: none; }
+
+.years {
+  --cover: clamp(64px, min(11vw, 13vh), 136px);
+  --gap: clamp(10px, 1.2vw, 16px);
+  position: relative;
+  margin-top: clamp(96px, 14vh, 180px);
+}
+
+/* Tall from the start (same conditions as js/years.js), so the page doesn't grow when the
+   albums arrive. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 521px) {
+  .years { height: 320svh; }
+}
+
+.years.is-static { height: auto; }
+
+.years__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* the lanes' long tracks don't widen the stage */
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  padding: clamp(16px, 5vh, 56px) 0 clamp(20px, 6vh, 64px);
+}
+
+/* A short window: the stage has to fit while it's stuck. */
+@media (max-height: 700px) {
+  .years.is-live .years__lead { display: none; }
+}
+
+.years.is-live .years__stage {
+  position: sticky;
+  top: var(--bar-space);
+  height: calc(100svh - var(--bar-space));
+}
+
+.years__title {
+  max-width: 18ch;
+  font-size: clamp(30px, min(4.4vw, 6vh), 56px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.years__lead {
+  max-width: 44ch;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.38;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+
+/* The clock: as big as the stage allows, figures that don't jitter as they change. */
+.years__year {
+  align-self: center;
+  margin-left: -0.06em; /* optical: the 1's side bearing */
+  font-size: clamp(80px, min(24vw, 22vh), 300px);
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+.years.is-static .years__year { display: none; }
+
+.years__lanes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 2.4vh, 28px);
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  overflow: clip; /* the lanes, not the stage, so the stage can stick */
+}
+
+.lane__label {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  min-width: 0;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+.lane__name {
+  flex: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lane__name:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.lane__now {
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The lanes run edge to edge; the first cover starts on the column's left edge. */
+.lane__track {
+  display: flex;
+  column-gap: var(--gap);
+  will-change: transform;
+}
+
+/* No transition on opacity: js/years.js sets it every scroll frame, 1:1 with the scroll. */
+.lane__cover {
+  position: relative;
+  flex: none;
+  width: var(--cover);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.lane__cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The name, for a cover without art (and under one that hasn't loaded yet). */
+.lane__cover span {
+  display: block;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.lane__cover:active { transform: scale(0.97); }
+
+/* Reduced motion: no clock, each lane a row you scroll sideways. */
+.years.is-static .lane__track {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
 /* ── Footer ──────────────────────────────────────────────────────────── */
 
 .foot {
