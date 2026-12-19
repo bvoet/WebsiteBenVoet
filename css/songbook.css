@@ -160,6 +160,11 @@ button {
   margin: clamp(24px, 4vh, 40px) 0 clamp(24px, 4vh, 36px);
 }
 
+/* Keeps its hidden label inside the scrolling row, so the page doesn't widen on a phone. */
+.tuning-filter {
+  position: relative;
+}
+
 .tuning-filter .select {
   min-height: 32px;
   padding: 0 30px 0 12px;

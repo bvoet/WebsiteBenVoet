@@ -1,4 +1,4 @@
-// Transpose utilities for Dylanchords chord charts
+// Transpose utilities for the songbooks' chord charts (js/songbook.js).
 
 const NOTE_TO_SEMI = {
   'C': 0, 'B#': 0,

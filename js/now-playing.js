@@ -37,6 +37,7 @@ function init(root) {
   let timer = 0;
   let clock = 0;
   let busy = false;
+  let ending = false; // the quick re-ask after a track ends is already set
 
   img.addEventListener('error', () => {
     img.hidden = true;
@@ -119,7 +120,8 @@ function init(root) {
     const pct = on ? (position() / current.duration) * 100 : 0;
     progEl.style.strokeDasharray = `${pct.toFixed(2)} 100`;
     // The track just ended: ask again soon instead of waiting for the next poll.
-    if (on && current.playing && position() >= current.duration) {
+    if (on && current.playing && position() >= current.duration && !ending) {
+      ending = true;
       clearTimeout(timer);
       timer = setTimeout(tick, 1500);
     }
@@ -136,6 +138,7 @@ function init(root) {
     clearTimeout(timer);
     if (busy) return;
     busy = true;
+    ending = false;
     try {
       const np = await fetchTrack();
       if (np) np.received = performance.now();
