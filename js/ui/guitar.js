@@ -12,6 +12,20 @@ export async function listInputs() {
 }
 
 /**
+ * An audio input stream, raw: voice processing would eat sustained notes and add delay.
+ * Falls back to the default input when the saved one is gone.
+ */
+export async function openInput(deviceId = '') {
+  const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: 0 };
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { ...audio, deviceId: { exact: deviceId } } : audio });
+  } catch (err) {
+    if (!deviceId || !['OverconstrainedError', 'NotFoundError'].includes(err.name)) throw err;
+    return navigator.mediaDevices.getUserMedia({ audio });
+  }
+}
+
+/**
  * @param {AudioContext} ctx
  * @param {{noteOn(note, vel), noteOff(note)}} h
  * @param {{source?: AudioNode, deviceId?: string}} [opts] a test source instead of an input
@@ -24,14 +38,7 @@ export async function connectGuitar(ctx, h, { source = null, deviceId = '' } = {
   }
   let stream = null;
   if (!source) {
-    // Voice processing would eat sustained notes and add delay, so switch it all off.
-    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: 0 };
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { ...audio, deviceId: { exact: deviceId } } : audio });
-    } catch (err) {
-      if (!deviceId || !['OverconstrainedError', 'NotFoundError'].includes(err.name)) throw err;
-      stream = await navigator.mediaDevices.getUserMedia({ audio }); // the saved input is gone
-    }
+    stream = await openInput(deviceId);
     source = ctx.createMediaStreamSource(stream);
   }
   const node = new AudioWorkletNode(ctx, 'guitar-tracker', { numberOfOutputs: 0 });

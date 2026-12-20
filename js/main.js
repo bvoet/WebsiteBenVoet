@@ -1,5 +1,5 @@
 import { AudioEngine } from './engine/audio-engine.js';
-import { INSTRUMENTS, byId } from './synths/index.js';
+import { INSTRUMENTS, byId } from './synths/index.js?v=20261220a';
 import { FX_LAYOUT, defaultParams, sanitizePatch, diffPatch } from './synths/params.js';
 import { Control } from './ui/control.js';
 import { Selector } from './ui/selector.js';
@@ -7,7 +7,7 @@ import { WaveEditor } from './ui/wave-editor.js';
 import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
 import { Scope } from './ui/scope.js';
 import { midiSupported, connectMidi } from './ui/midi.js';
-import { connectGuitar, listInputs } from './ui/guitar.js?v=20261216e';
+import { connectGuitar, listInputs, openInput } from './ui/guitar.js?v=20261220a';
 import { SequencerPanel } from './ui/sequencer.js';
 import { Transport, sanitizePattern, emptyDrums, emptyMelodic, patternIsEmpty } from './seq/transport.js';
 import {
@@ -106,6 +106,7 @@ function buildPanel() {
       controls.set(key, ctl);
       (pd.type === 'select' ? selects : body).append(ctl.el);
     }
+    if (sec.source) selects.prepend(vocoderPicker());
     el.append(h);
     if (selects.children.length) el.append(selects);
     el.append(body);
@@ -567,6 +568,113 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopGuitar();
 });
 
+// ─── Vocoder modulator ────────────────────────────────────────────────────
+// VC-6's modulator: the built-in talker, or an audio input (a mic for your voice, or the guitar
+// through its interface). The input only reaches the filter bank's analysis side, never the
+// speakers. It's page state, not patch state, so a preset or share link never asks for the mic.
+
+const VOC = 'vc6';
+const VOC_KEY = 'synthlab.vocoderInput';
+let vocIn = null; // { source, stream, deviceId, label, test }
+let vocRun = 0;
+let vocInputs = [];
+let vocSel = null; // the picker in the current panel
+
+function vocoderPicker() {
+  const wrap = document.createElement('div');
+  wrap.className = 'ctl ctl--select';
+  const label = document.createElement('div');
+  label.className = 'ctl__label';
+  label.textContent = 'Source';
+  vocSel = document.createElement('select');
+  vocSel.className = 'hw-select hw-select--mod';
+  vocSel.setAttribute('aria-label', 'Modulator source');
+  vocSel.title = 'Talker is built in. Pick an input for your voice or guitar; wear headphones so the speakers don\'t feed the mic';
+  vocSel.addEventListener('change', () => {
+    const v = vocSel.value;
+    vocSel.blur(); // hand the keyboard back to playing
+    if (v === 'test') return;
+    if (!v) return stopVocoderInput(true);
+    try {
+      localStorage.setItem(VOC_KEY, v);
+    } catch {
+      /* private mode: just not remembered */
+    }
+    startVocoderInput(v === 'default' ? '' : v);
+  });
+  wrap.append(label, vocSel);
+  renderVocoderPicker();
+  return wrap;
+}
+
+function renderVocoderPicker() {
+  if (!vocSel) return;
+  const opts = [new Option('Talker (built in)', '')];
+  if (vocIn?.test) opts.push(new Option('Test tone', 'test'));
+  if (vocInputs.length) {
+    vocInputs.forEach((d, i) => {
+      const o = new Option(inputName(d.label) || `Input ${i + 1}`, d.deviceId);
+      o.title = d.label;
+      opts.push(o);
+    });
+  } else {
+    opts.push(new Option('Microphone', 'default'));
+  }
+  const want = vocIn ? (vocIn.test ? 'test' : vocIn.deviceId) : '';
+  if (vocIn && !opts.some((o) => o.value === want)) opts.push(new Option(inputName(vocIn.label) || 'Input', want));
+  vocSel.replaceChildren(...opts);
+  vocSel.value = want;
+}
+
+function stopVocoderInput(announce = false) {
+  vocRun++;
+  if (vocIn) {
+    instruments.get(VOC).synth.setInput(null);
+    if (vocIn.stream) for (const t of vocIn.stream.getTracks()) t.stop();
+    else vocIn.source.stop?.(); // the test tone
+    vocIn = null;
+    if (announce) flash('MOD TALKER');
+  }
+  renderVocoderPicker();
+}
+
+async function startVocoderInput(deviceId = '', source = null) {
+  if (!ensureAudio()) return;
+  stopVocoderInput();
+  const run = vocRun;
+  let stream = null;
+  try {
+    if (!source) {
+      stream = await openInput(deviceId);
+      source = engine.ctx.createMediaStreamSource(stream);
+    }
+  } catch (err) {
+    if (run === vocRun) {
+      flash(!navigator.mediaDevices ? 'NO INPUT (USE HTTPS)' : err?.name === 'NotAllowedError' ? 'INPUT ACCESS BLOCKED' : 'NO INPUT FOUND');
+      renderVocoderPicker();
+    }
+    return;
+  }
+  if (run !== vocRun) {
+    if (stream) for (const t of stream.getTracks()) t.stop();
+    return;
+  }
+  const track = stream?.getAudioTracks()[0];
+  vocIn = { source, stream, deviceId: track?.getSettings().deviceId || 'default', label: track?.label || '', test: !stream };
+  getSynth(VOC).setInput(source);
+  if (stream) {
+    vocInputs = await listInputs().catch(() => []);
+    if (run !== vocRun) return;
+    flash(`MOD ${(vocIn.label || 'default input').toUpperCase().slice(0, 21)}`);
+  }
+  renderVocoderPicker();
+}
+
+// Let go of the mic when the tab is hidden; the talker takes over again.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && vocIn && !vocIn.test) stopVocoderInput();
+});
+
 // ─── Presets ──────────────────────────────────────────────────────────────
 
 const presetSel = $('#preset');
@@ -740,5 +848,19 @@ window.synthLab = {
     osc.frequency.value = freq;
     osc.start();
     return startGuitar(osc);
+  },
+  // A test modulator for VC-6 through the same path as the mic (a saw at freq); null goes back
+  // to the talker.
+  testVocoder(freq = 220) {
+    if (freq == null) return stopVocoderInput();
+    ensureAudio();
+    const osc = engine.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = freq;
+    osc.start();
+    return startVocoderInput('', osc);
+  },
+  get vocoderInput() {
+    return vocIn ? (vocIn.test ? 'test' : vocIn.label || vocIn.deviceId) : 'talker';
   },
 };

@@ -15,6 +15,7 @@ Synth Lab is the centerpiece of my personal site. It's a rack of instruments sty
 | **AD-3** | Additive / drawbar organ | 16 harmonic faders (Hammond footages at Octave −1), chorus, percussion, rotary speaker |
 | **WT-4** | Wavetable | Draw two waveforms with the mouse, morph between them by knob, envelope or LFO |
 | **DR-5** | Drum synth | 12 synthesized sounds: kick, snare, clap, rim, shaker, 3 toms, closed/open hat (with choke), cowbell, cymbal |
+| **VC-6** | Vocoder | 8/16/32-band channel vocoder: saw/sub/noise carrier from the keys, your voice (mic), guitar input or the built-in talker as modulator, formant shift, sibilance |
 
 **Every instrument has:**
 - **Voicing:** 10-voice poly, or mono with legato and glide (melodic instruments).
