@@ -99,14 +99,15 @@
   stroke-width: 2;
   stroke-linecap: round;
   transition: stroke 0.2s var(--ease);
+  /* The pivot (CX, CY in js/tuner.js), for the needle's transform and the sweep's rotate. */
+  transform-box: view-box;
+  transform-origin: 150px 158px;
 }
 
 /* On load the needle swings across the scale and settles on zero, like a meter powering
    up. The rotate property stacks with the transform js/tuner.js sets. */
 @media (prefers-reduced-motion: no-preference) {
   .meter__needle {
-    transform-box: view-box;
-    transform-origin: 150px 158px;
     animation: needle-sweep 1.5s cubic-bezier(0.45, 0, 0.2, 1) 0.45s backwards;
   }
 }

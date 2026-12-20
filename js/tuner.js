@@ -86,7 +86,8 @@ function animateNeedle() {
   const k = reduceMotion ? 1 : 0.25;
   needleCents += (needleTarget - needleCents) * k;
   if (Math.abs(needleTarget - needleCents) < 0.05) needleCents = needleTarget;
-  els.needle.setAttribute('transform', `rotate(${angleFor(needleCents).toFixed(2)} ${CX} ${CY})`);
+  // A CSS transform, so it shares one pivot (css/tuner.css) with the load sweep's `rotate`.
+  els.needle.style.transform = `rotate(${angleFor(needleCents).toFixed(2)}deg)`;
 }
 
 // ─── UI ──────────────────────────────────────────────────────────────────
