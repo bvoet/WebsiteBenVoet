@@ -12,10 +12,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261220a" />
+  <link rel="stylesheet" href="../css/site.css?v=20261222d" />
   <script src="../js/site.js?v=20261220a"></script>
-  <link rel="stylesheet" href="../css/tools.css?v=20261219a" />
-  <link rel="stylesheet" href="../css/tuner.css?v=20261220b" />
+  <link rel="stylesheet" href="../css/tools.css?v=20261222d" />
+  <link rel="stylesheet" href="../css/tuner.css?v=20261222d" />
 </head>
 <body class="t-tuner">
   <header class="site-bar">
@@ -58,7 +58,7 @@
       </svg>
       <div class="readout">
         <span class="flag flag--flat" id="flag-flat" aria-hidden="true">♭</span>
-        <div class="readout__note" aria-live="off"><span id="note">--</span><sub id="oct"></sub></div>
+        <div class="readout__note" aria-live="off"><span id="note">♮</span><sub id="oct"></sub></div>
         <span class="flag flag--sharp" id="flag-sharp" aria-hidden="true">♯</span>
         <span class="flag flag--ok" id="flag-ok" aria-hidden="true"></span>
       </div>
@@ -72,7 +72,6 @@
     <div class="strings" id="strings" role="group" aria-label="Strings: tap for a reference tone"></div>
 
     <button type="button" class="power-btn" id="power" aria-pressed="false">
-      <span class="power-btn__led" aria-hidden="true"></span>
       <span id="power-text">Start tuner</span>
     </button>
     <p class="status" id="status" hidden></p>
@@ -93,6 +92,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/tuner.js?v=20261220b"></script>
+  <script type="module" src="../js/tuner.js?v=20261222d"></script>
 </body>
 </html>

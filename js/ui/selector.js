@@ -50,7 +50,6 @@ export class Selector {
       const icon = WAVE_ICONS[opt];
       const name = WAVE_LABELS[opt] || opt.toUpperCase();
       btn.innerHTML =
-        `<span class="led" aria-hidden="true"></span>` +
         (icon
           ? `<svg class="select__icon" viewBox="0 0 22 16" aria-hidden="true"><path d="${icon}"/></svg><span class="sr-only">${name}</span>`
           : `<span class="select__txt">${name}</span>`);

@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261220a" />
+  <link rel="stylesheet" href="../css/site.css?v=20261222d" />
   <script src="../js/site.js?v=20261220a"></script>
-  <link rel="stylesheet" href="../css/tools.css?v=20261219a" />
-  <link rel="stylesheet" href="../css/kana.css?v=20261220a" />
+  <link rel="stylesheet" href="../css/tools.css?v=20261222d" />
+  <link rel="stylesheet" href="../css/kana.css?v=20261222d" />
 </head>
 <body class="t-kana" data-mode="drill">
   <header class="site-bar">
@@ -66,11 +66,6 @@
   </header>
 
   <main class="kana">
-    <p class="voice-note" id="voice-note" hidden>
-      No Japanese voice in this browser, so there's no pronunciation. On Windows, add Japanese under
-      Settings → Time &amp; language → Speech; Edge and Chrome also bring their own.
-    </p>
-
     <!-- Drill / quiz -->
     <div class="stage" id="stage">
       <div class="screen" id="screen">
@@ -164,6 +159,7 @@
     <div>
       <h2>Voice</h2>
       <p>Says each kana or word after you answer, using your browser's Japanese voice. The speaker button plays the current card; tap a cell in the chart to hear it.</p>
+      <p id="voice-note" hidden>This browser has no Japanese voice, so Voice is off. On Windows, add Japanese under Settings → Time &amp; language → Speech; Edge and Chrome also bring their own.</p>
     </div>
     <div>
       <h2>Keys</h2>
@@ -176,6 +172,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/kana.js?v=20261220a"></script>
+  <script type="module" src="../js/kana.js?v=20261222d"></script>
 </body>
 </html>

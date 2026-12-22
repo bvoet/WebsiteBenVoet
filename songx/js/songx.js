@@ -1,5 +1,5 @@
 // SongX, Ben's Neil Young songbook. The page itself is js/songbook.js.
-import { start } from '../../js/songbook.js?v=20261220a';
+import { start } from '../../js/songbook.js?v=20261222d';
 import * as chords from './chords.js';
 
 const OTHER = ['Unreleased & Rarities', 'Covers & Traditional'];

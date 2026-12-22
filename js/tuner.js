@@ -122,7 +122,8 @@ function buildStrings() {
     b.className = 'string';
     b.dataset.i = String(i);
     const oct = octaveOf(state.tuning.midi[i]);
-    b.innerHTML = `<span class="string__no">${6 - i}</span><span class="string__note">${name}<sub>${oct}</sub></span><span class="string__check" aria-hidden="true"></span>`;
+    b.innerHTML = `<span class="string__no">${6 - i}</span><span class="string__note">${name}<sub>${oct}</sub></span><span class="string__check" aria-hidden="true"></span><svg class="string__wire" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7H100" /></svg>`;
+    b.style.setProperty('--gauge', `${(3 - i * 0.4).toFixed(1)}px`);
     b.setAttribute('aria-label', `String ${6 - i}, ${name}${oct}: play reference tone`);
     els.strings.appendChild(b);
   });
@@ -138,6 +139,30 @@ function renderStrings() {
     b.classList.toggle('is-tuned', state.tuned.has(i));
   }
   els.auto.setAttribute('aria-pressed', String(state.lock == null));
+}
+
+// Each button has its string running through it. It swings while its reference tone rings, or
+// while the tuner hears you play it.
+const ringing = new Map(); // string index → when it was last struck
+let ringId = 0;
+
+function ring(i) {
+  ringing.set(i, performance.now());
+  if (!ringId) ringId = requestAnimationFrame(drawRings);
+}
+
+function drawRings(now) {
+  for (const [i, t0] of ringing) {
+    const b = els.strings.children[i];
+    const amp = 6 * Math.exp(-Math.max(0, now - t0) / 700); // the tone's own decay
+    const done = !b || amp < 0.15;
+    b?.classList.toggle('is-ringing', !done);
+    // One arch with the string on its end points, slow enough to see; lower strings slower.
+    const y = done || reduceMotion ? 7 : 7 + 2 * amp * Math.sin((2 * Math.PI * (7 + i) * now) / 1000);
+    b?.querySelector('.string__wire path').setAttribute('d', `M0 7Q50 ${y.toFixed(2)} 100 7`);
+    if (done) ringing.delete(i);
+  }
+  ringId = ringing.size ? requestAnimationFrame(drawRings) : 0;
 }
 
 function renderA4() {
@@ -160,10 +185,11 @@ function render() {
   const live = r && performance.now() - r.at < 900;
   els.screen.classList.toggle('is-live', !!live);
   els.screen.classList.toggle('is-hold', !!r && !live && running());
+  els.screen.classList.toggle('is-idle', !r || !running());
 
   if (!r || !running()) {
     needleTarget = 0;
-    els.note.textContent = '--';
+    els.note.textContent = '♮'; // neither flat nor sharp: nothing heard yet
     els.oct.textContent = '';
     els.cents.innerHTML = '&nbsp;';
     els.freq.innerHTML = '&nbsp;';
@@ -394,6 +420,7 @@ function analyse() {
     cents = 100 * (midi - Math.round(midi));
   }
   state.reading = { freq, midi, cents, string, at: performance.now() };
+  if (string != null) ring(string);
 }
 
 let loopOn = false;
@@ -466,6 +493,7 @@ els.strings.addEventListener('click', (e) => {
   } else {
     state.lock = i;
     playReference(i);
+    ring(i);
   }
   recent.length = 0;
   renderStrings();

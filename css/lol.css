@@ -572,7 +572,7 @@ img.is-missing {
     #grid > li:nth-child(n + 25) {
       animation: tile-in linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 25%;
+      animation-range: entry 0% entry 100%;
     }
   }
 }

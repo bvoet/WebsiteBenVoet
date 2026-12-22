@@ -823,7 +823,7 @@ if (shared) {
   }
   flash('SHARED PATCH LOADED');
 } else {
-  showParam('CLICK OR PLAY', 'TO START');
+  flash('CLICK OR PLAY TO START');
 }
 renderStatus();
 

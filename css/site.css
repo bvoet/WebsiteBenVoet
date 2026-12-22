@@ -135,7 +135,7 @@ html {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--mark) 0 22%, #3a3a3c 23% 100%);
+  background: radial-gradient(circle closest-side, var(--mark) 30%, #3a3a3c calc(30% + 1px)); /* 1px of blend keeps the label round */
 }
 
 /* The mark's colour can crossfade between pages (js/site.js). */
@@ -655,7 +655,7 @@ body:has(.site-bar .tbar) {
     .tnotes > * {
       animation: tool-rise linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 25%;
+      animation-range: entry 0% entry 100%; /* done once in view: the last row can't scroll further */
     }
   }
 }

@@ -6,8 +6,10 @@
 *, *::before, *::after { box-sizing: border-box; }
 h1, h2, p, ul { margin: 0; }
 
+/* The same column as the bar and the tool pages. */
 main {
-  width: min(100% - 44px, 1120px);
+  --side: min(440px, 38%); /* the preview's column, and the record's above it */
+  width: min(100% - 44px, 1280px);
   margin: 0 auto;
 }
 
@@ -162,7 +164,7 @@ main {
 .hole {
   position: absolute;
   top: calc(clamp(88px, 13vh, 176px) / 2);
-  left: calc(100% - min(400px, 38%));
+  left: calc(100% - var(--side));
   width: var(--hole);
   height: var(--hole);
   border-radius: 50%;
@@ -227,10 +229,10 @@ main {
   position: absolute;
   z-index: 2;
   bottom: calc(100% - clamp(88px, 13vh, 176px) / 2 + var(--hole) * 0.59 + 14px);
-  left: calc(100% - min(400px, 38%));
+  left: calc(100% - var(--side));
   display: grid;
   gap: 1px;
-  max-width: min(400px, 38%);
+  max-width: var(--side);
   color: var(--ink);
   text-decoration: none;
   border-radius: 8px;
@@ -350,20 +352,20 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
       stroke-dasharray: 1;
       animation: draw linear both;
       animation-timeline: view();
-      animation-range: entry 20% cover 45%;
+      animation-range: entry 10% cover 22%;
     }
 
     .tool__art .dot,
     .tool__art .glyph {
       animation: pop linear both;
       animation-timeline: view();
-      animation-range: entry 40% cover 50%;
+      animation-range: entry 40% cover 25%;
     }
 
     .tool__name {
       animation: slide-in linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 30%;
+      animation-range: entry 0% entry 100%;
     }
   }
 }
@@ -377,7 +379,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 @media (min-width: 900px) {
   .tools.has-peek {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) min(400px, 38%);
+    grid-template-columns: minmax(0, 1fr) var(--side);
     gap: 48px;
   }
 
@@ -421,14 +423,12 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
   right: 0;
   display: flex;
   flex-direction: column;
-  width: min(400px, 38%);
+  width: var(--side);
   padding: 28px 28px 30px;
   border-radius: 28px;
-  --peek-bg: color-mix(in srgb, var(--accent) 12%, #161617);
-  background: var(--peek-bg);
+  background: #161617;
   color: var(--ink);
   text-decoration: none;
-  transition: background-color 0.3s var(--ease);
   will-change: transform;
 }
 
@@ -462,6 +462,11 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
 .peek:active .peek__go { transform: scale(0.97); }
 
+/* The last link's text, not its padding, ends on the column's edge. */
+@media (min-width: 900px) {
+  .t-home .site-bar .site-bar__tools { margin-right: -10px; }
+}
+
 @media (max-width: 899px) {
   .peek { display: none; }
 }
@@ -484,7 +489,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 :is(.tool__art, .peek__art) .glyph { fill: var(--accent); stroke: none; font: 700 92px 'Hiragino Sans', 'Noto Sans JP', var(--font); }
 :is(.tool__art, .peek__art) .knob circle { fill: #2c2c2e; stroke: #48484a; stroke-width: 2; }
 :is(.tool__art, .peek__art) .knob path { stroke-width: 4; transition: transform 0.5s var(--ease); transform-box: fill-box; transform-origin: 100% 100%; }
-:is(.tool__art, .peek__art) .sq { fill: #2c2c2e; stroke: var(--peek-bg); stroke-width: 4; transition: transform 0.5s var(--ease); }
+:is(.tool__art, .peek__art) .sq { fill: #2c2c2e; stroke: #161617; stroke-width: 4; transition: transform 0.5s var(--ease); }
 .tool__art .sq { stroke: #000; }
 :is(.tool__art, .peek__art) .s3 { fill: var(--accent); }
 :is(.tool__art, .peek__art) .needle { transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 120px 130px; transform: rotate(-24deg); }
@@ -735,7 +740,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 .foot {
   display: flex;
   gap: 20px;
-  width: min(100% - 44px, 1120px);
+  width: min(100% - 44px, 1280px);
   margin: 80px auto 0;
   padding: 20px 0 calc(40px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);

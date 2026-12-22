@@ -405,6 +405,7 @@ function syncVoice() {
   setPressed('voice', ok && settings.voice);
   els.sayBtn.hidden = !ok;
   els.voiceNote.hidden = ok;
+  $('lbl-voice').parentElement.title = ok ? '' : els.voiceNote.textContent;
 }
 
 function syncControls() {

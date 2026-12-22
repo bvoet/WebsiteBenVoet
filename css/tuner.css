@@ -171,6 +171,16 @@
   color: #3a3a3c;
 }
 
+/* Nothing heard yet: a natural sign between the flat and the sharp, at their size. */
+.screen.is-idle #note {
+  color: #2c2c2e;
+  font-size: clamp(36px, 6vh, 56px);
+  font-weight: 600;
+  position: relative;
+  top: -0.3em; /* level with the ♭ and ♯ */
+  vertical-align: middle;
+}
+
 .screen:not(.is-live) .readout__note sub {
   color: #3a3a3c;
 }
@@ -256,8 +266,9 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 72px;
-  padding: 8px 4px;
+  min-height: 84px;
+  padding: 8px 4px 24px;
+  overflow: hidden;
   border: 0;
   border-radius: 16px;
   background: #161617;
@@ -314,6 +325,33 @@
   border-color: var(--accent);
 }
 
+/* The string itself, as thick as its gauge (--gauge) and swinging as it rings (js/tuner.js). */
+.string__wire {
+  position: absolute;
+  bottom: 9px;
+  left: 0;
+  width: 100%;
+  height: 14px;
+  overflow: visible;
+  fill: none;
+  stroke: #48484a;
+  stroke-width: var(--gauge);
+  transition: stroke 0.4s var(--ease);
+}
+
+.string__wire path {
+  vector-effect: non-scaling-stroke;
+}
+
+.string.is-ringing .string__wire {
+  stroke: var(--accent);
+  transition-duration: 0.05s;
+}
+
+.string.is-locked .string__wire {
+  stroke: currentColor;
+}
+
 .string.is-target {
   box-shadow: inset 0 0 0 2px var(--ink);
 }
@@ -329,7 +367,7 @@
   opacity: 0.65;
 }
 
-.string.is-locked .string__check {
+.string.is-locked.is-tuned .string__check {
   border-color: var(--on-accent);
 }
 
@@ -337,6 +375,7 @@
 
 .tuner .power-btn {
   margin-top: clamp(20px, 3.5vh, 36px);
+  padding-inline: 24px;
 }
 
 .power-btn[aria-pressed='true'] {
@@ -357,7 +396,7 @@
   }
 
   .string {
-    min-height: 64px;
+    min-height: 76px;
     border-radius: 14px;
   }
 

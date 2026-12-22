@@ -224,6 +224,46 @@ function albumCover(album, size, cls) {
   return wrap;
 }
 
+// A cover's main colour as a dark ground for its album page: the strongest hue in the
+// thumbnail, deepened, at one fixed luminance so the text on it always reads. Null for a cover
+// that's (nearly) black and white.
+async function coverTint(src) {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const N = 24;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = N;
+  const c = canvas.getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0, N, N);
+  const px = c.getImageData(0, 0, N, N).data;
+  const lin = v => (v / 255) ** 2.2;
+  const bins = Array.from({ length: 12 }, () => [0, 0, 0, 0]); // chroma, then r g b weighted by it
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    if (d < 24) continue;
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const bin = bins[Math.floor(h * 2) % 12];
+    bin[0] += d;
+    [r, g, b].forEach((v, k) => { bin[k + 1] += lin(v) * d; });
+  }
+  const [sum, ...rgb] = bins.reduce((a, b) => (b[0] > a[0] ? b : a));
+  if (sum / (N * N) < 8) return null;
+  const deep = rgb.map(v => v ** 1.5);
+  const y = 0.2126 * deep[0] + 0.7152 * deep[1] + 0.0722 * deep[2];
+  return `rgb(${deep.map(v => Math.round(255 * (0.016 * (0.85 * v / y + 0.15)) ** (1 / 2.2))).join(' ')})`;
+}
+
+async function tintAlbumPage(album) {
+  const src = album.meta?.cover || (album.meta?.mbid && `images/covers/${album.meta.mbid}.jpg`);
+  const tint = src ? await coverTint(src).catch(() => null) : null;
+  if (currentAlbum !== album) return; // another album opened meanwhile
+  if (tint) document.body.style.setProperty('--cover-tint', tint);
+  else document.body.style.removeProperty('--cover-tint');
+}
+
 function renderAlbumView() {
   if (!albumView || !appData) return;
   const filteredAlbums = getFilteredAlbums();
@@ -303,6 +343,7 @@ function leaveInsert() {
 
 function closeAlbum(pushState = true) {
   currentAlbum = null;
+  document.body.style.removeProperty('--cover-tint'); // the next album starts black
   albumDetailView.innerHTML = '';
   if (!currentSong) {
     hideInsert();
@@ -337,6 +378,7 @@ function renderAlbumDetail() {
   const total = album.meta?.tracks?.length || 0;
   sub.textContent = [album.year, total ? `${have} of ${total} tracks transcribed` : `${rows.length} songs`].filter(Boolean).join(' · ');
   sleeve.append(back, albumCover(album, 500, 'album-cover--large'), h, sub);
+  tintAlbumPage(album);
 
   const list = document.createElement('ol');
   list.className = 'tracklist';

@@ -146,8 +146,7 @@
 .ask__try .chip {
   min-height: 34px;
   padding: 0 14px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px #3a3a3c;
+  background: #1c1c1e;
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
@@ -155,7 +154,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .ask__try .chip:hover {
-    background: #1c1c1e;
+    background: #2c2c2e;
     color: var(--ink);
   }
 }

@@ -284,7 +284,7 @@ button {
     .cover-card:nth-child(n + 17) {
       animation: cover-rise linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 30%;
+      animation-range: entry 0% entry 100%;
     }
   }
 }
@@ -462,6 +462,28 @@ body:not(.has-song) .tracklist {
   margin-top: clamp(28px, 5vh, 48px);
 }
 
+/* The album page takes its cover's colour (--cover-tint, js/songbook.js), dark enough for the
+   grey text. An open song goes back to black, for reading. */
+body {
+  transition: background-color 0.6s var(--ease);
+}
+
+body.is-insert:not(.has-song) {
+  background-color: var(--cover-tint, var(--room));
+}
+
+body:not(.has-song) .album-back,
+body:not(.has-song) .insert .song-tag {
+  background: rgb(255 255 255 / 0.12);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body:not(.has-song) .album-back:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
+
+}
+
 /* With a song: a slim column with the sleeve and tracks that stays in view. */
 .has-song .insert__album {
   position: sticky;
@@ -574,7 +596,6 @@ body:not(.has-song) .tracklist {
   display: flex;
   align-items: center;
   min-height: var(--row);
-  border-radius: 10px;
 }
 
 .track + .track {
@@ -625,7 +646,25 @@ body:not(.has-song) .tracklist {
   box-shadow: none;
 }
 
+/* The whole row lights up, number included. */
+@media (hover: hover) and (pointer: fine) {
+  .track .song-link:hover {
+    background: none;
+  }
+
+  .track:not(.is-current):has(.song-link:hover) {
+    border-radius: 10px;
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  .track:has(.song-link:hover),
+  .track:has(.song-link:hover) + .track {
+    box-shadow: none;
+  }
+}
+
 .track.is-current {
+  border-radius: 10px;
   background: #2c2c2e;
 }
 
@@ -641,10 +680,6 @@ body:not(.has-song) .tracklist {
 .track.is-current .song-link,
 .track.is-current .song-tag {
   color: var(--ink);
-}
-
-.track.is-current .song-link:hover {
-  background: transparent;
 }
 
 .tracklist-disc {

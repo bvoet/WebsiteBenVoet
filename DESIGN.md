@@ -104,7 +104,10 @@ turntable). Don't bring those back.
   and a ring travels the neck as a scale plays; Tone Match's knobs idle while it waits; Kana's
   score counts up and a hovered kana wipes in; a LoL portrait grows into its card; Collection's
   facts arrive after the cover, the flow leans toward the cursor and searched-out records fall
-  away. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
+  away. Dec 22: the tuner's strings run through their buttons and swing while their tone rings or
+  you play them. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
+  landing's phone drawings: a later end leaves a page's last row half faded, because it can't
+  scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the
   Collection cover flow, the landing page's tool preview). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
   and `prefers-contrast`.
@@ -114,8 +117,8 @@ turntable). Don't bring those back.
 - **Landing (`index.html`):** a left-aligned hero ("Ben Voet.", one line), then six
   strings edge to edge to strum. What Ben's listening to is a record set into the strings
   like a guitar's soundhole, spinning while it plays, with a small caption above it, then every tool as one list of big names;
-  on desktop a preview tile springs beside the name you're on, with its drawing in its
-  accent colour. On a phone each name is a row with its line and drawing.
+  on desktop a neutral preview tile springs beside the name you're on, with its drawing and
+  button in its accent colour. The column is the bar's and the tool pages' (1280px). On a phone each name is a row with its line and drawing.
   Under the tools, a sticky stage runs a big year clock (1962 to 2024) as you scroll, with
   Neil Young's and Bob Dylan's albums from the two songbooks as lanes of covers sliding
   under it; with reduced motion they're two plain rows.
@@ -127,6 +130,8 @@ turntable). Don't bring those back.
   grid. Instrument parts (synth modules, the neck, the meter, the rig) are `#161617`
   tiles with 16–24px radii; no fake model labels, knurling or decorative LEDs. An LCD
   readout may stay uppercase: it's a real instrument display.
-- **Songbooks:** the chord sheet is dark like the site; Light prints it black on white.
+- **Songbooks:** the chord sheet is dark like the site; Light prints it black on white. An open
+  album's page takes its cover's main colour as a flat, dark ground (one fixed luminance, so
+  the grey text keeps 4.5:1); black-and-white covers and open songs stay black.
 - **Collection:** keeps its own sticky nav under the global bar; see
   `.impeccable/surfaces/collection-index-html.md`.

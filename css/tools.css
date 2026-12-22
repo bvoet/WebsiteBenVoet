@@ -143,17 +143,6 @@ a {
   transform: scale(0.97);
 }
 
-.power-btn__led {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-
-.power-btn[aria-pressed='true'] .power-btn__led {
-  background: currentColor;
-}
-
 .chip {
   min-height: 36px;
   padding: 4px 16px;

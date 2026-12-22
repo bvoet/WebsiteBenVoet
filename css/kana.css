@@ -41,21 +41,9 @@ body:not([data-mode='quiz']) .only-quiz {
 }
 
 .kana {
-  max-width: 1100px;
+  max-width: 1324px; /* the bar's column */
   margin: 0 auto;
   padding: clamp(16px, 3vh, 40px) 22px 0;
-}
-
-.voice-note {
-  max-width: 60ch;
-  margin: 0 auto 8px;
-  color: var(--faint);
-  font-size: 13px;
-  text-align: center;
-}
-
-.voice-note[hidden] {
-  display: none;
 }
 
 /* ── The card ──────────────────────────────────────────────────────── */
