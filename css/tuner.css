@@ -425,3 +425,84 @@
 @keyframes flag-pulse {
   50% { opacity: 0.45; scale: 0.88; }
 }
+
+/* ── In tune: the page turns green ───────────────────────────────────
+   The accent spreads from the needle's hub (--hub, from js/tuner.js) once a string has been
+   held in tune, and drains back into it when it drifts or fades. On it everything is black. */
+
+body { isolation: isolate; } /* keeps the green over the body's black and under everything else */
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--accent);
+  clip-path: circle(0 at var(--hub, 50% 40%));
+  transition: clip-path 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.is-in-tune::before {
+  clip-path: circle(150vmax at var(--hub, 50% 40%));
+  transition-duration: 0.9s;
+}
+
+.is-in-tune > :not(.site-bar) {
+  --ink: #000;
+  --muted: #000;
+  --faint: #000;
+  --line: rgb(0 0 0 / 0.3);
+  --blue: #000;
+  color: #000;
+}
+
+/* What the accent marked on black (note, needle, zone) is black on it. */
+.is-in-tune .screen { --accent: #000; }
+
+.is-in-tune .meter__tick { stroke: rgb(0 0 0 / 0.45); }
+.is-in-tune .meter__zone { opacity: 1; }
+.is-in-tune .meter__hub { fill: var(--c); }
+.is-in-tune .flag { color: rgb(0 0 0 / 0.25); }
+
+.is-in-tune .meter__tick.is-major { stroke: #000; }
+
+.is-in-tune .string {
+  background: rgb(0 0 0 / 0.12);
+  box-shadow: none;
+}
+
+.is-in-tune .string__wire { stroke: #000; }
+.is-in-tune .string.is-tuned .string__check { border-color: #000; }
+
+/* The string you're on turns over: green on black. */
+.is-in-tune .string.is-target {
+  background: #000;
+  color: var(--accent);
+}
+
+.is-in-tune .string.is-target :is(.string__no, .string__note sub) { color: inherit; }
+.is-in-tune .string.is-target .string__wire { stroke: currentColor; }
+.is-in-tune .string.is-target .string__check { border-color: currentColor; }
+
+.is-in-tune .power-btn {
+  background: #000;
+  color: #fff;
+}
+
+/* On a phone the bar has no material of its own, so it lies on the green too. */
+@media (max-width: 760px) {
+  .is-in-tune .site-bar :is(.site-bar__home, .tbar__title, .tbar__label, .a4, .site-bar__menu) { color: #000; }
+  .is-in-tune .tbar__title .led { background: #000; }
+  .is-in-tune .toggle[aria-pressed='false'] { color: #fff; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    clip-path: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .is-in-tune::before { opacity: 1; }
+}

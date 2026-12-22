@@ -17,6 +17,8 @@ const STORE_KEY = 'benvoet.tuner';
 const A4_MIN = 430;
 const A4_MAX = 450;
 const IN_TUNE = 3; // cents
+const DRIFT = 6; // cents: how far a string in tune may wander before the green drains away
+const HOLD = 500; // ms in tune before it counts
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ─── State ───────────────────────────────────────────────────────────────
@@ -189,6 +191,7 @@ function render() {
 
   if (!r || !running()) {
     needleTarget = 0;
+    flood(false);
     els.note.textContent = '♮'; // neither flat nor sharp: nothing heard yet
     els.oct.textContent = '';
     els.cents.innerHTML = '&nbsp;';
@@ -223,12 +226,27 @@ function render() {
   // A string counts as tuned once it has stayed in tune for half a second.
   if (live && ok) {
     if (!inTuneSince) inTuneSince = performance.now();
-    if (state.tuning && performance.now() - inTuneSince > 500) state.tuned.add(r.string);
+    if (performance.now() - inTuneSince > HOLD) {
+      if (state.tuning) state.tuned.add(r.string);
+      flood(true);
+    }
   } else {
     inTuneSince = 0;
+    if (!live || Math.abs(r.cents) > DRIFT) flood(false);
   }
   setFlags(live ? r.cents : null);
   renderStrings();
+}
+
+// Held in tune, the whole page turns green from the needle's hub, so you can see it from
+// across the room (css/tuner.css).
+function flood(on) {
+  if (on === document.body.classList.contains('is-in-tune')) return;
+  if (on) {
+    const hub = els.screen.querySelector('.meter__hub').getBoundingClientRect();
+    document.body.style.setProperty('--hub', `${Math.round(hub.left + hub.width / 2)}px ${Math.round(hub.top + hub.height / 2)}px`);
+  }
+  document.body.classList.toggle('is-in-tune', on);
 }
 
 function setFlags(cents) {

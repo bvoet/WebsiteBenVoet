@@ -362,6 +362,19 @@ html:active-view-transition-type(slide-next)::view-transition-new(root) { animat
 html:active-view-transition-type(slide-prev)::view-transition-old(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-out-right; }
 html:active-view-transition-type(slide-prev)::view-transition-new(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-in-left; }
 
+/* From a flooded landing page, its colour drains into the mark in the tool's bar. */
+html:active-view-transition-type(drain)::view-transition-old(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: 0.7s cubic-bezier(0.77, 0, 0.175, 1) both page-drain;
+}
+html:active-view-transition-type(drain)::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@keyframes page-drain {
+  from { clip-path: circle(150vmax at calc(max(22px, 50vw - 640px) + 9px) 26px); }
+  to { clip-path: circle(0 at calc(max(22px, 50vw - 640px) + 9px) 26px); }
+}
+
 @keyframes page-out-left { to { transform: translateX(-30%); opacity: 0; } }
 @keyframes page-in-right { from { transform: translateX(30%); opacity: 0; } }
 @keyframes page-out-right { to { transform: translateX(30%); opacity: 0; } }

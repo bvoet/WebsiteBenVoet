@@ -65,9 +65,13 @@ turntable). Don't bring those back.
 
 ## Principles
 
-- **Black and flat.** Pure `#000` ground. Content sits on filled tiles (`#161617`,
+- **Black and flat, until a colour floods it.** Pure `#000` ground. Content sits on filled tiles (`#161617`,
   `#1c1c1e`, `#2c2c2e`) with generous radii and no borders. No gradients as decoration,
-  no glows, no glass except the nav.
+  no glows, no glass except the nav. In exactly two places a tool's accent takes the whole
+  window, flat and full strength (Dec 22 2026): on the landing page, the tool you rest on;
+  in the tuner, a string held in tune. A flood means "this one" or "yes", so don't add a
+  decorative one. On a flood all type is black (5.5:1 or better on all nine), dimmed names
+  are black at 58% (3.2:1 or better, large type only), strings are white, controls are black.
 - **One colour per tool.** `body.t-<tool>` sets `--accent` (an Apple dark-mode system
   colour) and `--on-accent`. The accent marks the tool's own instrument: lit LCD
   segments, the selected chip, the tile drawing on the landing page. Links, focus rings
@@ -83,7 +87,7 @@ turntable). Don't bring those back.
   more, and more drastic).** Landing: the hero and the tool names come in on load, the name
   folds toward the bar as you scroll (scroll-driven CSS, "Ben Voet" fades into the bar), a
   quick scroll sets the strings ringing (seen, not heard), phone rows draw their drawings as
-  they scroll in, the preview draws each drawing as its tool comes up, and the year clock
+  they scroll in, the record draws each drawing as its tool comes up, and the year clock
   rolls its figures, enlarges the album under the year and folds past ones away. Tool pages:
   the title and instrument rise in on load, the notes come in on scroll (`site.css`), the
   tuner's needle swings across on load, fretboard notes pop in from the nut, songbook covers
@@ -109,16 +113,19 @@ turntable). Don't bring those back.
   landing's phone drawings: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the
-  Collection cover flow, the landing page's tool preview). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
+  Collection cover flow). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
   and `prefers-contrast`.
 
 ## Pages
 
-- **Landing (`index.html`):** a left-aligned hero ("Ben Voet.", one line), then six
-  strings edge to edge to strum. What Ben's listening to is a record set into the strings
-  like a guitar's soundhole, spinning while it plays, with a small caption above it, then every tool as one list of big names;
-  on desktop a neutral preview tile springs beside the name you're on, with its drawing and
-  button in its accent colour. The column is the bar's and the tool pages' (1280px). On a phone each name is a row with its line and drawing.
+- **Landing (`index.html`):** one screen in two halves. Left: "Ben Voet.", one line, what's
+  playing, and every tool as one list of big names. Right: a guitar up close, six upright
+  strings to strum over a big record, which is what Ben's listening to (spinning while it
+  plays; a plain black record with a blue label otherwise). Rest on a name and its colour
+  floods the window from the pointer, the strings turn white and the record shows the tool's
+  drawing on black; open it and the colour drains into the mark in the tool's bar. The column
+  is the bar's and the tool pages' (1280px). On a phone the guitar sits under the hero and each
+  name is a black row with its line and drawing; the flood comes with the tap.
   Under the tools, a sticky stage runs a big year clock (1962 to 2024) as you scroll, with
   Neil Young's and Bob Dylan's albums from the two songbooks as lanes of covers sliding
   under it; with reduced motion they're two plain rows.

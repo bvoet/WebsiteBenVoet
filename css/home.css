@@ -1,28 +1,88 @@
-/* Landing page (index.html): the name, six strings you can strum (js/strings.js), what Ben is
-   listening to, and every tool as one big index of names (js/home.js adds the preview that
-   follows the name you're on). On top of css/site.css. Each tool takes its colour from its
-   t-<tool> class. */
+/* Landing page (index.html). The first screen is the name and every tool as a big name on the
+   left, and a guitar up close on the right: six strings you can strum (js/strings.js) over a
+   record, what Ben is listening to. Pointing at a tool floods the page with its flat colour
+   (js/home.js): black type, white strings, the tool's drawing on the black record. On top of
+   css/site.css. Each tool takes its colour from its t-<tool> class. */
 
 *, *::before, *::after { box-sizing: border-box; }
 h1, h2, p, ul { margin: 0; }
 
 /* The same column as the bar and the tool pages. */
 main {
-  --side: min(440px, 38%); /* the preview's column, and the record's above it */
+  position: relative; /* over the flood */
+  z-index: 1;
   width: min(100% - 44px, 1280px);
   margin: 0 auto;
 }
 
-/* ── Hero: the name, one line, and what Ben's listening to, as one column ── */
+/* ── The flood: a tool's colour over the whole window (js/home.js) ───── */
 
-.hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 28px 40px;
-  padding: clamp(24px, 5vh, 88px) 0 0;
+.flood {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
 }
+
+.flood > div {
+  position: absolute;
+  inset: 0;
+}
+
+/* Everything on the colour is black: it reads on all nine. */
+body.is-flooded .tool .tool__art { --accent: #000; }
+
+body.is-flooded {
+  --ink: #000;
+  --muted: #000;
+  --faint: #000;
+  --blue: #000;
+  --line: rgb(0 0 0 / 0.3);
+}
+
+.t-home .site-bar {
+  transition: background-color 0.3s var(--ease);
+}
+
+.is-flooded .site-bar {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.is-flooded .site-bar__tools a { opacity: 1; }
+
+.hero, .hero__lead, .np, .np *, .tool__name, .site-bar a, .strings__sound {
+  transition: color 0.2s var(--ease);
+}
+
+/* ── The stage: the first screen ─────────────────────────────────────── */
+
+.stage {
+  --disc: min(62vw, 300px); /* the record */
+}
+
+.is-flooded .stage { cursor: default; }
+
+@media (min-width: 900px) {
+  .stage {
+    --disc: min(66svh, 39vw, 720px);
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-areas: 'hero guitar' 'tools guitar';
+    column-gap: 32px;
+    min-height: max(560px, calc(100svh - var(--bar-space)));
+    padding-bottom: clamp(16px, 4vh, 48px);
+  }
+
+  .hero { grid-area: hero; }
+  .strings { grid-area: guitar; }
+  .tools { grid-area: tools; align-self: end; }
+}
+
+/* ── Hero: the name, one line, and what Ben's listening to ───────────── */
+
+.hero { padding: clamp(24px, 5vh, 72px) 0 0; }
 
 .hero__title {
   font-size: clamp(56px, min(10vw, 9vh), 96px);
@@ -31,14 +91,35 @@ main {
   letter-spacing: -0.04em;
 }
 
-.hero__lead {
-  max-width: 28ch;
-  margin-top: 16px;
+.hero__info {
+  display: grid;
+  margin-top: 14px;
+}
+
+.hero__info > * { grid-area: 1 / 1; }
+
+.hero__lead, .hero__line {
+  max-width: 34ch;
   color: var(--muted);
-  font-size: clamp(19px, 2vw, 24px);
+  font-size: clamp(18px, min(1.7vw, 2.5vh), 23px);
   line-height: 1.33;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+/* On a tool, its line stands in for the lead and the song. */
+.hero__line {
+  max-width: 40ch;
+  color: #000;
+  opacity: 0;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  .hero__rest, .hero__line { transition: opacity 0.2s var(--ease); }
+  .is-flooded .hero__rest { opacity: 0; pointer-events: none; }
+  .is-flooded .hero__line { opacity: 1; }
 }
 
 /* The one entrance on the site: the hero comes up once on load, the strings settle in after. */
@@ -85,29 +166,45 @@ main {
   from { color: transparent; }
 }
 
-/* ── Strings: edge to edge, high e on top ────────────────────────────── */
+/* ── The guitar: six upright strings over the record, low E on the left ── */
 
 .strings[hidden] { display: none; }
 
 .strings {
   position: relative;
-  margin-top: clamp(16px, 3vh, 40px);
+  height: calc(var(--disc) + 56px);
+  margin: 28px calc(50% - 50vw) 0; /* edge to edge */
 }
 
+/* The strings run from the bar off the bottom of the window; 26px beside the outer ones is their room
+   to swing (PAD in js/strings.js). */
 .strings__neck {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
   display: block;
-  width: 100vw;
-  height: clamp(88px, 13vh, 176px);
-  margin-inline: calc(50% - 50vw);
-  touch-action: none; /* a swipe across them strums instead of scrolling */
+  width: calc(var(--disc) * 0.52 + 52px);
+  height: 100%;
+  transform: translateX(-50%);
+  touch-action: pan-y; /* a swipe across strums, a swipe along them scrolls */
   cursor: grab;
 }
 
-/* A quiet speaker under the end of the strings; it takes no room of its own. */
+@media (min-width: 900px) {
+  .strings {
+    height: auto;
+    margin: 0 calc((min(100vw - 44px, 1280px) - 100vw) / 2) calc(clamp(16px, 4vh, 48px) * -1) 0;
+  }
+
+}
+
+/* A quiet speaker beside the strings. */
 .strings__sound {
   position: absolute;
-  top: 100%;
-  right: -8px;
+  bottom: 12px;
+  right: max(14px, calc(50vw - 648px));
+  z-index: 3;
   display: grid;
   place-items: center;
   width: 36px;
@@ -153,32 +250,33 @@ main {
   .strings__sound[aria-pressed='true']:hover { color: #47a6ff; }
 }
 
-/* ── Now playing: a record set into the strings where a guitar's soundhole would be ──
-   The disc sits under the canvas, so the strings run over it and their shadows fall on it
-   (js/strings.js). On desktop it takes the preview tile's column, with its caption above. */
-
-.strings { --hole: clamp(112px, 16.5vh, 216px); }
-
-.strings__neck { position: relative; z-index: 1; }
+/* ── Now playing: the record under the strings ────────────────────────
+   With no song it's a plain black record, the site's mark at full size. */
 
 .hole {
   position: absolute;
-  top: calc(clamp(88px, 13vh, 176px) / 2);
-  left: calc(100% - var(--side));
-  width: var(--hole);
-  height: var(--hole);
+  top: 50%;
+  left: 50%;
+  width: var(--disc);
+  height: var(--disc);
+  margin: calc(var(--disc) / -2) 0 0 calc(var(--disc) / -2);
   border-radius: 50%;
-  transform: translateY(-50%);
-  margin-left: calc(var(--hole) * 0.09); /* the rosette's outer ring on the column's edge */
-  background: #0c0c0d;
-  box-shadow: inset 0 6px 22px rgb(0 0 0 / 0.9);
+  background:
+    radial-gradient(circle closest-side, #000 3%, var(--blue) calc(3% + 1px) 30%, transparent calc(30% + 1px)),
+    repeating-radial-gradient(circle closest-side, #1c1c1e 0 5px, #161617 6px 11px);
 }
+
+@media (min-width: 900px) {
+  .hole { top: calc(50% - var(--bar-space) / 2); } /* the middle of the window */
+}
+
+.hole.has-art { background: #0c0c0d; }
 
 .hole__disc {
   position: absolute;
-  inset: 6%;
-  width: 88%;
-  height: 88%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   object-fit: cover;
   animation: spin 1.8s linear infinite paused; /* 33⅓ rpm */
@@ -191,31 +289,29 @@ main {
 .hole.has-art::after {
   content: '';
   position: absolute;
-  inset: 47.5%;
+  inset: 48.5%;
   border-radius: 50%;
   background: #000;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.18);
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* The rosette: two fine rings, the outer one filling with the song. */
+/* The rosette: a fine ring that fills with the song. */
 .hole__ring {
   position: absolute;
-  inset: -9%;
-  width: 118%;
-  height: 118%;
+  inset: -5%;
+  width: 110%;
+  height: 110%;
   overflow: visible;
   transform: rotate(-90deg);
   fill: none;
 }
 
-.hole__rosette { stroke: #2c2c2e; stroke-width: 0.9; }
-.hole__rosette--in { stroke: #1c1c1e; stroke-width: 0.5; }
+.hole__rosette { stroke: #2c2c2e; stroke-width: 0.35; }
 
 .hole__prog {
   stroke: var(--ink);
-  stroke-width: 1;
+  stroke-width: 0.5;
   stroke-linecap: round;
   stroke-dasharray: 0 100;
   opacity: 0;
@@ -224,15 +320,13 @@ main {
 
 .hole.has-progress .hole__prog { opacity: 1; }
 
-/* The caption: what's on, above the record. */
+/* The caption: what's on, under the lead. */
 .np {
-  position: absolute;
-  z-index: 2;
-  bottom: calc(100% - clamp(88px, 13vh, 176px) / 2 + var(--hole) * 0.59 + 14px);
-  left: calc(100% - var(--side));
   display: grid;
   gap: 1px;
-  max-width: var(--side);
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 16px;
   color: var(--ink);
   text-decoration: none;
   border-radius: 8px;
@@ -258,37 +352,10 @@ main {
 
 .np:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
 
-/* Phone: the record at the right end of the strings, the caption under them. */
-@media (max-width: 899px) {
-  .strings {
-    --hole: 120px;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .np { order: 1; }
-
-  .strings__sound { top: calc(clamp(88px, 13vh, 176px) + 10px); }
-
-  .hole {
-    top: calc(clamp(88px, 13vh, 176px) / 2);
-    right: calc(var(--hole) * 0.09);
-    left: auto;
-    margin-left: 0;
-  }
-
-  .np {
-    position: static;
-    max-width: calc(100% - 48px); /* clear of the speaker */
-    margin-top: 22px;
-  }
-}
-
 /* ── Tools: every name at a glance ───────────────────────────────────── */
 
 .tools {
-  position: relative;
-  margin-top: clamp(32px, 5vh, 88px);
+  margin-top: clamp(28px, 4vh, 56px);
 }
 
 .tools__title {
@@ -374,33 +441,27 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 @keyframes pop { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-40px); } }
 
-/* ── Desktop with JS: big names on the left, the preview follows on the right ── */
+/* ── Desktop with JS: names only; the one you're on floods the page ──── */
 
 @media (min-width: 900px) {
-  .tools.has-peek {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--side);
-    gap: 48px;
-  }
-
   .has-peek .tool {
     display: block;
     width: fit-content;
     padding: 2px 0;
     border: 0;
+    scroll-margin-top: 100vh; /* a #<tool> link stays on the first screen */
   }
 
   .has-peek li:last-child .tool { border: 0; }
 
   .has-peek .tool__name {
     display: block;
-    font-size: clamp(30px, min(5.6vw, 4.4vh), 72px);
+    font-size: clamp(28px, min(4.2vw, 5vh), 76px);
     line-height: 1.02;
     letter-spacing: -0.04em;
-    transition: color 0.25s var(--ease);
   }
 
-  /* Read by screen readers as part of the link, shown in the preview instead. */
+  /* Read by screen readers as part of the link, shown under the name instead. */
   .has-peek .tool__line {
     position: absolute;
     width: 1px;
@@ -411,59 +472,47 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
   .has-peek .tool .tool__art { display: none; }
 
-  /* While you're choosing, the other names step back. */
-  .has-peek .tools__list:is(:hover, :focus-within) .tool:not(.is-active) .tool__name { color: #636366; }
-  .has-peek .tool.is-active .tool__name { color: var(--accent); }
-  .has-peek .tool:focus-visible { outline-offset: 6px; border-radius: 8px; }
+  /* The other names step back: still 3:1 on every colour. */
+  .is-flooded .tool:not(.is-active) .tool__name { color: rgb(0 0 0 / 0.58); }
+  .has-peek .tool:focus-visible { outline-offset: 2px; border-radius: 8px; }
 }
 
+/* The tool on the record: its drawing in its colour on a black disc, over the strings. */
 .peek {
   position: absolute;
-  top: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  width: var(--side);
-  padding: 28px 28px 30px;
-  border-radius: 28px;
-  background: #161617;
-  color: var(--ink);
-  text-decoration: none;
-  will-change: transform;
-}
-
-.peek__art {
-  height: clamp(110px, 17vh, 190px);
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--disc);
+  height: var(--disc);
+  margin: calc(var(--disc) / -2) 0 0 calc(var(--disc) / -2);
   overflow: hidden;
-  margin-bottom: 22px;
+  border-radius: 50%;
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.86);
+  transition: opacity 0.2s var(--ease), transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s 0.2s;
 }
 
-.peek__art svg { width: 100%; height: 100%; }
-
-.peek__line {
-  min-height: 4.2em;
-  color: var(--muted);
-  font-size: 17px;
-  line-height: 1.4;
-  text-wrap: pretty;
+.is-flooded .peek {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
 }
 
-.peek__go {
-  align-self: flex-start;
-  margin-top: 20px;
-  padding: 10px 20px;
-  border-radius: 980px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 15px;
-  font-weight: 600;
-  transition: transform 0.1s ease-out;
-}
+.is-flooded .peek:active { transform: scale(0.97); }
 
-.peek:active .peek__go { transform: scale(0.97); }
+.peek__art { width: 74%; }
+.peek.t-lab .peek__art { width: 100%; } /* a round oscilloscope, edge to edge */
+.peek__art svg { width: 100%; height: auto; }
 
-/* The last link's text, not its padding, ends on the column's edge. */
 @media (min-width: 900px) {
+  .peek { top: calc(50% - var(--bar-space) / 2); }
+  /* The last link's text, not its padding, ends on the column's edge. */
   .t-home .site-bar .site-bar__tools { margin-right: -10px; }
 }
 
@@ -489,7 +538,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 :is(.tool__art, .peek__art) .glyph { fill: var(--accent); stroke: none; font: 700 92px 'Hiragino Sans', 'Noto Sans JP', var(--font); }
 :is(.tool__art, .peek__art) .knob circle { fill: #2c2c2e; stroke: #48484a; stroke-width: 2; }
 :is(.tool__art, .peek__art) .knob path { stroke-width: 4; transition: transform 0.5s var(--ease); transform-box: fill-box; transform-origin: 100% 100%; }
-:is(.tool__art, .peek__art) .sq { fill: #2c2c2e; stroke: #161617; stroke-width: 4; transition: transform 0.5s var(--ease); }
+:is(.tool__art, .peek__art) .sq { fill: #2c2c2e; stroke: #000; stroke-width: 4; transition: transform 0.5s var(--ease); }
 .tool__art .sq { stroke: #000; }
 :is(.tool__art, .peek__art) .s3 { fill: var(--accent); }
 :is(.tool__art, .peek__art) .needle { transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 120px 130px; transform: rotate(-24deg); }
@@ -765,6 +814,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
 @media (prefers-reduced-motion: reduce) {
   .hero__text > *, .strings, .hole__disc, .tool { animation: none; }
+  .peek { transform: none; transition: opacity 0.2s var(--ease), visibility 0s 0.2s; }
   .digit__strip { transition: none; }
   .tool__art *, .peek__art * { transition: none !important; animation: none !important; }
 }
