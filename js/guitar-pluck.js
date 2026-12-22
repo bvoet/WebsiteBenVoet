@@ -1,6 +1,6 @@
 // A plucked steel string (Karplus-Strong) on AudioEngine's bus, with the same
 // noteOn(midi, vel, t) / noteOff(midi, t) shape as the synths. noteOn returns the voice, so
-// bend(voice, semitones) can pull it sharp while it rings. Each note is
+// bend(voice, semitones, t) can pull it sharp while it rings. Each note is
 // rendered once into a buffer and cached; a fractional delay keeps it in tune.
 
 export function createGuitar(engine) {
@@ -81,8 +81,8 @@ export function createGuitar(engine) {
       return voice;
     },
 
-    bend(voice, semitones) {
-      voice.src.playbackRate.setTargetAtTime(2 ** (semitones / 12), ctx.currentTime, 0.012);
+    bend(voice, semitones, t = ctx.currentTime) {
+      voice.src.playbackRate.setTargetAtTime(2 ** (semitones / 12), t, 0.012);
     },
 
     // Damp the string: a quick fade, like a palm on it.

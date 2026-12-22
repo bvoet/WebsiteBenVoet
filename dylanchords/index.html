@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../css/site.css?v=20261223p" />
   <script src="../js/site.js?v=20261223p"></script>
   <link rel="stylesheet" href="../css/tools.css?v=20261222d" />
-  <link rel="stylesheet" href="../css/songbook.css?v=20261223p" />
+  <link rel="stylesheet" href="../css/songbook.css?v=20261224a" />
   <script>
     // Light sheet before first paint, so it never flashes dark.
     try { if (localStorage.getItem('dylanchords_theme') === 'paper') document.documentElement.dataset.theme = 'light'; } catch { /* storage blocked */ }
@@ -105,6 +105,7 @@
           </div>
           <button id="btn-transpose-reset" class="ctl" type="button">Reset</button>
           <button id="btn-autoscroll" class="ctl ctl--go" type="button" aria-pressed="false">Auto scroll</button>
+          <button id="btn-tab" class="ctl" type="button" aria-pressed="false" title="Or tap a tab to play from there. Its spacing sets the rhythm." hidden>Play tab</button>
           <div class="stepper" role="group" aria-label="Text size">
             <button id="btn-font-down" type="button" aria-label="Smaller text">A−</button>
             <button id="btn-font-up" type="button" aria-label="Larger text">A+</button>
@@ -136,6 +137,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="chord-pop" class="chord-pop" role="tooltip" hidden></div>
 
-  <script type="module" src="js/dylanchords.js?v=20261223p"></script>
+  <script type="module" src="js/dylanchords.js?v=20261224a"></script>
 </body>
 </html>

@@ -2,18 +2,20 @@
 // pick them one by one, in the song's own tuning. Each string swings from the finger that holds
 // it down to the bridge. Used by js/songbook.js on the SVG from the books' chords.js.
 import { AudioEngine } from './engine/audio-engine.js';
-import { createGuitar } from './guitar-pluck.js?v=20261223p';
+import { createGuitar } from './guitar-pluck.js?v=20261224a';
 
 const NS = 'http://www.w3.org/2000/svg';
 const engine = new AudioEngine(); // no AudioContext until the first press
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let guitar = null;
 
-function wake() {
+/** Call in a gesture. The songbooks' one engine and guitar; js/tab.js plays on them too. */
+export function wake() {
   try {
     engine.start().catch(() => {});
     guitar ||= createGuitar(engine);
   } catch { /* no Web Audio: the strings still swing */ }
+  return { engine, guitar };
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) guitar?.allNotesOff(); });

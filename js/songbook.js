@@ -2,7 +2,9 @@
 // open album and the song sheet. Each book's own script passes its names, filters and chord library
 // to start(); the two index.html files share one structure.
 import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js?v=20261219a';
-import { strummable } from './strum.js?v=20261223p';
+import { strummable } from './strum.js?v=20261224a';
+import { findTabs } from './tab-parse.js?v=20261224a';
+import { mountTabs, stopTab, toggleTab } from './tab.js?v=20261224a';
 import { parseTuning, STANDARD as STANDARD_TUNING } from './music.js';
 
 // Set by start().
@@ -48,6 +50,7 @@ const songChordDefsEl = document.getElementById('song-chord-defs');
 const chordsDisplayEl = document.getElementById('chords-display');
 const transposeValEl = document.getElementById('transpose-val');
 const btnAutoScroll = document.getElementById('btn-autoscroll');
+const btnTab = document.getElementById('btn-tab');
 const albumDetailView = document.getElementById('album-detail');
 const tuningSelect = document.getElementById('tuning-filter');
 const chordPop = document.getElementById('chord-pop');
@@ -871,7 +874,13 @@ function renderTransposedBody() {
   // Chords become hover targets; the original name is kept for the song's own fingerings.
   const origLines = rawBody.split('\n');
   const lines = transposed.split('\n');
+  const tabs = findTabs(origLines, openStrings());
+  const inTab = new Map(tabs.flatMap((t) => [0, 1, 2, 3, 4, 5].map((k) => [t.line + k, k])));
   const formattedHtml = lines.map((line, li) => {
+    if (inTab.has(li)) {
+      const k = inTab.get(li);
+      return `${k === 0 ? '<span class="tab">' : ''}${escapeHtml(origLines[li].trimEnd())}${k === 5 ? '</span>' : ''}`;
+    }
     const hdrMatch = line.trim().match(/^===\s*(.*?)\s*===$/);
     if (hdrMatch) {
       return `<span class="section-header">${escapeHtml(hdrMatch[1])}</span>`;
@@ -896,6 +905,7 @@ function renderTransposedBody() {
   }).join('\n');
 
   chordsDisplayEl.innerHTML = formattedHtml;
+  mountTabs(chordsDisplayEl, tabs, transposeDelta, btnTab); // the numbers stay, the pitch follows the key
   renderDiagrams();
   fitSheet();
   if (transposeValEl) {
@@ -916,6 +926,7 @@ function escapeHtml(text) {
 function closeSong(pushState = true) {
   currentSong = null;
   stopAutoScroll();
+  stopTab();
   hideChordPop(true);
   document.body.classList.remove('has-song');
   songViewContainer.hidden = true;
@@ -1046,10 +1057,15 @@ function fingering(name, orig, delta) {
   return null;
 }
 
+// The song's open strings, or null when its tuning isn't six readable notes.
+function openStrings() {
+  return songIsStandard(currentSong) ? STANDARD_TUNING : parseTuning(tuningStrings(currentSong.tuning)?.join(''));
+}
+
 // Tap a diagram to hear it, in the song's tuning and at the key on screen: a shape shown with a
 // capo sounds that much higher. A tuning we can't read stays a drawing.
 function playable(svg, f, name) {
-  const t = songIsStandard(currentSong) ? STANDARD_TUNING : parseTuning(tuningStrings(currentSong.tuning)?.join(''));
+  const t = openStrings();
   if (!t) return;
   const capo = Number(/capo (\d+)/.exec(f.note)?.[1] || 0);
   strummable(svg, [...f.frets].map(parseFret).map((v, i) => (v == null ? null : t.midi[i] + v + capo)), name);
@@ -1240,6 +1256,7 @@ function setupEvents() {
   document.getElementById('btn-font-down').addEventListener('click', () => changeFontSize(-1));
   document.getElementById('btn-font-up').addEventListener('click', () => changeFontSize(1));
   btnAutoScroll.addEventListener('click', toggleAutoScroll);
+  btnTab.addEventListener('click', toggleTab);
   document.getElementById('btn-copy').addEventListener('click', copyChords);
   document.getElementById('btn-print').addEventListener('click', () => window.print());
 

@@ -1056,6 +1056,51 @@ a.fact--link {
   letter-spacing: 0.04em;
 }
 
+/* A tab plays (js/tab.js): a line runs through it and each number lights as it's plucked.
+   --col is the line's column; ch is one character of the sheet's font. */
+.tab {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab__head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1ch;
+  background: var(--accent);
+  opacity: 0;
+  transform: translateX(calc(var(--col, 0) * 1ch));
+  pointer-events: none;
+}
+
+.tab.is-playing .tab__head { opacity: 0.28; }
+
+@media (hover: hover) and (pointer: fine) {
+  .tab:hover .tab__head { opacity: 0.28; }
+}
+
+.tab__n { display: inline-block; }
+
+[data-theme='light'] .tab__n { --c-ink: #000; }
+
+.tab__n.is-hit { animation: tab-hit 0.7s cubic-bezier(0.23, 1, 0.32, 1); }
+
+@keyframes tab-hit {
+  from { color: var(--c-ink); transform: scale(1.7); font-weight: 700; }
+  60% { color: var(--c-ink); font-weight: 700; }
+}
+
+@media print {
+  .tab__head { display: none; }
+}
+
 /* Diagram drawing, here and in the pop-up. */
 .chord-svg .fret,
 .chord-svg .string {
@@ -1455,9 +1500,12 @@ a.fact--link {
   }
 
   .chords-display .chord,
+  .chords-display .section-header,
   [data-theme='light'] .chords-display .chord {
     color: #000;
   }
+
+  .fact { background: none; }
 }
 
 [data-theme='light'] .sheet__controls {

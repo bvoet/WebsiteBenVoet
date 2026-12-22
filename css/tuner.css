@@ -61,12 +61,69 @@
 
 /* ── Meter ─────────────────────────────────────────────────────────── */
 
-.meter {
-  display: block;
+.dial {
+  position: relative;
   width: min(100%, 52vh, 560px);
   margin: 0 auto;
+}
+
+.meter {
+  display: block;
+  width: 100%;
   overflow: visible;
 }
+
+/* ── By ear ────────────────────────────────────────────────────────────
+   The dial makes way for the peg you turn, and comes back with the answer (js/tuner-ear.js). */
+
+.peg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  cursor: grab;
+  touch-action: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.peg[hidden] { display: none; }
+
+.is-ear .peg {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.peg:active { cursor: grabbing; }
+
+.peg:focus { outline: none; }
+
+.peg__turn {
+  fill: var(--ink);
+  transform-box: view-box;
+  transform-origin: 150px 84px;
+}
+
+.peg__turn circle {
+  fill: var(--accent);
+}
+
+.peg .peg__slot {
+  stroke: #000;
+  stroke-width: 3;
+}
+
+.peg:focus-visible .peg__turn path:first-child {
+  stroke: var(--blue);
+  stroke-width: 3;
+}
+
+.meter > * { transition: opacity 0.25s var(--ease), stroke 0.2s var(--ease); }
+
+.is-ear .meter > * { opacity: 0; }
 
 .meter__tick {
   stroke: #3a3a3c;
@@ -373,9 +430,22 @@
 
 /* ── Start ─────────────────────────────────────────────────────────── */
 
-.tuner .power-btn {
+.power-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
   margin-top: clamp(20px, 3.5vh, 36px);
+}
+
+.tuner .power-btn {
+  justify-content: center;
+  min-width: 140px;
   padding-inline: 24px;
+}
+
+.power-btn--second {
+  background: #1c1c1e;
+  color: var(--ink);
 }
 
 .power-btn[aria-pressed='true'] {
@@ -388,6 +458,28 @@
   margin: 16px 0 0;
   color: var(--bad);
   font-size: 15px;
+}
+
+/* A phone on its side: the dial beside the note, so the peg, the strings and Check all fit. */
+@media (max-height: 480px) and (min-width: 600px) {
+  .tuner { padding-top: 12px; }
+
+  .screen {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+
+  .dial {
+    grid-row: 1 / 4;
+    width: min(100%, 75vh);
+  }
+
+  .readout__row,
+  .screen__hint { margin-top: 0; }
+
+  .strings,
+  .power-row { margin-top: 12px; }
 }
 
 @media (max-width: 600px) {
@@ -404,9 +496,12 @@
     font-size: 20px;
   }
 
+  .power-row { align-self: stretch; }
+
   .tuner .power-btn {
-    width: 100%;
-    justify-content: center;
+    flex: 1;
+    min-width: 0;
+    padding-inline: 12px;
   }
 }
 

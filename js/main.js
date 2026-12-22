@@ -5,7 +5,8 @@ import { Control } from './ui/control.js';
 import { Selector } from './ui/selector.js';
 import { WaveEditor } from './ui/wave-editor.js';
 import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
-import { Scope } from './ui/scope.js';
+import { Scope } from './ui/scope.js?v=20261224a';
+import { stretchable } from './ui/stretch.js?v=20261224a';
 import { midiSupported, connectMidi } from './ui/midi.js';
 import { connectGuitar, listInputs, openInput } from './ui/guitar.js?v=20261220a';
 import { SequencerPanel } from './ui/sequencer.js';
@@ -286,10 +287,13 @@ powerBtn.addEventListener('click', async () => {
 // ─── Notes ────────────────────────────────────────────────────────────────
 // Every note source (mouse, computer keys, MIDI) goes through these two.
 
+let lastNote = 48;
+
 function noteOn(note, vel) {
   piano.light(note, true);
   if (!ensureAudio()) return;
   const synth = getSynth(cur.def.id);
+  if (!cur.def.drums) lastNote = note;
   if (seq.rec) seq.record(note, vel);
   if (transport.arp.enabled && !cur.def.drums) {
     transport.arp.press(note, vel);
@@ -312,6 +316,7 @@ function noteOff(note) {
 
 /** Let go of everything the player is holding (not the sequencer). */
 function releaseHeld() {
+  stretch.drop();
   piano.releaseAll();
   keys.releaseAll();
   const arp = transport.arp;
@@ -442,6 +447,29 @@ const seq = new SequencerPanel($('#seq'), {
 // ─── Scope ────────────────────────────────────────────────────────────────
 
 const scope = new Scope($('#scope'));
+
+// Grab the wave on the display and stretch it: wider is lower. It bends what's sounding, or
+// plays the last note again while you hold it.
+let stretchNote = null;
+const stretch = stretchable(scope, {
+  grab() {
+    if (cur.def.drums) return false;
+    if (cur.synth.voices.some((v) => !v.released)) return true; // one fading out doesn't count
+    stretchNote = lastNote;
+    noteOn(stretchNote, 0.8);
+    return true;
+  },
+  bend(semis) {
+    cur.synth.setPitchBend(semis / 2); // the wheel's 1 is two semitones
+    if (scope.grip != null) showParam('Stretch', `${semis > 0 ? '+' : ''}${semis.toFixed(1)} st`);
+  },
+  release() {
+    if (stretchNote == null) return;
+    const note = stretchNote;
+    stretchNote = null;
+    noteOff(note);
+  },
+});
 $('#scope-mode').addEventListener('click', (e) => {
   const m = scope.toggleMode();
   e.currentTarget.textContent = m === 'scope' ? 'Scope' : 'Spectrum';

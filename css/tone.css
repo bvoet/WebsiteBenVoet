@@ -460,6 +460,20 @@
   transition: transform 0.52s var(--ease);
 }
 
+.knob svg {
+  border-radius: 50%;
+  cursor: ns-resize;
+  touch-action: pan-x;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.knob svg:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.knob.is-turning .knob__ptr { transition: none; }
+
 .knob.is-zeroed .knob__ptr {
   transform: rotate(-135deg);
   transition: none;
@@ -494,6 +508,56 @@
   margin: 0;
   font-size: 18px;
   overflow-wrap: anywhere;
+}
+
+/* Hear it: the answer as a sound (js/tone-amp.js). */
+.hear {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.hear[hidden] { display: none; }
+
+.hear__go {
+  flex: none;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 980px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 16px var(--font);
+  cursor: pointer;
+}
+
+
+.hear__go:disabled { opacity: 0.35; }
+
+.hear__go:active { transform: scale(0.97); }
+
+@media (max-width: 600px) {
+  .hear {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+}
+
+.hear__go[aria-pressed='true'] {
+  background: var(--ink);
+  color: #000;
+}
+
+.hear__msg {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 
 .detail__note {

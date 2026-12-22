@@ -4,7 +4,7 @@
 import { TUNINGS, STANDARD, ROOTS, parseTuning, tuningLabel, pitchClass, spell, intervalSemis, bestRoot, octaveOf } from './music.js';
 import { libraryFingering, diagramSVG, parseFret } from '../songx/js/chords.js';
 import { AudioEngine } from './engine/audio-engine.js';
-import { createGuitar } from './guitar-pluck.js?v=20261223p';
+import { createGuitar } from './guitar-pluck.js?v=20261224a';
 
 const $ = (id) => document.getElementById(id);
 const els = {

@@ -72,7 +72,9 @@ turntable). Don't bring those back.
   so don't add a decorative one. On it all type and every control is black.
 - **What's drawn can be played (Dec 23 2026).** The name on the landing page is strings you
   strum, a chord diagram is a small guitar, a note on the fretboard bends, a kana is written
-  with a brush. A drawing of an instrument that does nothing when you touch it is unfinished.
+  with a brush. A tab in the songbooks plays when you tap it, a drawn amp's knobs turn and are
+  heard, the wave on the synth's display stretches, the tuner's peg tunes a string. A drawing
+  of an instrument that does nothing when you touch it is unfinished.
 - **One colour per tool.** `body.t-<tool>` sets `--accent` (an Apple dark-mode system
   colour) and `--on-accent`. The accent marks the tool's own instrument: lit LCD
   segments, the selected chip, the tile drawing on the landing page. Links, focus rings
@@ -111,7 +113,8 @@ turntable). Don't bring those back.
   score counts up and a hovered kana wipes in; a LoL portrait grows into its card; Collection's
   facts arrive after the cover, the flow leans toward the cursor and searched-out records fall
   away. Dec 22: the tuner's strings run through their buttons and swing while their tone rings or
-  you play them. Dec 23: a strummed chord diagram's strings swing from the finger to the bridge,
+  you play them. A playing tab has a column of the accent running through it and each number
+  jumps as it's plucked; a stretched wave springs back when you let go. Dec 23: a strummed chord diagram's strings swing from the finger to the bridge,
   a bent string springs back, and a well-written kana gets a seal. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
   landing's phone drawings: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,

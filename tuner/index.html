@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../css/site.css?v=20261223p" />
   <script src="../js/site.js?v=20261223p"></script>
   <link rel="stylesheet" href="../css/tools.css?v=20261222d" />
-  <link rel="stylesheet" href="../css/tuner.css?v=20261223e" />
+  <link rel="stylesheet" href="../css/tuner.css?v=20261224a" />
 </head>
 <body class="t-tuner">
   <header class="site-bar">
@@ -50,12 +50,21 @@
 
   <main class="tuner">
     <div class="screen" id="screen">
+      <div class="dial">
       <svg class="meter" viewBox="0 0 300 168" aria-hidden="true">
         <g id="ticks"></g>
         <path class="meter__zone" d="" id="zone" />
         <line class="meter__needle" id="needle" x1="150" y1="158" x2="150" y2="34" />
         <circle class="meter__hub" cx="150" cy="158" r="5" />
       </svg>
+      <svg class="peg" id="peg" viewBox="0 0 300 168" role="slider" tabindex="0" aria-label="Tuning peg" aria-valuemin="-720" aria-valuemax="720" aria-valuenow="0" hidden>
+        <g class="peg__turn">
+          <path d="M150 54C176 54 196 47 211 53C231 61 231 107 211 115C196 121 176 114 150 114S104 121 89 115C69 107 69 61 89 53C104 47 124 54 150 54Z" />
+          <circle cx="150" cy="84" r="13" />
+          <path class="peg__slot" d="M141 84H159" />
+        </g>
+      </svg>
+      </div>
       <div class="readout">
         <span class="flag flag--flat" id="flag-flat" aria-hidden="true">♭</span>
         <div class="readout__note" aria-live="off"><span id="note">♮</span><sub id="oct"></sub></div>
@@ -71,9 +80,12 @@
 
     <div class="strings" id="strings" role="group" aria-label="Strings: tap for a reference tone"></div>
 
-    <button type="button" class="power-btn" id="power" aria-pressed="false">
-      <span id="power-text">Start tuner</span>
-    </button>
+    <div class="power-row">
+      <button type="button" class="power-btn" id="power" aria-pressed="false">
+        <span id="power-text">Start tuner</span>
+      </button>
+      <button type="button" class="power-btn power-btn--second" id="ear" aria-pressed="false">Tune by ear</button>
+    </div>
     <p class="status" id="status" hidden></p>
   </main>
 
@@ -81,6 +93,10 @@
     <div>
       <h2>Strings</h2>
       <p>Tap a string to hear its reference note and lock the tuner to it. Auto string picks the nearest string for you.</p>
+    </div>
+    <div>
+      <h2>Tune by ear</h2>
+      <p>Two strings ring together, one of them out of tune. Turn the peg until the wobble between them slows down and stops, then check yourself against the dial.</p>
     </div>
     <div>
       <h2>Tunings</h2>
@@ -92,6 +108,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/tuner.js?v=20261223e"></script>
+  <script type="module" src="../js/tuner.js?v=20261224a"></script>
 </body>
 </html>

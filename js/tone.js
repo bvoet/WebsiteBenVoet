@@ -7,6 +7,7 @@
 import * as gp200 from './tone-gp200.js?v=20261215a';
 import * as mustang from './tone-mustang.js?v=20261215b';
 import { record } from './tone-listen.js?v=20261216a';
+import * as amp from './tone-amp.js?v=20261224a';
 
 // The Cloudflare Worker that holds the Gemini key (see workers/tone/README.md).
 const WORKER_URL = 'https://benvoet-tone.voetben.workers.dev';
@@ -138,7 +139,57 @@ function knob(p, lead) {
     svgEl('line', { class: 'knob__ptr', x1: 24, y1: 24, x2: 24, y2: 10 }),
   );
   li.append(svg, el('span', 'knob__val', p.value), el('span', 'knob__name', p.name));
+  turnable(li, svg, p);
   return li;
+}
+
+const askedFor = new WeakMap(); // a knob → the value the answer came with
+
+// A drawn knob turns: drag up or down, or use the arrow keys. The value goes back into the
+// answer, written the way it came, so Hear it, Send and Adjust all use what you see.
+function turnable(li, svg, p) {
+  if (!askedFor.has(p)) askedFor.set(p, p.value);
+  const asked = askedFor.get(p);
+  const digits = /[.,](\d+)/.exec(asked)?.[1].length ?? (p.max <= 10 ? 1 : 0);
+  const step = 10 ** -digits;
+  const show = () => {
+    li.style.setProperty('--deg', `${(-135 + 270 * turnOf(p)).toFixed(1)}deg`);
+    li.querySelector('.knob__val').textContent = p.value;
+    svg.setAttribute('aria-valuenow', parseFloat(p.value.replace(',', '.')));
+    svg.setAttribute('aria-valuetext', p.value);
+  };
+  const set = (v) => {
+    const n = Math.min(p.max, Math.max(0, v)).toFixed(digits);
+    p.value = (digits && !/[.,]/.test(asked) ? String(Number(n)) : n) + (/%/.test(asked) ? '%' : '');
+    if (asked.includes(',')) p.value = p.value.replace('.', ',');
+    show();
+    amp.setTone(blocksNow());
+  };
+  const now = () => parseFloat(p.value.replace(',', '.'));
+  svg.removeAttribute('aria-hidden');
+  for (const [k, v] of Object.entries({ role: 'slider', tabindex: 0, 'aria-label': p.name, 'aria-valuemin': 0, 'aria-valuemax': p.max })) svg.setAttribute(k, v);
+  show();
+  let grab = null; // { y, v }
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    svg.setPointerCapture(e.pointerId);
+    grab = { y: e.clientY, v: now() };
+    li.classList.add('is-turning');
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (grab) set(grab.v + ((grab.y - e.clientY) / (e.shiftKey ? 800 : 160)) * p.max);
+  });
+  const drop = () => { grab = null; li.classList.remove('is-turning'); };
+  svg.addEventListener('pointerup', drop);
+  svg.addEventListener('pointercancel', drop);
+  svg.addEventListener('dblclick', () => { p.value = asked; show(); amp.setTone(blocksNow()); });
+  svg.addEventListener('keydown', (e) => {
+    const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
+    const to = by ? now() + by * Math.max(step, p.max / 100) : { Home: 0, End: p.max }[e.key];
+    if (to == null) return;
+    e.preventDefault();
+    set(to);
+  });
 }
 
 // The Mustang has five fixed positions; show the unused ones. Older answers used AMP + FX1-FX4.
@@ -158,7 +209,8 @@ function slotsFor(dev, blocks) {
   return MUSTANG_SLOTS.map((slot) => blocks.find((b) => b.slot === slot) || { slot, empty: true });
 }
 
-let answer = null; // the cleaned answer on screen
+let answer = null; // the cleaned answer on screen, with the knobs you've turned
+const blocksNow = () => (state.device === 'mustang' ? answer.mustang.blocks : answer.gp200.chain);
 const picked = { mustang: 0, gp200: 0 };
 
 function drawDetail(b) {
@@ -177,6 +229,7 @@ function drawDetail(b) {
   if (b.params.length) {
     const ul = el('ul', 'knobs');
     ul.setAttribute('aria-label', 'Settings');
+    ul.setAttribute('aria-live', 'off'); // a turning knob says its own value
     const lead = b.params.findIndex((p) => /gain|drive|dist/i.test(p.name) && turnOf(p) !== null);
     b.params.forEach((p, i) => ul.append(knob(p, i === lead)));
     box.append(ul);
@@ -254,7 +307,21 @@ function drawDevice() {
   $('chain-notes').hidden = !unit.notes;
   select(picked[dev]);
   drawSend();
+  $('hear').parentElement.hidden = !blocks.length;
+  if (blocks.length) amp.setTone(blocks); // while it plays, the other unit's answer takes over
+  else hear(false);
 }
+
+// ── Hearing it ───────────────────────────────────────────────────────
+function hear(on, silence) {
+  if (on) amp.play(blocksNow());
+  else amp.stop(silence);
+  $('hear').setAttribute('aria-pressed', String(on));
+  $('hear').textContent = on ? 'Stop' : 'Hear it';
+}
+$('hear').addEventListener('click', () => hear(!amp.playing()));
+document.addEventListener('visibilitychange', () => { if (document.hidden) hear(false, true); });
+addEventListener('pagehide', () => hear(false, true));
 
 // ── Sending to the unit ──────────────────────────────────────────────
 const UNITS = {
@@ -528,6 +595,7 @@ function drawListen(msg = null, error = false) {
     b.setAttribute('aria-pressed', String(on));
     if (!on) b.textContent = clips[key] ? `${REC_LABEL[key]} ✓` : REC_LABEL[key];
   }
+  $('hear').disabled = !!recording;
   $('listen-go').disabled = !clips.orig || !clips.mine || !!recording || listening || !WORKER_URL;
   if (msg !== null) {
     listenMsg.textContent = msg;
@@ -540,6 +608,7 @@ async function recordClip(key) {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
     return drawListen('This browser can’t record here. Open the page over https in a current browser.', true);
   }
+  hear(false, true); // or the mic records the sketch
   const b = $(`rec-${key}`);
   let r;
   try {
@@ -620,6 +689,8 @@ if (fromLink.length >= 2) {
 // For checks from the console or playwright-cli.
 window.toneLab = {
   render,
+  amp,
+  answer: () => answer,
   clean,
   state: () => state,
   // What a send would do, without a unit: the GP-200's SysEx messages and the Mustang's plan.

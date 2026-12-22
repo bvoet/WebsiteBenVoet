@@ -3,6 +3,7 @@
 
 import { SHARP, TUNINGS, STANDARD, parseTuning, tuningLabel, pitchClass, mtof, ftom, octaveOf } from './music.js';
 import { detectPitch } from './pitch.js?v=20261216a';
+import { startRound } from './tuner-ear.js?v=20261224a';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -11,6 +12,7 @@ const els = {
   flat: $('flag-flat'), ok: $('flag-ok'), sharp: $('flag-sharp'),
   strings: $('strings'), power: $('power'), powerText: $('power-text'), powerLed: $('power-led'),
   tuning: $('tuning'), a4: $('a4'), a4Down: $('a4-down'), a4Up: $('a4-up'), auto: $('auto'), status: $('status'),
+  ear: $('ear'), peg: $('peg'),
 };
 
 const STORE_KEY = 'benvoet.tuner';
@@ -133,7 +135,7 @@ function buildStrings() {
 }
 
 function renderStrings() {
-  const active = state.lock ?? state.reading?.string ?? null;
+  const active = ear ? ear.i : state.lock ?? state.reading?.string ?? null;
   for (const b of els.strings.children) {
     const i = Number(b.dataset.i);
     b.classList.toggle('is-target', i === active);
@@ -183,6 +185,7 @@ function noteName(midi) {
 let inTuneSince = 0;
 
 function render() {
+  if (ear) { renderEar(); return; }
   const r = state.reading;
   const live = r && performance.now() - r.at < 900;
   els.screen.classList.toggle('is-live', !!live);
@@ -298,6 +301,8 @@ function ensureCtx() {
 const running = () => !!input;
 
 function setPower(on) {
+  els.ear.textContent = 'Tune by ear';
+  els.ear.setAttribute('aria-pressed', 'false');
   // Starting up, the string buttons light in order, low E to high e.
   if (on && els.power.getAttribute('aria-pressed') !== 'true' && !reduceMotion) {
     const acc = getComputedStyle(document.body).getPropertyValue('--accent').trim();
@@ -338,6 +343,7 @@ async function startMic() {
     render();
     return;
   }
+  stopEar(); // the mic would hear the strings and give the answer away
   stopInput();
   stream = mic;
   input = ctx.createMediaStreamSource(stream);
@@ -401,6 +407,77 @@ function playReference(i) {
   }, 3200);
 }
 
+// ─── By ear ──────────────────────────────────────────────────────────────
+
+let ear = null; // { i: the string, midi, round, cents: the answer, null until you check }
+
+function startEar(i) {
+  try {
+    ensureCtx();
+  } catch {
+    showStatus('Audio is not available in this browser.');
+    return;
+  }
+  stopInput();
+  showStatus('');
+  state.reading = null;
+  const midis = (state.tuning || STANDARD).midi;
+  // The string you picked first, then always another one than last time.
+  i ??= (ear ? null : state.lock) ?? ((ear?.i ?? Math.floor(Math.random() * 6)) + 1 + Math.floor(Math.random() * 5)) % 6;
+  ear?.round.stop();
+  els.peg.removeAttribute('hidden');
+  ear = { i, midi: midis[i], cents: null, round: startRound(ctx, els.peg, mtof(midis[i], state.a4)) };
+  startLoop();
+  render();
+}
+
+function checkEar() {
+  ear.cents = Math.round(ear.round.cents);
+  ear.round.stop(1.6); // long enough to hear what you settled on
+  render();
+}
+
+function stopEar() {
+  if (!ear) return;
+  ear.round.stop();
+  ear = null;
+  els.screen.classList.remove('is-ear');
+  els.peg.setAttribute('hidden', '');
+  setPower(false);
+  render();
+}
+
+// While you turn, nothing on the page says how far off you are.
+function renderEar() {
+  const { i, midi, cents } = ear;
+  const done = cents != null;
+  els.screen.classList.remove('is-hold', 'is-idle');
+  els.screen.classList.add('is-live');
+  els.screen.classList.toggle('is-ear', !done);
+  els.note.textContent = noteName(midi);
+  els.oct.textContent = String(octaveOf(midi));
+  els.freq.innerHTML = '&nbsp;';
+  els.cents.innerHTML = done ? `${cents > 0 ? '+' : cents < 0 ? '−' : '±'}${Math.abs(cents)}¢` : '&nbsp;';
+  const ok = done && Math.abs(cents) <= IN_TUNE;
+  els.hint.textContent = !done ? 'Turn the peg until the wobble stops'
+    : ok ? `In tune by ear${cents ? `, ${Math.abs(cents)} ${Math.abs(cents) === 1 ? 'cent' : 'cents'} off` : ', dead on'}`
+      : `${Math.abs(cents)} cents ${cents < 0 ? 'flat' : 'sharp'}`;
+  needleTarget = done ? cents : 0;
+  setFlags(cents);
+  flood(ok);
+  els.power.removeAttribute('aria-pressed');
+  els.powerText.textContent = done ? 'Next string' : 'Check';
+  els.ear.textContent = 'Stop';
+  els.ear.setAttribute('aria-pressed', 'true');
+  renderStrings();
+  if (state.tuning) els.strings.children[i].classList.toggle('is-tuned', ok);
+}
+
+els.ear.addEventListener('click', () => {
+  if (ear) stopEar();
+  else { setPower(false); startEar(); }
+});
+
 // Median of the last few readings keeps the needle calm.
 const recent = [];
 const median = (xs) => {
@@ -448,12 +525,11 @@ function startLoop() {
   if (loopOn) return;
   loopOn = true;
   const frame = (now) => {
-    if (!running()) {
+    if (!running() && !ear && needleCents === needleTarget) {
       loopOn = false;
-      animateNeedle();
       return;
     }
-    if (now - lastAnalyse > 45) {
+    if (running() && now - lastAnalyse > 45) {
       lastAnalyse = now;
       analyse();
       render();
@@ -467,11 +543,13 @@ function startLoop() {
 // ─── Events ──────────────────────────────────────────────────────────────
 
 els.power.addEventListener('click', () => {
-  if (running()) stop();
+  if (ear) { if (ear.cents == null) checkEar(); else startEar(); }
+  else if (running()) stop();
   else startMic();
 });
 
 els.tuning.addEventListener('change', () => {
+  stopEar();
   const v = els.tuning.value;
   state.tuningId = v === 'chromatic' || parseTuning(v) ? v : 'EADGBE';
   state.tuning = state.tuningId === 'chromatic' ? null : parseTuning(state.tuningId);
@@ -491,6 +569,7 @@ els.tuning.addEventListener('change', () => {
 function stepA4(d) {
   state.a4 = Math.max(A4_MIN, Math.min(A4_MAX, state.a4 + d));
   recent.length = 0;
+  if (ear) ear.round.tune(mtof(ear.midi, state.a4));
   saveSettings();
   renderA4();
 }
@@ -506,6 +585,7 @@ els.strings.addEventListener('click', (e) => {
   const b = e.target.closest('.string');
   if (!b) return;
   const i = Number(b.dataset.i);
+  if (ear) { startEar(i); return; }
   if (state.lock === i) {
     state.lock = null; // second tap: back to auto
   } else {
@@ -519,6 +599,7 @@ els.strings.addEventListener('click', (e) => {
 
 // Release the microphone when the tab is hidden or closed.
 function pause() {
+  stopEar();
   if (!running()) return;
   stop();
   showStatus('Paused while the page was in the background. Press Start tuner to continue.');
@@ -542,6 +623,7 @@ animateNeedle();
 window.tunerLab = {
   testTone(freq, { type = 'sawtooth', second = 0 } = {}) {
     ensureCtx();
+    stopEar();
     stopInput();
     const mix = ctx.createGain();
     mix.gain.value = 0.3;
@@ -567,5 +649,8 @@ window.tunerLab = {
   stop,
   get state() {
     return state;
+  },
+  get ear() {
+    return ear;
   },
 };

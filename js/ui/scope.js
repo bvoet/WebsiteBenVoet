@@ -6,6 +6,7 @@ export class Scope {
     this.g = canvas.getContext('2d');
     this.mode = 'scope'; // scope | spectrum
     this.analyser = null;
+    this.grip = null; // 0-1: where the wave is being held (js/ui/stretch.js)
     this.raf = 0;
     this._resize = this._resize.bind(this);
     new ResizeObserver(this._resize).observe(canvas);
@@ -108,6 +109,12 @@ export class Scope {
       else g.lineTo(x, y);
     }
     g.stroke();
+    if (this.grip != null && this.grip <= 1) {
+      const y = h / 2 - time[start + Math.round(this.grip * (span - 1))] * h * 0.9;
+      g.beginPath();
+      g.arc(this.grip * w, y, 5 * this.dpr, 0, 2 * Math.PI);
+      g.fill();
+    }
   }
 
   _drawSpectrum() {

@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../css/site.css?v=20261223p" />
   <script src="../js/site.js?v=20261223p"></script>
   <link rel="stylesheet" href="../css/tools.css?v=20261222d" />
-  <link rel="stylesheet" href="../css/tone.css?v=20261222d" />
+  <link rel="stylesheet" href="../css/tone.css?v=20261224a" />
 </head>
 <body class="t-tone">
   <header class="site-bar">
@@ -79,6 +79,10 @@
         <div class="rig" id="rig" role="tabpanel">
           <ol class="chain" id="chain" aria-label="Signal chain"></ol>
           <div class="detail" id="detail" aria-live="polite"></div>
+          <div class="hear">
+            <button class="hear__go" id="hear" type="button" aria-pressed="false">Hear it</button>
+            <p class="hear__msg">A rough sketch in your browser, not the unit itself. Turn the knobs while it plays: Send and Adjust use what you set. Double-click one to put it back.</p>
+          </div>
           <p class="chain__notes" id="chain-notes" hidden></p>
         </div>
         <aside class="notes">
@@ -146,6 +150,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/tone.js?v=20261220a"></script>
+  <script type="module" src="../js/tone.js?v=20261224a"></script>
 </body>
 </html>
