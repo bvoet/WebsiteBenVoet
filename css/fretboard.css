@@ -419,3 +419,34 @@
   transition: transform 0.24s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.3s ease;
 }
 .traveller.is-on { opacity: 1; }
+
+/* Bending (js/fretboard.js): press a note and pull its string sideways. */
+.spot { touch-action: pan-x; }
+.neck.is-vertical .spot { touch-action: pan-y; }
+
+.neck__bend {
+  position: absolute;
+  inset: 0;
+  z-index: 0; /* over the board, under the notes */
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ink);
+  pointer-events: none;
+}
+
+.spot.is-bent { z-index: 3; }
+
+.spot.is-bent .spot__dot {
+  opacity: 1;
+  transform: scale(1.15);
+  background: #636366;
+  color: #fff;
+  transition: background-color 0.1s ease;
+}
+
+.spot.is-bent.is-there .spot__dot {
+  background: var(--accent);
+  color: var(--on-accent);
+}

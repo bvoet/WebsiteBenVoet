@@ -2,10 +2,12 @@
 // open album and the song sheet. Each book's own script passes its names, filters and chord library
 // to start(); the two index.html files share one structure.
 import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js?v=20261219a';
+import { strummable } from './strum.js?v=20261223p';
+import { parseTuning, STANDARD as STANDARD_TUNING } from './music.js';
 
 // Set by start().
 let BOOK, ARTIST, BOOK_TITLE, THEME_KEY, STANDARD, isStudio, isUnreleased;
-let libraryFingering, parseChordDefs, diagramSVG, tuningStrings;
+let libraryFingering, parseChordDefs, parseFret, diagramSVG, tuningStrings;
 
 let appData = null;
 let albumMeta = null; // data/albums.json: cover ids or paths + official track order
@@ -841,6 +843,7 @@ function renderDiagrams() {
     cap.textContent = name;
     fig.prepend(cap);
     songChordDefsEl.appendChild(fig);
+    playable(fig.querySelector('svg'), f, name);
   }
   songChordsBoxEl.querySelectorAll('.diagrams__note, .diagrams__key').forEach((n) => n.remove());
   if (capoNote) {
@@ -849,6 +852,7 @@ function renderDiagrams() {
     k.textContent = `${capoNote.replace('Same shape, capo', 'Capo')} for the song's own shapes.`;
     songChordsBoxEl.prepend(k);
   }
+  if (songChordDefsEl.querySelector('.is-playable')) notes.push('Tap a chord to strum it, or drag across its strings.');
   if (notes.length) {
     const p = document.createElement('p');
     p.className = 'diagrams__note';
@@ -1042,6 +1046,15 @@ function fingering(name, orig, delta) {
   return null;
 }
 
+// Tap a diagram to hear it, in the song's tuning and at the key on screen: a shape shown with a
+// capo sounds that much higher. A tuning we can't read stays a drawing.
+function playable(svg, f, name) {
+  const t = songIsStandard(currentSong) ? STANDARD_TUNING : parseTuning(tuningStrings(currentSong.tuning)?.join(''));
+  if (!t) return;
+  const capo = Number(/capo (\d+)/.exec(f.note)?.[1] || 0);
+  strummable(svg, [...f.frets].map(parseFret).map((v, i) => (v == null ? null : t.midi[i] + v + capo)), name);
+}
+
 function showChordPop(el, pinned = false) {
   if (!chordPop) return;
   const f = fingeringFor(el);
@@ -1059,6 +1072,7 @@ function showChordPop(el, pinned = false) {
     const box = document.createElement('div');
     box.innerHTML = diagramSVG(f.frets, { strings });
     chordPop.appendChild(box.firstElementChild);
+    if (pinned) playable(chordPop.querySelector('svg'), f, name);
     const code = document.createElement('div');
     code.className = 'chord-pop-code';
     code.textContent = f.frets;
@@ -1077,6 +1091,7 @@ function showChordPop(el, pinned = false) {
 
   popTarget = el;
   popPinned = pinned;
+  chordPop.classList.toggle('is-pinned', pinned);
   chordPop.hidden = false;
   positionChordPop();
 }
@@ -1237,7 +1252,7 @@ function setupEvents() {
 // isStudio(songOrAlbum, albumName), isUnreleased(songOrAlbum, albumName), chords (the book's chords.js) }.
 export function start(cfg) {
   ({ book: BOOK, artist: ARTIST, title: BOOK_TITLE, themeKey: THEME_KEY, isStudio, isUnreleased } = cfg);
-  ({ STANDARD, libraryFingering, parseChordDefs, diagramSVG, tuningStrings } = cfg.chords);
+  ({ STANDARD, libraryFingering, parseChordDefs, parseFret, diagramSVG, tuningStrings } = cfg.chords);
   document.addEventListener('DOMContentLoaded', () => {
     initTheme();
     setupEvents();

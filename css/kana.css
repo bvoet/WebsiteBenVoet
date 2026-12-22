@@ -721,3 +721,60 @@ body[data-mode='words'] .typebox__in {
   60% { clip-path: polygon(0 0, 130% 0, 0 130%); }
   to { clip-path: polygon(0 0, 260% 0, 0 260%); }
 }
+
+/* ── Writing (js/kana-brush.js): white paper, black ink ────────────── */
+
+.is-writing .card { min-height: 0; }
+.is-writing .card__prompt { font-size: clamp(48px, 9vh, 84px); }
+.is-writing .answer { flex-direction: column; margin-top: 12px; }
+
+.pad { display: grid; justify-items: center; gap: 16px; }
+.pad[hidden], .pad__btns[hidden], .pad__btns > [hidden] { display: none; }
+
+/* The cross that practice paper has, to place the strokes by. */
+.pad__paper {
+  position: relative;
+  width: min(86vw, 44svh, 420px);
+  min-width: 240px;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(#d1d1d6, #d1d1d6) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(#d1d1d6, #d1d1d6) 0 50% / 100% 1px no-repeat,
+    var(--ink);
+}
+
+.pad__ink {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* the finger is a brush here */
+  cursor: crosshair;
+}
+
+.pad__btns { display: flex; gap: 10px; align-items: center; }
+.pad__btns .chip { min-height: 44px; padding: 0 20px; }
+.pad__btns .chip:disabled { opacity: 0.4; }
+
+/* A teacher's seal in the corner of a good sheet. */
+.pad__seal {
+  position: absolute;
+  right: 6%;
+  bottom: 6%;
+  padding: 8px 5px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 26px/1.05 'Klee One', serif;
+  writing-mode: vertical-rl;
+  opacity: 0;
+  rotate: -7deg;
+  pointer-events: none;
+}
+
+.pad__seal.is-on { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pad__seal.is-on { animation: seal 0.32s cubic-bezier(0.23, 1, 0.32, 1); }
+}
+
+@keyframes seal { from { opacity: 0; scale: 1.7; } }

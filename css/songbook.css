@@ -1009,7 +1009,7 @@ a.fact--link {
 }
 
 .diagram .chord-svg {
-  width: 64px;
+  width: 84px;
   height: auto;
   margin: 2px auto 0;
 }
@@ -1147,6 +1147,30 @@ a.fact--link {
     background: rgb(0 0 0 / 0.06);
   }
 }
+
+/* A diagram is a small guitar (js/strum.js): tap to strum, drag across to pick. */
+.chord-svg.is-playable {
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chord-svg.is-playable:focus:not(:focus-visible) { outline: none; }
+.chord-svg.is-playable .string { fill: none; }
+
+.chord-svg .string.is-ringing {
+  stroke: var(--c-ink);
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+
+.chord-svg.is-playable:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.chord-pop.is-pinned { pointer-events: auto; }
 
 /* ── Pop-up diagram, toast, footer ─────────────────────────────────── */
 
@@ -1368,7 +1392,7 @@ a.fact--link {
   }
 
   .diagram .chord-svg {
-    width: 56px;
+    width: 76px;
   }
 
   .song-grid {

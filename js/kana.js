@@ -5,6 +5,7 @@
 // Bump the ?v= here and in kana/index.html when these files change (Pages caches for 10 min).
 import { GROUPS, KANA, ROWS, lookalikes, matchTokens, tokenize, toKatakana } from './kana-data.js?v=20261122b';
 import { WORDS } from './kana-words.js?v=20261122b';
+import { createBrush } from './kana-brush.js?v=20261223p';
 
 const STORE_KEY = 'benvoet.kana';
 const MAX_BOX = 4;
@@ -53,7 +54,7 @@ const CHOICES = {
   mode: ['chart', 'drill', 'quiz', 'words'],
   script: ['h', 'k', 'hk'],
   dir: ['k2r', 'r2k', 'mix'],
-  answer: ['type', 'choice'],
+  answer: ['type', 'choice', 'write'],
   length: [10, 20, 0],
   font: [...FONTS, 'mix'],
 };
@@ -240,6 +241,7 @@ function distractors(item) {
 
 function makeQuestion(item) {
   if (item.word) return { item, dir: 'k2r', answer: 'type', options: null, font: fontClass(settings.font) };
+  if (settings.answer === 'write') return { item, dir: 'r2k', answer: 'write', options: null, font: fontClass(settings.font) };
   let dir = settings.dir === 'mix' ? pick(['k2r', 'r2k']) : settings.dir;
   let answer = dir === 'r2k' ? 'choice' : settings.answer;
   let options = null;
@@ -385,7 +387,49 @@ const els = {
   reset: $('reset'),
   sayBtn: $('say'),
   voiceNote: $('voice-note'),
+  pad: $('pad'),
 };
+
+// ─── Writing ──────────────────────────────────────────────────────────────
+
+const brush = createBrush($('pad-ink'), (ink) => {
+  $('pad-undo').disabled = !ink;
+  $('pad-check').textContent = ink ? 'Compare' : 'Show me';
+});
+
+function newSheet() {
+  brush.clear();
+  for (const id of ['pad-undo', 'pad-check']) $(id).hidden = false;
+  for (const id of ['pad-ok', 'pad-miss']) $(id).hidden = true;
+  $('pad-seal').classList.remove('is-on');
+}
+
+$('pad-undo').addEventListener('click', () => brush.undo());
+
+$('pad-check').addEventListener('click', async () => {
+  const { q } = state;
+  if (state.phase !== 'ask' || q?.answer !== 'write') return;
+  const font = '"Klee One", "Yu Kyokasho", "Hiragino Mincho ProN", serif';
+  await document.fonts?.load(`600 92px ${font}`, q.item.char).catch(() => {});
+  if (state.q !== q || state.phase !== 'ask') return;
+  const score = brush.reveal(q.item.char, font, getComputedStyle(document.body).getPropertyValue('--accent').trim());
+  if (score == null) { answer(false, ''); return; } // nothing written: a miss, with the answer on the paper
+  els.msg.textContent = `${q.item.char} = ${q.item.romaji} · ${score}% match`;
+  els.msg.classList.remove('is-ok');
+  for (const id of ['pad-undo', 'pad-check']) $(id).hidden = true;
+  for (const id of ['pad-ok', 'pad-miss']) $(id).hidden = false;
+  $(score >= 70 ? 'pad-ok' : 'pad-miss').focus({ preventScroll: true });
+});
+
+$('pad-miss').addEventListener('click', () => answer(false, ''));
+
+// Right: the sheet gets its seal, then the next one.
+$('pad-ok').addEventListener('click', () => {
+  const { q } = state;
+  if ($('pad-seal').classList.contains('is-on')) return;
+  $('pad-seal').classList.add('is-on');
+  setTimeout(() => { if (state.q === q && state.phase === 'ask') answer(true, ''); }, 650);
+});
 
 function flashHit() {
   els.screen.classList.remove('is-hit');
@@ -412,11 +456,14 @@ function syncControls() {
   for (const key of ['mode', 'script', 'dir', 'answer', 'length', 'romaji']) setPressed(key, settings[key]);
   $('font').value = settings.font;
   document.body.dataset.mode = settings.mode;
-  // Romaji → kana is always multiple choice.
+  // Writing is always from the romaji; otherwise romaji → kana is multiple choice.
+  const write = settings.answer === 'write' && settings.mode !== 'words';
+  for (const b of document.querySelectorAll('[data-set="dir"]')) b.disabled = write;
+  if (write) setPressed('dir', 'r2k');
   for (const b of document.querySelectorAll('[data-set="answer"][data-value="type"]')) {
-    b.disabled = settings.dir === 'r2k';
+    b.disabled = !write && settings.dir === 'r2k';
   }
-  if (settings.dir === 'r2k') setPressed('answer', 'choice');
+  if (!write && settings.dir === 'r2k') setPressed('answer', 'choice');
   syncVoice();
 }
 
@@ -536,6 +583,7 @@ const gloss = (item) => (item.word ? ` · ${item.meaning}` : '');
 function renderStage() {
   const { phase, q } = state;
   els.stage.hidden = settings.mode === 'chart';
+  els.stage.classList.remove('is-writing');
   if (settings.mode === 'chart') return;
 
   els.results.hidden = phase !== 'done';
@@ -589,7 +637,7 @@ function renderStage() {
     if (state.last) {
       els.msg.textContent = `✓ ${state.last.char} = ${state.last.romaji}${gloss(state.last)}`;
     } else {
-      els.msg.textContent = q.dir === 'k2r' ? (q.answer === 'type' ? 'Type the romaji' : 'Pick the reading') : `Pick the ${item.script === 'h' ? 'hiragana' : 'katakana'}`;
+      els.msg.textContent = q.dir === 'k2r' ? (q.answer === 'type' ? 'Type the romaji' : 'Pick the reading') : `${q.answer === 'write' ? 'Write' : 'Pick'} the ${item.script === 'h' ? 'hiragana' : 'katakana'}`;
     }
     els.msg.classList.toggle('is-ok', Boolean(state.last));
   } else if (phase === 'reveal') {
@@ -605,7 +653,12 @@ function renderStage() {
   // Answer area.
   const typing = q.answer === 'type';
   els.typeForm.hidden = !typing;
-  els.choices.hidden = typing;
+  const writing = q.answer === 'write';
+  els.choices.hidden = typing || writing;
+  els.pad.hidden = !writing;
+  els.stage.classList.toggle('is-writing', writing);
+  if (writing && phase === 'ask') newSheet();
+  if (writing) $('pad-ok').parentElement.hidden = phase !== 'ask';
   els.nextBtn.hidden = phase !== 'reveal';
   els.typeIn.maxLength = item.word ? 24 : 8;
 
@@ -617,7 +670,7 @@ function renderStage() {
       els.typeIn.focus({ preventScroll: true });
     }
     if (phase === 'reveal') els.typeIn.classList.add('is-bad');
-  } else {
+  } else if (!writing) {
     if (phase === 'ask') {
       // Mix mode: a typed question may have left focus in the now-hidden input,
       // which would swallow the 1–4 keys.

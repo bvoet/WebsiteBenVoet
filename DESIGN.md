@@ -65,29 +65,31 @@ turntable). Don't bring those back.
 
 ## Principles
 
-- **Black and flat, until a colour floods it.** Pure `#000` ground. Content sits on filled tiles (`#161617`,
+- **Black and flat.** Pure `#000` ground. Content sits on filled tiles (`#161617`,
   `#1c1c1e`, `#2c2c2e`) with generous radii and no borders. No gradients as decoration,
-  no glows, no glass except the nav. In exactly two places a tool's accent takes the whole
-  window, flat and full strength (Dec 22 2026): on the landing page, the tool you rest on;
-  in the tuner, a string held in tune. A flood means "this one" or "yes", so don't add a
-  decorative one. On a flood all type is black (5.5:1 or better on all nine), dimmed names
-  are black at 58% (3.2:1 or better, large type only), strings are white, controls are black.
+  no glows, no glass except the nav. In exactly one place an accent takes the whole
+  window, flat and full strength: the tuner, when a string is held in tune. It means "yes",
+  so don't add a decorative one. On it all type and every control is black.
+- **What's drawn can be played (Dec 23 2026).** The name on the landing page is strings you
+  strum, a chord diagram is a small guitar, a note on the fretboard bends, a kana is written
+  with a brush. A drawing of an instrument that does nothing when you touch it is unfinished.
 - **One colour per tool.** `body.t-<tool>` sets `--accent` (an Apple dark-mode system
   colour) and `--on-accent`. The accent marks the tool's own instrument: lit LCD
   segments, the selected chip, the tile drawing on the landing page. Links, focus rings
   and generic primary actions are system blue `#2997ff`.
 - **System type.** SF on Apple devices, Inter from Google Fonts elsewhere. Big titles
   are tight (-0.03 to -0.045em) and bold (700), never 800/900. Sentence case; no
-  all-caps labels outside instrument displays.
+  all-caps labels outside instrument displays. The one exception is the landing page's
+  string lettering: 800 and capitals, because six strings need the thick, even strokes.
 - **Controls are pills.** Buttons and chips are `border-radius: 980px`, filled with
   `--paper-2`; selects and inputs are filled, 10–14px radius.
 - **The nav is the one translucent layer.** `.site-bar` is sticky, `rgb(22 22 23 / .8)`
   with a backdrop blur. Under 900px the tool links fold into a Popover API sheet.
 - **Motion answers the visitor, and the site has more of it since Dec 19 2026 (Ben asked for
-  more, and more drastic).** Landing: the hero and the tool names come in on load, the name
-  folds toward the bar as you scroll (scroll-driven CSS, "Ben Voet" fades into the bar), a
+  more, and more drastic).** Landing: the strings come in on load, "Ben Voet" fades
+  into the bar as you scroll (scroll-driven CSS), a
   quick scroll sets the strings ringing (seen, not heard), phone rows draw their drawings as
-  they scroll in, the record draws each drawing as its tool comes up, and the year clock
+  they scroll in, and the year clock
   rolls its figures, enlarges the album under the year and folds past ones away. Tool pages:
   the title and instrument rise in on load, the notes come in on scroll (`site.css`), the
   tuner's needle swings across on load, fretboard notes pop in from the nut, songbook covers
@@ -109,7 +111,8 @@ turntable). Don't bring those back.
   score counts up and a hovered kana wipes in; a LoL portrait grows into its card; Collection's
   facts arrive after the cover, the flow leans toward the cursor and searched-out records fall
   away. Dec 22: the tuner's strings run through their buttons and swing while their tone rings or
-  you play them. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
+  you play them. Dec 23: a strummed chord diagram's strings swing from the finger to the bridge,
+  a bent string springs back, and a well-written kana gets a seal. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
   landing's phone drawings: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the
@@ -118,14 +121,13 @@ turntable). Don't bring those back.
 
 ## Pages
 
-- **Landing (`index.html`):** one screen in two halves. Left: "Ben Voet.", one line, what's
-  playing, and every tool as one list of big names. Right: a guitar up close, six upright
-  strings to strum over a big record, which is what Ben's listening to (spinning while it
-  plays; a plain black record with a blue label otherwise). Rest on a name and its colour
-  floods the window from the pointer, the strings turn white and the record shows the tool's
-  drawing on black; open it and the colour drains into the mark in the tool's bar. The column
-  is the bar's and the tool pages' (1280px). On a phone the guitar sits under the hero and each
-  name is a black row with its line and drawing; the flood comes with the tap.
+- **Landing (`index.html`):** "BEN VOET" made of six guitar strings, edge to edge, that you
+  can strum. Point at a tool and the strings spell its name in its colour. The full stop is a
+  small record, what Ben's listening to, that rolls to the end of each word. Under it, one line
+  and what's playing on the left, the nine tools as big names in three columns on the right,
+  all on the first screen. The column is the bar's and the tool pages' (1280px). On a phone the
+  strings stick under the bar and spell the row you've scrolled to; each tool is a row with its
+  line and drawing.
   Under the tools, a sticky stage runs a big year clock (1962 to 2024) as you scroll, with
   Neil Young's and Bob Dylan's albums from the two songbooks as lanes of covers sliding
   under it; with reduced motion they're two plain rows.

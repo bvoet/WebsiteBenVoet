@@ -1,7 +1,6 @@
-/* Landing page (index.html). The first screen is the name and every tool as a big name on the
-   left, and a guitar up close on the right: six strings you can strum (js/strings.js) over a
-   record, what Ben is listening to. Pointing at a tool floods the page with its flat colour
-   (js/home.js): black type, white strings, the tool's drawing on the black record. On top of
+/* Landing page (index.html). The name is six guitar strings that swell into letters, edge to
+   edge (js/strings.js); under it one line, what Ben is listening to and every tool as a big
+   name. Pointing at a tool makes the strings spell it in its colour (js/home.js). On top of
    css/site.css. Each tool takes its colour from its t-<tool> class. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -9,125 +8,89 @@ h1, h2, p, ul { margin: 0; }
 
 /* The same column as the bar and the tool pages. */
 main {
-  position: relative; /* over the flood */
-  z-index: 1;
   width: min(100% - 44px, 1280px);
   margin: 0 auto;
-}
-
-/* ── The flood: a tool's colour over the whole window (js/home.js) ───── */
-
-.flood {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.flood > div {
-  position: absolute;
-  inset: 0;
-}
-
-/* Everything on the colour is black: it reads on all nine. */
-body.is-flooded .tool .tool__art { --accent: #000; }
-
-body.is-flooded {
-  --ink: #000;
-  --muted: #000;
-  --faint: #000;
-  --blue: #000;
-  --line: rgb(0 0 0 / 0.3);
-}
-
-.t-home .site-bar {
-  transition: background-color 0.3s var(--ease);
-}
-
-.is-flooded .site-bar {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.is-flooded .site-bar__tools a { opacity: 1; }
-
-.hero, .hero__lead, .np, .np *, .tool__name, .site-bar a, .strings__sound {
-  transition: color 0.2s var(--ease);
 }
 
 /* ── The stage: the first screen ─────────────────────────────────────── */
 
 .stage {
-  --disc: min(62vw, 300px); /* the record */
+  --cap: clamp(84px, min(30vw, 24svh), 220px); /* the letters' height: six strings */
+  --disc: max(30px, calc(var(--cap) * 0.27)); /* the record */
 }
-
-.is-flooded .stage { cursor: default; }
 
 @media (min-width: 900px) {
   .stage {
-    --disc: min(66svh, 39vw, 720px);
+    --cap: min(44svh, 26vw, 480px);
     display: grid;
-    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.12fr);
-    grid-template-areas: 'hero guitar' 'tools guitar';
-    column-gap: 32px;
+    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 2.1fr);
+    grid-template-areas: 'name name' 'info tools';
+    column-gap: 48px;
     min-height: max(560px, calc(100svh - var(--bar-space)));
-    padding-bottom: clamp(16px, 4vh, 48px);
+    padding-bottom: clamp(20px, 5vh, 56px);
   }
 
-  .hero { grid-area: hero; }
-  .strings { grid-area: guitar; }
+  .hero__title, .strings { grid-area: name; }
+  .hero__info { grid-area: info; align-self: end; }
   .tools { grid-area: tools; align-self: end; }
 }
 
-/* ── Hero: the name, one line, and what Ben's listening to ───────────── */
-
-.hero { padding: clamp(24px, 5vh, 72px) 0 0; }
+/* ── The name, one line, and what Ben's listening to ─────────────────── */
 
 .hero__title {
-  font-size: clamp(56px, min(10vw, 9vh), 96px);
-  font-weight: 700;
+  padding-top: clamp(24px, 5vh, 72px);
+  font-size: clamp(56px, 14vw, 200px);
+  font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
 }
 
-.hero__info {
-  display: grid;
-  margin-top: 14px;
+/* Once the strings spell the name, the real heading is there for screen readers. */
+.is-strung .hero__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
+.hero__info { display: grid; }
 .hero__info > * { grid-area: 1 / 1; }
 
 .hero__lead, .hero__line {
   max-width: 34ch;
   color: var(--muted);
-  font-size: clamp(18px, min(1.7vw, 2.5vh), 23px);
+  font-size: clamp(18px, min(1.6vw, 2.5vh), 22px);
   line-height: 1.33;
   letter-spacing: -0.02em;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 /* On a tool, its line stands in for the lead and the song. */
 .hero__line {
-  max-width: 40ch;
-  color: #000;
+  color: var(--ink);
   opacity: 0;
-  font-weight: 500;
   pointer-events: none;
 }
 
 @media (min-width: 900px) {
   .hero__rest, .hero__line { transition: opacity 0.2s var(--ease); }
-  .is-flooded .hero__rest { opacity: 0; pointer-events: none; }
-  .is-flooded .hero__line { opacity: 1; }
+  .is-spelling .hero__rest { opacity: 0; pointer-events: none; }
+  .is-spelling .hero__line { opacity: 1; }
 }
 
-/* The one entrance on the site: the hero comes up once on load, the strings settle in after. */
-.hero__text > *, .strings {
+@media (max-width: 899px) {
+  .hero__info { margin-top: 20px; }
+  .hero__line { display: none; } /* it's in the row */
+}
+
+/* The one entrance on the site: the first screen comes up once on load. */
+.strings, .hero__info {
   animation: rise 0.9s var(--ease) both;
 }
-.hero__lead { animation-delay: 0.08s; }
-.strings { animation-delay: 0.18s; }
+.hero__info { animation-delay: 0.12s; }
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(16px); }
@@ -139,70 +102,53 @@ body.is-flooded {
   animation-delay: calc(0.3s + var(--i, 0) * 45ms);
 }
 
-/* Scrolling away, the name shrinks up toward the bar, where "Ben Voet" fades in: a large
-   title folding into the nav. Scroll-driven, so it follows the scroll 1:1. */
+/* Scrolling away, "Ben Voet" fades in in the bar as the big one leaves. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .hero__text {
-      transform-origin: left bottom;
-      animation: hero-away linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 clamp(160px, 28vh, 260px);
-    }
-
     .t-home .site-bar__home {
       animation: bar-name linear both;
       animation-timeline: scroll(root);
-      animation-range: clamp(60px, 10vh, 120px) clamp(160px, 28vh, 260px);
+      animation-range: clamp(60px, 14vh, 160px) clamp(160px, 34vh, 360px);
     }
   }
-}
-
-@keyframes hero-away {
-  to { opacity: 0; transform: translateY(-28px) scale(0.72); }
 }
 
 @keyframes bar-name {
   from { color: transparent; }
 }
 
-/* ── The guitar: six upright strings over the record, low E on the left ── */
+/* ── The strings, edge to edge ─────────────────────────────────────── */
 
 .strings[hidden] { display: none; }
 
 .strings {
   position: relative;
-  height: calc(var(--disc) + 56px);
-  margin: 28px calc(50% - 50vw) 0; /* edge to edge */
+  height: calc(var(--cap) + 56px); /* 28px of room to swing above and below (PAD in js/strings.js) */
+  margin: clamp(0px, 2vh, 24px) calc(50% - 50vw) 0;
 }
 
-/* The strings run from the bar off the bottom of the window; 26px beside the outer ones is their room
-   to swing (PAD in js/strings.js). */
 .strings__neck {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  z-index: 1;
   display: block;
-  width: calc(var(--disc) * 0.52 + 52px);
+  width: 100%;
   height: 100%;
-  transform: translateX(-50%);
-  touch-action: pan-y; /* a swipe across strums, a swipe along them scrolls */
+  touch-action: pan-y; /* a finger scrolls the page past, a tap picks a string */
   cursor: grab;
 }
 
-@media (min-width: 900px) {
+/* On a phone they stay under the bar while the tools go by, and spell the one you're at. */
+@media (max-width: 899px) and (min-height: 500px) {
   .strings {
-    height: auto;
-    margin: 0 calc((min(100vw - 44px, 1280px) - 100vw) / 2) calc(clamp(16px, 4vh, 48px) * -1) 0;
+    position: sticky;
+    top: var(--bar-space);
+    z-index: 5;
+    background: var(--ground);
   }
-
 }
 
 /* A quiet speaker beside the strings. */
 .strings__sound {
   position: absolute;
-  bottom: 12px;
+  top: 24px; /* the free corner over the full stop */
   right: max(14px, calc(50vw - 648px));
   z-index: 3;
   display: grid;
@@ -250,24 +196,19 @@ body.is-flooded {
   .strings__sound[aria-pressed='true']:hover { color: #47a6ff; }
 }
 
-/* ── Now playing: the record under the strings ────────────────────────
-   With no song it's a plain black record, the site's mark at full size. */
+/* ── Now playing: the full stop ───────────────────────────────────────
+   A small record standing on the letters' baseline; js/strings.js rolls it along. With no
+   song it's a plain black one, the site's mark. */
 
 .hole {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  bottom: calc(28px + var(--cap) * 0.03);
+  left: 0;
   width: var(--disc);
   height: var(--disc);
-  margin: calc(var(--disc) / -2) 0 0 calc(var(--disc) / -2);
   border-radius: 50%;
   background:
-    radial-gradient(circle closest-side, #000 3%, var(--blue) calc(3% + 1px) 30%, transparent calc(30% + 1px)),
-    repeating-radial-gradient(circle closest-side, #1c1c1e 0 5px, #161617 6px 11px);
-}
-
-@media (min-width: 900px) {
-  .hole { top: calc(50% - var(--bar-space) / 2); } /* the middle of the window */
+    radial-gradient(circle closest-side, #000 7%, var(--accent) calc(7% + 1px) 38%, #2c2c2e calc(38% + 1px));
 }
 
 .hole.has-art { background: #0c0c0d; }
@@ -289,29 +230,29 @@ body.is-flooded {
 .hole.has-art::after {
   content: '';
   position: absolute;
-  inset: 48.5%;
+  inset: 45%;
   border-radius: 50%;
   background: #000;
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* The rosette: a fine ring that fills with the song. */
+/* A ring that fills with the song. */
 .hole__ring {
   position: absolute;
-  inset: -5%;
-  width: 110%;
-  height: 110%;
+  inset: -7%;
+  width: 114%;
+  height: 114%;
   overflow: visible;
   transform: rotate(-90deg);
   fill: none;
 }
 
-.hole__rosette { stroke: #2c2c2e; stroke-width: 0.35; }
+.hole__rosette { stroke: none; }
 
 .hole__prog {
   stroke: var(--ink);
-  stroke-width: 0.5;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 0 100;
   opacity: 0;
@@ -357,6 +298,8 @@ body.is-flooded {
 .tools {
   margin-top: clamp(28px, 4vh, 56px);
 }
+
+.np, .np *, .tool__name { transition: color 0.2s var(--ease); }
 
 .tools__title {
   position: absolute;
@@ -441,10 +384,17 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 @keyframes pop { from { opacity: 0; scale: 0.3; } to { opacity: 1; scale: 1; } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-40px); } }
 
-/* ── Desktop with JS: names only; the one you're on floods the page ──── */
+/* ── Desktop with JS: names only; the strings show the one you're on ─── */
 
 @media (min-width: 900px) {
-  .has-peek .tool {
+  .has-strings .tools__list {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: clamp(6px, 1.6vh, 18px) 32px;
+  }
+
+  .has-strings .tool {
     display: block;
     width: fit-content;
     padding: 2px 0;
@@ -452,17 +402,18 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
     scroll-margin-top: 100vh; /* a #<tool> link stays on the first screen */
   }
 
-  .has-peek li:last-child .tool { border: 0; }
+  .has-strings li:last-child .tool { border: 0; }
 
-  .has-peek .tool__name {
+  .has-strings .tool__name {
     display: block;
-    font-size: clamp(28px, min(4.2vw, 5vh), 76px);
-    line-height: 1.02;
-    letter-spacing: -0.04em;
+    font-size: clamp(24px, min(3vw, 5.4vh), 48px);
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
   }
 
-  /* Read by screen readers as part of the link, shown under the name instead. */
-  .has-peek .tool__line {
+  /* Read by screen readers as part of the link, shown on the left instead. */
+  .has-strings .tool__line {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -470,58 +421,18 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
     clip-path: inset(50%);
   }
 
-  .has-peek .tool .tool__art { display: none; }
+  .has-strings .tool .tool__art { display: none; }
 
-  /* The other names step back: still 3:1 on every colour. */
-  .is-flooded .tool:not(.is-active) .tool__name { color: rgb(0 0 0 / 0.58); }
-  .has-peek .tool:focus-visible { outline-offset: 2px; border-radius: 8px; }
-}
+  .is-spelling .has-strings .tool__name { color: var(--faint); }
+  .is-spelling .has-strings .is-active .tool__name { color: var(--accent); }
+  .has-strings .tool:focus-visible { outline-offset: 4px; border-radius: 8px; }
 
-/* The tool on the record: its drawing in its colour on a black disc, over the strings. */
-.peek {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: var(--disc);
-  height: var(--disc);
-  margin: calc(var(--disc) / -2) 0 0 calc(var(--disc) / -2);
-  overflow: hidden;
-  border-radius: 50%;
-  background: #000;
-  opacity: 0;
-  visibility: hidden;
-  transform: scale(0.86);
-  transition: opacity 0.2s var(--ease), transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s 0.2s;
-}
-
-.is-flooded .peek {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition-delay: 0s;
-}
-
-.is-flooded .peek:active { transform: scale(0.97); }
-
-.peek__art { width: 74%; }
-.peek.t-lab .peek__art { width: 100%; } /* a round oscilloscope, edge to edge */
-.peek__art svg { width: 100%; height: auto; }
-
-@media (min-width: 900px) {
-  .peek { top: calc(50% - var(--bar-space) / 2); }
   /* The last link's text, not its padding, ends on the column's edge. */
   .t-home .site-bar .site-bar__tools { margin-right: -10px; }
 }
 
-@media (max-width: 899px) {
-  .peek { display: none; }
-}
-
 /* Line drawings in the tool's colour. */
-.tool__art, .peek__art svg {
+.tool__art {
   display: block;
   overflow: visible;
   fill: none;
@@ -532,23 +443,19 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 }
 
 .tool__art { stroke-width: 5; }
-:is(.tool__art, .peek__art) .grid { stroke: #48484a; stroke-width: 2; }
+.tool__art .grid { stroke: #48484a; stroke-width: 2; }
 .tool__art .grid { stroke-width: 4; }
-:is(.tool__art, .peek__art) .dot { fill: var(--accent); stroke: none; }
-:is(.tool__art, .peek__art) .glyph { fill: var(--accent); stroke: none; font: 700 92px 'Hiragino Sans', 'Noto Sans JP', var(--font); }
-:is(.tool__art, .peek__art) .knob circle { fill: #2c2c2e; stroke: #48484a; stroke-width: 2; }
-:is(.tool__art, .peek__art) .knob path { stroke-width: 4; transition: transform 0.5s var(--ease); transform-box: fill-box; transform-origin: 100% 100%; }
-:is(.tool__art, .peek__art) .sq { fill: #2c2c2e; stroke: #000; stroke-width: 4; transition: transform 0.5s var(--ease); }
+.tool__art .dot { fill: var(--accent); stroke: none; }
+.tool__art .glyph { fill: var(--accent); stroke: none; font: 700 92px 'Hiragino Sans', 'Noto Sans JP', var(--font); }
+.tool__art .knob circle { fill: #2c2c2e; stroke: #48484a; stroke-width: 2; }
+.tool__art .knob path { stroke-width: 4; transition: transform 0.5s var(--ease); transform-box: fill-box; transform-origin: 100% 100%; }
+.tool__art .sq { fill: #2c2c2e; stroke: #000; stroke-width: 4; transition: transform 0.5s var(--ease); }
 .tool__art .sq { stroke: #000; }
-:is(.tool__art, .peek__art) .s3 { fill: var(--accent); }
-:is(.tool__art, .peek__art) .needle { transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 120px 130px; transform: rotate(-24deg); }
-:is(.tool__art, .peek__art) .w { stroke-width: 3.5; transition: transform 1.2s var(--ease); }
-:is(.tool__art, .peek__art) .w2 { opacity: 0.7; }
-:is(.tool__art, .peek__art) .w3 { opacity: 0.45; }
-
-/* Synth Lab's live scope (js/home.js). */
-.peek__art .scope__grid { opacity: 0.5; }
-.peek__art .scope__trace { stroke-width: 3; }
+.tool__art .s3 { fill: var(--accent); }
+.tool__art .needle { transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 120px 130px; transform: rotate(-24deg); }
+.tool__art .w { stroke-width: 3.5; transition: transform 1.2s var(--ease); }
+.tool__art .w2 { opacity: 0.7; }
+.tool__art .w3 { opacity: 0.45; }
 
 /* Phone rows: each drawing does its one move on hover. */
 @media (hover: hover) and (pointer: fine) {
@@ -560,48 +467,13 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 }
 
 /* Knobs turn around their own centre. */
-:is(.tool__art, .peek__art) .knob path { transform-box: view-box; }
-:is(.tool__art, .peek__art) .knob:nth-of-type(1) path { transform-origin: 60px 75px; }
-:is(.tool__art, .peek__art) .knob:nth-of-type(2) path { transform-origin: 120px 75px; }
-:is(.tool__art, .peek__art) .knob:nth-of-type(3) path { transform-origin: 180px 75px; }
-:is(.tool__art, .peek__art) .dot { transform-box: fill-box; transform-origin: center; }
-:is(.tool__art, .peek__art) .k2 { opacity: 0; }
-:is(.tool__art, .peek__art) .trace { stroke-dasharray: 0.16 0.84; opacity: 0; }
-
-/* In the preview each drawing keeps going while its tool is up. */
-.peek.is-on .w { animation: wave-run var(--run) linear infinite; }
-.peek.is-on .w1 { --p: -180px; --run: 3.6s; }
-.peek.is-on .w2 { --p: -60px; --run: 1.4s; }
-.peek.is-on .w3 { --p: -80px; --run: 2.2s; }
-
-.peek.is-on .dot { animation: dot-pick 2.6s var(--ease) infinite; }
-.peek.is-on .dot:nth-of-type(2) { animation-delay: 0.14s; }
-.peek.is-on .dot:nth-of-type(3) { animation-delay: 0.28s; }
-.peek.is-on .dot:nth-of-type(4) { animation-delay: 0.42s; }
-.peek.is-on .dot:nth-of-type(5) { animation-delay: 0.56s; }
-.peek.is-on .dot:nth-of-type(6) { animation-delay: 0.7s; }
-.peek.is-on .dot:nth-of-type(7) { animation-delay: 0.84s; }
-.peek.is-on .dot:nth-of-type(8) { animation-delay: 0.98s; }
-.peek.t-tuner.is-on .dot { animation: none; }
-
-.peek.is-on .needle { animation: needle-in 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) both, needle-hunt 3.2s ease-in-out 0.7s infinite; }
-.peek.is-on .knob path { animation: knob-turn 4.4s ease-in-out infinite alternate; }
-.peek.is-on .knob:nth-of-type(2) path { animation-duration: 3.4s; animation-delay: -1.2s; }
-.peek.is-on .knob:nth-of-type(3) path { animation-duration: 5.2s; animation-delay: -2.6s; }
-.peek.is-on .s1 { animation: sq-out 3.6s ease-in-out infinite alternate; --x: -14px; }
-.peek.is-on .s3 { animation: sq-out 3.6s ease-in-out infinite alternate; --x: 14px; }
-.peek.is-on .k1 { animation: kana-swap 6s ease-in-out infinite; }
-.peek.is-on .k2 { animation: kana-swap 6s ease-in-out -3s infinite; }
-.peek.is-on .trace { opacity: 1; animation: trace 3.2s linear infinite; }
-
-@keyframes wave-run { to { transform: translateX(var(--p)); } }
-@keyframes dot-pick { 0%, 30%, 100% { transform: scale(1); } 8% { transform: scale(1.3); } }
-@keyframes needle-in { from { transform: rotate(-24deg); } to { transform: rotate(0deg); } }
-@keyframes needle-hunt { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(5deg); } 62% { transform: rotate(-3deg); } }
-@keyframes knob-turn { from { transform: rotate(-18deg); } to { transform: rotate(40deg); } }
-@keyframes sq-out { from { transform: none; } to { transform: translateX(var(--x)); } }
-@keyframes kana-swap { 0%, 42%, 100% { opacity: 1; } 50%, 92% { opacity: 0; } }
-@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.tool__art .knob path { transform-box: view-box; }
+.tool__art .knob:nth-of-type(1) path { transform-origin: 60px 75px; }
+.tool__art .knob:nth-of-type(2) path { transform-origin: 120px 75px; }
+.tool__art .knob:nth-of-type(3) path { transform-origin: 180px 75px; }
+.tool__art .dot { transform-box: fill-box; transform-origin: center; }
+.tool__art .k2 { opacity: 0; }
+.tool__art .trace { stroke-dasharray: 0.16 0.84; opacity: 0; }
 
 /* ── Years: both songbooks on one clock (js/years.js) ──────────────────
    A tall section whose stage sticks under the bar; scrolling through it runs the year.
@@ -813,10 +685,9 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
 
 @media (prefers-reduced-motion: reduce) {
-  .hero__text > *, .strings, .hole__disc, .tool { animation: none; }
-  .peek { transform: none; transition: opacity 0.2s var(--ease), visibility 0s 0.2s; }
+  .strings, .hero__info, .hole__disc, .tool { animation: none; }
   .digit__strip { transition: none; }
-  .tool__art *, .peek__art * { transition: none !important; animation: none !important; }
+  .tool__art * { transition: none !important; animation: none !important; }
 }
 
 /* Opening a tool, its name flies from this list into the tool's bar (a cross-page view

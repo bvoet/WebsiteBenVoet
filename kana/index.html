@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261223a" />
-  <script src="../js/site.js?v=20261223a"></script>
+  <link rel="stylesheet" href="../css/site.css?v=20261223p" />
+  <script src="../js/site.js?v=20261223p"></script>
   <link rel="stylesheet" href="../css/tools.css?v=20261222d" />
-  <link rel="stylesheet" href="../css/kana.css?v=20261222d" />
+  <link rel="stylesheet" href="../css/kana.css?v=20261223p" />
 </head>
 <body class="t-kana" data-mode="drill">
   <header class="site-bar">
@@ -92,6 +92,19 @@
           <button type="button" class="chip" id="skip">Show</button>
         </form>
         <div class="choices" id="choices" role="group" aria-label="Answers"></div>
+        <!-- Writing it: paper, a brush, then the real one under your ink (js/kana-brush.js) -->
+        <div class="pad" id="pad" hidden>
+          <div class="pad__paper">
+            <canvas class="pad__ink" id="pad-ink" aria-label="Paper to write on"></canvas>
+            <span class="pad__seal" id="pad-seal" lang="ja" aria-hidden="true">よし</span>
+          </div>
+          <div class="pad__btns">
+            <button type="button" class="chip" id="pad-undo" disabled>Undo</button>
+            <button type="button" class="power-btn" id="pad-check">Compare</button>
+            <button type="button" class="chip" id="pad-miss" hidden>Missed it</button>
+            <button type="button" class="power-btn" id="pad-ok" hidden>Got it</button>
+          </div>
+        </div>
         <button type="button" class="power-btn" id="next" hidden>Next</button>
       </div>
     </div>
@@ -114,6 +127,7 @@
         <div class="seg-ctl" role="group" aria-labelledby="lbl-answer">
           <button type="button" data-set="answer" data-value="type" aria-pressed="true">Type</button>
           <button type="button" data-set="answer" data-value="choice" aria-pressed="false">Choice</button>
+          <button type="button" data-set="answer" data-value="write" aria-pressed="false">Write</button>
         </div>
       </div>
       <div class="ask__field only-quiz">
@@ -153,6 +167,10 @@
       <p>Asks a fixed number of questions, scores you and lets you retry the misses.</p>
     </div>
     <div>
+      <h2>Write</h2>
+      <p>Set Answer to Write and brush the kana from memory. Compare lays the printed one under your ink and measures how well they match; you decide whether it counts. It looks at the shape, not the stroke order.</p>
+    </div>
+    <div>
       <h2>Words</h2>
       <p>Whole words to read, using only the rows you've picked, so it grows with you. Long vowels can be typed as written (<em>toukyou</em>, <em>koohii</em>) or with macrons (<em>tōkyō</em>); っ doubles the next consonant (<em>gakkou</em>).</p>
     </div>
@@ -172,6 +190,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/kana.js?v=20261222d"></script>
+  <script type="module" src="../js/kana.js?v=20261223p"></script>
 </body>
 </html>

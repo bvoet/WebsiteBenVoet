@@ -4,7 +4,7 @@
 import { TUNINGS, STANDARD, ROOTS, parseTuning, tuningLabel, pitchClass, spell, intervalSemis, bestRoot, octaveOf } from './music.js';
 import { libraryFingering, diagramSVG, parseFret } from '../songx/js/chords.js';
 import { AudioEngine } from './engine/audio-engine.js';
-import { createGuitar } from './guitar-pluck.js?v=20261219a';
+import { createGuitar } from './guitar-pluck.js?v=20261223p';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -237,6 +237,8 @@ function buildNeck() {
   els.neck.innerHTML = html;
 }
 
+const stringEl = (s) => els.neck.querySelectorAll('.neck__string')[s];
+
 upright.addEventListener('change', () => {
   buildNeck();
   render();
@@ -443,10 +445,151 @@ els.tuning.addEventListener('change', () => {
 
 els.play.addEventListener('click', playCurrent);
 
+// Keys play a note on click; a pointer plays it on the way down (below), so it can bend it.
 els.neck.addEventListener('click', (e) => {
   const b = e.target.closest('.spot');
-  if (b) playNotes([{ midi: Number(b.dataset.midi), at: 0, dur: 2 }]);
+  if (b && e.detail === 0) playNotes([{ midi: Number(b.dataset.midi), at: 0, dur: 2 }]);
 });
+
+// ─── Bending ─────────────────────────────────────────────────────────────
+// Press a note and pull the string sideways: it bends on the neck and in pitch, a whole tone for
+// each string's width up to a tone and a half, and the dot names the note you've reached. Let go
+// and it springs back and rings. Open strings have no finger on them, so they only ring.
+
+const MAX_BEND = 3; // semitones
+const HOLD = 3.8; // s: as long as a note rings, so there's time to bend it
+let grip = null; // { id, spot, s, midi, started, voice, x, y, semis }
+let wire = null; // the drawn string standing in for the straight one
+let wireId = 0;
+
+els.neck.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('.spot');
+  if (!b || e.button || grip) return;
+  letWireGo();
+  const midi = Number(b.dataset.midi);
+  grip = { id: e.pointerId, spot: b, s: Number(b.dataset.s), open: b.dataset.f === '0', midi, started: false, wait: 0, voice: null, x: e.clientX, y: e.clientY, semis: 0, pull: 0, label: b.querySelector('.spot__dot').textContent };
+  els.neck.setPointerCapture(e.pointerId);
+  // A finger may only be scrolling the page: its note waits for a tap, a hold or a bend.
+  if (e.pointerType === 'mouse') pluck();
+  else grip.wait = setTimeout(pluck, 110);
+});
+
+function pluck() {
+  if (!grip || grip.started) return;
+  clearTimeout(grip.wait);
+  grip.started = true;
+  const synth = ensureAudio();
+  if (synth) {
+    const t = engine.ctx.currentTime + 0.005;
+    grip.voice = synth.noteOn(grip.midi, 0.8, t);
+    synth.noteOff(grip.midi, t + HOLD); // scheduled with the note, so nothing can stick
+  }
+  flash(grip.midi);
+}
+
+els.neck.addEventListener('pointermove', (e) => {
+  if (!grip || e.pointerId !== grip.id || grip.open) return;
+  const v = upright.matches;
+  const width = v ? grip.spot.offsetWidth : grip.spot.offsetHeight; // one string to the next
+  const raw = v ? e.clientX - grip.x : e.clientY - grip.y;
+  const d = Math.sign(raw) * Math.max(0, Math.abs(raw) - 4); // a still finger doesn't bend
+  grip.pull = Math.sign(d) * Math.min(Math.abs(d), (width * MAX_BEND) / 2);
+  grip.semis = (Math.abs(grip.pull) / width) * 2;
+  if (grip.pull) pluck();
+  if (!grip.started) return;
+  if (grip.voice) guitar.bend(grip.voice, grip.semis);
+  if (!grip.pull && !wire) return;
+  grabWire();
+  drawWire(grip.pull);
+  nameBend();
+});
+
+function release(e) {
+  if (!grip || e.pointerId !== grip.id) return;
+  clearTimeout(grip.wait);
+  if (e.type === 'pointerup') {
+    pluck();
+    ensureAudio(); // a phone only unlocks sound when the finger lifts
+  }
+  const { spot, voice, label, pull, open } = grip;
+  const dot = spot.querySelector('.spot__dot');
+  if (voice) guitar.bend(voice, 0);
+  if (!open && spot.classList.contains('is-bent')) {
+    spot.classList.remove('is-bent', 'is-there');
+    dot.style.translate = '';
+    dot.textContent = label;
+  }
+  if (!open && pull) ringWire(pull);
+  grip = null;
+}
+els.neck.addEventListener('pointerup', release);
+els.neck.addEventListener('pointercancel', release);
+
+// The dot under the finger names the nearest note, and lights when you're on it and it's in the
+// scale or chord on the neck.
+function nameBend() {
+  const { spot, midi, semis, pull } = grip;
+  const near = Math.round(midi + semis);
+  const n = currentNotes().get(near % 12);
+  const dot = spot.querySelector('.spot__dot');
+  spot.classList.add('is-bent');
+  spot.classList.toggle('is-there', !!n && Math.abs(midi + semis - near) < 0.18);
+  dot.textContent = n ? (state.labels === 'notes' ? n.name : ivLabel(n.iv)) : spellAny(near);
+  dot.style.translate = upright.matches ? `${pull}px 0` : `0 ${pull}px`;
+}
+
+function grabWire() {
+  if (wire && wire.s === grip.s) return;
+  letWireGo();
+  const el = stringEl(grip.s);
+  const box = els.neck.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const b = grip.spot.getBoundingClientRect();
+  const v = upright.matches;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'neck__bend');
+  svg.innerHTML = `<path stroke-width="${el.style.getPropertyValue('--gauge')}" />`;
+  els.neck.append(svg);
+  el.style.visibility = 'hidden';
+  wire = {
+    s: grip.s, el, svg, v, path: svg.firstChild,
+    at: v ? r.left + r.width / 2 - box.left : r.top + r.height / 2 - box.top, // across the neck
+    a: (v ? r.top - box.top : r.left - box.left), // nut end, bridge end and the finger, along it
+    z: (v ? r.bottom - box.top : r.right - box.left),
+    f: (v ? b.top + b.height / 2 - box.top : b.left + b.width / 2 - box.left),
+  };
+}
+
+// Two straight pieces, nut to finger to bridge, rounded where the finger is.
+function drawWire(d) {
+  const { at, a, z, f, v, path } = wire;
+  const p = (along, across) => (v ? `${across.toFixed(1)} ${along.toFixed(1)}` : `${along.toFixed(1)} ${across.toFixed(1)}`);
+  const r = Math.min(14, (f - a) / 2, (z - f) / 2);
+  const on = (x) => at + d * (x < f ? (x - a) / (f - a) : (z - x) / (z - f));
+  path.setAttribute('d', `M${p(a, at)}L${p(f - r, on(f - r))}Q${p(f, at + d)} ${p(f + r, on(f + r))}L${p(z, at)}`);
+}
+
+function ringWire(from) {
+  if (!wire) return;
+  if (reduceMotion.matches) { letWireGo(); return; }
+  const t0 = performance.now();
+  const frame = (now) => {
+    const t = Math.max(0, now - t0) / 1000;
+    const amp = Math.abs(from) * Math.exp(-t * 6);
+    if (amp < 0.4) { letWireGo(); return; }
+    drawWire(from * Math.exp(-t * 6) * Math.cos(2 * Math.PI * 11 * t));
+    wireId = requestAnimationFrame(frame);
+  };
+  wireId = requestAnimationFrame(frame);
+}
+
+function letWireGo() {
+  cancelAnimationFrame(wireId);
+  if (!wire) return;
+  wire.el.style.visibility = '';
+  wire.svg.remove();
+  wire = null;
+}
 
 els.diatonicChips.addEventListener('click', (e) => {
   const b = e.target.closest('.dia');
@@ -481,4 +624,4 @@ applyHash();
 // Links and back/forward change the hash without a reload.
 window.addEventListener('hashchange', applyHash);
 
-window.fretboardLab = { state, engine, get guitar() { return guitar; }, playCurrent };
+window.fretboardLab = { state, engine, get grip() { return grip; }, get guitar() { return guitar; }, playCurrent };

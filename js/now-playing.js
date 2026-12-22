@@ -1,6 +1,7 @@
-// Landing page: what Ben is listening to on Spotify. The cover is a big record under the six
-// strings, where a guitar's soundhole would be (#np-hole): it spins while the song plays and the
-// ring round it fills as the song goes; the caption under the lead (#np) links to the song.
+// Landing page: what Ben is listening to on Spotify. The cover is a small record, the full stop
+// after his name (#np-hole; js/strings.js rolls it along the strings): it spins while the song
+// plays and the ring round it fills as the song goes; the caption under the lead (#np) links to
+// the song.
 // Primary source: a small Cloudflare Worker (workers/now-playing/) that talks to the
 // Spotify API in near real time. Fallback: Last.fm scrobbles, which lag behind.
 // Neither source needs a secret in this file: the Worker keeps Spotify's, and the
@@ -241,9 +242,7 @@ function num(v) {
 
 function safeArt(url) {
   if (typeof url !== 'string' || url.includes(NO_ART)) return '';
-  return /^https:\/\/([\w-]+\.scdn\.co|[\w.-]+\.fastly\.net|[\w.-]+\.last\.fm)\//.test(url)
-    ? url.replace('/ab67616d00001e02', '/ab67616d0000b273') // Spotify's 640 px cover for its 300
-    : '';
+  return /^https:\/\/([\w-]+\.scdn\.co|[\w.-]+\.fastly\.net|[\w.-]+\.last\.fm)\//.test(url) ? url : '';
 }
 
 function safeLink(url) {
