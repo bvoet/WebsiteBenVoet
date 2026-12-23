@@ -473,3 +473,31 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+
+/* Another root: the notes slide along the neck and pull the strings with them (js/neck-slide.js). */
+.neck-scroll:has(.is-sliding) { overflow-x: clip; } /* a note leaving past the last fret doesn't widen the page */
+.neck.is-sliding .neck__string { visibility: hidden; }
+.neck.is-sliding .spot__dot { transition: none; }
+
+.neck__guest {
+  position: absolute;
+  top: -16px;
+  left: -16px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #3a3a3c;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.neck__guest.is-root {
+  background: var(--accent);
+  color: var(--on-accent);
+}

@@ -5,6 +5,7 @@ import { TUNINGS, STANDARD, ROOTS, parseTuning, tuningLabel, pitchClass, spell, 
 import { libraryFingering, diagramSVG, parseFret } from '../songx/js/chords.js';
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
+import { createSlide } from './neck-slide.js?v=20261228a';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -244,8 +245,18 @@ upright.addEventListener('change', () => {
   render();
 });
 
-function render() {
+// Only another root: the same pattern further up or down the neck (js/neck-slide.js).
+const slide = createSlide(els.neck, {
+  frets: FRETS,
+  noteAt: (s, f) => {
+    const n = currentNotes().get((state.tuning.midi[s] + f + 12) % 12);
+    return n && { label: state.labels === 'notes' ? n.name : ivLabel(n.iv), root: n.iv === '1' };
+  },
+});
+
+function render(by = 0) {
   endRide(); // a new root, scale or tuning: the neck lies flat again
+  if (!by) slide.end();
   const notes = currentNotes();
   const root = rootName();
   const shape = chordShape();
@@ -266,13 +277,13 @@ function render() {
     const n = notes.get(midi % 12);
     const label = n ? (state.labels === 'notes' ? n.name : ivLabel(n.iv)) : '';
     // A note that joins the scale pops in, in a wave from the nut along the neck.
-    if (n && !b.classList.contains('is-in') && !reduceMotion.matches) {
+    if (n && !by && !b.classList.contains('is-in') && !reduceMotion.matches) {
       b.querySelector('.spot__dot').animate([{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1 }], {
         duration: 460, delay: f * 32 + s * 10, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards',
       });
     }
     // A note that leaves (scale to chord, a new root) shrinks away instead of vanishing.
-    if (!n && b.classList.contains('is-in') && !reduceMotion.matches) {
+    if (!n && !by && b.classList.contains('is-in') && !reduceMotion.matches) {
       const dot = b.querySelector('.spot__dot');
       const cs = getComputedStyle(dot);
       const ghost = dot.cloneNode(true);
@@ -288,6 +299,7 @@ function render() {
     const pitch = n ? n.name : spellAny(midi);
     b.setAttribute('aria-label', `String ${6 - s}, ${f === 0 ? 'open' : `fret ${f}`}: ${pitch}${octaveOf(midi)}${n ? ` (${ivLabel(n.iv)})` : ''}`);
   }
+  if (by) slide.go(by);
 
   // Diatonic chords.
   const dia = diatonicChords();
@@ -418,6 +430,7 @@ function tilt(spots) {
 
 function startRide(midis) {
   endRide();
+  slide.end();
   letWireGo();
   const spots = handPath(midis);
   const base = playNotes(midis.map((midi, i) => ({ midi, at: LEAD + i * STEP, dur: 0.55 })), false);
@@ -529,9 +542,11 @@ document.querySelectorAll('[data-labels]').forEach((b) => b.addEventListener('cl
 }));
 
 els.root.addEventListener('change', () => {
+  const by = ((Number(els.root.value) - state.pc + 17) % 12) - 5; // the short way round
   state.pc = Number(els.root.value);
   state.spelling = null;
-  render();
+  letWireGo();
+  render(reduceMotion.matches || grip ? 0 : by);
 });
 
 els.type.addEventListener('change', () => {
@@ -575,6 +590,7 @@ let wireId = 0;
 els.neck.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('.spot');
   if (ride) { endRide(); return; }
+  slide.end();
   if (!b || e.button || grip) return;
   letWireGo();
   const midi = Number(b.dataset.midi);
@@ -737,4 +753,4 @@ applyHash();
 // Links and back/forward change the hash without a reload.
 window.addEventListener('hashchange', applyHash);
 
-window.fretboardLab = { state, engine, get grip() { return grip; }, get ride() { return ride; }, get guitar() { return guitar; }, playCurrent };
+window.fretboardLab = { state, engine, get grip() { return grip; }, get ride() { return ride; }, slide, get guitar() { return guitar; }, playCurrent };
