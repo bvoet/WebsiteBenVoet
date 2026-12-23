@@ -1,6 +1,7 @@
 // Top lane matchup cheat sheet: pick Olaf or Illaoi per enemy champion.
 
 import { DDRAGON, SPELLS, ITEMS, OLAF_BUILDS, OLAF_TIERS, MATCHUPS } from './lol-data.js';
+import { createLean, leanOf } from './lean.js?v=20261228a';
 import { waveIn } from './wave-in.js?v=20261224c';
 
 const $ = (sel) => document.querySelector(sel);
@@ -107,14 +108,18 @@ function load(id) {
 }
 (window.requestIdleCallback || setTimeout)(() => { load('Olaf'); load('Illaoi'); });
 
-function versus(m) {
+// `tug`: the cut starts in the middle and is pulled to its place once .lean.go() says so.
+function versus(m, tug = false) {
   const me = MINE[m.verdict.pick];
-  const side = (cls, id, name, tag) => {
+  const side = (cls, id) => {
     const i = el('img', { src: splash(id), alt: '' });
     i.addEventListener('error', () => { i.src = champImg(id); }, { once: true });
-    return el(`div.versus__side.versus__side--${cls}`, {}, i, el(`${tag}.versus__name`, { text: name }));
+    return el(`div.versus__side.versus__side--${cls}`, {}, i);
   };
-  return el('div.versus', {}, side('me', me.id, me.name, 'p'), side('foe', m.id, m.name, 'h2'));
+  const box = el('div.versus', {}, side('me', me.id), side('foe', m.id),
+    el('p.versus__name.versus__name--me', { text: me.name }), el('h2.versus__name.versus__name--foe', { text: m.name })); // over the cut, so a long name stays whole
+  box.lean = createLean(box, leanOf(scores(m)[m.verdict.pick]), tug ? 0 : undefined);
+  return box;
 }
 
 let leave = null; // ends the one on screen
@@ -131,11 +136,12 @@ async function face(m) {
   if (current !== m) return;
   if (!ready) return go('smooth');
 
-  const full = versus(m);
+  const full = versus(m, true);
   full.classList.add('versus--full');
   full.setAttribute('aria-hidden', 'true');
   document.body.append(full);
   go('instant');
+  setTimeout(() => full.lean.go(130), 330); // they've met in the middle: now they push
   let timer = 0;
   const events = ['pointerdown', 'keydown', 'wheel'];
   const off = () => {
@@ -156,7 +162,7 @@ async function face(m) {
       head.style.viewTransitionName = 'versus';
     });
     vt.finished.finally(() => { head.style.viewTransitionName = ''; });
-  }, 820);
+  }, 1080);
 }
 
 // ─── Filtering ────────────────────────────────────────────────────────────
