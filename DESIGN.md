@@ -132,7 +132,8 @@ turntable). Don't bring those back.
   with weight: the landing's record can be thrown at the strings and rolls home; sand on the
   tuner's ground jumps into a figure per string. An eighth round (also Dec 23), where a whole
   thing moves as one, with weight and without loose particles: the name's six wires come along
-  down the landing page and become the walls of the tunnel of years; the big kana turns in
+  down the landing page, become the walls of the tunnel of years and end the page as a B as
+  tall as the window; the big kana turns in
   space and closes from the front; the record wall bends into a globe you can spin; Tone
   Match's speaker pushes air that shakes the words nearest to it; another root slides the
   notes along the neck and the strings bend with them; the cut between two champions is a tug

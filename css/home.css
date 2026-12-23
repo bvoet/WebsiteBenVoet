@@ -538,6 +538,27 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
 .years.is-live :is(.years__head, .years__lanes) { z-index: 1200; }
 
+/* After the last year the strings come out of the depth and swell into the B they make in the
+   bar, as tall as the window with the footer under it (js/long-strings.js). */
+.end__stage {
+  display: grid;
+  place-items: center;
+  padding: clamp(48px, 10vh, 120px) 0;
+}
+
+.end svg { width: min(72vw, 420px, 62svh); fill: var(--accent); }
+.end.is-drawn svg { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) and (min-height: 521px) {
+  .years:not([hidden], .is-static) + .end { height: 170svh; }
+  .years:not([hidden], .is-static) + .end .end__stage {
+    position: sticky;
+    top: var(--bar-space);
+    height: calc(100svh - var(--bar-space) - var(--foot, 90px));
+    padding: 0;
+  }
+}
+
 .years__title {
   max-width: 18ch;
   font-size: clamp(30px, min(4.4vw, 6vh), 56px);
@@ -706,7 +727,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
   display: flex;
   gap: 20px;
   width: min(100% - 44px, 1280px);
-  margin: 80px auto 0;
+  margin: 0 auto;
   padding: 20px 0 calc(40px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   color: var(--faint);
