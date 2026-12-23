@@ -8,6 +8,7 @@ import * as gp200 from './tone-gp200.js?v=20261215a';
 import * as mustang from './tone-mustang.js?v=20261215b';
 import { record } from './tone-listen.js?v=20261216a';
 import * as amp from './tone-amp.js?v=20261224a';
+import { createSpeaker } from './tone-speaker.js?v=20261228a';
 
 // The Cloudflare Worker that holds the Gemini key (see workers/tone/README.md).
 const WORKER_URL = 'https://benvoet-tone.voetben.workers.dev';
@@ -255,6 +256,7 @@ function select(i, focus = false, wait = 0) {
     }
   });
   drawDetail(blocks[picked[dev]], wait);
+  speaker.measure();
 }
 
 // ── The cable ────────────────────────────────────────────────────────
@@ -302,6 +304,7 @@ function cable(ms, lead = 0) {
   return at;
 }
 let cableFor = 0;
+const speaker = createSpeaker($('speaker'), result, () => amp.engine.analyser);
 new ResizeObserver(() => {
   const w = $('chain').clientWidth;
   if (answer && w && w !== cableFor) cable(0);
@@ -364,6 +367,8 @@ function drawDevice(fresh = false) {
 function hear(on, silence) {
   if (on) amp.play(blocksNow());
   else amp.stop(silence);
+  if (on) speaker.play();
+  else speaker.stop(silence);
   $('hear').setAttribute('aria-pressed', String(on));
   $('hear').textContent = on ? 'Stop' : 'Hear it';
 }

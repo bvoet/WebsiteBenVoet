@@ -593,6 +593,12 @@
   color: var(--muted);
 }
 
+/* The speaker the cable runs to (js/tone-speaker.js), above the liner notes. */
+.side { display: grid; gap: 20px; min-width: 0; }
+.speaker { display: block; width: 100%; max-width: 360px; aspect-ratio: 1; margin: 0 auto; }
+.air { display: inline-block; }
+.air__l { display: inline-block; white-space: pre; }
+
 /* Liner notes beside the unit. */
 .notes {
   padding: 24px 24px 18px;
