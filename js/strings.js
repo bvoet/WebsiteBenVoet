@@ -163,6 +163,29 @@ if (box) {
     settled = !moving;
   }
 
+  // js/six.js carries the strings to and from the other pages: what they spell right now (every
+  // fourth column, a character per height), and a blank wire that then writes the name again.
+  box.handOver = () => {
+    const step = 4;
+    const row = (a, i) => {
+      let s = '';
+      for (let x = 0; x < CW; x += step) s += String.fromCharCode(48 + Math.round(Math.min(1, Math.max(0, a[i * CW + x])) * 48));
+      return s;
+    };
+    return {
+      x: X0 + canvas.getBoundingClientRect().left, step, T: FILL.map((f) => f * lane), color: `rgb(${color.map(Math.round).join(' ')})`,
+      top: strings.map((s) => row(top, s.i)), bot: strings.map((s) => row(bot, s.i)),
+    };
+  };
+  box.takeOver = () => {
+    if (reduce) return;
+    top = new Float32Array(CW * 6).fill(0.5);
+    bot = top.slice();
+    vTop = new Float32Array(CW * 6);
+    vBot = new Float32Array(CW * 6);
+    spell(box.dataset.word || NAME, box.dataset.color, X0); // or the row a phone was scrolled to
+  };
+
   const layout = () => {
     dpr = Math.min(2, devicePixelRatio || 1);
     W = canvas.clientWidth;

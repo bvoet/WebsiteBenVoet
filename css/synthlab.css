@@ -125,7 +125,7 @@ input {
   }
 }
 
-.rack-tab.is-active {
+.rack-tabs .rack-tab.is-active.is-active { /* over the hover of .seg-ctl (site.css) */
   background: #636366;
   color: #fff;
 }
@@ -1388,13 +1388,51 @@ kbd {
   }
 }
 
-/* Switching instrument: its modules cascade in (--i from js/main.js buildPanel). */
+/* On load the modules cascade in (--i from js/main.js buildPanel). After that, switching
+   instrument turns the rack (js/ui/turn.js). */
 @media (prefers-reduced-motion: no-preference) {
   .module {
     animation: module-in 0.6s cubic-bezier(0.23, 1, 0.32, 1) backwards;
     animation-delay: calc(var(--i, 0) * 45ms);
   }
 }
+
+.panel.is-built .module { animation: none; }
+
+#panel,
+.chassis:has(.panel--old) {
+  position: relative;
+}
+
+/* A side of the block while it turns: the modules sit in a solid plate, as tall as the taller
+   of the two sides. */
+.is-turning {
+  z-index: 1;
+  backface-visibility: hidden;
+}
+
+.is-turning::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  left: -10px;
+  z-index: -1;
+  height: calc(var(--tall) + 20px);
+  border-radius: 6px;
+  background: #2a2a2d;
+}
+
+#panel.is-turning::before { animation: plate-out 0.82s ease-in forwards; }
+
+@keyframes plate-out { 70% { opacity: 1; } to { opacity: 0; } }
+
+.panel--old {
+  position: absolute;
+  margin: 0;
+}
+
+.room:has(.panel--old) { overflow-x: clip; } /* the block is wider on its corner */
 
 @keyframes module-in {
   from { opacity: 0; transform: translateY(24px) scale(0.97); }

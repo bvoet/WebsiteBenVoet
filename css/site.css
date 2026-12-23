@@ -703,6 +703,25 @@ body:has(.site-bar .tbar) {
 /* Cross-page: the landing page's big tool name flies into the tool's bar title, and the bar
    itself stays put. */
 .site-bar { view-transition-name: site-bar; }
+
+/* The six strings on their way from page to page (js/six.js), over everything. The page's own
+   wait for them, and hold still while they're aimed at. */
+.six {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  view-transition-name: six;
+}
+::view-transition-group(six) { animation: none; z-index: 2; }
+::view-transition-old(six) { display: none; }
+::view-transition-new(six) { animation: none; opacity: 1; }
+.six-on :is(.neck__string, .string__wire, .book-head__chord .string, .strings__neck, #scope) { opacity: 0 !important; }
+.six-mark .site-bar__home::before { opacity: 0; }
+.six-in body:has(.site-bar .tbar) main > *,
+.six-in body .strings { animation-name: tool-fade; animation-duration: 0.5s; animation-delay: 0s; }
 .t-lab .tbar__title, .t-lab .nav__title { view-transition-name: name-lab; }
 .t-songx .tbar__title, .t-songx .nav__title { view-transition-name: name-songx; }
 .t-dylanchords .tbar__title, .t-dylanchords .nav__title { view-transition-name: name-dylanchords; }

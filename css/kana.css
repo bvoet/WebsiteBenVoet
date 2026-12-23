@@ -710,6 +710,7 @@ body[data-mode='words'] .typebox__in {
 .ink b { font-weight: inherit; }
 .ord { height: 1.32em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
 .ord__ghost { opacity: 0.22; }
+.ord.is-morphing > path { opacity: 0; } /* the bending ones stand in (morphSvg) */
 .jp--textbook .ink b { display: none; }
 .jp:not(.jp--textbook) .ord { position: absolute; opacity: 0; }
 .jp:not(.jp--textbook) .is-writing .ord { opacity: 1; }

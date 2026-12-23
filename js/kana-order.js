@@ -1,5 +1,6 @@
-// Stroke order: a kana that writes itself (in the chart), and a lesson on the paper where you
-// write it stroke by stroke. The strokes come from KanjiVG (js/kana-strokes.js).
+// Stroke order: a kana that writes itself (in the chart) or bends into its katakana, and a
+// lesson on the paper where you write it stroke by stroke. The strokes come from KanjiVG
+// (js/kana-strokes.js).
 
 import { STROKES } from './kana-strokes.js?v=20261224c';
 
@@ -21,6 +22,7 @@ export function strokeSvg(char) {
 /** Writes an SVG from strokeSvg() in stroke order. `trace` keeps the whole kana faintly
  *  visible and the stroke being written in the accent colour. Resolves when it's written. */
 export function writeSvg(svg, { delay = 0, rate = 1, trace = false } = {}) {
+  svg.settle?.();
   for (const a of svg.writing || []) a.cancel();
   svg.querySelector('.ord__ghost')?.remove();
   svg.writing = [];
@@ -49,6 +51,85 @@ export function writeSvg(svg, { delay = 0, rate = 1, trace = false } = {}) {
   return Promise.all(mine.map((a) => a.finished)).then(() => {
     if (svg.writing === mine) svg.querySelector('.ord__ghost')?.remove();
   }, () => {}); // started again meanwhile
+}
+
+// ── Hiragana into katakana ─────────────────────────────────────────────
+
+/** Which stroke of the old kana becomes which of the new one: in order, and with every stroke
+ *  of both used, so where one has more, several run together or one splits. */
+export function pairs(n, m) {
+  const k = Math.max(n, m);
+  return Array.from({ length: k }, (_, i) => [Math.floor((i * n) / k), Math.floor((i * m) / k)]);
+}
+
+const POINTS = 22;
+const morphs = new Set();
+let frame = 0;
+
+function step(now) {
+  frame = 0;
+  for (const m of [...morphs]) {
+    const u = Math.min(1, Math.max(0, (now - m.t0) / m.ms));
+    const e = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+    if (u > 0) {
+      m.now = m.lines.map(([a, b]) => a.map((v, i) => v + (b[i] - v) * e));
+      m.now.forEach((pts, i) => m.paths[i].setAttribute('d', dOf(pts)));
+    }
+    if (u === 1) m.svg.settle();
+  }
+  if (morphs.size) frame ||= requestAnimationFrame(step);
+}
+
+const dOf = (pts) => {
+  let d = `M${pts[0].toFixed(1)} ${pts[1].toFixed(1)}`;
+  for (let i = 2; i < pts.length; i += 2) d += `L${pts[i].toFixed(1)} ${pts[i + 1].toFixed(1)}`;
+  return d;
+};
+
+// A kana's strokes as flat lists of points, off a path that's never drawn.
+const probe = globalThis.document?.createElementNS('http://www.w3.org/2000/svg', 'path');
+const sampled = new Map();
+function pointsOf(char) {
+  if (!sampled.has(char)) {
+    sampled.set(char, strokesOf(char).map(({ d, x }) => {
+      probe.setAttribute('d', d);
+      const total = probe.getTotalLength();
+      return Array.from({ length: POINTS }, (_, i) => probe.getPointAtLength((total * i) / (POINTS - 1))).flatMap((p) => [p.x + x, p.y]);
+    }));
+  }
+  return sampled.get(char);
+}
+
+/** Bends the strokes of kana `from` into those of `to`, the one the SVG is of. `from` can also be
+ *  what an earlier, unfinished morph had on screen (its svg.shape()). Resolves when it's there. */
+export function morphSvg(svg, from, to, { delay = 0, ms = 620 } = {}) {
+  svg.settle?.();
+  if (reduce?.matches) return Promise.resolve();
+  const old = typeof from === 'string' ? pointsOf(from) : from;
+  const next = pointsOf(to);
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const lines = pairs(old.length, next.length).map(([a, b]) => [old[a], next[b]]);
+  const paths = lines.map(([a]) => {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', dOf(a));
+    return p;
+  });
+  g.append(...paths);
+  svg.append(g);
+  svg.classList.add('is-morphing');
+  return new Promise((done) => {
+    const m = { svg, lines, paths, ms, now: lines.map(([a]) => a), t0: performance.now() + delay };
+    svg.shape = () => m.now;
+    svg.settle = () => {
+      morphs.delete(m);
+      g.remove();
+      svg.classList.remove('is-morphing');
+      svg.settle = svg.shape = null;
+      done();
+    };
+    morphs.add(m);
+    frame ||= requestAnimationFrame(step);
+  });
 }
 
 // ── Judging one stroke ─────────────────────────────────────────────────

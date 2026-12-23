@@ -126,6 +126,7 @@ button {
 /* ── Overview: the head and the filters ────────────────────────────── */
 
 .book-head {
+  display: flow-root;
   padding: clamp(32px, 6vh, 72px) 0 0;
 }
 
@@ -144,6 +145,27 @@ button {
   font-size: clamp(17px, 1.6vw, 21px);
   line-height: 1.38;
   letter-spacing: -0.015em;
+}
+
+/* A chord from the book, to strum. The landing page's six strings come down into it (js/six.js). */
+.book-head__chord {
+  float: right;
+  width: clamp(104px, 11vw, 148px);
+  min-height: calc(clamp(104px, 11vw, 148px) * 1.18 + 22px); /* its place, before js/songbook.js draws it */
+  margin: -8px 0 0 24px;
+  color: var(--accent);
+  text-align: center;
+}
+
+.book-head__chord .chord-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.book-head__chord figcaption {
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .is-insert .book-head,
@@ -281,6 +303,8 @@ button {
     animation: cover-rise 0.8s cubic-bezier(0.23, 1, 0.32, 1) backwards;
     animation-delay: calc(var(--i, 0) * 40ms);
   }
+
+  .cover-card.is-here { animation: none; }
 }
 
 @keyframes cover-rise {
@@ -415,17 +439,19 @@ button {
   padding-top: clamp(24px, 4vh, 40px);
 }
 
-/* No song yet: the album page. The sleeve beside its title, tracks below. */
+/* No song yet: the album is a gatefold sleeve, lying open. The cover on the left, the title and
+   the tracks printed on the inside. */
 body:not(.has-song) .insert__album {
   grid-column: 1 / -1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
 }
 
 body:not(.has-song) .insert__sleeve {
   display: grid;
-  grid-template-columns: clamp(200px, 24vw, 300px) minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto auto;
-  gap: 0 clamp(24px, 3vw, 44px);
-  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  perspective: 2200px;
 }
 
 body:not(.has-song) .insert__sleeve .album-back {
@@ -434,27 +460,111 @@ body:not(.has-song) .insert__sleeve .album-back {
 }
 
 body:not(.has-song) .insert__sleeve .album-cover--large {
-  grid-row: 2 / 5;
+  position: sticky; /* stays by a tracklist that's taller than the sleeve */
+  top: calc(var(--bar-space) + 20px);
+  z-index: 1;
   align-self: start;
-  border-radius: 12px;
+  aspect-ratio: 1;
+  border-radius: 6px 0 0 6px;
+}
+
+body:not(.has-song) .insert__inside {
+  position: relative;
+  aspect-ratio: 1;
+  padding: clamp(20px, 2.6vw, 34px) clamp(16px, 2.4vw, 32px);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--cover-tint, #161617) 90%, #fff);
+  transform-origin: 0 50%;
+  backface-visibility: hidden; /* folded away, there's nothing to see of it */
+  transition: background-color 0.6s var(--ease);
+}
+
+body:not(.has-song) .is-long .insert__inside {
+  aspect-ratio: auto;
+}
+
+/* The fold. */
+body:not(.has-song) .insert__inside::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 18px;
+  background: linear-gradient(to right, rgb(0 0 0 / 0.42), transparent);
+  pointer-events: none;
+}
+
+body:not(.has-song) .insert__inside > * {
+  padding-left: 12px;
 }
 
 body:not(.has-song) .album-detail-title {
   margin: 0;
-  font-size: clamp(36px, 5vw, 64px);
-  line-height: 1.02;
-  letter-spacing: -0.04em;
+  font-size: clamp(26px, 3.2vw, 40px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
 }
 
 body:not(.has-song) .album-detail-sub {
-  margin-top: 8px;
-  font-size: 17px;
+  margin-top: 6px;
+  color: rgb(255 255 255 / 0.66);
+  font-size: 15px;
 }
 
 body:not(.has-song) .tracklist {
-  max-width: 880px;
-  margin-top: clamp(28px, 5vh, 48px);
+  --row: 38px;
+  margin-top: clamp(12px, 1.8vw, 22px);
+  padding-left: 0;
 }
+
+body:not(.has-song) .is-tight .tracklist {
+  --row: 30px;
+}
+
+body:not(.has-song) .is-tight .track.is-side {
+  margin-top: 8px;
+}
+
+body:not(.has-song) .is-tight .track .song-link {
+  padding-block: 2px;
+  font-size: 15px;
+}
+
+body:not(.has-song) .insert__inside :is(.track-num, .track-title) {
+  color: rgb(255 255 255 / 0.56);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .insert__sleeve.is-unfolding .insert__inside {
+    animation: unfold 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.34s backwards;
+  }
+
+  .insert__sleeve.is-folding .insert__inside {
+    animation: fold 0.34s cubic-bezier(0.4, 0.2, 0.7, 0.5) forwards;
+  }
+
+  /* It turns out of its own shade. */
+  .insert__sleeve:is(.is-unfolding, .is-folding) .insert__inside::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    animation: fold-shade 0.8s ease-out 0.34s backwards;
+  }
+
+  .insert__sleeve.is-folding .insert__inside::after {
+    animation: fold-unlit 0.34s ease-in forwards;
+  }
+}
+
+/* Shutting has its own names, so it starts even while the sleeve is still opening. */
+@keyframes unfold { from { transform: rotateY(180deg); } }
+@keyframes unfold-down { from { transform: rotateX(-180deg); } }
+@keyframes fold { to { transform: rotateY(180deg); } }
+@keyframes fold-down { to { transform: rotateX(-180deg); } }
+@keyframes fold-unlit { to { opacity: 0.85; } }
+@keyframes fold-shade { from { opacity: 0.85; } }
 
 /* The album page takes its cover's colour (--cover-tint, js/songbook.js), dark enough for the
    grey text. An open song goes back to black, for reading. */
@@ -494,6 +604,14 @@ body:not(.has-song) .insert .song-tag {
   grid-template-columns: 64px minmax(0, 1fr);
   gap: 0 14px;
   align-items: center;
+}
+
+.has-song .insert__inside {
+  display: contents;
+}
+
+.has-song .insert__sleeve .tracklist {
+  grid-column: 1 / -1;
 }
 
 .has-song .insert__sleeve .album-back {
@@ -1349,17 +1467,37 @@ a.fact--link {
     gap: 28px 16px;
   }
 
+  /* On a phone the sleeve folds open downwards. */
   body:not(.has-song) .insert__sleeve {
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 0 16px;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  body:not(.has-song) .album-detail-title {
-    font-size: 28px;
+  body:not(.has-song) .insert__sleeve .album-cover--large {
+    position: relative;
+    top: 0;
+    aspect-ratio: 1;
+    border-radius: 6px 6px 0 0;
   }
 
-  body:not(.has-song) .album-detail-sub {
-    font-size: 14px;
+  body:not(.has-song) .insert__inside {
+    aspect-ratio: auto;
+    border-radius: 0 0 6px 6px;
+    transform-origin: 50% 0;
+  }
+
+  .insert__sleeve.is-unfolding .insert__inside { animation-name: unfold-down; }
+  .insert__sleeve.is-folding .insert__inside { animation-name: fold-down; }
+
+  body:not(.has-song) .insert__inside::before {
+    inset: 0 0 auto;
+    width: auto;
+    height: 18px;
+    background: linear-gradient(rgb(0 0 0 / 0.42), transparent);
+  }
+
+  body:not(.has-song) .tracklist,
+  body:not(.has-song) .is-tight .tracklist {
+    --row: 42px;
   }
 
   .sheet__controls {

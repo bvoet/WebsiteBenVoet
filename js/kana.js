@@ -6,7 +6,7 @@
 import { GROUPS, KANA, ROWS, lookalikes, matchTokens, tokenize, toKatakana } from './kana-data.js?v=20261122b';
 import { WORDS } from './kana-words.js?v=20261122b';
 import { createBrush } from './kana-brush.js?v=20261224c';
-import { createLesson, judge, strokeSvg, writeSvg } from './kana-order.js?v=20261224c';
+import { createLesson, judge, morphSvg, strokeSvg, writeSvg } from './kana-order.js?v=20261225a';
 import { waveIn } from './wave-in.js?v=20261224c';
 
 const STORE_KEY = 'benvoet.kana';
@@ -568,6 +568,26 @@ function writeCell(cell, opts) {
   });
 }
 
+// The other script: every kana on screen bends into its counterpart, in a wave from the top left.
+function morphChart(was) {
+  const old = new Map([...els.chart.querySelectorAll('.kcell')].map((c) => {
+    const char = was === 'h' ? c.dataset.hira : toKatakana(c.dataset.hira);
+    return [c.dataset.hira, c.querySelector('svg').shape?.() || char]; // changed your mind halfway
+  }));
+  renderChart(false);
+  let first = null;
+  for (const cell of els.chart.querySelectorAll('.kcell')) {
+    const r = cell.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) continue;
+    first ||= r;
+    const ink = cell.querySelector('.ink');
+    const svg = ink.querySelector('svg');
+    ink.classList.add('is-writing');
+    morphSvg(svg, old.get(cell.dataset.hira), scriptChar(cell.dataset.hira), { delay: Math.max(0, (r.left - first.left) * 0.4 + (r.top - first.top) * 0.6) })
+      .then(() => { if (!svg.shape && !svg.writing?.some((a) => a.playState === 'running')) ink.classList.remove('is-writing'); });
+  }
+}
+
 let waves = [];
 function renderChart(write = true) {
   for (const w of waves) w.disconnect();
@@ -812,6 +832,7 @@ document.addEventListener('click', (e) => {
     if (key === 'length') val = Number(val);
     if (BOOLEANS.includes(key)) val = val === 'true';
     if (settings[key] === val) return;
+    const was = settings[key];
     settings[key] = val;
     save();
     syncControls();
@@ -820,7 +841,8 @@ document.addEventListener('click', (e) => {
       lesson.stop();
       restart();
       renderRows();
-      renderChart(key === 'mode' || key === 'script');
+      if (key === 'script' && settings.mode === 'chart' && was !== 'hk' && val !== 'hk') morphChart(was);
+      else renderChart(key === 'mode' || key === 'script');
     }
     return;
   }

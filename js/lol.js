@@ -14,6 +14,7 @@ const MINE = {
   illaoi: { id: 'Illaoi', name: 'Illaoi' },
 };
 
+const splash = (id) => `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`;
 const champImg = (id) => `${DDRAGON}/img/champion/${id}.png`;
 const spellImg = (key) => `${DDRAGON}/img/spell/${SPELLS[key].id}.png`;
 const itemImg = (name) => `${DDRAGON}/img/item/${ITEMS[name]}.png`;
@@ -76,30 +77,87 @@ MATCHUPS.forEach((m) => {
       el('span', { text: v.close ? `${MINE[v.pick].name}?` : MINE[v.pick].name }),
     ),
   );
-  btn.addEventListener('click', () => {
-    // The portrait grows out of the tile into the card (same-page view transition). Under
-    // 900px the card is below the grid and the page scrolls to it instead.
-    const from = btn.querySelector('.tile__img');
-    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce), (max-width: 900px)').matches) {
-      select(m.id, { scroll: true });
-      return;
-    }
-    from.style.viewTransitionName = 'champ';
-    const vt = document.startViewTransition(() => {
-      from.style.viewTransitionName = '';
-      select(m.id);
-      detail.querySelector('.detail__img').style.viewTransitionName = 'champ';
-    });
-    vt.finished.finally(() => {
-      const to = detail.querySelector('.detail__img');
-      if (to) to.style.viewTransitionName = '';
-    });
+  btn.addEventListener('click', (e) => {
+    if (e.detail) face(m); // a click or a tap; the keyboard goes straight to the answer
+    else select(m.id, { scroll: true });
   });
+  btn.addEventListener('pointerenter', () => load(m.id));
+  btn.addEventListener('pointerdown', () => load(m.id));
   const li = el('li', {}, btn);
   tiles.set(m.id, { li, btn, m });
   grid.append(li);
 });
 waveIn(grid); // css/lol.css
+
+// ─── The versus screen ────────────────────────────────────────────────────
+
+// Your champion from the left, theirs from the right, cut along one slanting line. The answer
+// is already on the page underneath; the screen then shrinks into its head. Any key or press
+// skips it, and it doesn't wait for slow art.
+
+const art = new Map(); // champion id → its splash, decoding or decoded
+function load(id) {
+  if (!art.has(id)) {
+    const i = new Image();
+    i.src = splash(id);
+    art.set(id, i.decode().catch(() => { art.delete(id); throw new Error(`no splash for ${id}`); }));
+    art.get(id).catch(() => {});
+  }
+  return art.get(id);
+}
+(window.requestIdleCallback || setTimeout)(() => { load('Olaf'); load('Illaoi'); });
+
+function versus(m) {
+  const me = MINE[m.verdict.pick];
+  const side = (cls, id, name, tag) => {
+    const i = el('img', { src: splash(id), alt: '' });
+    i.addEventListener('error', () => { i.src = champImg(id); }, { once: true });
+    return el(`div.versus__side.versus__side--${cls}`, {}, i, el(`${tag}.versus__name`, { text: name }));
+  };
+  return el('div.versus', {}, side('me', me.id, me.name, 'p'), side('foe', m.id, m.name, 'h2'));
+}
+
+let leave = null; // ends the one on screen
+async function face(m) {
+  leave?.();
+  select(m.id);
+  const under = matchMedia('(max-width: 900px)');
+  const go = (behavior) => { if (under.matches) detail.scrollIntoView({ behavior, block: 'start' }); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return go('auto');
+  const ready = await Promise.race([
+    Promise.all([load(MINE[m.verdict.pick].id), load(m.id)]).then(() => true, () => false),
+    new Promise((r) => setTimeout(r, 350, false)),
+  ]);
+  if (current !== m) return;
+  if (!ready) return go('smooth');
+
+  const full = versus(m);
+  full.classList.add('versus--full');
+  full.setAttribute('aria-hidden', 'true');
+  document.body.append(full);
+  go('instant');
+  let timer = 0;
+  const events = ['pointerdown', 'keydown', 'wheel'];
+  const off = () => {
+    clearTimeout(timer);
+    for (const type of events) removeEventListener(type, skip, true);
+    leave = null;
+  };
+  const skip = () => { off(); full.remove(); };
+  leave = skip;
+  for (const type of events) addEventListener(type, skip, { capture: true, passive: true });
+  timer = setTimeout(() => {
+    off();
+    const head = detail.querySelector('.versus');
+    if (!document.startViewTransition || !head) { full.remove(); return; }
+    full.style.viewTransitionName = 'versus';
+    const vt = document.startViewTransition(() => {
+      full.remove();
+      head.style.viewTransitionName = 'versus';
+    });
+    vt.finished.finally(() => { head.style.viewTransitionName = ''; });
+  }, 820);
+}
 
 // ─── Filtering ────────────────────────────────────────────────────────────
 
@@ -245,11 +303,7 @@ function select(id, { scroll = false } = {}) {
 
   detail.replaceChildren(
     el('div.detail__head', {},
-      img(champImg(m.id), m.name, 'detail__img', 96),
-      el('div', {},
-        el('p.detail__vs', { text: 'vs' }),
-        el('h2.detail__name', { text: m.name }),
-      ),
+      versus(m),
       el(`div.verdict.verdict--${v.pick}`, {},
         img(champImg(MINE[v.pick].id), '', 'verdict__img', 56),
         el('div', {},

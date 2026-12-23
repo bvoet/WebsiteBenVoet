@@ -232,6 +232,7 @@ img.is-missing {
 }
 
 .detail {
+  scroll-margin-top: var(--bar-space);
   padding: 24px 22px 24px;
 }
 
@@ -241,36 +242,111 @@ img.is-missing {
 
 .detail__head {
   position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 14px;
 }
 
-.detail__img {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
+/* The two of you, cut along one slanting line. Small at the head of the answer, and over the
+   whole window for a moment when you pick an enemy (js/lol.js). */
+.versus {
+  position: relative;
+  aspect-ratio: 16 / 8;
+  margin: -24px -22px 0;
+  overflow: hidden;
+  background: #000;
 }
 
-.detail__vs {
+.versus__side {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 57.6%;
+  clip-path: polygon(27.6% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.versus__side--me {
+  inset: 0 auto 0 0;
+  clip-path: polygon(0 0, 100% 0, 72.4% 100%, 0 100%);
+}
+
+.versus__side img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 18%;
+}
+
+.versus__side::after {
+  content: '';
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.72));
+}
+
+.versus__name {
+  position: absolute;
+  right: 18px;
+  bottom: 12px;
+  z-index: 1;
   margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.detail__name {
-  margin: 0;
-  font-size: 30px;
+  color: #fff;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
 
+.versus__side--me .versus__name {
+  right: auto;
+  left: 18px;
+}
+
+.versus--full {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  aspect-ratio: auto;
+  margin: 0;
+}
+
+.versus--full .versus__name {
+  right: clamp(20px, 4vw, 64px);
+  bottom: clamp(20px, 5vh, 56px);
+  font-size: clamp(40px, 8.5vw, 132px);
+  letter-spacing: -0.045em;
+}
+
+.versus--full .versus__side--me .versus__name { left: clamp(20px, 4vw, 64px); }
+
+/* Upright, the names keep out of each other's way: yours at the bottom, theirs at the top. */
+@media (max-aspect-ratio: 1) {
+  .versus--full .versus__name { font-size: clamp(34px, 11vw, 88px); }
+  .versus--full .versus__side--foe .versus__name { top: clamp(20px, 5vh, 56px); bottom: auto; }
+  .versus--full .versus__side--foe::after { inset: 0 0 60%; background: linear-gradient(rgb(0 0 0 / 0.72), transparent); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .versus--full { animation: versus-in 0.12s linear; }
+  .versus--full .versus__side { animation: from-right 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .versus--full .versus__side--me { animation-name: from-left; }
+  .versus--full img { animation: drift 1.4s cubic-bezier(0.2, 0.6, 0.3, 1) backwards; }
+  .versus--full .versus__name { animation: from-right 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards; }
+  .versus--full .versus__side--me .versus__name { animation-name: from-left; }
+}
+
+@keyframes versus-in { from { background: transparent; } }
+@keyframes from-left { from { transform: translateX(-100%); } }
+@keyframes from-right { from { transform: translateX(100%); } }
+@keyframes drift { from { transform: scale(1.12); } }
+
+::view-transition-group(versus) { animation-duration: 0.44s; animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1); }
+::view-transition-image-pair(versus) { overflow: clip; }
+::view-transition-old(versus),
+::view-transition-new(versus) { height: 100%; object-fit: cover; }
+::view-transition { pointer-events: none; }
+
 .detail__close {
   position: absolute;
-  top: -6px;
-  right: -4px;
+  top: -10px;
+  right: -8px;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 30px;
@@ -278,8 +354,8 @@ img.is-missing {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #2c2c2e;
-  color: var(--muted);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -575,5 +651,3 @@ img.is-missing {
 @keyframes tile-in {
   from { opacity: 0; transform: translateY(28px) scale(0.85); }
 }
-
-::view-transition-group(champ) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }

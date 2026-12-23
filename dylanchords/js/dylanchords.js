@@ -1,5 +1,5 @@
 // Dylanchords, the Bob Dylan songbook. The page itself is js/songbook.js.
-import { start } from '../../js/songbook.js?v=20261224c';
+import { start } from '../../js/songbook.js?v=20261225a';
 import * as chords from './chords.js';
 
 start({
@@ -10,4 +10,5 @@ start({
   isStudio: (x) => x.category === 'studio',
   isUnreleased: (x) => x.category === 'bootleg' || x.category === 'unreleased',
   chords,
+  emblem: { name: 'G', frets: '320003' },
 });

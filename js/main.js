@@ -7,6 +7,7 @@ import { WaveEditor } from './ui/wave-editor.js';
 import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
 import { Scope } from './ui/scope.js?v=20261224a';
 import { stretchable } from './ui/stretch.js?v=20261224a';
+import { turn } from './ui/turn.js?v=20261225a';
 import { midiSupported, connectMidi } from './ui/midi.js';
 import { connectGuitar, listInputs, openInput } from './ui/guitar.js?v=20261220a';
 import { SequencerPanel } from './ui/sequencer.js';
@@ -136,6 +137,8 @@ function switchInstrument(id, { keepHash = false } = {}) {
     cur.synth.setSustain(false); // a pedal-up would otherwise go to the new instrument
     cur.synth.allNotesOff();
   }
+  const order = [...instruments.keys()];
+  const dir = order.indexOf(id) < order.indexOf(cur?.def.id) ? -1 : 1;
   cur = next;
   saveLastInstrument(id);
 
@@ -152,11 +155,13 @@ function switchInstrument(id, { keepHash = false } = {}) {
 
   getSynth(id); // attach now if audio is already running
   uiState.voices = cur.synth.activeVoices;
-  buildPanel();
   renderPresetList();
   renderPresetName();
   piano.setLabels(cur.def.drums ? (n) => cur.def.KIT[n % 12].short : null);
-  seq.setInstrument(cur.def);
+  turn($('#panel'), $('#seq'), dir, () => {
+    buildPanel();
+    seq.setInstrument(cur.def);
+  });
   renderStatus();
   if (!keepHash && location.hash) history.replaceState(null, '', location.pathname + location.search);
   flash(`${cur.def.model} ${cur.def.name}`.toUpperCase());

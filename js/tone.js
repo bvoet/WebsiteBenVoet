@@ -213,7 +213,7 @@ let answer = null; // the cleaned answer on screen, with the knobs you've turned
 const blocksNow = () => (state.device === 'mustang' ? answer.mustang.blocks : answer.gp200.chain);
 const picked = { mustang: 0, gp200: 0 };
 
-function drawDetail(b) {
+function drawDetail(b, wait = 0) {
   const box = $('detail');
   box.replaceChildren();
   if (!b) {
@@ -233,15 +233,16 @@ function drawDetail(b) {
     const lead = b.params.findIndex((p) => /gain|drive|dist/i.test(p.name) && turnOf(p) !== null);
     b.params.forEach((p, i) => ul.append(knob(p, i === lead)));
     box.append(ul);
-    // Turn the knobs from zero to their positions: the signature move.
+    // Turn the knobs from zero to their positions: the signature move. With a new answer they
+    // wait for the cable to reach their block.
     const zeroed = [...ul.querySelectorAll('.is-zeroed')];
     if (reduce.matches) zeroed.forEach((k) => k.classList.remove('is-zeroed'));
-    else requestAnimationFrame(() => requestAnimationFrame(() => zeroed.forEach((k) => k.classList.remove('is-zeroed'))));
+    else setTimeout(() => requestAnimationFrame(() => zeroed.forEach((k) => k.classList.remove('is-zeroed'))), wait);
   }
   if (b.note) box.append(el('p', 'detail__note', b.note));
 }
 
-function select(i, focus = false) {
+function select(i, focus = false, wait = 0) {
   const dev = state.device;
   const blocks = dev === 'mustang' ? answer.mustang.blocks : answer.gp200.chain;
   if (!blocks.length) return drawDetail(null);
@@ -253,10 +254,61 @@ function select(i, focus = false) {
       btn.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' });
     }
   });
-  drawDetail(blocks[picked[dev]]);
+  drawDetail(blocks[picked[dev]], wait);
 }
 
-function drawDevice() {
+// ── The cable ────────────────────────────────────────────────────────
+// From the guitar into the first block, block to block, and out to the speaker, hanging under
+// the chain. A new answer lays it: each block lights up as the cable gets there.
+const LANE = 44; // room under the blocks (css/tone.css, .chain)
+function cable(ms, lead = 0) {
+  const chain = $('chain');
+  chain.querySelector('.chain__cable')?.remove();
+  const blks = [...chain.querySelectorAll('.blk:not(.blk--empty)')];
+  if (!blks.length || !chain.clientWidth) return () => 0;
+  const box = el('li', 'chain__cable');
+  box.setAttribute('aria-hidden', 'true');
+  const width = chain.lastElementChild.offsetLeft + chain.lastElementChild.offsetWidth + parseFloat(getComputedStyle(chain).paddingRight);
+  const svg = svgEl('svg', { width, height: LANE, viewBox: `0 0 ${width} ${LANE}` });
+  const mid = (b) => b.parentElement.offsetLeft + b.offsetWidth / 2;
+  const leg = ms / (blks.length + 1);
+  const at = (i) => lead + leg * (i + 1); // when it reaches block i
+  const plugs = (x, t) => {
+    const p = svgEl('rect', { x: x - 3.5, y: 0, width: 7, height: 8, rx: 2 });
+    svg.append(p);
+    if (ms) p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 60, delay: t, fill: 'backwards' });
+  };
+  for (let i = 0; i <= blks.length; i++) {
+    const x0 = i ? mid(blks[i - 1]) + 13 : 0;
+    const x1 = i < blks.length ? mid(blks[i]) - 13 : width;
+    const sag = Math.min(LANE - 4, 26 + (x1 - x0) * 0.06) * 1.3;
+    let d = `M${x0} 7C${x0} ${sag} ${x1} ${sag} ${x1} 7`;
+    if (!i) d = `M0 24C${x1 * 0.55} 32 ${x1} 34 ${x1} 7`;
+    if (i === blks.length) d = `M${x0} 7C${x0} 34 ${x0 + (x1 - x0) * 0.45} 32 ${x1} 24`;
+    const p = svgEl('path', { d, pathLength: 1 });
+    svg.append(p);
+    if (ms) p.animate([{ strokeDashoffset: 1.02 }, { strokeDashoffset: 0 }], { duration: leg, delay: at(i - 1), fill: 'backwards' });
+    if (i) plugs(x0, at(i - 1));
+    if (i < blks.length) plugs(x1, at(i));
+  }
+  box.append(svg, el('span', 'chain__from', 'Guitar'), el('span', 'chain__to', 'Speaker'));
+  chain.append(box);
+  if (ms) {
+    blks.forEach((b, i) => b.animate(
+      [{ opacity: 0.3 }, { opacity: 1, transform: 'translateY(-5px)', offset: 0.3 }, { opacity: 1, transform: 'none' }],
+      { duration: 460, delay: at(i), easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
+    ));
+  }
+  return at;
+}
+let cableFor = 0;
+new ResizeObserver(() => {
+  const w = $('chain').clientWidth;
+  if (answer && w && w !== cableFor) cable(0);
+  cableFor = w;
+}).observe($('chain'));
+
+function drawDevice(fresh = false) {
   const dev = state.device;
   document.querySelectorAll('.tab').forEach((t) => {
     const on = t.dataset.dev === dev;
@@ -293,19 +345,15 @@ function drawDevice() {
       return li;
     }),
   );
-  // The blocks come in left to right, in signal order.
-  if (!reduce.matches) {
-    [...chain.children].forEach((li, k) => li.animate(
-      [{ opacity: 0, transform: 'translateX(-28px) scale(0.9)' }, { opacity: 1, transform: 'none' }],
-      { duration: 520, delay: k * 80, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
-    ));
-  }
   chain.classList.toggle('chain--long', chain.children.length > 5);
   chain.scrollLeft = 0;
+  // A new answer first fades in (css/tone.css), then the cable comes.
+  const reached = reduce.matches ? cable(0) : fresh ? cable(Math.min(1000, 320 + 110 * n), 260) : cable(360);
+  cableFor = chain.clientWidth;
   more();
   $('chain-notes').textContent = unit.notes;
   $('chain-notes').hidden = !unit.notes;
-  select(picked[dev]);
+  select(picked[dev], false, fresh ? reached(picked[dev]) : 0);
   drawSend();
   $('hear').parentElement.hidden = !blocks.length;
   if (blocks.length) amp.setTone(blocks); // while it plays, the other unit's answer takes over
@@ -400,10 +448,10 @@ function render(raw, q = '') {
   // Start each device on its amp: that's where a tone is set first.
   picked.mustang = Math.max(0, answer.mustang.blocks.findIndex((b) => b.slot === 'AMP'));
   picked.gp200 = Math.max(0, answer.gp200.chain.findIndex((b) => b.slot === 'AMP'));
-  drawDevice();
   $('try').hidden = true; // the examples are for a first visit
   result.hidden = false;
   result.classList.remove('is-stale');
+  drawDevice(true);
   return answer;
 }
 

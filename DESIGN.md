@@ -95,12 +95,12 @@ turntable). Don't bring those back.
   rolls its figures, enlarges the album under the year and folds past ones away. Tool pages:
   the title and instrument rise in on load, the notes come in on scroll (`site.css`), the
   tuner's needle swings across on load, fretboard notes pop in from the nut, songbook covers
-  rise in a wave, LoL champions come in as a wave, Synth Lab's modules cascade in on each
-  instrument switch and a glissando runs up its keys on load, the tools menu's links drop in
+  rise in a wave, LoL champions come in as a wave, Synth Lab's modules cascade in on load
+  and a glissando runs up its keys on load, the tools menu's links drop in
   one after another, and a new now-playing record drops onto the spindle. Then ten more: a landing tool name flies
   into its tool's bar title (cross-page view transition), a songbook cover grows into the open
   album's sleeve (same-page view transition), chord diagrams pop in, the tuner's note jumps when
-  it locks in tune, Tone Match's chain blocks come in in signal order, Kana's chart comes in as
+  it locks in tune, Kana's chart comes in as
   a wave, and on Collection the records fly in from the right on load,
   the artists' shelves come in as you reach them, the year blocks fall into their piles and the gear rises in. A third round (Dec 20): between two tool pages the old page
   slides out sideways in the bar's order and the bar mark crossfades to the new colour
@@ -110,13 +110,21 @@ turntable). Don't bring those back.
   names roll on transpose and segmented controls get a sliding thumb; the tuner's strings
   light in order and its ♭/♯ marks pulse faster the further out; fretboard notes shrink away
   and a ring travels the neck as a scale plays; Tone Match's knobs idle while it waits; Kana's
-  score counts up and a kana you point at is written in stroke order; a LoL portrait grows into its card; Collection's
+  score counts up and a kana you point at is written in stroke order. Collection's
   facts arrive after the cover, the flow leans toward the cursor and searched-out records fall
   away. Dec 22: the tuner's strings run through their buttons and swing while their tone rings or
   you play them. A playing tab has a column of the accent running through it and each number
   jumps as it's plucked; a stretched wave springs back when you let go. The record covers fly out of
   Collection's flow into one wall sorted by colour, and fold back around the one you pick. Dec 23: a strummed chord diagram's strings swing from the finger to the bridge,
-  a bent string springs back, and a well-written kana gets a seal. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
+  a bent string springs back, and a well-written kana gets a seal. A fifth
+  round (also Dec 23): the landing's strings pull straight and become the tool page's own (the
+  neck, the tuner's strings, the scope's wave, a chord diagram's, else they wind into the mark)
+  and turn back into the name on the way back; Kana's chart bends stroke by stroke into the
+  other script; a songbook album is a gatefold sleeve that opens in 3D (downwards on a phone)
+  and folds shut; picking a matchup fills the window with both champions along one slanting cut,
+  then shrinks into the answer's head; Synth Lab's rack is a heavy block that turns a quarter to
+  the next synth; Tone Match's cable runs from the guitar through the blocks to the speaker and
+  lights each one it reaches. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
   landing's phone drawings: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the

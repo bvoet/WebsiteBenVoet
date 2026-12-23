@@ -306,8 +306,12 @@ function renderAlbumView() {
     card.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return; // allow open in new tab
       e.preventDefault();
-      // The cover grows out of the grid into the album's sleeve.
-      morph(card.querySelector('.album-cover'), 'sleeve', () => openAlbum(album, true), () => document.querySelector('.album-cover--large'));
+      // The cover grows out of the grid into the album's sleeve, and the sleeve folds open.
+      wallY = window.scrollY;
+      morph(card.querySelector('.album-cover'), 'sleeve', () => {
+        openAlbum(album, true);
+        unfold();
+      }, () => document.querySelector('.album-cover--large'));
     });
     grid.appendChild(card);
   });
@@ -318,6 +322,37 @@ function renderAlbumView() {
 }
 
 let wave = null; // brings the covers in (css/songbook.css)
+let wallY = 0; // where the grid was when an album opened
+
+// The gatefold: the inside, with the tracklist on it, swings out from behind the cover
+// (css/songbook.css). Only when it's opened from the grid, not each time it's drawn again.
+function unfold() {
+  const sleeve = albumDetailView.querySelector('.insert__sleeve');
+  sleeve.classList.add('is-unfolding');
+  sleeve.querySelector('.insert__inside').addEventListener('animationend', (e) => {
+    if (e.target === e.currentTarget && !e.pseudoElement) sleeve.classList.remove('is-unfolding');
+  });
+}
+
+// Back to the grid: it folds shut and the cover goes back to its place.
+async function shutAlbum() {
+  const album = currentAlbum;
+  const sleeve = albumDetailView.querySelector('.insert__sleeve');
+  if (!sleeve || currentSong || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    closeAlbum(true);
+    window.scrollTo({ top: wallY, behavior: 'auto' });
+    return;
+  }
+  if (sleeve.classList.contains('is-folding')) return;
+  sleeve.classList.remove('is-unfolding');
+  sleeve.classList.add('is-folding');
+  await Promise.allSettled(sleeve.querySelector('.insert__inside').getAnimations().map((a) => a.finished));
+  if (currentAlbum !== album || currentSong) return; // gone somewhere else meanwhile
+  morph(sleeve.querySelector('.album-cover--large'), 'sleeve', () => {
+    closeAlbum(true);
+    window.scrollTo({ top: wallY, behavior: 'auto' });
+  }, () => albumView.querySelector(`.cover-card[href="?album=${albumSlug(album.name)}"] .album-cover`));
+}
 
 function openAlbum(album, pushState = true) {
   if (currentSong) closeSong(false);
@@ -355,6 +390,8 @@ function closeAlbum(pushState = true) {
   document.body.style.removeProperty('--cover-tint'); // the next album starts black
   albumDetailView.innerHTML = '';
   if (!currentSong) {
+    // The covers that were in view are simply there again.
+    albumView.querySelectorAll('.cover-card.is-in').forEach((c) => c.classList.add('is-here'));
     hideInsert();
     document.title = BOOK_TITLE;
   }
@@ -373,10 +410,7 @@ function renderAlbumDetail() {
   back.className = 'album-back';
   back.innerHTML = ARROW_SVG;
   back.append('All albums');
-  back.addEventListener('click', () => {
-    closeAlbum(true);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  });
+  back.addEventListener('click', shutAlbum);
   const h = document.createElement('h2');
   h.className = 'album-detail-title';
   h.textContent = album.name;
@@ -386,7 +420,9 @@ function renderAlbumDetail() {
   const have = rows.filter(r => r.song && !r.extra).length;
   const total = album.meta?.tracks?.length || 0;
   sub.textContent = [album.year, total ? `${have} of ${total} tracks transcribed` : `${rows.length} songs`].filter(Boolean).join(' · ');
-  sleeve.append(back, albumCover(album, 500, 'album-cover--large'), h, sub);
+  // A record's worth of tracks fits on the inside of its sleeve; a box set's runs on below it.
+  sleeve.classList.toggle('is-tight', rows.length > 10 && rows.length <= 14);
+  sleeve.classList.toggle('is-long', rows.length > 14);
   tintAlbumPage(album);
 
   const list = document.createElement('ol');
@@ -437,7 +473,11 @@ function renderAlbumDetail() {
     list.appendChild(li);
   }
 
-  albumDetailView.append(sleeve, list);
+  const inside = document.createElement('div');
+  inside.className = 'insert__inside';
+  inside.append(h, sub, list);
+  sleeve.append(back, albumCover(album, 500, 'album-cover--large'), inside);
+  albumDetailView.append(sleeve);
 }
 
 // ─── Tuning filter ───────────────────────────────────────────────────────
@@ -1062,6 +1102,17 @@ function fingering(name, orig, delta) {
 }
 
 // The song's open strings, or null when its tuning isn't six readable notes.
+// A chord out of the book, large beside its title, to strum. From the landing page the six
+// strings come down into it (js/six.js).
+function drawEmblem({ name, frets }) {
+  const box = document.getElementById('book-chord');
+  box.innerHTML = diagramSVG(frets);
+  const cap = document.createElement('figcaption');
+  cap.textContent = name;
+  box.append(cap);
+  strummable(box.querySelector('svg'), [...frets].map(parseFret).map((v, i) => (v == null ? null : [40, 45, 50, 55, 59, 64][i] + v)), name);
+}
+
 function openStrings() {
   return songIsStandard(currentSong) ? STANDARD_TUNING : parseTuning(tuningStrings(currentSong.tuning)?.join(''));
 }
@@ -1208,7 +1259,7 @@ function setupEvents() {
       if (currentSong) {
         closeSong(true);
       } else if (currentAlbum) {
-        closeAlbum(true);
+        shutAlbum();
       } else if (searchInput.value) {
         searchInput.value = '';
         handleSearch('');
@@ -1276,6 +1327,7 @@ export function start(cfg) {
   ({ STANDARD, libraryFingering, parseChordDefs, parseFret, diagramSVG, tuningStrings } = cfg.chords);
   document.addEventListener('DOMContentLoaded', () => {
     initTheme();
+    drawEmblem(cfg.emblem);
     setupEvents();
     loadData();
   });
