@@ -150,6 +150,21 @@ main {
   }
 }
 
+/* Scrolled on, the wires are loose from the letters and come along down the page, into the tunnel
+   (js/long-strings.js). */
+.long-strings {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.t-home { isolation: isolate; } /* they lie on the page's own black */
+.strings.is-loose { background: none; }
+.strings.is-loose .strings__neck { visibility: hidden; }
+
 /* A quiet speaker beside the strings. */
 .strings__sound {
   position: absolute;

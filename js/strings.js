@@ -50,6 +50,7 @@ if (box) {
   let toTop = top; // where it's going
   let toBot = top;
   let wait = top; // s before each column starts to change
+  let ink = 1; // how much of the letters is left; scrolling on thins them (js/long-strings.js)
   let settled = true;
   let word = '';
   let color = [...INK];
@@ -173,7 +174,7 @@ if (box) {
     const step = 4;
     const row = (a, i) => {
       let s = '';
-      for (let x = 0; x < CW; x += step) s += String.fromCharCode(48 + Math.round(Math.min(1, Math.max(0, a[i * CW + x])) * 48));
+      for (let x = 0; x < CW; x += step) s += String.fromCharCode(48 + Math.round(Math.min(1, Math.max(0, 0.5 + (a[i * CW + x] - 0.5) * ink)) * 48));
       return s;
     };
     return {
@@ -189,6 +190,17 @@ if (box) {
     vBot = new Float32Array(CW * 6);
     spell(box.dataset.word || NAME, box.dataset.color, X0); // or the row a phone was scrolled to
   };
+
+  // js/long-strings.js takes the wires along down the page once the letters are gone.
+  box.thin = (k) => {
+    if (k === ink) return;
+    ink = k;
+    box.classList.toggle('is-loose', !k);
+    wake();
+  };
+  box.wireAt = (i) => strings[i].y;
+  box.wireSwing = (i, u, now) => shape(strings[i], u, now);
+  box.isRinging = () => strings.some((s) => s.amps || s.held);
 
   const layout = () => {
     dpr = Math.min(2, devicePixelRatio || 1);
@@ -256,7 +268,7 @@ if (box) {
 
       // Its slice of the letters.
       const o = s.i * CW;
-      const T = lane * FILL[s.i];
+      const T = lane * FILL[s.i] * ink;
       const up = [];
       const down = [];
       for (let x = 0; x < CW; x++) {
@@ -604,7 +616,7 @@ if (box) {
     lastT = now;
     if (reduce || now - rung < 180 || Math.abs(v) < 0.6) return;
     const r = canvas.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > innerHeight) return;
+    if (ink && (r.bottom < 0 || r.top > innerHeight)) return;
     rung = now;
     const amp = Math.sign(v) * Math.min(push, 3 + Math.abs(v) * 3);
     [...strings].reverse().forEach((s, k) => setTimeout(() => {

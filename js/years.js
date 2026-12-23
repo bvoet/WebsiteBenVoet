@@ -142,10 +142,13 @@ if (box) {
           a.img.src = a.src;
           a.src = null;
         }
+        const gone = z > 250; // going by: it plucks the string it hangs at (js/long-strings.js)
+        const hang = HANG[(i + side * 2) % HANG.length];
+        if (a.gone !== undefined && gone !== a.gone && Math.abs(z - 250) < YEAR) box.dispatchEvent(new CustomEvent('pass', { detail: { side, y: hang * 1.7 } }));
+        a.gone = gone;
         if (!seen) return;
         const tall = size.h > size.w; // a phone: closer to the walls, clear of the title and the names
         const x = dir * size.w * ((tall ? 0.35 : 0.29) + 0.05 * (i % 2));
-        const hang = HANG[(i + side * 2) % HANG.length];
         const y = size.h * (tall ? hang * 0.8 - 0.02 : hang);
         const fade = Math.min(1, (1 + z / YEAR / SIGHT) * 1.2, (PAST - z) / 260);
         a.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${-dir * 24}deg)`;
