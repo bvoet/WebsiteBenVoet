@@ -4,7 +4,8 @@
 // rings, taking its part of the letters with it, drawn as the sum of its first modes.
 // Pointing at a tool ('spell' events from js/home.js) makes the same strings spell its name in
 // its colour, from the pointer outward. The full stop after the word is the record Ben is
-// listening to (js/now-playing.js); it rolls along the strings to the end of each word.
+// listening to (js/now-playing.js); it rolls along the strings to the end of each word. Grab it
+// and throw it: it bends the strings, breaks through or bounces off, and rolls back to its place.
 // Sound is a Karplus-Strong pluck, off until the visitor turns it on (the button, or
 // pressing on the strings, which is playing them). Nothing loads or plays before that.
 
@@ -54,6 +55,7 @@ if (box) {
   let color = [...INK];
   let toColor = INK;
   const stop = { x: 0, v: 0, to: 0, turn: 0, size: 0 }; // the record
+  let ball = null; // the same record while it's in your hand or loose (see The record as a ball)
 
   const ROWS = 48; // samples per lane
   const family = getComputedStyle(document.body).fontFamily;
@@ -114,6 +116,7 @@ if (box) {
       vTop = new Float32Array(CW * 6);
       vBot = new Float32Array(CW * 6);
       color = [...toColor];
+      dropBall();
       stop.x = stop.to;
       stop.v = 0;
       settled = true;
@@ -155,6 +158,7 @@ if (box) {
       else color[k] = toColor[k];
     }
     // The record rolls: as far round as it moves along.
+    if (ball) { settled = !moving; return; }
     stop.v += (120 * (stop.to - stop.x) - 19 * stop.v) * dt;
     const dx = stop.v * dt;
     stop.x += dx;
@@ -217,11 +221,13 @@ if (box) {
   const bend = new Float32Array(NODES + 1);
 
   function draw(now) {
-    if (!settled) morph(Math.min(0.02, Math.max(0.001, (now - prev) / 1000)));
+    const dt = (now - prev) / 1000;
+    if (!settled) morph(Math.min(0.02, Math.max(0.001, dt)));
     prev = now;
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx2d.clearRect(0, 0, W, H);
-    let busy = !settled;
+    if (ball) fly(Math.min(0.04, Math.max(0.001, dt)), now);
+    let busy = !settled || !!ball;
     for (const s of strings) {
       if (s.amps) {
         s.energy = Math.abs(s.a0) * Math.exp(-((now - s.t0) / 1000) * 2.2);
@@ -268,7 +274,7 @@ if (box) {
       ctx2d.fillStyle = `rgb(${rgb})`;
       ctx2d.fill();
     }
-    disc.style.transform = `translateX(${stop.x.toFixed(1)}px)`;
+    disc.style.transform = `translate(${stop.x.toFixed(1)}px, ${(ball ? ball.y : 0).toFixed(1)}px)`;
     discImg.style.rotate = `${(stop.turn % 360).toFixed(1)}deg`;
     raf = busy ? requestAnimationFrame(draw) : 0;
   }
@@ -374,6 +380,7 @@ if (box) {
     const vel = Math.min(1, Math.max(0.2, speed / 1.6));
     for (const s of strings) {
       const rel = pt.y - s.y;
+      if (s.held?.ball) continue; // the record has it
       if (s.held) {
         s.p = p;
         if (Math.sign(rel) === s.held.side) release(s, s.disp, 0, false); // let go the way it came
@@ -399,7 +406,7 @@ if (box) {
   };
 
   const letGo = () => {
-    for (const s of strings) if (s.held) release(s, s.disp, 0, false);
+    for (const s of strings) if (s.held && !s.held.ball) release(s, s.disp, 0, false);
     last = null;
   };
 
@@ -428,6 +435,162 @@ if (box) {
     if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) press(e);
     letGo();
   });
+
+  // ── The record as a ball ─────────────────────────────────────────────
+  // Every string is a trampoline to it. A string bends round the record's edge up to `give` px;
+  // a slow record is thrown back, a fast one pushes past and leaves it ringing. After a moment
+  // the strings let go one by one, so it always comes down, and it rolls home along the bottom.
+
+  // 'above' or 'below' the string, or 'through': the string runs behind it.
+  const sideOf = (s, y) => (y + ball.r <= s.y ? 'above' : y - ball.r >= s.y ? 'below' : 'through');
+
+  function catchBall(held) {
+    const r = canvas.getBoundingClientRect();
+    const size = stop.size;
+    const rest = r.height - parseFloat(getComputedStyle(disc).bottom) - size / 2; // its middle, on the baseline
+    ball = {
+      x: stop.x + size / 2, y: ball ? ball.y : 0, vx: 0, vy: 0, r: size / 2, rest, held, free: 0,
+      g: Math.max(1500, lane * 42), give: lane * 0.95, sides: ball?.sides || [],
+    };
+    ball.k = (2 * ball.g * lane * 2.1) / ball.give ** 2; // it takes a fall of two lanes to break through
+    if (!ball.sides.length) ball.sides = strings.map((s) => sideOf(s, rest + ball.y));
+    settled = false;
+    wake();
+  }
+
+  function dropBall() {
+    if (!ball) return;
+    for (const s of strings) if (s.held?.ball) release(s, s.disp, 0, false);
+    ball = null;
+    disc.classList.remove('is-held');
+  }
+
+  // One small step against string s. Returns the push it gives back, px/s².
+  function touch(s, y, vy, tired) {
+    const side = ball.sides[s.i];
+    const now = sideOf(s, y);
+    if (side === 'through') {
+      ball.sides[s.i] = now;
+      return 0;
+    }
+    if (now === side) { // not reaching it, or thrown clear again
+      if (s.held?.ball) release(s, s.disp, 0, false);
+      return 0;
+    }
+    const disp = side === 'above' ? y + ball.r - s.y : y - ball.r - s.y;
+    s.p = Math.min(0.97, Math.max(0.03, ball.x / W));
+    if (Math.abs(disp) > ball.give * tired) { // it slips off and rings
+      ball.sides[s.i] = now;
+      release(s, Math.sign(disp) * Math.min(Math.abs(disp), ball.give), Math.min(1, 0.3 + Math.abs(vy) / 2600), true);
+      return 0;
+    }
+    s.held = { ball: true };
+    s.amps = null;
+    s.disp = disp;
+    return -ball.k * disp - 2.5 * vy;
+  }
+
+  function fly(dt, now) {
+    const b = ball;
+    const before = b.x;
+    if (b.held) {
+      const [tx, ty] = b.held;
+      const dy = ty - b.y;
+      const n = Math.max(1, Math.ceil(Math.abs(dy) / (b.give / 3))); // never past a string unseen
+      for (let i = 1; i <= n; i++) {
+        b.y += dy / n;
+        b.x = before + ((tx - before) * i) / n;
+        for (const s of strings) touch(s, b.rest + b.y, dy / dt, 1);
+      }
+    } else {
+      b.free += dt;
+      const tired = Math.min(1, Math.max(0, 1 - (b.free - 1.5) / 0.9));
+      const home = stop.to + b.r;
+      const pull = Math.min(1, Math.max(0, (b.free - 0.35) / 1.1));
+      const steps = Math.ceil(dt / 0.002);
+      const h = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        let ay = b.g;
+        for (const s of strings) ay += touch(s, b.rest + b.y, b.vy, tired);
+        b.vy += ay * h;
+        b.vx += pull * (Math.max(-2600, Math.min(2600, 16 * (home - b.x))) - 7.5 * b.vx) * h;
+        b.x += b.vx * h;
+        b.y += b.vy * h;
+        if (b.x < b.r || b.x > W - b.r) { // the edges of the window
+          b.x = b.x < b.r ? b.r : W - b.r;
+          b.vx *= -0.62;
+        }
+        if (b.y > 0) { // the baseline: the low E takes the knock
+          b.y = 0;
+          if (b.vy > 160 && !strings[5].held) {
+            strings[5].p = Math.min(0.97, Math.max(0.03, b.x / W));
+            release(strings[5], Math.min(lane * 0.3, b.vy / 90), Math.min(0.8, b.vy / 2600), true);
+          }
+          b.vy = b.vy > 90 ? b.vy * -0.42 : 0;
+        }
+      }
+      if (b.y > -0.5 && Math.abs(b.vy) < 30 && Math.abs(home - b.x) < 0.5 && Math.abs(b.vx) < 6) {
+        dropBall();
+        stop.x = stop.to;
+        stop.v = 0;
+        return;
+      }
+    }
+    stop.x = b.x - b.r;
+    stop.v = 0;
+    stop.turn += ((b.x - before) / b.r) * (180 / Math.PI);
+  }
+
+  const trail = []; // the last moments of the drag, for the speed it's thrown at
+  let grab = null;
+  disc.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    disc.setPointerCapture(e.pointerId);
+    catchBall(null);
+    ball.held = [ball.x, ball.y];
+    grab = { id: e.pointerId, dx: ball.x - e.clientX, dy: ball.y - e.clientY, x: e.clientX, y: e.clientY, far: false };
+    trail.length = 0;
+    trail.push([e.timeStamp, e.clientX, e.clientY]);
+    disc.classList.add('is-held');
+  });
+  disc.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== grab?.id || !ball?.held) return;
+    trail.push([e.timeStamp, e.clientX, e.clientY]);
+    while (trail.length > 2 && e.timeStamp - trail[0][0] > 90) trail.shift();
+    if (Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > 6) grab.far = true;
+    const x = Math.min(W - ball.r, Math.max(ball.r, e.clientX + grab.dx));
+    const y = e.clientY + grab.dy;
+    ball.held = [x, y > 0 ? (y * 40) / (40 + y) : y]; // the baseline gives a little, no more
+  });
+  const throwIt = (e) => {
+    if (e.pointerId !== grab?.id) return;
+    const tap = !grab.far && e.type === 'pointerup';
+    grab = null;
+    disc.classList.remove('is-held');
+    if (!ball?.held) return;
+    const [t0, x0, y0] = trail[0];
+    const t = Math.max(8, e.timeStamp - t0) / 1000;
+    ball.held = null;
+    if (reduce) { // no flight: it's simply back
+      dropBall();
+      stop.x = stop.to;
+      wake();
+      return;
+    }
+    const cap = (v, max) => Math.min(max, Math.max(-max, v));
+    ball.vx = cap((e.clientX - x0) / t, 4200);
+    // Over the top of the window and back is fine, but not for long.
+    ball.vy = Math.max(-Math.sqrt(2 * ball.g * (Math.max(lane * 4, e.clientY + innerHeight * 0.12))), cap((e.clientY - y0) / t, 4200));
+    if (tap) { // a tap makes it hop, and like a tap on a string it turns the sound on
+      if (!soundOn()) setSound(true);
+      ball.vx = 0;
+      ball.vy = -Math.sqrt(2 * ball.g * lane * 9);
+    }
+    wake();
+  };
+  disc.addEventListener('pointerup', throwIt);
+  disc.addEventListener('pointercancel', throwIt);
 
   // Scrolling past drags the strings: a quick flick sets them ringing, low E first. Seen,
   // not heard: sound stays for the visitor's own strums.

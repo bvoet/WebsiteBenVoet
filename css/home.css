@@ -206,6 +206,9 @@ main {
    song it's a plain one in the accent colour. */
 
 .hole {
+  pointer-events: auto; /* pick it up and throw it (js/strings.js) */
+  touch-action: none;
+  cursor: grab;
   position: absolute;
   bottom: calc(28px + var(--cap) * 0.03);
   left: 0;
@@ -217,6 +220,7 @@ main {
 }
 
 .hole.has-art { background: #0c0c0d; }
+.hole.is-held { cursor: grabbing; }
 
 .hole__disc {
   position: absolute;

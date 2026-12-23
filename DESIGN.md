@@ -128,7 +128,11 @@ turntable). Don't bring those back.
   apart into its parts and can be turned; Synth Lab's waves pile up into a landscape of lines
   behind the live one; changing key slides the fingers in a chord diagram, or slides a capo on;
   a tuner string tuned below standard hangs slack and pulls tight with a tremble; a right answer
-  in Kana dissolves like ink in water into the next character. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
+  in Kana dissolves like ink in water into the next character. A seventh round (also Dec 23), things
+  with weight: the landing's record can be thrown at the strings and rolls home; sand on the
+  tuner's ground jumps into a figure per string; a songbook cover breaks into tiles that lay the
+  page's colour and fly back on closing; a Kana quiz ends in a heap of its characters you can
+  grab; one matchup shatters like glass into the next. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
   landing's phone drawings: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the

@@ -17,7 +17,7 @@
   <script src="../js/site.js?v=20261224c"></script>
   <script src="../js/six.js?v=20261225a"></script>
   <link rel="stylesheet" href="../css/tools.css?v=20261222d" />
-  <link rel="stylesheet" href="../css/kana.css?v=20261226a" />
+  <link rel="stylesheet" href="../css/kana.css?v=20261227a" />
 </head>
 <body class="t-kana" data-mode="drill">
   <header class="site-bar">
@@ -83,6 +83,8 @@
         </button>
         <p class="screen__msg" id="msg" role="status" aria-live="polite"></p>
         <div class="results" id="results" hidden></div>
+        <!-- Every character of the quiz, in a pile you can dig in (js/kana-heap.js) -->
+        <canvas class="heap" id="heap" aria-hidden="true" hidden></canvas>
       </div>
 
       <div class="answer" id="answer" hidden>
@@ -198,6 +200,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/kana.js?v=20261226a"></script>
+  <script type="module" src="../js/kana.js?v=20261227a"></script>
 </body>
 </html>

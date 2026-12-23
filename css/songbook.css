@@ -535,8 +535,10 @@ body:not(.has-song) .insert__inside :is(.track-num, .track-title) {
 
 @media (prefers-reduced-motion: no-preference) {
   .insert__sleeve.is-unfolding .insert__inside {
-    animation: unfold 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) 0.34s backwards;
+    animation: unfold 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) var(--shut, 0.34s) backwards;
   }
+
+  .insert__sleeve.is-tiled { --shut: 0.74s; } /* the cover has to be whole first */
 
   .insert__sleeve.is-folding .insert__inside {
     animation: fold 0.34s cubic-bezier(0.4, 0.2, 0.7, 0.5) forwards;
@@ -550,7 +552,7 @@ body:not(.has-song) .insert__inside :is(.track-num, .track-title) {
     background: #000;
     opacity: 0;
     pointer-events: none;
-    animation: fold-shade 0.8s ease-out 0.34s backwards;
+    animation: fold-shade 0.8s ease-out var(--shut, 0.34s) backwards;
   }
 
   .insert__sleeve.is-folding .insert__inside::after {
@@ -575,6 +577,27 @@ body {
 body.is-insert:not(.has-song) {
   background-color: var(--cover-tint, var(--room));
 }
+
+/* Unless its cover is laying that colour tile by tile (js/cover-tiles.js): behind the album on the
+   way there, over the grid on the way back. */
+body { isolation: isolate; }
+
+body.is-tiling.is-tiling:not(.has-song) {
+  background-color: var(--room);
+  transition: none;
+}
+
+.tiles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+.tiles--home { z-index: 60; } /* under the bar */
 
 body:not(.has-song) .album-back,
 body:not(.has-song) .insert .song-tag {

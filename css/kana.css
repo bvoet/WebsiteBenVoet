@@ -380,6 +380,31 @@ body[data-mode='words'] .typebox__in {
   gap: 12px;
 }
 
+/* The pile: from the top of the card down to its own floor under the buttons, edge to edge. The
+   score and the buttons lie on top of it. */
+.results:not([hidden]) {
+  padding-bottom: clamp(230px, 40vh, 400px);
+}
+
+.results > * {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.results button { pointer-events: auto; }
+
+.heap {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: 100%;
+  margin-left: -50vw;
+}
+
+.heap[hidden] { display: none; }
+
 /* ── How questions are asked ───────────────────────────────────────── */
 
 .ask {

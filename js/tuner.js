@@ -4,6 +4,7 @@
 import { SHARP, TUNINGS, STANDARD, parseTuning, tuningLabel, pitchClass, mtof, ftom, octaveOf } from './music.js';
 import { detectPitch } from './pitch.js?v=20261216a';
 import { startRound } from './tuner-ear.js?v=20261224a';
+import { createSand } from './tuner-sand.js?v=20261227a';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -169,7 +170,11 @@ function setSlack(was) { // the pitches before, or nothing: straight to rest
   if (!ringId) ringId = requestAnimationFrame(drawRings);
 }
 
+// The sand on the page behind it all jumps into that string's figure (js/tuner-sand.js).
+const sand = createSand($('sand'));
+
 function ring(i) {
+  sand.strike(i);
   ringing.set(i, performance.now());
   if (!ringId) ringId = requestAnimationFrame(drawRings);
 }
@@ -282,6 +287,7 @@ function flood(on) {
     document.body.style.setProperty('--hub', `${Math.round(hub.left + hub.width / 2)}px ${Math.round(hub.top + hub.height / 2)}px`);
   }
   document.body.classList.toggle('is-in-tune', on);
+  sand.redraw();
 }
 
 function setFlags(cents) {
@@ -459,6 +465,7 @@ function startEar(i) {
   ear?.round.stop();
   els.peg.removeAttribute('hidden');
   ear = { i, midi: midis[i], cents: null, round: startRound(ctx, els.peg, mtof(midis[i], state.a4)) };
+  sand.sound(i); // always as loud: it mustn't tell how far off you are
   startLoop();
   render();
 }
@@ -466,12 +473,14 @@ function startEar(i) {
 function checkEar() {
   ear.cents = Math.round(ear.round.cents);
   ear.round.stop(1.6); // long enough to hear what you settled on
+  sand.hush();
   render();
 }
 
 function stopEar() {
   if (!ear) return;
   ear.round.stop();
+  sand.hush();
   ear = null;
   els.screen.classList.remove('is-ear');
   els.peg.setAttribute('hidden', '');
@@ -548,6 +557,7 @@ function analyse() {
   }
   state.reading = { freq, midi, cents, string, at: performance.now() };
   if (string != null) ring(string);
+  else sand.strike(Math.round(midi)); // chromatic: a figure per note
 }
 
 let loopOn = false;
