@@ -1,6 +1,6 @@
 // Landing page: what Ben is listening to on Spotify. The cover is a small record, the full stop
 // after his name (#np-hole; js/strings.js rolls it along the strings): it spins while the song
-// plays and the ring round it fills as the song goes; the caption under the lead (#np) links to
+// plays and the ring round it fills as the song goes; the caption under it (#np) links to
 // the song.
 // Primary source: a small Cloudflare Worker (workers/now-playing/) that talks to the
 // Spotify API in near real time. Fallback: Last.fm scrobbles, which lag behind.

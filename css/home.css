@@ -15,22 +15,23 @@ main {
 /* ── The stage: the first screen ─────────────────────────────────────── */
 
 .stage {
-  --cap: clamp(84px, min(30vw, 24svh), 220px); /* the letters' height: six strings */
-  --disc: max(44px, calc(var(--cap) * 0.38)); /* the record */
+  --cap: clamp(72px, min(24vw, 20svh), 180px); /* the letters' height: six strings */
+  --disc: max(44px, calc(var(--cap) * 0.48)); /* the record */
 }
 
 @media (min-width: 900px) {
   .stage {
-    --cap: min(44svh, 26vw, 480px);
+    --cap: min(34svh, 20vw, 380px);
     display: grid;
-    grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 2.1fr);
-    grid-template-areas: 'name name' 'info tools';
+    grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 2.1fr);
+    grid-template-areas: 'name name' '. np' 'info tools';
     column-gap: 48px;
     min-height: max(560px, calc(100svh - var(--bar-space)));
     padding-bottom: clamp(20px, 5vh, 56px);
   }
 
   .hero__title, .strings { grid-area: name; }
+  .np { grid-area: np; }
   .hero__info { grid-area: info; align-self: end; }
   .tools { grid-area: tools; align-self: end; }
 }
@@ -76,8 +77,8 @@ main {
 }
 
 @media (min-width: 900px) {
-  .hero__rest, .hero__line { transition: opacity 0.2s var(--ease); }
-  .is-spelling .hero__rest { opacity: 0; pointer-events: none; }
+  .hero__lead, .hero__line { transition: opacity 0.2s var(--ease); }
+  .is-spelling .hero__lead { opacity: 0; }
   .is-spelling .hero__line { opacity: 1; }
 }
 
@@ -87,10 +88,10 @@ main {
 }
 
 /* The one entrance on the site: the first screen comes up once on load. */
-.strings, .hero__info {
+.strings, .np, .hero__info {
   animation: rise 0.9s var(--ease) both;
 }
-.hero__info { animation-delay: 0.12s; }
+.np, .hero__info { animation-delay: 0.12s; }
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(16px); }
@@ -125,12 +126,16 @@ main {
   position: relative;
   height: calc(var(--cap) + 56px); /* 28px of room to swing above and below (PAD in js/strings.js) */
   margin: clamp(0px, 2vh, 24px) calc(50% - 50vw) 0;
+  pointer-events: none; /* only the canvas and the button: the caption's link starts under this box */
 }
+
+.strings__neck, .strings__sound { pointer-events: auto; }
 
 .strings__neck {
   display: block;
   width: 100%;
   height: 100%;
+  clip-path: inset(0 0 14px); /* the caption's part */
   touch-action: pan-y; /* a finger scrolls the page past, a tap picks a string */
   cursor: grab;
 }
@@ -141,7 +146,7 @@ main {
     position: sticky;
     top: var(--bar-space);
     z-index: 5;
-    background: var(--ground);
+    background: linear-gradient(var(--ground) calc(100% - 16px), transparent calc(100% - 16px)); /* the caption starts in the last bit */
   }
 }
 
@@ -261,13 +266,16 @@ main {
 
 .hole.has-progress .hole__prog { opacity: 1; }
 
-/* The caption: what's on, under the lead. */
+/* The caption: what's on, right under its record, ending on the same edge. */
 .np {
   display: grid;
   gap: 1px;
+  align-content: start;
   width: fit-content;
-  max-width: 100%;
-  margin-top: 16px;
+  max-width: min(100%, 44ch);
+  min-height: 62px; /* all three lines, so nothing moves when they arrive */
+  margin: -14px 0 0 auto; /* into the strings' room to swing */
+  text-align: right;
   color: var(--ink);
   text-decoration: none;
   border-radius: 8px;
@@ -406,7 +414,7 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
   .has-strings .tool__name {
     display: block;
-    font-size: clamp(24px, min(3vw, 5.4vh), 48px);
+    font-size: clamp(24px, min(2.9vw, 5.4vh), 42px); /* the three columns fit the page's */
     line-height: 1.15;
     letter-spacing: -0.035em;
     white-space: nowrap;

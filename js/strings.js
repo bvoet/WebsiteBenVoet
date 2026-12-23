@@ -25,7 +25,7 @@ if (box) {
   const VIS = [12, 11, 10, 9, 8, 7]; // drawn frequency, Hz: slow enough to see
   const MODES = 12;
   const PAD = 28; // px above and below the letters, room to swing
-  const FILL = [0.46, 0.52, 0.58, 0.66, 0.75, 0.86]; // how much of its lane each string's letters fill: thin to thick, like the mark
+  const FILL = [0.58, 0.64, 0.7, 0.77, 0.84, 0.92]; // how much of its lane each string's letters fill: thin to thick, like the mark
   const NODES = 72; // points a swinging string is worked out at
   // A ringing string warms to a tool colour: Kana, Synth Lab, SongX, Tuner, Dylanchords, Fretboard.
   const HUE = [[255, 55, 95], [255, 159, 10], [255, 214, 10], [48, 209, 88], [100, 210, 255], [191, 90, 242]];
@@ -68,7 +68,7 @@ if (box) {
     if ('letterSpacing' in g) g.letterSpacing = '-1px';
     const cap = g.measureText('H').actualBoundingBoxAscent || 72;
     const w = g.measureText(text).width;
-    const wide = CW - stop.size * 1.35;
+    const wide = CW - stop.size * 1.2; // the record ends on the column's edge
     const sx = Math.min(wide / w, (lane * 6) / cap); // never wider than the letter's own proportion
     g.setTransform(sx, 0, 0, c.height / cap, 0, 0);
     g.fillText(text, g.measureText(text[0]).actualBoundingBoxLeft, cap); // the ink, not its side bearing, on the column's edge
