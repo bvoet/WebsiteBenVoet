@@ -2,7 +2,6 @@
 
 import { DDRAGON, SPELLS, ITEMS, OLAF_BUILDS, OLAF_TIERS, MATCHUPS } from './lol-data.js';
 import { waveIn } from './wave-in.js?v=20261224c';
-import { mend, photo, shards } from './lol-shards.js?v=20261227a';
 
 const $ = (sel) => document.querySelector(sel);
 const grid = $('#grid');
@@ -121,22 +120,10 @@ function versus(m) {
 let leave = null; // ends the one on screen
 async function face(m) {
   leave?.();
+  select(m.id);
   const under = matchMedia('(max-width: 900px)');
   const go = (behavior) => { if (under.matches) detail.scrollIntoView({ behavior, block: 'start' }); };
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // From one champion to another: the picture that's there breaks into the new one.
-  const old = !still && current && current !== m && detail.querySelector('.versus');
-  if (old) {
-    const last = photo(old);
-    select(m.id);
-    go('instant');
-    const head = detail.querySelector('.versus');
-    const pics = [...head.querySelectorAll('img')].map((i) => i.decode());
-    shards(head, last, Promise.race([Promise.all(pics), new Promise((_, no) => setTimeout(no, 1200))]));
-    return;
-  }
-  select(m.id);
-  if (still) return go('auto');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return go('auto');
   const ready = await Promise.race([
     Promise.all([load(MINE[m.verdict.pick].id), load(m.id)]).then(() => true, () => false),
     new Promise((r) => setTimeout(r, 350, false)),
@@ -294,7 +281,6 @@ function missingCard(who) {
 let current = null;
 
 function select(id, { scroll = false } = {}) {
-  mend();
   const m = MATCHUPS.find((x) => x.id === id);
   for (const t of tiles.values()) t.btn.classList.toggle('is-active', t.m === m);
   current = m || null;

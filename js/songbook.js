@@ -5,7 +5,6 @@ import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToke
 import { strummable } from './strum.js?v=20261224a';
 import { findTabs } from './tab-parse.js?v=20261224a';
 import { waveIn } from './wave-in.js?v=20261224c';
-import { flyTiles, settle } from './cover-tiles.js?v=20261227a';
 import { mountTabs, stopTab, toggleTab } from './tab.js?v=20261224a';
 import { parseTuning, STANDARD as STANDARD_TUNING } from './music.js';
 
@@ -266,10 +265,9 @@ async function coverTint(src) {
 async function tintAlbumPage(album) {
   const src = album.meta?.cover || (album.meta?.mbid && `images/covers/${album.meta.mbid}.jpg`);
   const tint = src ? await coverTint(src).catch(() => null) : null;
-  if (currentAlbum !== album) return null; // another album opened meanwhile
+  if (currentAlbum !== album) return; // another album opened meanwhile
   if (tint) document.body.style.setProperty('--cover-tint', tint);
   else document.body.style.removeProperty('--cover-tint');
-  return tint;
 }
 
 function renderAlbumView() {
@@ -308,9 +306,8 @@ function renderAlbumView() {
     card.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return; // allow open in new tab
       e.preventDefault();
+      // The cover grows out of the grid into the album's sleeve, and the sleeve folds open.
       wallY = window.scrollY;
-      if (breakOpen(album, card)) return;
-      // Without its picture the cover just grows into the album's sleeve, and the sleeve folds open.
       morph(card.querySelector('.album-cover'), 'sleeve', () => {
         openAlbum(album, true);
         unfold();
@@ -326,63 +323,6 @@ function renderAlbumView() {
 
 let wave = null; // brings the covers in (css/songbook.css)
 let wallY = 0; // where the grid was when an album opened
-let tinted = null; // promise of the open album's colour
-
-// The cover breaks into tiles that lay the page's colour and put the cover together again, large
-// (js/cover-tiles.js); then the sleeve folds open. False when there's no picture to break.
-function breakOpen(album, card) {
-  const img = card.querySelector('.album-cover img');
-  if (!img?.complete || !img.naturalWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  const small = card.querySelector('.album-cover').getBoundingClientRect();
-  const go = () => {
-    openAlbum(album, true);
-    document.body.classList.add('is-tiling');
-    const sleeve = albumDetailView.querySelector('.insert__sleeve');
-    const cover = sleeve.querySelector('.album-cover--large');
-    sleeve.classList.add('is-tiled');
-    unfold();
-    cover.style.visibility = 'hidden';
-    flyTiles({
-      img, small, large: cover.getBoundingClientRect(), tint: tinted,
-      landed() { cover.style.visibility = ''; },
-      done: untile,
-    });
-  };
-  // The grid fades out behind them.
-  if (document.startViewTransition) document.startViewTransition(go);
-  else go();
-  return true;
-}
-
-// Back to the grid the same way: the page's colour lifts off it and is the small cover again.
-function flyHome(album) {
-  const cover = albumDetailView.querySelector('.album-cover--large');
-  const img = cover?.querySelector('img');
-  if (!img?.complete || !img.naturalWidth) return false;
-  const large = cover.getBoundingClientRect();
-  const tint = getComputedStyle(document.body).backgroundColor;
-  closeAlbum(true);
-  window.scrollTo({ top: wallY, behavior: 'auto' });
-  document.body.classList.add('is-tiling');
-  const place = gridCover(album);
-  if (!place) { untile(); return true; }
-  place.style.visibility = 'hidden';
-  flyTiles({
-    img, small: place.getBoundingClientRect(), large, tint, home: true,
-    done() { place.style.visibility = ''; untile(); },
-  });
-  return true;
-}
-
-const gridCover = (album) => albumView.querySelector(`.cover-card[href="?album=${albumSlug(album.name)}"] .album-cover`);
-
-// The page takes over the colour the tiles laid, without its usual fade.
-function untile() {
-  document.body.style.transition = 'none';
-  document.body.classList.remove('is-tiling');
-  void getComputedStyle(document.body).backgroundColor;
-  document.body.style.transition = '';
-}
 
 // The gatefold: the inside, with the tracklist on it, swings out from behind the cover
 // (css/songbook.css). Only when it's opened from the grid, not each time it's drawn again.
@@ -408,15 +348,13 @@ async function shutAlbum() {
   sleeve.classList.add('is-folding');
   await Promise.allSettled(sleeve.querySelector('.insert__inside').getAnimations().map((a) => a.finished));
   if (currentAlbum !== album || currentSong) return; // gone somewhere else meanwhile
-  if (flyHome(album)) return;
   morph(sleeve.querySelector('.album-cover--large'), 'sleeve', () => {
     closeAlbum(true);
     window.scrollTo({ top: wallY, behavior: 'auto' });
-  }, () => gridCover(album));
+  }, () => albumView.querySelector(`.cover-card[href="?album=${albumSlug(album.name)}"] .album-cover`));
 }
 
 function openAlbum(album, pushState = true) {
-  settle();
   if (currentSong) closeSong(false);
   currentAlbum = album;
   if (pushState) history.pushState({ album: album.name }, '', `?album=${albumSlug(album.name)}`);
@@ -448,7 +386,6 @@ function leaveInsert() {
 }
 
 function closeAlbum(pushState = true) {
-  settle();
   currentAlbum = null;
   document.body.style.removeProperty('--cover-tint'); // the next album starts black
   albumDetailView.innerHTML = '';
@@ -486,7 +423,7 @@ function renderAlbumDetail() {
   // A record's worth of tracks fits on the inside of its sleeve; a box set's runs on below it.
   sleeve.classList.toggle('is-tight', rows.length > 10 && rows.length <= 14);
   sleeve.classList.toggle('is-long', rows.length > 14);
-  tinted = tintAlbumPage(album);
+  tintAlbumPage(album);
 
   const list = document.createElement('ol');
   list.className = 'tracklist';
@@ -835,7 +772,6 @@ function rerenderLists() {
 
 // Open Song View
 function openSong(song, pushState = true) {
-  settle();
   currentSong = song;
   transposeDelta = 0;
   stopAutoScroll();

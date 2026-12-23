@@ -9,7 +9,6 @@ import { createBrush } from './kana-brush.js?v=20261224c';
 import { createLesson, judge, morphSvg, strokeSvg, writeSvg } from './kana-order.js?v=20261225a';
 import { waveIn } from './wave-in.js?v=20261224c';
 import { createInk } from './kana-ink.js?v=20261226a';
-import { createHeap } from './kana-heap.js?v=20261227a';
 
 const STORE_KEY = 'benvoet.kana';
 const MAX_BOX = 4;
@@ -302,7 +301,7 @@ function quizItems(source, n) {
 }
 
 function startQuiz(items) {
-  state.quiz = { items, i: 0, right: 0, missed: [], marks: [], start: performance.now() };
+  state.quiz = { items, i: 0, right: 0, missed: [], start: performance.now() };
 }
 
 function restart() {
@@ -346,7 +345,6 @@ function answer(ok, given) {
   record(item, ok);
   if (settings.mode === 'quiz') {
     state.quiz.i++;
-    state.quiz.marks.push(ok); // one per question: a kana can be asked twice
     if (ok) state.quiz.right++;
     else if (!state.quiz.missed.includes(item)) state.quiz.missed.push(item);
   } else {
@@ -478,7 +476,6 @@ $('pad-ok').addEventListener('click', () => {
 });
 
 const ink = createInk(els.card, els.prompt);
-const heap = createHeap($('heap'));
 
 // Between two characters, not on the way to a sheet of paper or the results.
 function inkFlows() {
@@ -681,7 +678,6 @@ const gloss = (item) => (item.word ? ` · ${item.meaning}` : '');
 function renderStage() {
   const { phase, q } = state;
   ink.stop();
-  heap.stop();
   els.screen.classList.remove('is-hit');
   els.stage.hidden = settings.mode === 'chart';
   els.stage.classList.remove('is-writing');
@@ -815,15 +811,6 @@ function renderResults() {
       ${missed.length ? `<button type="button" class="power-btn power-btn--small" data-act="retry">Retry misses (${missed.length})</button>` : ''}
       <button type="button" class="chip" data-act="again">New quiz</button>
     </div>`;
-  // Everything you were asked comes down in a pile.
-  const css = getComputedStyle(els.screen);
-  const face = document.createElement('span');
-  face.className = fontClass(settings.font === 'mix' ? 'textbook' : settings.font);
-  els.results.append(face);
-  const { fontWeight: weight, fontFamily: family } = getComputedStyle(face);
-  face.remove();
-  heap.pour(qz.items.map((it, i) => ({ char: it.char, ok: qz.marks[i] })), { weight, family }, { ok: css.getPropertyValue('--ink'), miss: css.getPropertyValue('--accent') });
-
   const first = els.results.querySelector('button');
   if (first) first.focus({ preventScroll: true });
   // The score counts up to the result.
@@ -1027,7 +1014,7 @@ renderAll();
 
 // Console hook for checking things by hand.
 window.kanaLab = {
-  settings, state, next, speech, isCorrect, KANA, ROWS, WORD_ITEMS, lesson, judge, heap,
+  settings, state, next, speech, isCorrect, KANA, ROWS, WORD_ITEMS, lesson, judge,
   get stats() { return stats; },
   get pool() { return pool; },
 };

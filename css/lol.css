@@ -336,13 +336,6 @@ img.is-missing {
 @keyframes from-right { from { transform: translateX(100%); } }
 @keyframes drift { from { transform: scale(1.12); } }
 
-/* Switching champion, the picture breaks and its shards land as the new one (js/lol-shards.js). */
-.shards {
-  position: fixed;
-  z-index: 60;
-  pointer-events: none;
-}
-
 ::view-transition-group(versus) { animation-duration: 0.44s; animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1); }
 ::view-transition-image-pair(versus) { overflow: clip; }
 ::view-transition-old(versus),
