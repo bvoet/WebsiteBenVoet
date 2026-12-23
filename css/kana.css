@@ -87,6 +87,11 @@ body:not([data-mode='quiz']) .only-quiz {
 .results[hidden] {
   display: none;
 }
+
+/* Take hold of the kana and it turns (js/kana-turn.js). */
+.card.can-turn { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.card.is-turning { cursor: grabbing; }
+.card__turn { position: absolute; pointer-events: none; }
 
 .card__prompt {
   color: var(--ink);

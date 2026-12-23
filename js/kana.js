@@ -6,9 +6,10 @@
 import { GROUPS, KANA, ROWS, lookalikes, matchTokens, tokenize, toKatakana } from './kana-data.js?v=20261122b';
 import { WORDS } from './kana-words.js?v=20261122b';
 import { createBrush } from './kana-brush.js?v=20261224c';
-import { createLesson, judge, morphSvg, strokeSvg, writeSvg } from './kana-order.js?v=20261225a';
+import { createLesson, judge, morphSvg, strokeSvg, writeSvg } from './kana-order.js?v=20261228a';
 import { waveIn } from './wave-in.js?v=20261224c';
 import { createInk } from './kana-ink.js?v=20261226a';
+import { createTurn } from './kana-turn.js?v=20261228a';
 
 const STORE_KEY = 'benvoet.kana';
 const MAX_BOX = 4;
@@ -476,6 +477,7 @@ $('pad-ok').addEventListener('click', () => {
 });
 
 const ink = createInk(els.card, els.prompt);
+const turn = createTurn(els.card, els.prompt);
 
 // Between two characters, not on the way to a sheet of paper or the results.
 function inkFlows() {
@@ -678,6 +680,7 @@ const gloss = (item) => (item.word ? ` · ${item.meaning}` : '');
 function renderStage() {
   const { phase, q } = state;
   ink.stop();
+  turn.show(settings.mode !== 'chart' && (phase === 'ask' || phase === 'reveal') && q?.dir === 'k2r' && !q.item.word ? q.item.char : '');
   els.screen.classList.remove('is-hit');
   els.stage.hidden = settings.mode === 'chart';
   els.stage.classList.remove('is-writing');
@@ -1011,10 +1014,11 @@ pickVoice();
 
 restart();
 renderAll();
+document.fonts?.ready.then(() => turn.hint());
 
 // Console hook for checking things by hand.
 window.kanaLab = {
-  settings, state, next, speech, isCorrect, KANA, ROWS, WORD_ITEMS, lesson, judge,
+  settings, state, next, speech, isCorrect, KANA, ROWS, WORD_ITEMS, lesson, judge, turn,
   get stats() { return stats; },
   get pool() { return pool; },
 };

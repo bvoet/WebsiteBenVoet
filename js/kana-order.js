@@ -89,7 +89,7 @@ const dOf = (pts) => {
 // A kana's strokes as flat lists of points, off a path that's never drawn.
 const probe = globalThis.document?.createElementNS('http://www.w3.org/2000/svg', 'path');
 const sampled = new Map();
-function pointsOf(char) {
+export function pointsOf(char) {
   if (!sampled.has(char)) {
     sampled.set(char, strokesOf(char).map(({ d, x }) => {
       probe.setAttribute('d', d);

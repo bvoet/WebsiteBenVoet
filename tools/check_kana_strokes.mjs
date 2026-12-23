@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { KANA, toKatakana } from '../js/kana-data.js';
 import { judge, pairs } from '../js/kana-order.js';
+import { depthOf, turned } from '../js/kana-turn.js';
 import { STROKES } from '../js/kana-strokes.js';
 
 for (const { hira } of KANA) {
@@ -31,4 +32,16 @@ assert.equal(judge([...models[0]].reverse(), models, 0), 'reversed');
 assert.equal(judge(models[1], models, 0), 1, 'the second bar first');
 assert.equal(judge(models[2], models, 0), 2);
 assert.equal(judge(line(0.3, 0.35, 0.36, 0.35), models, 0), 'no', 'too short');
+// The kana that turns: from the front no stroke's depth shows, and from anywhere else it does.
+for (let m = 1; m <= 6; m++) {
+  for (let k = 0; k < m; k++) {
+    for (const i of [0, 7, 21]) {
+      const z = depthOf(k, m, i, 22);
+      const p = turned(0.3, -0.4, z, 0, 0);
+      assert.ok(Math.hypot(p.x - 0.3, p.y + 0.4) < 1e-9, 'the front is the flat kana');
+      assert.ok(Math.abs(z) < 0.7, 'never near the eye');
+    }
+  }
+}
+
 console.log('ok');
