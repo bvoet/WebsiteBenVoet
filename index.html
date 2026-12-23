@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/site.css?v=20261225a" />
   <script src="js/site.js?v=20261224c"></script>
   <script src="js/six.js?v=20261225a"></script>
-  <link rel="stylesheet" href="css/home.css?v=20261224d" />
+  <link rel="stylesheet" href="css/home.css?v=20261226a" />
 </head>
 <body class="t-home">
     <header class="site-bar">
@@ -152,14 +152,14 @@
     </section>
     </div>
 
-    <!-- Both songbooks on one clock (js/years.js): scrolling runs the years. -->
+    <!-- A flight through both songbooks (js/years.js): scrolling runs the years. -->
     <section class="years" id="years" aria-labelledby="years-title" hidden>
       <div class="years__stage">
         <div class="years__head">
           <h2 class="years__title" id="years-title">Neil Young and Bob Dylan, year by year.</h2>
           <p class="years__lead">Every album in the two songbooks on one timeline. Open a cover for its chords.</p>
         </div>
-        <p class="years__year" aria-hidden="true">1962</p>
+        <div class="years__tunnel"><p class="years__year" aria-hidden="true">1962</p></div>
         <div class="years__lanes">
           <div class="lane t-songx">
             <p class="lane__label"><a class="lane__name" href="songx/">Neil Young</a> <span class="lane__now"></span></p>
@@ -181,7 +181,7 @@
   </footer>
 
   <script type="module" src="js/home.js?v=20261223p"></script>
-  <script type="module" src="js/years.js?v=20261220a"></script>
+  <script type="module" src="js/years.js?v=20261226a"></script>
   <script type="module" src="js/strings.js?v=20261225a"></script>
   <script type="module" src="js/now-playing.js?v=20261224d"></script>
 </body>

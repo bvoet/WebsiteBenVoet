@@ -323,8 +323,8 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 84px;
-  padding: 8px 4px 24px;
+  min-height: 104px;
+  padding: 8px 4px 40px;
   overflow: hidden;
   border: 0;
   border-radius: 16px;
@@ -385,13 +385,13 @@
 /* The string itself, as thick as its gauge (--gauge) and swinging as it rings (js/tuner.js). */
 .string__wire {
   position: absolute;
-  bottom: 9px;
+  bottom: 23px; /* room below for a slack one */
   left: 0;
   width: 100%;
   height: 14px;
   overflow: visible;
   fill: none;
-  stroke: #48484a;
+  stroke: #8e8e93;
   stroke-width: var(--gauge);
   transition: stroke 0.4s var(--ease);
 }

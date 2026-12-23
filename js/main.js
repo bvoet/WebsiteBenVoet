@@ -5,7 +5,7 @@ import { Control } from './ui/control.js';
 import { Selector } from './ui/selector.js';
 import { WaveEditor } from './ui/wave-editor.js';
 import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
-import { Scope } from './ui/scope.js?v=20261224a';
+import { Scope } from './ui/scope.js?v=20261226a';
 import { stretchable } from './ui/stretch.js?v=20261224a';
 import { turn } from './ui/turn.js?v=20261225a';
 import { midiSupported, connectMidi } from './ui/midi.js';

@@ -150,23 +150,55 @@ function renderStrings() {
 const ringing = new Map(); // string index → when it was last struck
 let ringId = 0;
 
+// A string tuned below standard hangs slack in its button, the lower the slacker; at pitch or
+// above it's straight. Another tuning lets it sag there, or pulls it tight with a tremble.
+const slack = [0, 1, 2, 3, 4, 5].map(() => ({ at: 0, v: 0, to: 0, k: 0, c: 0 }));
+let lastDraw = 0;
+
+function setSlack(was) { // the pitches before, or nothing: straight to rest
+  slack.forEach((s, i) => {
+    const below = STANDARD.midi[i] - state.tuning.midi[i];
+    const to = Math.min(20, Math.max(0, below * 4.5));
+    const up = was && state.tuning.midi[i] > was[i];
+    if (to !== s.to || up) [s.k, s.c] = to > s.to ? [150, 8] : [2600, 13]; // floppy down, taut up
+    if (up && to === s.to) s.v = 280; // already straight: only the tremble
+    s.to = to;
+    if (!was || reduceMotion) { s.at = to; s.v = 0; }
+  });
+  lastDraw = performance.now();
+  if (!ringId) ringId = requestAnimationFrame(drawRings);
+}
+
 function ring(i) {
   ringing.set(i, performance.now());
   if (!ringId) ringId = requestAnimationFrame(drawRings);
 }
 
 function drawRings(now) {
-  for (const [i, t0] of ringing) {
-    const b = els.strings.children[i];
-    const amp = 6 * Math.exp(-Math.max(0, now - t0) / 700); // the tone's own decay
-    const done = !b || amp < 0.15;
-    b?.classList.toggle('is-ringing', !done);
+  const dt = Math.min(48, Math.max(0, now - lastDraw)) / 1000;
+  lastDraw = now;
+  let busy = false;
+  for (const b of els.strings.children) {
+    const i = Number(b.dataset.i);
+    const s = slack[i];
+    for (let left = dt; left > 0; left -= 0.004) { // small steps: the taut spring is stiff
+      const h = Math.min(0.004, left);
+      s.v += (s.k * (s.to - s.at) - s.c * s.v) * h;
+      s.at += s.v * h;
+    }
+    if (Math.abs(s.to - s.at) < 0.05 && Math.abs(s.v) < 1) { s.at = s.to; s.v = 0; }
+
+    const amp = ringing.has(i) ? 6 * Math.exp(-Math.max(0, now - ringing.get(i)) / 700) : 0; // the tone's own decay
+    const rings = amp >= 0.15;
+    if (!rings) ringing.delete(i);
+    b.classList.toggle('is-ringing', rings);
     // One arch with the string on its end points, slow enough to see; lower strings slower.
-    const y = done || reduceMotion ? 7 : 7 + 2 * amp * Math.sin((2 * Math.PI * (7 + i) * now) / 1000);
-    b?.querySelector('.string__wire path').setAttribute('d', `M0 7Q50 ${y.toFixed(2)} 100 7`);
-    if (done) ringing.delete(i);
+    const swing = rings && !reduceMotion ? amp * Math.sin((2 * Math.PI * (7 + i) * now) / 1000) : 0;
+    b.querySelector('.string__wire path').setAttribute('d', `M0 7Q50 ${(7 + 2 * Math.min(25, s.at + swing)).toFixed(2)} 100 7`);
+    busy ||= rings || s.at !== s.to || s.v !== 0;
   }
-  ringId = ringing.size ? requestAnimationFrame(drawRings) : 0;
+  if (!busy) ringing.clear();
+  ringId = busy ? requestAnimationFrame(drawRings) : 0;
 }
 
 function renderA4() {
@@ -551,6 +583,7 @@ els.power.addEventListener('click', () => {
 els.tuning.addEventListener('change', () => {
   stopEar();
   const v = els.tuning.value;
+  const was = state.tuning?.midi;
   state.tuningId = v === 'chromatic' || parseTuning(v) ? v : 'EADGBE';
   state.tuning = state.tuningId === 'chromatic' ? null : parseTuning(state.tuningId);
   state.lock = null;
@@ -563,6 +596,7 @@ els.tuning.addEventListener('change', () => {
   else url.searchParams.delete('tuning');
   window.history.replaceState(null, '', url.pathname + url.search);
   buildStrings();
+  if (state.tuning) setSlack(was); // from Chromatic the strings only just appear
   render();
 });
 
@@ -615,6 +649,7 @@ loadSettings();
 drawScale();
 buildTuningSelect();
 buildStrings();
+if (state.tuning) setSlack();
 renderA4();
 render();
 animateNeedle();

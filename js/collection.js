@@ -12,7 +12,8 @@
 
 import { artistKey, bare, findGroup, kind, leadOf, mainArtist, plain, yearOf } from '../workers/collection/match.js?v=20261217c';
 import { waveIn } from './wave-in.js?v=20261224c';
-import { gearArt } from './gear-art.js?v=20261224c';
+import { gearArt } from './gear-art.js?v=20261226a';
+import { apart, takeApart } from './gear-apart.js?v=20261226a';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
 
@@ -501,7 +502,7 @@ function renderGear() {
     || `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`));
   $('gear-empty').hidden = loadFailed || gear.length > 0;
   $('gear-lede').textContent = gear.length
-    ? owner ? 'Click a piece for its maintenance log and known problems.' : 'What the records get played along on.'
+    ? owner ? 'Click a guitar to take it apart, or a name for its maintenance log and known problems.' : 'What the records get played along on. Click a guitar to take it apart.'
     : '';
   $('gear-list').replaceChildren(...gear.map(gearColumn));
   if (sheetNow?.kind === 'gear') {
@@ -512,22 +513,24 @@ function renderGear() {
 }
 
 function gearColumn(g) {
-  const art = el('div', { class: 'g__pic' });
+  const long = g.category === 'guitar' || g.category === 'bass';
+  const art = long
+    ? el('button', { class: 'g__pic', type: 'button', 'aria-label': `Take the ${g.model} apart`, onclick: () => takeApart(g, art.firstElementChild) })
+    : el('div', { class: 'g__pic' });
   art.innerHTML = gearArt(g); // our own drawing (js/gear-art.js), none of the row's text in it
   const body = [
-    art,
     el('h3', { text: g.model }),
     el('p', { class: 'g__facts', text: [g.make, g.year, g.finish].filter(Boolean).join(', ') }),
   ];
-  const cls = `g${g.category === 'guitar' || g.category === 'bass' ? ' g--long' : ''}`;
-  if (!owner) return el('div', { class: cls }, body);
+  const cls = `g${long ? ' g--long' : ''}`;
+  if (!owner) return el('div', { class: cls }, art, body);
 
   const flags = [];
   const strings = lastStrings(g.id);
   if (strings) {
     const d = daysSince(strings.date);
     flags.push(el('span', { class: 'flag', text: `Strings ${d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`}` }));
-  } else if (g.category === 'guitar' || g.category === 'bass') {
+  } else if (long) {
     flags.push(el('span', { class: 'flag', text: 'No string change logged' }));
   }
   const problems = live(data.issue).filter((i) => i.gear_id === g.id && i.status === 'open');
@@ -536,8 +539,12 @@ function gearColumn(g) {
     flags.push(el('span', { class: `flag${bad ? ' flag--bad' : ''}`, text: `${problems.length} problem${problems.length > 1 ? 's' : ''}` }));
   }
   if (!g.is_public) flags.push(el('span', { class: 'flag', text: 'Private' }));
-  return el('button', { class: cls, type: 'button', onclick: (e) => openGearSheet(g, e.currentTarget) },
-    body, flags.length ? el('div', { class: 'g__flags' }, flags) : null);
+  const text = [body, flags.length ? el('div', { class: 'g__flags' }, flags) : null];
+  const log = (e) => openGearSheet(g, e.currentTarget);
+  // A guitar's drawing comes apart, so its log opens from the name under it.
+  return long
+    ? el('div', { class: cls }, art, el('button', { class: 'g__log', type: 'button', onclick: log }, text))
+    : el('button', { class: cls, type: 'button', onclick: log }, art, text);
 }
 
 function lastStrings(gearId) {
@@ -2306,6 +2313,7 @@ function wire() {
     get order() { return order; }, get pos() { return pos; }, goTo,
     get wall() { return { on: wallOn, w, tiles, size: tile, cur }; },
     open: (i) => openRecord(order[i], covers.get(order[i].id)), close: () => closeSheet(),
+    get apart() { return apart(); },
   };
 }
 

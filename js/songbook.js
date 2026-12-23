@@ -863,6 +863,7 @@ function addMetaItem(label, val) {
 // otherwise every chord in the sheet that has a known shape.
 function renderDiagrams() {
   songChordDefsEl.innerHTML = '';
+  songChordDefsEl.classList.remove('is-moved');
   const shown = new Map(); // name as shown -> name in the original key
   const notes = [];
   for (const d of currentSong.chord_defs || []) {
@@ -886,27 +887,114 @@ function renderDiagrams() {
     fig.className = 'diagram';
     fig.style.setProperty('--i', songChordDefsEl.childElementCount); // the pop (css/songbook.css)
     fig.innerHTML = diagramSVG(f.frets, { strings });
+    fig.dataset.orig = orig;
+    drawCapo(fig, f);
     const cap = document.createElement('figcaption');
     cap.textContent = name;
     fig.prepend(cap);
     songChordDefsEl.appendChild(fig);
     playable(fig.querySelector('svg'), f, name);
   }
-  songChordsBoxEl.querySelectorAll('.diagrams__note, .diagrams__key').forEach((n) => n.remove());
-  if (capoNote) {
-    const k = document.createElement('p');
-    k.className = 'diagrams__key';
-    k.textContent = `${capoNote.replace('Same shape, capo', 'Capo')} for the song's own shapes.`;
-    songChordsBoxEl.prepend(k);
-  }
+  songChordsBoxEl.querySelectorAll('.diagrams__note').forEach((n) => n.remove());
   if (songChordDefsEl.querySelector('.is-playable')) notes.push('Tap a chord to strum it, or drag across its strings.');
-  if (notes.length) {
+  // Under the diagrams, so changing key doesn't push them down.
+  for (const text of [capoNote && `${capoNote.replace('Same shape, capo', 'Capo')} for the song's own shapes.`, notes.join(' ')]) {
+    if (!text) continue;
     const p = document.createElement('p');
     p.className = 'diagrams__note';
-    p.textContent = notes.join(' ');
+    p.textContent = text;
     songChordsBoxEl.appendChild(p);
   }
   songChordsBoxEl.hidden = !songChordDefsEl.childElementCount && !notes.length;
+}
+
+// The song's own shape at another key: a capo in the drawing, and the fret it's on.
+function drawCapo(fig, f) {
+  const at = Number(/capo (\d+)/.exec(f.note)?.[1] || 0);
+  const pos = fig.querySelector('.pos');
+  fig.dataset.fret = String(at || parseInt(pos?.textContent, 10) || 1);
+  fig.dataset.capo = String(at);
+  if (!at || pos) return; // drawn from higher up, the top line isn't the capo's fret: the note says it
+  fig.querySelector('svg').insertAdjacentHTML('beforeend',
+    `<rect class="capo" x="16" y="19" width="82" height="8" rx="4"/><text class="capo-at" x="11" y="27" text-anchor="end">${at}</text>`);
+}
+
+// ─── The hand moves ──────────────────────────────────────────────────────
+// Changing key, every finger in the diagrams slides from where it was to its new place; one that
+// isn't needed lifts off over the nut, a new one comes down from it. A shape that stays the same
+// under a capo has its neck pass underneath instead.
+
+const FINGERS = ':is(circle, rect).dot:not(.is-leaving)';
+const middle = (d) => (d.tagName === 'rect'
+  ? { x: Number(d.getAttribute('x')) + Number(d.getAttribute('width')) / 2, y: Number(d.getAttribute('y')) + 5 }
+  : { x: Number(d.getAttribute('cx')), y: Number(d.getAttribute('cy')) });
+
+function handsNow() {
+  const hands = new Map();
+  for (const fig of songChordDefsEl.querySelectorAll('.diagram')) {
+    hands.set(fig.dataset.orig, {
+      fret: Number(fig.dataset.fret),
+      name: fig.querySelector('figcaption').textContent,
+      fingers: [...fig.querySelectorAll(FINGERS)].map((d) => {
+        const m = new DOMMatrix(getComputedStyle(d).transform); // still on its way: from there
+        const at = middle(d);
+        return { d, barre: d.tagName === 'rect', x: at.x + m.e, y: at.y + m.f };
+      }),
+    });
+  }
+  return hands;
+}
+
+function moveHands(before, delta) {
+  songChordDefsEl.classList.add('is-moved'); // no pop: these diagrams were already here
+  const ease = { duration: 520, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'backwards' };
+  [...songChordDefsEl.querySelectorAll('.diagram')].forEach((fig, n) => {
+    const was = before.get(fig.dataset.orig);
+    if (!was) return;
+    const svg = fig.querySelector('svg');
+    const delay = Math.min(n, 12) * 18;
+    const old = [...was.fingers];
+    const fresh = [...fig.querySelectorAll(FINGERS)].map((d) => ({ d, barre: d.tagName === 'rect', ...middle(d) }));
+    // Each finger takes the nearest place: closest pairs first, a barre only to a barre.
+    const pairs = fresh.flatMap((b) => old.filter((a) => a.barre === b.barre).map((a) => ({ a, b, far: Math.hypot(a.x - b.x, a.y - b.y) })))
+      .sort((p, q) => p.far - q.far);
+    const done = new Set();
+    for (const { a, b } of pairs) {
+      if (done.has(a) || done.has(b)) continue;
+      done.add(a).add(b);
+      if (a.x === b.x && a.y === b.y) continue;
+      const wide = b.barre ? ` scaleX(${a.d.getAttribute('width') / b.d.getAttribute('width')})` : '';
+      b.d.style.transformOrigin = `${b.x}px ${b.y}px`;
+      b.d.animate([{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px)${wide}` }, { transform: 'none' }], { ...ease, delay });
+    }
+    const nut = 22;
+    for (const b of fresh) {
+      if (!done.has(b)) b.d.animate([{ transform: `translateY(${nut - b.y}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { ...ease, delay });
+    }
+    for (const a of old) {
+      if (done.has(a)) continue;
+      const ghost = a.d.cloneNode();
+      ghost.classList.add('is-leaving');
+      ghost.style.transform = '';
+      svg.append(ghost);
+      const at = middle(a.d);
+      const start = `translate(${a.x - at.x}px, ${a.y - at.y}px)`;
+      ghost.animate([{ transform: start, opacity: 1 }, { transform: `translate(${a.x - at.x}px, ${nut - at.y}px)`, opacity: 0 }], { ...ease, delay, fill: 'both' }).onfinish = () => ghost.remove();
+    }
+    // Further up the neck: the frets pass under the hand.
+    if (was.fret !== Number(fig.dataset.fret)) {
+      const from = Number(fig.dataset.fret) > was.fret ? 18 : -18;
+      svg.querySelectorAll('.fret').forEach((l, k) => l.animate(
+        [{ transform: `translateY(${from}px)`, opacity: k === (from > 0 ? 5 : 0) ? 0 : 1 }, { transform: 'none', opacity: 1 }], { ...ease, delay }));
+      svg.querySelector('.pos, .capo-at')?.animate([{ opacity: 0, transform: `translateY(${from / 2}px)` }, { opacity: 1, transform: 'none' }], { ...ease, delay });
+      if (was.fret === 1) svg.querySelector('.capo')?.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { ...ease, delay });
+    }
+    const cap = fig.querySelector('figcaption');
+    if (cap.textContent !== was.name) {
+      cap.animate([{ opacity: 0, transform: `translateY(${delta > 0 ? 0.7 : -0.7}em)` }, { opacity: 1, transform: 'none' }],
+        { duration: 280, delay, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' });
+    }
+  });
 }
 
 function renderTransposedBody() {
@@ -988,12 +1076,14 @@ function closeSong(pushState = true) {
 
 // Transpose Buttons
 function changeTranspose(delta) {
+  const hands = handsNow();
   transposeDelta += delta;
   if (transposeDelta > 11) transposeDelta = -11;
   if (transposeDelta < -11) transposeDelta = 11;
   renderTransposedBody();
-  // The chord names roll to the new key, up or down with the transpose.
+  // The chord names roll to the new key, up or down with the transpose, and the fingers move.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    moveHands(hands, delta);
     chordsDisplayEl.querySelectorAll('.chord').forEach((c, k) => c.animate(
       [{ opacity: 0, transform: `translateY(${delta > 0 ? 0.7 : -0.7}em)` }, { opacity: 1, transform: 'none' }],
       { duration: 280, delay: Math.min(k, 40) * 6, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
@@ -1002,8 +1092,11 @@ function changeTranspose(delta) {
 }
 
 function resetTranspose() {
+  const hands = handsNow();
+  const back = -transposeDelta;
   transposeDelta = 0;
   renderTransposedBody();
+  if (back && !matchMedia('(prefers-reduced-motion: reduce)').matches) moveHands(hands, back);
 }
 
 // Font Size: A−/A+ step from whatever size the sheet has now, and stick across songs.

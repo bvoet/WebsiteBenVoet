@@ -92,7 +92,7 @@ turntable). Don't bring those back.
   into the bar as you scroll (scroll-driven CSS), a
   quick scroll sets the strings ringing (seen, not heard), phone rows draw their drawings as
   they scroll in, and the year clock
-  rolls its figures, enlarges the album under the year and folds past ones away. Tool pages:
+  rolls its figures while the albums fly past. Tool pages:
   the title and instrument rise in on load, the notes come in on scroll (`site.css`), the
   tuner's needle swings across on load, fretboard notes pop in from the nut, songbook covers
   rise in a wave, LoL champions come in as a wave, Synth Lab's modules cascade in on load
@@ -108,8 +108,7 @@ turntable). Don't bring those back.
   their underline; Synth Lab's knobs turn to a loaded preset, the playing step lifts, the
   display flickers on and Panic shakes; a songbook track title flies into the sheet, chord
   names roll on transpose and segmented controls get a sliding thumb; the tuner's strings
-  light in order and its ♭/♯ marks pulse faster the further out; fretboard notes shrink away
-  and a ring travels the neck as a scale plays; Tone Match's knobs idle while it waits; Kana's
+  light in order and its ♭/♯ marks pulse faster the further out; fretboard notes shrink away; Tone Match's knobs idle while it waits; Kana's
   score counts up and a kana you point at is written in stroke order. Collection's
   facts arrive after the cover, the flow leans toward the cursor and searched-out records fall
   away. Dec 22: the tuner's strings run through their buttons and swing while their tone rings or
@@ -124,7 +123,12 @@ turntable). Don't bring those back.
   and folds shut; picking a matchup fills the window with both champions along one slanting cut,
   then shrinks into the answer's head; Synth Lab's rack is a heavy block that turns a quarter to
   the next synth; Tone Match's cable runs from the guitar through the blocks to the speaker and
-  lights each one it reaches. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
+  lights each one it reaches. A sixth round (also Dec 23): the years are a tunnel of covers you fly
+  through; the fretboard tilts back and a scale falls towards you; a guitar in Collection comes
+  apart into its parts and can be turned; Synth Lab's waves pile up into a landscape of lines
+  behind the live one; changing key slides the fingers in a chord diagram, or slides a capo on;
+  a tuner string tuned below standard hangs slack and pulls tight with a tremble; a right answer
+  in Kana dissolves like ink in water into the next character. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
   landing's phone drawings: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the
@@ -148,8 +152,8 @@ multiples so the strings stay crisp.
   strings stick under the bar and spell the row you've scrolled to; each tool is a row with its
   line and drawing.
   Under the tools, a sticky stage runs a big year clock (1962 to 2024) as you scroll, with
-  Neil Young's and Bob Dylan's albums from the two songbooks as lanes of covers sliding
-  under it; with reduced motion they're two plain rows.
+  Neil Young's and Bob Dylan's albums from the two songbooks as covers in depth that
+  fly past it, Neil on the left and Dylan on the right; with reduced motion they're two plain rows.
 - **Tool pages:** one sticky bar: the `.tbar` sits inside the site bar (on phones it scrolls
   away and has no material, so the title sits on the ground):
   the tool's name on the left, the switches that change the whole tool on the right as

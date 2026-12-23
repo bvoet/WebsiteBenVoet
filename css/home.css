@@ -483,15 +483,13 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 .tool__art .k2 { opacity: 0; }
 .tool__art .trace { stroke-dasharray: 0.16 0.84; opacity: 0; }
 
-/* ── Years: both songbooks on one clock (js/years.js) ──────────────────
-   A tall section whose stage sticks under the bar; scrolling through it runs the year.
-   Each lane slides so its latest album sits under the year, at the column's left edge. */
+/* ── Years: a flight through both songbooks (js/years.js) ─────────────
+   A tall section whose stage sticks under the bar; scrolling through it flies down a tunnel of
+   covers, Neil Young's on the left wall and Bob Dylan's on the right, towards the year. */
 
 .years[hidden] { display: none; }
 
 .years {
-  --cover: clamp(56px, min(10vw, 10.5vh), 128px);
-  --gap: clamp(10px, 1.2vw, 16px);
   position: relative;
   margin-top: clamp(96px, 14vh, 180px);
 }
@@ -499,29 +497,27 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 /* Tall from the start (same conditions as js/years.js), so the page doesn't grow when the
    albums arrive. */
 @media (prefers-reduced-motion: no-preference) and (min-height: 521px) {
-  .years { height: 320svh; }
+  .years { height: 640svh; }
 }
 
 .years.is-static { height: auto; }
 
 .years__stage {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr); /* the lanes' long tracks don't widen the stage */
-  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  padding: clamp(16px, 5vh, 56px) 0 clamp(20px, 6vh, 64px);
-}
-
-/* A short window: the stage has to fit while it's stuck. */
-@media (max-height: 700px) {
-  .years.is-live .years__lead { display: none; }
+  padding: clamp(16px, 5vh, 56px) 0 clamp(20px, 5vh, 48px);
 }
 
 .years.is-live .years__stage {
   position: sticky;
   top: var(--bar-space);
+  grid-template-rows: auto 1fr auto;
   height: calc(100svh - var(--bar-space));
 }
+
+.years.is-live :is(.years__head, .years__lanes) { z-index: 1200; }
 
 .years__title {
   max-width: 18ch;
@@ -542,65 +538,87 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
   text-wrap: pretty;
 }
 
-/* The clock: as big as the stage allows, figures that don't jitter as they change. */
+/* The covers name themselves here, so the head is only its title. */
+.years.is-live .years__lead { display: none; }
+
+/* Edge to edge, and clipped here: not on a parent of the stage, or it couldn't stick. */
+.years__tunnel {
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  overflow: clip;
+  perspective: 900px;
+  perspective-origin: 50% 50%;
+}
+
+.years.is-static .years__tunnel { display: none; }
+
+/* The year hangs at the far end, where everything comes from. */
 .years__year {
-  align-self: center;
-  margin-left: -0.06em; /* optical: the 1's side bearing */
-  font-size: clamp(80px, min(24vw, 22vh), 300px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 490;
+  translate: -50% -50%;
+  font-size: clamp(72px, min(17vw, 22vh), 210px);
   font-weight: 700;
   line-height: 0.85;
   letter-spacing: -0.055em;
   font-variant-numeric: tabular-nums;
 }
 
-.years.is-static .years__year { display: none; }
+/* On a tall screen the walls are close to it, so it stays in front. */
+@media (max-aspect-ratio: 1 / 1) {
+  .years__year { z-index: 1100; }
+}
 
 .years__lanes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(14px, 2.4vh, 28px);
-  margin-inline: calc(50% - 50vw);
-  padding-inline: calc(50vw - 50%);
-  overflow: clip; /* the lanes, not the stage, so the stage can stick */
+  gap: 28px;
 }
 
-.lane__label {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  min-width: 0;
-  margin-bottom: 10px;
-  font-size: 15px;
+.years.is-live .years__lanes {
+  grid-row: 3;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 56px);
+  pointer-events: none;
 }
+
+.years.is-live .lane__name { pointer-events: auto; }
+/* In the middle, where the tunnel stays clear: the walls pass on either side. */
+.years.is-live .years__title { margin-inline: auto; text-align: center; }
+.years.is-live .lane:first-child { text-align: right; }
+.years.is-live .lane__track { display: none; }
+
+.lane__label { min-width: 0; font-size: 15px; }
 
 .lane__name {
-  flex: none;
   color: var(--accent);
+  font-size: 19px;
   font-weight: 600;
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
 
 .lane__name:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .lane__now {
-  overflow: hidden;
-  color: var(--muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  display: block;
+  margin-top: 2px;
+  color: var(--ink);
+  line-height: 1.35;
+  text-wrap: balance;
 }
 
-/* The lanes run edge to edge; the first cover starts on the column's left edge. */
-.lane__track {
-  display: flex;
-  column-gap: var(--gap);
-  will-change: transform;
+.years.is-live .lane__now { min-height: 1.35em; }
+@media (max-width: 900px) {
+  .years.is-live .lane__now { min-height: 5.4em; } /* room for the longest name, so nothing jumps */
 }
 
-/* No transition on opacity: js/years.js sets it every scroll frame, 1:1 with the scroll. */
 .lane__cover {
   position: relative;
   flex: none;
-  width: var(--cover);
+  width: clamp(76px, 10vw, 128px);
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 6px;
@@ -625,22 +643,17 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
   line-height: 1.25;
 }
 
-.lane__cover:active { transform: scale(0.97); }
-
-/* The clock: each lane is a stage of covers placed by js/years.js, the focus one bigger,
-   the past ones folded away behind it. */
-.years.is-live .lane__track {
-  position: relative;
-  height: calc(var(--cover) * 1.4);
-  perspective: 900px;
-}
-
-.years.is-live .lane__cover {
+/* In the tunnel js/years.js places each one every frame. */
+.years__tunnel .lane__cover {
+  --size: clamp(156px, min(21vw, 34vh), 290px);
   position: absolute;
-  bottom: 0;
-  left: 0;
-  transform-origin: left bottom;
+  top: calc(50% - var(--size) / 2);
+  left: calc(50% - var(--size) / 2);
+  width: var(--size);
+  visibility: hidden;
 }
+
+.years__tunnel .lane__cover span { padding: 14px; color: var(--ink); font-size: 19px; }
 
 /* Odometer figures (js/years.js): each strip rolls to its figure. */
 .digit {
@@ -658,8 +671,12 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 
 .digit__strip > span { display: block; height: 0.9em; }
 
-/* Reduced motion: no clock, each lane a row you scroll sideways. */
+/* Reduced motion: each artist a row you scroll sideways, edge to edge. */
 .years.is-static .lane__track {
+  display: flex;
+  gap: clamp(10px, 1.2vw, 16px);
+  margin: 12px calc(50% - 50vw) 0;
+  padding-inline: calc(50vw - 50%);
   overflow-x: auto;
   scrollbar-width: none;
 }

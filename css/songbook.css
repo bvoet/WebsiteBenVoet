@@ -1132,13 +1132,6 @@ a.fact--link {
   font-size: 14px;
 }
 
-.diagrams__key {
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .chords-display {
   margin: 0;
   padding: 28px 0 56px;
@@ -1245,6 +1238,25 @@ a.fact--link {
   font-size: 13px;
 }
 
+/* A capo over the nut, with its fret beside it (js/songbook.js drawCapo). */
+.chord-svg .capo,
+.chord-svg .capo-at {
+  fill: var(--accent);
+}
+
+[data-theme='light'] .chord-svg :is(.capo, .capo-at) {
+  fill: currentColor;
+}
+
+.chord-svg .capo-at {
+  font: 700 12px var(--font);
+}
+
+/* Changing key moves the fingers instead (moveHands). */
+.is-moved .diagram {
+  animation: none;
+}
+
 /* ── Light sheet: black on white paper, for reading or printing ───── */
 
 [data-theme='light'] .sheet {
@@ -1265,8 +1277,7 @@ a.fact--link {
 [data-theme='light'] .sheet__notes,
 [data-theme='light'] .fact span,
 [data-theme='light'] .stepper__label,
-[data-theme='light'] .diagrams__note,
-[data-theme='light'] .diagrams__key {
+[data-theme='light'] .diagrams__note {
   color: #6e6e73;
 }
 

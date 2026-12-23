@@ -70,7 +70,14 @@ body:not([data-mode='quiz']) .only-quiz {
   white-space: pre;
 }
 
+/* The cloud between two characters (js/kana-ink.js). */
+.card__ink {
+  position: absolute;
+  pointer-events: none;
+}
+
 .card {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: clamp(180px, 34vh, 320px);

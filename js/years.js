@@ -1,21 +1,24 @@
-// Landing page, under the tools: Neil Young's and Bob Dylan's albums on one clock.
-// The section is tall and its stage sticks; scrolling through it runs the year from 1962 on.
-// Each songbook is a lane of covers that slides so the latest album out that year sits
-// under the year, so the busier career runs faster. Albums still to come are dimmed.
+// Landing page, under the tools: flying through Neil Young's and Bob Dylan's albums.
+// The section is tall and its stage sticks; scrolling through it flies from 1962 to 2024. Every
+// album hangs in the tunnel at the depth of its year, Neil Young's on the left wall and Bob
+// Dylan's on the right, and comes past as the year at the far end reaches it.
 // Data and covers are the songbooks' own (albums.json, self-hosted thumbnails), loaded when
-// the section comes near. With reduced motion the lanes are plain rows you scroll sideways.
+// the section comes near. With reduced motion they're plain rows you scroll sideways.
 
 const box = document.getElementById('years');
 if (box) {
   box.hidden = false;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // shortcut: decided once on load; a window resized short afterwards keeps the tunnel.
+  const still = reduce || matchMedia('(max-height: 520px)').matches;
   const yearEl = box.querySelector('.years__year');
+  const tunnel = box.querySelector('.years__tunnel');
   const LANES = [
     { dir: 'songx', cover: (a) => a.mbid && `songx/images/covers/${a.mbid}.jpg` },
     { dir: 'dylanchords', cover: (a) => a.cover && `dylanchords/${a.cover}` },
   ];
   const FIRST = 1962;
-  const LAST = 2025; // the clock runs to the end of 2024
+  const LAST = 2025; // the flight runs to the end of 2024
 
   // Same slug as js/songbook.js, so ?album= opens that album.
   const slug = (name) => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -42,39 +45,22 @@ if (box) {
       const src = lane.cover(a);
       if (src) {
         const img = document.createElement('img');
-        img.src = src;
+        a.src = src; // when it comes into sight (frame)
         img.alt = '';
-        img.loading = 'lazy';
+        if (still) img.loading = 'lazy';
         img.decoding = 'async';
         img.width = 250;
         img.height = 250;
         img.addEventListener('error', () => img.remove());
+        if (still) img.src = src;
         link.append(img);
+        a.img = img;
       }
       link.append(Object.assign(document.createElement('span'), { textContent: a.name }));
       a.el = link;
-      track.append(link);
+      (still ? track : tunnel).append(link);
     }
-    lane.el = el;
-    lane.track = track;
     lane.now = el.querySelector('.lane__now');
-  };
-
-  // Index of the album out at year Y. A lane rests on its latest album and slides to the
-  // next one in the last stretch before it comes out, so the cover under the year is the
-  // one its label names.
-  const at = (lane, Y) => {
-    const as = lane.albums;
-    const slide = (a, b, i) => {
-      const w = Math.min(0.5, b - a);
-      const u = Math.min(1, Math.max(0, (Y - (b - w)) / w));
-      return i + u * u * (3 - 2 * u);
-    };
-    if (Y < as[0].t) return slide(as[0].t - 1, as[0].t, -1);
-    for (let i = 1; i < as.length; i++) {
-      if (Y < as[i].t) return slide(as[i - 1].t, as[i].t, i - 1);
-    }
-    return as.length - 1;
   };
 
   // The clock's figures roll like an odometer: four strips of 0-9.
@@ -109,53 +95,70 @@ if (box) {
   };
   let shown = '';
 
-  const GROW = 0.4; // the album under the year, this much bigger
-  const STACK = 0.28; // past albums, this much of a slot apart as they fold away
+  const YEAR = 640; // px of tunnel a year is long
+  const SIGHT = 3.4; // years ahead a cover comes out of the dark
+  const PAST = 560; // px behind you where it's gone; the eye is at 900 (css/home.css)
+  // Where on its wall an album hangs, as shares of the height, so neighbours don't cover each other.
+  const HANG = [-0.12, 0.14, -0.02, 0.18, -0.15, 0.06];
+  let size = null;
+  const measure = () => {
+    size = { w: tunnel.clientWidth, h: tunnel.clientHeight };
+    tick();
+  };
+
+  let Y = null; // the year you're at, a little behind the scroll so a wheel's steps become a flight
+  let before = 0;
   let raf = 0;
-  const frame = () => {
+  const frame = (now) => {
     raf = 0;
     const r = box.getBoundingClientRect();
     const stage = box.firstElementChild;
-    // The stage sticks under the bar; the clock runs while it's stuck.
+    // The stage sticks under the bar; you fly while it's stuck.
     const p = Math.min(1, Math.max(0, (parseFloat(getComputedStyle(stage).top) - r.top) / (r.height - stage.offsetHeight)));
-    const Y = yearAt(p);
+    const to = yearAt(p);
+    const dt = Math.min(50, now - before || 16);
+    before = now;
+    Y = Y === null || r.bottom < 0 || r.top > innerHeight ? to : Y + (to - Y) * (1 - Math.exp(-dt / 110));
+    if (Math.abs(to - Y) < 0.002) Y = to;
+    else tick();
+
     const year = String(Math.floor(Y));
     if (year !== shown) {
       shown = year;
       strips.forEach((st, k) => { st.style.transform = `translate3d(0, ${-Number(year[k]) * 10}%, 0)`; });
     }
-    for (const lane of LANES) {
-      if (!lane.albums) continue;
-      const f = at(lane, Y);
-      const size = lane.albums[0].el.offsetWidth;
-      const slot = size + parseFloat(getComputedStyle(lane.track).columnGap || 0);
+    LANES.forEach((lane, side) => {
+      const dir = side ? 1 : -1;
+      let cur = null;
       lane.albums.forEach((a, i) => {
-        const d = i - f;
-        const near = Math.max(0, 1 - Math.abs(d)); // 1 on the focus, 0 a slot away
-        const scale = 1 + GROW * near;
-        let x;
-        let turn = 0;
-        let fade = 1;
-        if (d >= 0) {
-          x = d * slot + GROW * size * Math.min(1, d); // the ones to come make room for the focus
-          fade = d < 0.02 ? 1 : Math.max(0.22, 1 - d * 1.6);
-        } else {
-          x = d * slot * STACK; // folded behind the focus, like records leaned in a crate
-          turn = Math.min(1, -d) * 58;
-          fade = Math.max(0, 1 + d / 5);
+        if (a.t <= Y) cur = a;
+        const z = (Y - a.t) * YEAR;
+        const seen = z < PAST && z > -SIGHT * YEAR;
+        if (seen !== a.seen) {
+          a.seen = seen;
+          a.el.style.visibility = seen ? 'visible' : '';
         }
-        a.el.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0) rotateY(${turn.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        if (a.src && z > -(SIGHT + 4) * YEAR && z < PAST) {
+          a.img.src = a.src;
+          a.src = null;
+        }
+        if (!seen) return;
+        const tall = size.h > size.w; // a phone: closer to the walls, clear of the title and the names
+        const x = dir * size.w * ((tall ? 0.35 : 0.29) + 0.05 * (i % 2));
+        const hang = HANG[(i + side * 2) % HANG.length];
+        const y = size.h * (tall ? hang * 0.8 - 0.02 : hang);
+        const fade = Math.min(1, (1 + z / YEAR / SIGHT) * 1.2, (PAST - z) / 260);
+        a.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${-dir * 24}deg)`;
         a.el.style.opacity = fade.toFixed(2);
-        a.el.style.zIndex = String(1000 - Math.round(Math.abs(d) * 10));
-        a.el.style.visibility = fade < 0.01 || d > 14 ? 'hidden' : '';
+        a.el.style.zIndex = String(500 + Math.round(z / 10)); // passes the year (490) a moment before it reaches you
+        a.el.style.pointerEvents = z > 200 ? 'none' : '';
       });
-      const cur = lane.albums[Math.round(f)];
-      const text = cur ? cur.name : `From ${lane.albums[0].y}`;
+      const text = cur ? `${cur.name}, ${cur.y}` : `From ${lane.albums[0].y}`;
       if (lane.now.textContent !== text) {
         lane.now.textContent = text;
         lane.now.animate([{ opacity: 0, transform: 'translateY(0.5em)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
       }
-    }
+    });
   };
   const tick = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
@@ -170,8 +173,7 @@ if (box) {
       box.hidden = true; // no songbook data: the page just ends with the tools
       return;
     }
-    // shortcut: decided once on load; a window resized short afterwards keeps the clock.
-    if (reduce || matchMedia('(max-height: 520px)').matches) {
+    if (still) {
       box.classList.add('is-static');
       for (const l of LANES) l.now.textContent = `${l.albums[0].y} to ${l.albums.at(-1).y}`;
       return;
@@ -180,8 +182,8 @@ if (box) {
     strips = digits();
     weigh();
     addEventListener('scroll', tick, { passive: true });
-    addEventListener('resize', tick);
-    frame();
+    addEventListener('resize', measure);
+    measure();
   };
 
   new IntersectionObserver((entries, io) => {

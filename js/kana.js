@@ -8,6 +8,7 @@ import { WORDS } from './kana-words.js?v=20261122b';
 import { createBrush } from './kana-brush.js?v=20261224c';
 import { createLesson, judge, morphSvg, strokeSvg, writeSvg } from './kana-order.js?v=20261225a';
 import { waveIn } from './wave-in.js?v=20261224c';
+import { createInk } from './kana-ink.js?v=20261226a';
 
 const STORE_KEY = 'benvoet.kana';
 const MAX_BOX = 4;
@@ -359,8 +360,10 @@ function answer(ok, given) {
   if (ok) {
     // Straight on to the next card; the line under it echoes this one.
     state.last = item;
+    const cloud = inkFlows() ? ink.take() : null;
     next();
-    flashHit();
+    if (cloud && inkFlows()) ink.pour(cloud, getComputedStyle(els.screen).getPropertyValue('--good'));
+    else flashHit();
     return;
   }
   state.last = null;
@@ -471,6 +474,14 @@ $('pad-ok').addEventListener('click', () => {
   $('pad-seal').classList.add('is-on');
   setTimeout(() => { if (state.q === q && state.phase === 'ask') answer(true, ''); }, 650);
 });
+
+const ink = createInk(els.card, els.prompt);
+
+// Between two characters, not on the way to a sheet of paper or the results.
+function inkFlows() {
+  return state.phase === 'ask' && state.q.answer !== 'write' && state.q.answer !== 'strokes'
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 function flashHit() {
   els.screen.classList.remove('is-hit');
@@ -666,6 +677,8 @@ const gloss = (item) => (item.word ? ` · ${item.meaning}` : '');
 
 function renderStage() {
   const { phase, q } = state;
+  ink.stop();
+  els.screen.classList.remove('is-hit');
   els.stage.hidden = settings.mode === 'chart';
   els.stage.classList.remove('is-writing');
   if (settings.mode === 'chart') return;

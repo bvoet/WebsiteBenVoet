@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   root: $('root'), type: $('type'), typeLabel: $('type-label'), tuning: $('tuning'),
   name: $('name'), rowNotes: $('row-notes'), rowIvs: $('row-ivs'),
-  neck: $('neck'), play: $('play'), playText: $('play-text'),
+  neck: $('neck'), play: $('play'), playText: $('play-text'), playIcon: document.querySelector('.fb__play-icon path'),
   diatonic: $('diatonic'), diatonicChips: $('diatonic-chips'),
   shape: $('shape'), shapeSvg: $('shape-svg'), shapeNote: $('shape-note'),
 };
@@ -245,6 +245,7 @@ upright.addEventListener('change', () => {
 });
 
 function render() {
+  endRide(); // a new root, scale or tuning: the neck lies flat again
   const notes = currentNotes();
   const root = rootName();
   const shape = chordShape();
@@ -338,60 +339,168 @@ function ensureAudio() {
 }
 
 /** Schedule note-on and note-off together, so nothing can stick. */
-function playNotes(list) {
+function playNotes(list, light = true) {
   const synth = ensureAudio();
-  if (!synth) return;
+  if (!synth) return null;
   const now = engine.ctx.currentTime + 0.03;
   for (const { midi, at, dur, vel = 0.8 } of list) {
     synth.noteOn(midi, vel, now + at);
     synth.noteOff(midi, now + at + dur);
-    setTimeout(() => flash(midi), at * 1000 + 30);
+    if (light) setTimeout(() => flash(midi), at * 1000 + 30);
   }
+  return now;
 }
 
 function flash(midi) {
-  for (const b of els.neck.querySelectorAll(`.spot[data-midi="${midi}"]`)) {
+  light(els.neck.querySelectorAll(`.spot[data-midi="${midi}"]`));
+}
+
+function light(spots) {
+  for (const b of spots) {
     b.classList.remove('is-playing');
     void b.offsetWidth; // restart the animation
     b.classList.add('is-playing');
   }
 }
 
-// While the scale plays, a small dot travels along the neck from note to note, staying in
-// one hand position: each note takes the spot nearest the last one.
-let traveller = null;
-function travel(midis, step) {
-  if (reduceMotion.matches) return;
-  traveller?.remove();
-  const dot = traveller = document.createElement('span');
-  dot.className = 'traveller';
-  els.neck.append(dot);
-  const box = els.neck.getBoundingClientRect();
+// ─── The ride ────────────────────────────────────────────────────────────
+// Play scale tilts the neck back until its strings run into the depth (css/fretboard.css), and
+// every note comes over its own string and lands on its fret as it sounds. The notes are placed
+// in the neck's own flat coordinates, so the tilt does the perspective. Any press, Escape, or a
+// change to the scale lays the neck flat again.
+
+const PLAY_ICON = els.playIcon.getAttribute('d');
+const STEP = 0.3; // s from note to note
+const LEAD = 1.3; // s before the first one: the neck tilts while it's on its way
+const SIGHT = 1.7; // s a note is in view before it lands
+let ride = null;
+
+// The scale in one hand position: each note takes the spot nearest the last one.
+function handPath(midis) {
   let last = null;
-  const path = midis.map((m) => {
-    const spots = [...els.neck.querySelectorAll(`.spot[data-midi="${m}"]`)].map((b) => b.getBoundingClientRect());
-    const pick = spots.sort((a, b) => (last ? Math.hypot(a.x - last.x, a.y - last.y) - Math.hypot(b.x - last.x, b.y - last.y) : a.y === b.y ? a.x - b.x : b.y - a.y))[0];
-    last = pick;
-    return pick && { x: pick.x + pick.width / 2 - box.x, y: pick.y + pick.height / 2 - box.y };
-  }).filter(Boolean);
-  path.forEach((p, i) => setTimeout(() => {
-    if (traveller !== dot) return;
-    dot.style.transform = `translate(${p.x}px, ${p.y}px)`;
-    dot.classList.add('is-on');
-    if (i === 0) dot.style.transition = 'none';
-    else dot.style.transition = '';
-  }, i * step * 1000 + 30));
-  setTimeout(() => { if (traveller === dot) { dot.classList.remove('is-on'); setTimeout(() => dot.remove(), 400); } }, path.length * step * 1000 + 500);
+  return midis.map((m) => {
+    const spots = [...els.neck.querySelectorAll(`.spot[data-midi="${m}"]`)];
+    const far = (b) => (last ? Math.hypot(b.offsetLeft - last.offsetLeft, b.offsetTop - last.offsetTop) : Number(b.dataset.s));
+    last = spots.sort((a, b) => far(a) - far(b))[0] || last;
+    return last;
+  });
+}
+
+// How to tilt it so it fills the window under the bar: turned a quarter with the nut towards
+// you on a wide screen; on a phone it already stands, nut at the far end.
+function tilt(spots) {
+  const v = upright.matches;
+  const box = els.neck.getBoundingClientRect();
+  const bar = document.querySelector('.site-bar').getBoundingClientRect();
+  const from = Math.max(0, bar.bottom);
+  if (v) {
+    const mid = spots.reduce((y, b) => y + b.offsetTop + b.offsetHeight / 2, 0) / spots.length;
+    els.neck.style.transformOrigin = `50% ${mid}px`;
+    const y = innerHeight * 0.6 - (box.top + mid);
+    return `translate3d(0, ${y.toFixed(1)}px, 0) perspective(700px) rotateX(52deg) rotateZ(0deg) scale(1)`;
+  }
+  els.neck.style.transformOrigin = '50% 50%';
+  const P = 1500;
+  const a = (52 * Math.PI) / 180;
+  const room = innerHeight - from - 24;
+  let k = 1.25;
+  let up;
+  let down;
+  do {
+    k -= 0.02;
+    const half = (box.width / 2) * k;
+    up = (half * Math.cos(a)) / (1 + (half * Math.sin(a)) / P);
+    down = (half * Math.cos(a)) / (1 - (half * Math.sin(a)) / P);
+  } while (up + down > room && k > 0.4);
+  const y = from + 12 + up - (box.top + box.height / 2);
+  return `translate3d(0, ${y.toFixed(1)}px, 0) perspective(${P}px) rotateX(52deg) rotateZ(-90deg) scale(${k.toFixed(2)})`;
+}
+
+function startRide(midis) {
+  endRide();
+  letWireGo();
+  const spots = handPath(midis);
+  const base = playNotes(midis.map((midi, i) => ({ midi, at: LEAD + i * STEP, dur: 0.55 })), false);
+  const v = upright.matches;
+  const gems = spots.map((spot, i) => {
+    const el = document.createElement('span');
+    el.className = `gem${spot.classList.contains('is-root') ? ' is-root' : ''}`;
+    el.textContent = spot.textContent;
+    el.setAttribute('aria-hidden', 'true');
+    els.neck.append(el);
+    return { el, spot, at: LEAD + i * STEP, x: spot.offsetLeft + spot.offsetWidth / 2, y: spot.offsetTop + spot.offsetHeight / 2 };
+  });
+  ride = { id: 0, gems };
+  const me = ride;
+  els.neck.style.transform = tilt(spots);
+  document.body.classList.add('is-riding');
+  els.playText.textContent = 'Stop';
+  els.playIcon.setAttribute('d', 'M1 2h10v10H1z');
+
+  // The audio clock decides where the notes are; between its steps the frames fill in.
+  const upturn = v ? '' : 'rotate(90deg)'; // its name readable on the turned neck
+  const speed = v ? 330 : 520; // px/s along the neck
+  let t = 0;
+  let before = performance.now();
+  let stuck = 0;
+  const frame = (now) => {
+    if (ride !== me) return;
+    const dt = Math.max(0, now - before) / 1000;
+    before = now;
+    if (base === null) t += dt;
+    else {
+      const real = engine.ctx.currentTime - base;
+      stuck = engine.ctx.state === 'running' ? 0 : stuck + dt;
+      if (stuck > 3) { endRide(); return; } // no sound to follow
+      if (!stuck) t += dt;
+      t += (real - t) * (Math.abs(real - t) > 0.1 ? 1 : 0.1);
+    }
+    for (const g of gems) {
+      if (g.done) continue;
+      const wait = g.at - t;
+      if (wait <= 0) { land(g); continue; }
+      if (wait > SIGHT) continue;
+      const d = wait * speed;
+      g.el.style.transform = `translate3d(${(v ? g.x : g.x + d).toFixed(1)}px, ${(v ? g.y - d : g.y).toFixed(1)}px, 0) ${upturn}`;
+      g.el.style.opacity = Math.min(1, (SIGHT - wait) / 0.4).toFixed(2);
+    }
+    if (t > gems.at(-1).at + 0.7) { endRide(false); return; }
+    me.id = requestAnimationFrame(frame);
+  };
+  me.id = requestAnimationFrame(frame);
+}
+
+function land(g) {
+  g.done = true;
+  light([g.spot]);
+  const at = `translate3d(${g.x}px, ${g.y}px, 0) ${upright.matches ? '' : 'rotate(90deg)'}`;
+  g.el.classList.add('is-down');
+  g.el.animate([{ transform: `${at} scale(1)`, opacity: 1 }, { transform: `${at} scale(2.1)`, opacity: 0 }], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' });
+  stringEl(Number(g.spot.dataset.s)).animate([{ background: 'var(--accent)' }, {}], { duration: 700, easing: 'ease-out' });
+}
+
+function endRide(hush = true) {
+  if (!ride) return;
+  cancelAnimationFrame(ride.id);
+  for (const g of ride.gems) g.el.remove();
+  ride = null;
+  if (hush) guitar?.allNotesOff();
+  els.neck.style.transform = '';
+  document.body.classList.remove('is-riding');
+  els.playText.textContent = state.mode === 'scale' ? 'Play scale' : 'Strum';
+  els.playIcon.setAttribute('d', PLAY_ICON);
 }
 
 function playCurrent() {
   if (state.mode === 'scale') {
-    // One octave up from the lowest root on the neck, plus the top root.
+    // One octave up from the lowest root on the neck, and back down.
     const low = state.tuning.midi[0];
     const root = low + ((state.pc - (low % 12) + 12) % 12);
     const semis = [...SCALES[state.scale][1].map(intervalSemis), 12];
-    playNotes(semis.map((s, i) => ({ midi: root + s, at: i * 0.26, dur: 0.55 })));
-    travel(semis.map((s) => root + s), 0.26);
+    const up = semis.map((s) => root + s);
+    const run = [...up, ...up.slice(0, -1).reverse()];
+    if (reduceMotion.matches) playNotes(run.map((midi, i) => ({ midi, at: i * STEP, dur: 0.55 })));
+    else startRide(run);
     return;
   }
   const shape = chordShape();
@@ -443,7 +552,8 @@ els.tuning.addEventListener('change', () => {
   render();
 });
 
-els.play.addEventListener('click', playCurrent);
+els.play.addEventListener('click', () => (ride ? endRide() : playCurrent()));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') endRide(); });
 
 // Keys play a note on click; a pointer plays it on the way down (below), so it can bend it.
 els.neck.addEventListener('click', (e) => {
@@ -464,6 +574,7 @@ let wireId = 0;
 
 els.neck.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('.spot');
+  if (ride) { endRide(); return; }
   if (!b || e.button || grip) return;
   letWireGo();
   const midi = Number(b.dataset.midi);
@@ -605,7 +716,9 @@ els.diatonicChips.addEventListener('click', (e) => {
 
 // Stop anything still ringing when the page is hidden.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) guitar?.allNotesOff();
+  if (!document.hidden) return;
+  endRide();
+  guitar?.allNotesOff();
 });
 
 // ─── Start ───────────────────────────────────────────────────────────────
@@ -624,4 +737,4 @@ applyHash();
 // Links and back/forward change the hash without a reload.
 window.addEventListener('hashchange', applyHash);
 
-window.fretboardLab = { state, engine, get grip() { return grip; }, get guitar() { return guitar; }, playCurrent };
+window.fretboardLab = { state, engine, get grip() { return grip; }, get ride() { return ride; }, get guitar() { return guitar; }, playCurrent };

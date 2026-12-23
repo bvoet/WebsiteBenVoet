@@ -193,11 +193,32 @@ a:hover { text-decoration: underline; }
 .g__pic svg { display: block; width: 100%; height: auto; }
 .g h3 { margin-top: 20px; font-size: clamp(24px, 2.6vw, 32px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.12; }
 .g__facts { margin-top: 4px; color: var(--dim); font-size: 17px; }
+.g__pic { display: block; width: 100%; padding: 0; border-radius: 18px; }
+.g__log { display: block; width: 100%; padding: 0; text-align: left; border-radius: 12px; }
 @media (hover: hover) and (pointer: fine) {
   .g__pic { transition: transform 0.4s var(--ease); }
-  button.g:hover .g__pic { transform: scale(1.015); }
+  :is(button.g:hover .g__pic, button.g__pic:hover) { transform: scale(1.015); }
+  .g__log:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 }
-button.g:active .g__pic { transform: scale(0.99); transition-duration: 0.1s; }
+:is(button.g:active .g__pic, button.g__pic:active) { transform: scale(0.99); transition-duration: 0.1s; }
+
+/* A guitar taken apart (js/gear-apart.js): its pieces float above each other over the black. */
+.apart { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  overflow: hidden; background: none; color: var(--fg); overscroll-behavior: contain; }
+.apart::backdrop { background: none; }
+.apart__ground { position: absolute; inset: 0; background: #000; opacity: 0; }
+.apart__stage { position: absolute; inset: 0; display: grid; place-items: center; perspective: 1700px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.apart__stage:active { cursor: grabbing; }
+.apart__rig, .apart__layer { transform-style: preserve-3d; }
+.apart__rig { position: relative; flex: none; }
+.apart__layer { position: absolute; inset: 0; }
+.apart__layer svg { display: block; width: 100%; height: 100%; }
+.apart__label { position: absolute; color: var(--fg); font-size: 15px; font-weight: 600; white-space: nowrap; transform-origin: 0 0; opacity: var(--named, 0); }
+.apart__line { position: absolute; height: 1px; transform-origin: 0 0; background: #636366; opacity: var(--named, 0); }
+.apart__head { position: absolute; left: max(22px, calc(50vw - 640px)); top: max(28px, env(safe-area-inset-top)); max-width: calc(100% - 100px); pointer-events: none; }
+.apart__name { font-size: clamp(28px, 3.6vw, 48px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.06; }
+.apart__facts { margin-top: 6px; color: var(--dim); font-size: 17px; }
+.apart__hint { color: var(--faint); font-size: 15px; }
 .g__flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .flag { font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 980px; background: var(--tile-3); color: var(--dim); }
 .flag--bad { background: rgb(250 45 72 / 0.16); color: var(--red); }

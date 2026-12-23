@@ -268,45 +268,48 @@ const WHITE_GUARD = ['#e9e8e2', '#b5b4ac'];
 const BLACK_GUARD = ['#161618', '#7d7d82'];
 
 // One entry per guitar: its outline, how far head and tail stick out, and what's on it.
+// `under` is what lies beneath the strings, as [on the wood, guard, pickups, bridge], so it can
+// come apart (js/gear-apart.js); `over` is the controls.
 const GUITARS = {
   lesPaul: {
     body: LP_BODY, bind: CREAM, scale: 628, end: 176, frets: 22, wood: ROSEWOOD, inlay: 'trapezoid', neckBind: CREAM,
     head: LP_HEAD, trim: rodCover, headFill: '#232326', headEdge: '#6e6e73', tuners: (s) => threeASide(s), tail: -38,
-    under: () => guard(LP_GUARD, CREAM, '#b9ad8a') + strapButton(-177, 0) + dot(70, 84, 1.8, CHROME_LO)
-      + dot(196, -78, 17.5, CREAM) + dot(196, -78, 6.5, CHROME) + dot(192, -80, 3.6, '#f3e7bd')
-      + humbucker(150, { screws: 1 }) + humbucker(44) + tuneOMatic() + stopbar(-40),
+    under: () => [strapButton(-177, 0) + dot(196, -78, 17.5, CREAM) + dot(196, -78, 6.5, CHROME) + dot(192, -80, 3.6, '#f3e7bd'),
+      guard(LP_GUARD, CREAM, '#b9ad8a') + dot(70, 84, 1.8, CHROME_LO),
+      humbucker(150, { screws: 1 }) + humbucker(44), tuneOMatic() + stopbar(-40)],
     over: () => [[-28, 121], [-55, 76], [-85, 118], [-111, 75]].map(([x, y]) => knob(x, y, '#c08a35', '#e6bd6c', 13)).join(''),
   },
   thinline: {
     body: TELE_BODY, scale: 648, end: 186, frets: 21, wood: MAPLE, heel: 56, nut: 42,
     head: TELE_HEAD, trim: treeAndBullet, headFill: MAPLE.board, headEdge: MAPLE.edge, tuners: (s) => inLine(s, 6), tail: -12,
-    under: (id) => strapButton(-132, 0) + strapButton(266, -80)
-      + `<g transform="translate(48 -96) rotate(24)">${fHole()}</g>`
-      + guard(THINLINE_GUARD, `url(#${id}p)`, '#a9a596')
-      + [[216, -43], [178, -64], [109, -44], [48, -57], [29, 52], [-35, 84], [-71, 122], [-25, 142], [27, 126], [112, 97], [180, 113], [186, 80]].map(([x, y]) => bolt(x, y, 1.5)).join('')
-      + humbucker(150, { w: 42, h: 75, ring: null, split: true }) + humbucker(51, { w: 42, h: 75, ring: null, split: true })
-      + plateBridge(24, 14),
+    under: (id) => [strapButton(-132, 0) + strapButton(266, -80)
+      + `<g transform="translate(48 -96) rotate(24)">${fHole()}</g>`,
+      guard(THINLINE_GUARD, `url(#${id}p)`, '#a9a596')
+      + [[216, -43], [178, -64], [109, -44], [48, -57], [29, 52], [-35, 84], [-71, 122], [-25, 142], [27, 126], [112, 97], [180, 113], [186, 80]].map(([x, y]) => bolt(x, y, 1.5)).join(''),
+      humbucker(150, { w: 42, h: 75, ring: null, split: true }) + humbucker(51, { w: 42, h: 75, ring: null, split: true }),
+      plateBridge(24, 14)],
     over: () => metalKnob(4, 97) + metalKnob(-44, 113)
       + line('M38 87L62 79', '#77746a', 2.6, { 'stroke-linecap': 'round' }) + rect(42, 77, 13, 13, 3.5, BLACK, { transform: 'rotate(-18 48 83)' }),
   },
   telecaster: {
     body: TELE_BODY, scale: 648, end: 186, frets: 21, wood: MAPLE, heel: 56, nut: 42,
     head: TELE_HEAD, trim: treeAndBullet, headFill: MAPLE.board, headEdge: MAPLE.edge, tuners: (s) => inLine(s, 6), tail: -14,
-    under: () => strapButton(-132, 0) + strapButton(266, -80) + guard(TELE_GUARD, ...WHITE_GUARD)
-      + rect(144, -36, 16, 72, 7, CHROME, { stroke: CHROME_LO, 'stroke-width': 0.8 })
-      + rect(-24, -42, 84, 84, 3, CHROME, { stroke: CHROME_LO, 'stroke-width': 1 })
+    under: () => [strapButton(-132, 0) + strapButton(266, -80), guard(TELE_GUARD, ...WHITE_GUARD),
+      rect(144, -36, 16, 72, 7, CHROME, { stroke: CHROME_LO, 'stroke-width': 0.8 }),
+      rect(-24, -42, 84, 84, 3, CHROME, { stroke: CHROME_LO, 'stroke-width': 1 })
       + `<g transform="rotate(-14 34 0)">${rect(24, -36, 20, 72, 9, BLACK)}${range(6).map((i) => dot(34, (i - 2.5) * 10.6, 2.4, CHROME_LO)).join('')}</g>`
-      + range(3).map((i) => rect(-7, (i - 1) * 21 - 9, 14, 18, 3, '#c8a55a')).join(''),
+      + range(3).map((i) => rect(-7, (i - 1) * 21 - 9, 14, 18, 3, '#c8a55a')).join('')],
     over: () => rect(-78, 78, 150, 28, 14, CHROME, { stroke: CHROME_LO, 'stroke-width': 0.8, transform: 'rotate(-7 0 92)' })
       + `<g transform="rotate(-7 0 92)">${metalKnob(-10, 92)}${metalKnob(-50, 92)}${line('M28 92h28', CHROME_LO, 3)}${dot(48, 92, 5.5, BLACK)}</g>`,
   },
   stratocaster: {
     body: STRAT_BODY, scale: 648, end: 186, frets: 21, wood: MAPLE, heel: 56, nut: 42,
     head: STRAT_HEAD, trim: treeAndBullet, headFill: MAPLE.board, headEdge: MAPLE.edge, tuners: (s) => inLine(s, 6), tail: -10,
-    under: () => strapButton(-132, 0) + strapButton(323, -100) + guard(STRAT_GUARD, ...WHITE_GUARD)
-      + singleCoil(164) + singleCoil(104) + singleCoil(44, 10) + plateBridge(20, 8)
+    under: () => [strapButton(-132, 0) + strapButton(323, -100)
       + path('M-88 116L-52 76Q-38 68 -32 82Q-30 92 -38 100L-72 134Q-86 142 -92 130Q-94 122 -88 116Z', CHROME, { stroke: CHROME_LO, 'stroke-width': 0.8 })
       + dot(-62, 106, 6, INK),
+      guard(STRAT_GUARD, ...WHITE_GUARD),
+      singleCoil(164) + singleCoil(104) + singleCoil(44, 10), plateBridge(20, 8)],
     over: () => [[34, 84], [18, 108], [-10, 126]].map(([x, y]) => knob(x, y, '#d9d8d1', '#f4f3ee', 11.5)).join('')
       + line('M58 101L90 80', '#8e8d86', 2.4, { 'stroke-linecap': 'round' }) + dot(82, 85, 4.5, '#f4f3ee', { stroke: '#b5b4ac', 'stroke-width': 0.8 })
       + line('M6 44Q60 64 112 60', CHROME, 4, { 'stroke-linecap': 'round' }) + line('M104 60.5h12', '#f4f3ee', 6, { 'stroke-linecap': 'round' }),
@@ -314,17 +317,17 @@ const GUITARS = {
   sg: {
     body: SG_BODY, scale: 628, end: 156, frets: 22, wood: ROSEWOOD, inlay: 'trapezoid', neckBind: CREAM,
     head: GIBSON_HEAD, trim: rodCover, headFill: '#232326', headEdge: '#6e6e73', tuners: (s) => threeASide(s, { edge: 41, v: 27 }), tail: -38,
-    under: () => strapButton(-193, 0) + guard(SG_GUARD, ...BLACK_GUARD)
-      + humbucker(132, { ring: null, screws: 1 }) + humbucker(38, { ring: null }) + tuneOMatic() + stopbar(-40),
+    under: () => [strapButton(-193, 0), guard(SG_GUARD, ...BLACK_GUARD),
+      humbucker(132, { ring: null, screws: 1 }) + humbucker(38, { ring: null }), tuneOMatic() + stopbar(-40)],
     over: () => [[-88, 86], [-134, 74], [-88, 125], [-134, 113]].map(([x, y]) => knob(x, y, BLACK, CHROME, 13)).join('')
       + dot(-44, 100, 14, BLACK) + dot(-44, 100, 5, CHROME) + dot(-160, 66, 5, CHROME_LO) + dot(-160, 66, 2.6, INK),
   },
   semiHollow: {
     body: ES_BODY, bind: CREAM, scale: 628, end: 168, frets: 22, wood: ROSEWOOD, neckBind: CREAM,
     head: GIBSON_HEAD, trim: rodCover, headFill: '#232326', headEdge: '#6e6e73', tuners: (s) => threeASide(s, { edge: 41, v: 27 }), tail: -42,
-    under: () => strapButton(-268, 0) + [-1, 1].map((f) => `<g transform="translate(-34 ${118 * f}) rotate(${27 * -f})">${fHole(-f)}</g>`).join('')
-      + guard(ES_GUARD, ...BLACK_GUARD)
-      + humbucker(143, { ring: BLACK, screws: 1 }) + humbucker(38, { ring: BLACK }) + tuneOMatic() + stopbar(-46),
+    under: () => [strapButton(-268, 0) + [-1, 1].map((f) => `<g transform="translate(-34 ${118 * f}) rotate(${27 * -f})">${fHole(-f)}</g>`).join(''),
+      guard(ES_GUARD, ...BLACK_GUARD),
+      humbucker(143, { ring: BLACK, screws: 1 }) + humbucker(38, { ring: BLACK }), tuneOMatic() + stopbar(-46)],
     over: () => [[-100, 104], [-62, 152], [-164, 122], [-126, 170]].map(([x, y]) => knob(x, y, '#2a2a2d', CHROME, 12.5)).join('')
       + dot(-56, 90, 6, CHROME) + dot(-56, 90, 3, CREAM),
   },
@@ -333,18 +336,18 @@ const GUITARS = {
     head: SLOPE_HEAD, headFill: '#3b241b', headEdge: '#6b4a3a',
     tuners: (s) => threeASide(s, { from: 45, step: 42, v: 21, edge: 33, colour: CHROME, key: oval }), tail: -7,
     wood0: ['#d3a867', '#2a2019'], gauges: [1.6, 1.4, 1.2, 1, 0.85, 0.75],
-    under: () => strapButton(-214, 0)
+    under: () => [strapButton(-214, 0)
       + dot(141, 0, 66, 'none', { stroke: '#4a3524', 'stroke-width': 1.4 }) + dot(141, 0, 60, 'none', { stroke: '#4a3524', 'stroke-width': 4.5 })
-      + path(outline(FLAT_GUARD), '#2f1713') + dot(141, 0, 51, '#120d0b')
-      + path('M-18 -75H8V-46Q12 -40 12 -30V30Q12 40 8 46V75H-18V46Q-24 40 -24 30V-30Q-24 -40 -18 -46Z', '#241a16')
-      + path('M-1 -37L2 -37L3 37L0 37Z', '#efeadb') + range(6).map((i) => dot(-11, (i - 2.5) * 10.8, 2.8, '#efeadb')).join(''),
+      + path(outline(FLAT_GUARD), '#2f1713') + dot(141, 0, 51, '#120d0b'), '', '',
+      path('M-18 -75H8V-46Q12 -40 12 -30V30Q12 40 8 46V75H-18V46Q-24 40 -24 30V-30Q-24 -40 -18 -46Z', '#241a16')
+      + path('M-1 -37L2 -37L3 37L0 37Z', '#efeadb') + range(6).map((i) => dot(-11, (i - 2.5) * 10.8, 2.8, '#efeadb')).join('')],
     over: () => '',
   },
   electric: {
     body: STRAT_BODY, scale: 648, end: 186, frets: 22, wood: ROSEWOOD, heel: 56, nut: 42,
     head: STRAT_HEAD, trim: treeAndBullet, headFill: MAPLE.board, headEdge: MAPLE.edge, tuners: (s) => inLine(s, 6), tail: -12,
-    under: () => strapButton(-132, 0) + strapButton(323, -100)
-      + humbucker(152, { ring: BLACK, screws: 1 }) + humbucker(44, { ring: BLACK }) + plateBridge(20, 8),
+    under: () => [strapButton(-132, 0) + strapButton(323, -100), '',
+      humbucker(152, { ring: BLACK, screws: 1 }) + humbucker(44, { ring: BLACK }), plateBridge(20, 8)],
     over: () => metalKnob(-20, 112, 12) + metalKnob(26, 96, 12) + dot(70, 84, 6, CHROME_LO) + dot(70, 84, 3, CHROME_HI),
   },
   bass: {
@@ -352,15 +355,16 @@ const GUITARS = {
     head: BASS_HEAD, trim: bullet, headFill: MAPLE.board, headEdge: MAPLE.edge,
     tuners: (s) => inLine(s, 4, { from: 46, step: 44, y: -20, drop: 10, edge: 14, scale: 1.5 }), tail: -24,
     atBridge: 57, atNut: 31, gauges: [2.8, 2.3, 1.8, 1.4],
-    under: () => strapButton(-45, 0) + strapButton(464, -98) + guard(BASS_GUARD, ...WHITE_GUARD)
-      + rect(141, -31, 28, 56, 2.5, BLACK) + rect(116, -1, 28, 58, 2.5, BLACK)
-      + [-27, -13, 7, 21].map((y, i) => dot(i < 2 ? 155 : 130, y + (i < 2 ? 0 : 13), 2.6, CHROME_LO)).join('')
-      + plateBridge(30, 14, 40, 4),
+    under: () => [strapButton(-45, 0) + strapButton(464, -98), guard(BASS_GUARD, ...WHITE_GUARD),
+      rect(141, -31, 28, 56, 2.5, BLACK) + rect(116, -1, 28, 58, 2.5, BLACK)
+      + [-27, -13, 7, 21].map((y, i) => dot(i < 2 ? 155 : 130, y + (i < 2 ? 0 : 13), 2.6, CHROME_LO)).join(''),
+      plateBridge(30, 14, 40, 4)],
     over: () => metalKnob(72, 112, 12) + metalKnob(30, 124, 12) + dot(-4, 108, 6, CHROME_LO) + dot(-4, 108, 3, INK),
   },
 };
 
-function guitar(kind, finish, id) {
+// A guitar's pieces from the back to the front, and the frame they all share.
+function guitarParts(kind, finish, id) {
   const g = GUITARS[kind];
   const tuners = g.tuners(g.scale);
   const xs = g.body.map((p) => p[0]);
@@ -375,15 +379,28 @@ function guitar(kind, finish, id) {
   const k = Math.min(1180 / (right - left), 388 / (bottom - top));
   const tx = 600 - k * (left + right) / 2;
   const ty = 200 - k * (top + bottom) / 2;
-  return `<svg class="g__art" viewBox="0 0 1200 400" aria-hidden="true" focusable="false"><defs>${colour.defs}<clipPath id="${id}c"><path d="${d}"/></clipPath>${kind === 'thinline' ? pearl(id) : ''}</defs>`
-    + `<g transform="translate(${n1(tx)} ${n1(ty)}) scale(${k.toFixed(4)})">`
-    + surface(d, colour, id)
-    + path(d, 'none', { stroke: g.bind || colour.edge, 'stroke-width': g.bind ? 3 : 1.6, 'stroke-linejoin': 'round' })
-    + g.under(id)
-    + drawNeck({ ...g, bind: g.neckBind, tuners })
-    + drawStrings({ ...g, tuners })
-    + g.over(id)
-    + '</g></svg>';
+  const [onWood, plate, pickups, bridge] = g.under(id);
+  const wood = surface(d, colour, id)
+    + path(d, 'none', { stroke: g.bind || colour.edge, 'stroke-width': g.bind ? 3 : 1.6, 'stroke-linejoin': 'round' });
+  return {
+    defs: `<defs>${colour.defs}<clipPath id="${id}c"><path d="${d}"/></clipPath>${kind === 'thinline' ? pearl(id) : ''}</defs>`,
+    svg: (inner, defs = '') => `<svg class="g__art" viewBox="0 0 1200 400" aria-hidden="true" focusable="false">${defs}<g transform="translate(${n1(tx)} ${n1(ty)}) scale(${k.toFixed(4)})">${inner}</g></svg>`,
+    side: path(d, g.wood0 ? '#6b4526' : colour.edge), // the body's edge, seen from the side
+    parts: [
+      ['Body', wood + onWood],
+      ['Pickguard', plate],
+      ['Pickups', pickups],
+      ['Bridge', bridge],
+      ['Neck', drawNeck({ ...g, bind: g.neckBind, tuners })],
+      ['Strings', drawStrings({ ...g, tuners })],
+      ['Controls', g.over(id)],
+    ].filter(([, inner]) => inner),
+  };
+}
+
+function guitar(kind, finish, id) {
+  const { parts, defs, svg } = guitarParts(kind, finish, id);
+  return svg(parts.map(([, inner]) => inner).join(''), defs);
 }
 
 // ---- Amps ----
@@ -535,12 +552,21 @@ const GUITAR_NAMES = [
 
 const FLOOR = /\bgp-?\d|multi|floor|helix|\bpod\b|\bhx\b|\bgt-?\d|\bge\d|\bg\d|headrush|cortex|ampero|kemper|fractal|pedal\s*board/;
 
+const guitarKind = (g, name) => (g.category === 'bass' ? 'bass' : (GUITAR_NAMES.find(([re]) => re.test(name)) || [0, 'electric'])[1]);
+const nameOf = (g) => `${g.make || ''} ${g.model || ''}`.toLowerCase();
+
+/** A guitar or bass in pieces, back to front (js/gear-apart.js); null for anything else. */
+export function gearParts(g) {
+  if (g.category !== 'guitar' && g.category !== 'bass') return null;
+  return guitarParts(guitarKind(g, nameOf(g)), g.finish, `ga${++uid}`);
+}
+
 export function gearArt(g) {
   const id = `ga${++uid}`;
-  const name = `${g.make || ''} ${g.model || ''}`.toLowerCase();
+  const name = nameOf(g);
   switch (g.category) {
-    case 'guitar': return guitar((GUITAR_NAMES.find(([re]) => re.test(name)) || [0, 'electric'])[1], g.finish, id);
-    case 'bass': return guitar('bass', g.finish, id);
+    case 'guitar':
+    case 'bass': return guitar(guitarKind(g, name), g.finish, id);
     case 'amp': return /\bvox\b/.test(name) ? voxCombo(g.finish, id) : combo(g.finish, id);
     case 'effects': return (FLOOR.test(name) ? floorboard : stompbox)(g.finish, id);
     case 'synth': return synth(g.finish, id);
