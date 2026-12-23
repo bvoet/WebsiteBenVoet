@@ -1,6 +1,7 @@
 // Top lane matchup cheat sheet: pick Olaf or Illaoi per enemy champion.
 
 import { DDRAGON, SPELLS, ITEMS, OLAF_BUILDS, OLAF_TIERS, MATCHUPS } from './lol-data.js';
+import { waveIn } from './wave-in.js?v=20261224c';
 
 const $ = (sel) => document.querySelector(sel);
 const grid = $('#grid');
@@ -65,7 +66,7 @@ for (const m of MATCHUPS) m.verdict = verdict(m);
 
 const tiles = new Map();
 
-MATCHUPS.forEach((m, i) => {
+MATCHUPS.forEach((m) => {
   const v = m.verdict;
   const btn = el('button.tile', { type: 'button', 'data-id': m.id, 'aria-label': `${m.name}: pick ${MINE[v.pick].name}` },
     img(champImg(m.id), '', 'tile__img', 64),
@@ -95,10 +96,10 @@ MATCHUPS.forEach((m, i) => {
     });
   });
   const li = el('li', {}, btn);
-  li.style.setProperty('--i', Math.min(i, 24)); // the wave (css/lol.css)
   tiles.set(m.id, { li, btn, m });
   grid.append(li);
 });
+waveIn(grid); // css/lol.css
 
 // ─── Filtering ────────────────────────────────────────────────────────────
 

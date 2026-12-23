@@ -1,8 +1,9 @@
 // Collection (collection/): Ben's records and gear, from the collection Worker
 // (workers/collection/). Visitors see what is marked public. The records are a cover flow
 // (springs, momentum, rubber-banding); a record opens in a sheet that grows out of its cover,
-// with its artist's studio albums, owned ones with their cover and missing ones empty. Artists
-// get a ring for how many of their studio albums are on the shelf. Signed in, everything is
+// with its artist's studio albums, owned ones with their cover and missing ones empty. Each
+// artist gets a stretch of shelf with gaps for the studio albums that aren't there, the years
+// are piles of blocks in the covers' colours, and the gear is drawn. Signed in, everything is
 // editable: records, gear with its maintenance log and known problems. The Worker validates
 // every field again; everything it returns goes into the page through textContent.
 // Discographies come from MusicBrainz, looked up from this browser (MusicBrainz, like Discogs,
@@ -10,6 +11,8 @@
 // Cover Art Archive.
 
 import { artistKey, bare, findGroup, kind, leadOf, mainArtist, plain, yearOf } from '../workers/collection/match.js?v=20261217c';
+import { waveIn } from './wave-in.js?v=20261224c';
+import { gearArt } from './gear-art.js?v=20261224c';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
 
@@ -509,13 +512,15 @@ function renderGear() {
 }
 
 function gearColumn(g) {
-  const facts = [['Make', g.make], ['Year', g.year], ['Finish', g.finish]].filter(([, v]) => v);
+  const art = el('div', { class: 'g__pic' });
+  art.innerHTML = gearArt(g); // our own drawing (js/gear-art.js), none of the row's text in it
   const body = [
-    el('small', { text: label(CATEGORIES, g.category) }),
+    art,
     el('h3', { text: g.model }),
-    el('dl', {}, facts.map(([k, v]) => [el('dt', { text: k }), el('dd', { text: String(v) })])),
+    el('p', { class: 'g__facts', text: [g.make, g.year, g.finish].filter(Boolean).join(', ') }),
   ];
-  if (!owner) return el('div', { class: 'g' }, body);
+  const cls = `g${g.category === 'guitar' || g.category === 'bass' ? ' g--long' : ''}`;
+  if (!owner) return el('div', { class: cls }, body);
 
   const flags = [];
   const strings = lastStrings(g.id);
@@ -531,7 +536,7 @@ function gearColumn(g) {
     flags.push(el('span', { class: `flag${bad ? ' flag--bad' : ''}`, text: `${problems.length} problem${problems.length > 1 ? 's' : ''}` }));
   }
   if (!g.is_public) flags.push(el('span', { class: 'flag', text: 'Private' }));
-  return el('button', { class: 'g', type: 'button', onclick: (e) => openGearSheet(g, e.currentTarget) },
+  return el('button', { class: cls, type: 'button', onclick: (e) => openGearSheet(g, e.currentTarget) },
     body, flags.length ? el('div', { class: 'g__flags' }, flags) : null);
 }
 
@@ -1701,37 +1706,51 @@ function artistShelves(all) {
     const mine = d ? recs.filter((r) => discoOf(r) === d) : recs;
     const studio = d ? d.groups.filter((g) => kind(g) === 'studio') : [];
     const { owned } = d ? placeIn(d, mine, all) : { owned: new Map() };
-    return { name, recs, d, have: studio.filter((g) => owned.has(g.id)).length, of: studio.length };
+    const missing = studio.filter((g) => !owned.has(g.id));
+    // In the order they came out: the records on the shelf, and a gap for each studio album that isn't.
+    const row = [
+      ...recs.map((r) => ({ r, title: r.title, year: r.year || r.pressing_year || 0 })),
+      ...missing.map((g) => ({ title: g.title, year: Number((g.date || '').slice(0, 4)) || 9999 })),
+    ].sort((a, b) => a.year - b.year);
+    return { name, recs, row, have: studio.length - missing.length, of: studio.length };
   }).sort((a, b) => b.recs.length - a.recs.length || sortArtist(a.name).localeCompare(sortArtist(b.name)));
 }
 
+// Each artist's part of the shelf: their records as covers, squeezed until you point at one, and
+// a thin gap for every studio album that isn't there. The more records, the wider the shelf.
+let artsIn = null;
 function renderArtists(all) {
-  const L = 2 * Math.PI * 25;
-  $('arts').replaceChildren(...artistShelves(all).map((a, k) => {
-    const ring = a.of > 0;
-    const k2 = ring ? a.have / a.of : 1;
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', `ring${ring ? '' : ' ring--none'}`);
-    svg.setAttribute('viewBox', '0 0 58 58');
-    svg.setAttribute('aria-hidden', 'true');
-    for (const cls of ['ring__bg', ring ? 'ring__fg' : null].filter(Boolean)) {
-      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      c.setAttribute('class', cls);
-      c.setAttribute('cx', '29');
-      c.setAttribute('cy', '29');
-      c.setAttribute('r', '25');
-      svg.append(c);
-    }
+  $('arts').replaceChildren(...artistShelves(all).map((a) => {
     const n = a.recs.length;
-    const line = ring
-      ? [el('em', { text: a.have }), ` of ${a.of} studio ${a.of === 1 ? 'album' : 'albums'}`]
-      : [`${n} ${n === 1 ? 'record' : 'records'}`];
-    return el('button', {
-      class: 'ar', type: 'button', style: `--len: ${L}; --off: ${L * (1 - k2)}; --dl: ${Math.min(k, 16) * 40}ms`,
-      'aria-label': `${a.name}: ${ring ? `${a.have} of ${a.of} studio albums` : line[0]}. Show in the shelf.`,
-      onclick: () => showArtist(a.name),
-    }, svg, el('div', {}, el('b', { text: a.name }), el('span', {}, line)));
+    const count = a.of ? `${a.have} of ${a.of} studio ${a.of === 1 ? 'album' : 'albums'}` : `${n} ${n === 1 ? 'record' : 'records'}`;
+    const say = el('span', { class: 'ar__say', text: count });
+    const row = el('div', { class: 'ar__row' }, a.row.map(({ r, title, year }) => {
+      const words = `${title}${year && year < 9999 ? `, ${year}` : ''}`;
+      if (!r) return el('i', { class: 'ar__gap', 'data-say': `Missing: ${words}` });
+      const cover = el('button', {
+        class: 'ar__c', type: 'button', tabindex: '-1', 'data-say': words, 'aria-label': `Open ${words}`,
+        onclick: (e) => openRecord(r, e.currentTarget),
+      }, el('span', { text: title }));
+      if (r.release_group_mbid) {
+        const img = el('img', { crossorigin: 'anonymous', src: COVER(r.release_group_mbid), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' });
+        img.addEventListener('error', () => img.remove(), { once: true });
+        cover.append(img);
+      }
+      return cover;
+    }));
+    // Pointing along the row names what's there and what isn't.
+    row.addEventListener('pointerover', (e) => {
+      const words = e.pointerType === 'mouse' && e.target.closest('[data-say]')?.dataset.say;
+      if (words) say.textContent = words;
+    });
+    row.addEventListener('pointerleave', () => { say.textContent = count; });
+    return el('li', { class: `ar${n >= 12 ? ' ar--full' : n >= 4 ? ' ar--half' : ''}` },
+      el('button', { class: 'ar__name', type: 'button', 'aria-label': `${a.name}: ${count}. Show in the shelf.`, onclick: () => showArtist(a.name) }, a.name),
+      say, row);
   }));
+  // They come in as a wave the first time only, not after every change.
+  if (artsIn) { artsIn.disconnect(); for (const li of $('arts').children) li.classList.add('is-in', 'is-still'); }
+  artsIn = waveIn($('arts'));
 }
 
 function showArtist(name) {
@@ -1751,41 +1770,98 @@ function showArtist(name) {
   flow.focus({ preventScroll: true });
 }
 
-// Original release decades and genres of the whole shelf.
+// Every record as a block in the colour of its cover, piled on the year it first came out.
+// Pointing at one (or the arrow keys) names it, a click opens it.
 function renderStats(all) {
-  const count = (keyOf) => {
+  const count = (list, keyOf) => {
     const m = new Map();
-    for (const r of all) {
-      const k = keyOf(r);
-      if (k) m.set(k, (m.get(k) || 0) + 1);
-    }
-    return m;
+    for (const x of list) if (keyOf(x)) m.set(keyOf(x), (m.get(keyOf(x)) || 0) + 1);
+    return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
   };
-  const decades = [...count((r) => (r.year ? `${Math.floor(r.year / 10) * 10}s` : null))].sort((a, b) => a[0].localeCompare(b[0]));
-  const genres = [...count((r) => r.genre)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const top = genres.slice(0, 6);
-  const others = genres.slice(6).reduce((n, [, v]) => n + v, 0);
-  if (others) top.push(['Other', others]);
-  const formats = FORMATS.map(([v, t]) => [t, all.filter((r) => r.format === v).length]).filter(([, n]) => n);
-  const unknown = all.filter((r) => !r.year).length;
+  const dated = all.filter((r) => r.year).sort((a, b) => a.year - b.year || shelf(a).localeCompare(shelf(b)));
+  $('numbers').hidden = dated.length < 2;
+  if (dated.length < 2) return;
+  const [[best, most]] = count(dated, (r) => r.year);
+  const [genre] = count(all, (r) => r.genre);
+  const from = dated[0].year;
+  const to = dated.at(-1).year;
 
-  const bars = (title, rows, foot) => {
-    const max = Math.max(1, ...rows.map(([, n]) => n));
-    return el('div', { class: 'stat' },
-      el('h3', { class: 'stat__title', text: title }),
-      el('ul', { class: 'bars' }, rows.map(([k, n], i) => el('li', { class: 'bar' },
-        el('span', { class: 'bar__label', text: k }),
-        el('span', { class: 'bar__track' }, el('span', { class: 'bar__fill', style: `--k: ${n / max}; --dl: ${i * 50}ms` })),
-        el('span', { class: 'bar__n', text: n })))),
-      foot ? el('p', { class: 'stat__foot', text: foot }) : null);
+  const blocks = new Map();
+  const cols = [];
+  let empty = 0;
+  for (let y = from; y <= to; y++) {
+    const recs = dated.filter((r) => r.year === y);
+    empty = recs.length ? 0 : empty + 1;
+    if (empty > 3) continue;
+    if (empty === 3) { // a long silence takes one gap, not a column a year
+      cols.splice(-2, 2, el('div', { class: 'yr yr--skip' }));
+      continue;
+    }
+    cols.push(el('div', { class: `yr${y % 10 ? '' : ' yr--ten'}${y === best ? ' yr--best' : ''}` },
+      recs.map((r, i) => {
+        const b = el('i', { class: 'yr__b', style: `--i: ${cols.length + i * 2}` });
+        blocks.set(b, r);
+        return b;
+      }),
+      el('span', { class: 'yr__n', text: y })));
+  }
+
+  const lead = [
+    el('b', { text: `${most} from ${best}.` }),
+    el('span', { text: `The fullest year of ${all.length} records from ${from} to ${to}.${genre ? ` ${genre[1]} of them are ${genre[0].toLowerCase()}.` : ''}` }),
+  ];
+  const say = el('div', { class: 'pile__say', 'aria-live': 'polite' }, lead);
+  const list = [...blocks.keys()];
+  let at = null;
+  const show = (b) => {
+    if (b === at) return;
+    at?.classList.remove('is-on');
+    at = b;
+    b?.classList.add('is-on');
+    const r = blocks.get(b);
+    say.replaceChildren(...(r ? [
+      r.release_group_mbid ? el('img', { crossorigin: 'anonymous', src: COVER(r.release_group_mbid), alt: '' }) : null,
+      el('b', { text: r.title }), el('span', { text: `${r.artist}, ${r.year}` }),
+    ].filter(Boolean) : lead));
   };
-  $('numbers').hidden = all.length < 2;
-  $('stats').replaceChildren(...[
-    bars('Released', decades, unknown ? `${unknown} without an original year yet` : ''),
-    genres.length ? bars('Genre', top) : null,
-    formats.length > 1 ? bars('Format', formats) : null,
-  ].filter(Boolean));
+  const pile = el('div', {
+    class: 'pile', tabindex: '0', role: 'group',
+    'aria-label': `${dated.length} records by the year they came out. Use the arrow keys to browse and Enter to open one.`,
+  }, el('div', { class: 'pile__cols' }, cols));
+  pile.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse' && blocks.has(e.target)) show(e.target); });
+  pile.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') show(null); });
+  pile.addEventListener('focusout', () => show(null));
+  pile.addEventListener('click', (e) => { // a finger's first tap names the block, the second opens it
+    if (!blocks.has(e.target)) return;
+    if (e.target === at) openRecord(blocks.get(at), pile);
+    else show(e.target);
+  });
+  pile.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (step) {
+      e.preventDefault();
+      show(list[at ? clamp(list.indexOf(at) + step, 0, list.length - 1) : 0]);
+    } else if (e.key === 'Enter' && at) openRecord(blocks.get(at), pile);
+  });
+  $('stats').replaceChildren(say, pile);
+
+  // The colours come from the covers, once the section is near.
+  const paint = () => readColours(dated).then(() => {
+    for (const [b, r] of blocks) {
+      const { h, l } = colourOf(r);
+      b.style.background = `oklch(${clamp(l, 0.34, 0.9)} ${h == null ? 0 : 0.13} ${h ?? 0})`;
+    }
+  });
+  if (pilesSeen) { paint(); return; }
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting || !pile.isConnected) return;
+    io.disconnect();
+    pilesSeen = true;
+    paint();
+  }, { rootMargin: '400px' });
+  io.observe(pile);
 }
+let pilesSeen = false;
 
 // ── The sheet ──────────────────────────────────────────────────────────
 // One dialog for a record, a piece of gear, a form or signing in. A record's sheet grows out of
@@ -2212,25 +2288,12 @@ function wire() {
     if (e.key === 'Escape' && e.target.value) { e.target.value = ''; renderRecords(); }
   });
 
-  // Sections rise in once, and the rings and bars fill, as they scroll into view.
+  // Sections rise in once, as they scroll into view.
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       e.target.classList.add('is-in');
       io.unobserve(e.target);
-      // The counts run up with their bars.
-      if (!reduce) {
-        for (const n of e.target.querySelectorAll('.bar__n')) {
-          const to = Number(n.textContent);
-          const t0 = performance.now();
-          const step = (now) => {
-            const u = Math.min(1, (now - t0) / 1100);
-            n.textContent = String(Math.round(to * (1 - (1 - u) ** 3)));
-            if (u < 1) requestAnimationFrame(step);
-          };
-          requestAnimationFrame(step);
-        }
-      }
     }
   }, { rootMargin: '0px 0px -12% 0px' });
   for (const node of document.querySelectorAll('.s')) {

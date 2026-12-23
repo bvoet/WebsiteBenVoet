@@ -101,8 +101,8 @@ turntable). Don't bring those back.
   into its tool's bar title (cross-page view transition), a songbook cover grows into the open
   album's sleeve (same-page view transition), chord diagrams pop in, the tuner's note jumps when
   it locks in tune, Tone Match's chain blocks come in in signal order, Kana's chart comes in as
-  a wave, and on Collection the records fly in from the right on load, the numbers count up
-  with their bars, the artist rings pop as they fill and the gear columns rise in. A third round (Dec 20): between two tool pages the old page
+  a wave, and on Collection the records fly in from the right on load,
+  the artists' shelves come in as you reach them, the year blocks fall into their piles and the gear rises in. A third round (Dec 20): between two tool pages the old page
   slides out sideways in the bar's order and the bar mark crossfades to the new colour
   (`js/site.js`); the year clock rolls fast through years with no album; footer links draw
   their underline; Synth Lab's knobs turn to a loaded preset, the playing step lifts, the
@@ -110,7 +110,7 @@ turntable). Don't bring those back.
   names roll on transpose and segmented controls get a sliding thumb; the tuner's strings
   light in order and its ♭/♯ marks pulse faster the further out; fretboard notes shrink away
   and a ring travels the neck as a scale plays; Tone Match's knobs idle while it waits; Kana's
-  score counts up and a hovered kana wipes in; a LoL portrait grows into its card; Collection's
+  score counts up and a kana you point at is written in stroke order; a LoL portrait grows into its card; Collection's
   facts arrive after the cover, the flow leans toward the cursor and searched-out records fall
   away. Dec 22: the tuner's strings run through their buttons and swing while their tone rings or
   you play them. A playing tab has a column of the accent running through it and each number
@@ -123,11 +123,18 @@ turntable). Don't bring those back.
   Collection cover flow). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
   and `prefers-contrast`.
 
+## The mark
+
+A B made of six strings, thin on top to thick at the bottom, the way the landing page draws
+Ben's name. One flat colour, the page's own (`--mark`), on black. Never a record or a dot, and
+never on a ground of its own colour. It's drawn on a 24-unit grid; show it at 24px or larger
+multiples so the strings stay crisp.
+
 ## Pages
 
 - **Landing (`index.html`):** "BEN VOET" made of six guitar strings, edge to edge, that you
   can strum. Point at a tool and the strings spell its name in its colour. The full stop is a
-  small record, what Ben's listening to, that rolls to the end of each word. Under it, one line
+  record, what Ben's listening to, that rolls to the end of each word. Under it, one line
   and what's playing on the left, the nine tools as big names in three columns on the right,
   all on the first screen. The column is the bar's and the tool pages' (1280px). On a phone the
   strings stick under the bar and spell the row you've scrolled to; each tool is a row with its

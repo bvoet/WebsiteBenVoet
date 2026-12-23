@@ -4,6 +4,7 @@
 import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js?v=20261219a';
 import { strummable } from './strum.js?v=20261224a';
 import { findTabs } from './tab-parse.js?v=20261224a';
+import { waveIn } from './wave-in.js?v=20261224c';
 import { mountTabs, stopTab, toggleTab } from './tab.js?v=20261224a';
 import { parseTuning, STANDARD as STANDARD_TUNING } from './music.js';
 
@@ -282,13 +283,12 @@ function renderAlbumView() {
   const grid = document.createElement('div');
   grid.className = 'cover-grid';
 
-  filteredAlbums.forEach((album, i) => {
+  filteredAlbums.forEach((album) => {
     const songs = album.song_ids.map(songById).filter(Boolean);
     const count = songs.filter(matchesTuning).length;
 
     const card = document.createElement('a');
     card.className = 'cover-card';
-    card.style.setProperty('--i', Math.min(i, 16)); // the wave (css/songbook.css)
     card.href = `?album=${albumSlug(album.name)}`;
     card.appendChild(albumCover(album, 250));
 
@@ -313,7 +313,11 @@ function renderAlbumView() {
   });
 
   albumView.appendChild(grid);
+  wave?.disconnect();
+  wave = waveIn(grid);
 }
+
+let wave = null; // brings the covers in (css/songbook.css)
 
 function openAlbum(album, pushState = true) {
   if (currentSong) closeSong(false);

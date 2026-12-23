@@ -588,6 +588,7 @@ body::before {
 /* On a phone the bar has no material of its own, so it lies on the green too. */
 @media (max-width: 760px) {
   .is-in-tune .site-bar :is(.site-bar__home, .tbar__title, .tbar__label, .a4, .site-bar__menu) { color: #000; }
+  .is-in-tune .site-bar__home { --mark: #000; }
   .is-in-tune .tbar__title .led { background: #000; }
   .is-in-tune .toggle[aria-pressed='false'] { color: #fff; }
 }

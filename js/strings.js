@@ -25,7 +25,7 @@ if (box) {
   const VIS = [12, 11, 10, 9, 8, 7]; // drawn frequency, Hz: slow enough to see
   const MODES = 12;
   const PAD = 28; // px above and below the letters, room to swing
-  const FILL = 0.66; // how much of a string's lane its letters fill
+  const FILL = [0.46, 0.52, 0.58, 0.66, 0.75, 0.86]; // how much of its lane each string's letters fill: thin to thick, like the mark
   const NODES = 72; // points a swinging string is worked out at
   // A ringing string warms to a tool colour: Kana, Synth Lab, SongX, Tuner, Dylanchords, Fretboard.
   const HUE = [[255, 55, 95], [255, 159, 10], [255, 214, 10], [48, 209, 88], [100, 210, 255], [191, 90, 242]];
@@ -227,7 +227,7 @@ if (box) {
 
       // Its slice of the letters.
       const o = s.i * CW;
-      const T = lane * FILL;
+      const T = lane * FILL[s.i];
       const up = [];
       const down = [];
       for (let x = 0; x < CW; x++) {

@@ -129,13 +129,17 @@ html {
   text-decoration: none;
 }
 
-/* The site's mark: a record with a label in the page's colour. */
+/* The site's mark: a B made of six strings, thin on top to thick at the bottom, the way
+   js/strings.js draws the name on the landing page. In the page's colour. The same drawing is
+   in every page's favicon and in tools/make_icons.py. */
 .site-bar__home::before {
   content: '';
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle closest-side, var(--mark) 30%, #3a3a3c calc(30% + 1px)); /* 1px of blend keeps the label round */
+  flex: none;
+  width: 24px; /* its own grid: every edge is on a pixel */
+  height: 24px;
+  background: var(--mark);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3CclipPath id='s'%3E%3Cpath d='M0 0h24v2H0zM0 4h8.5v2H0zM15 4h9v2h-9zM0 8h24v2H0zM0 12h24v3H0zM0 16h8.5v3H0zM16 16h8v3h-8zM0 20h24v4H0z'/%3E%3C/clipPath%3E%3Cpath clip-path='url(%23s)' fill='%23000' d='M3 0h10.4c4.3 0 6.8 2.2 6.8 5.7 0 2.9-1.5 4.8-4.2 5.5 3.4.5 5.5 2.7 5.5 6.2 0 4.2-3 6.6-7.9 6.6H3z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3CclipPath id='s'%3E%3Cpath d='M0 0h24v2H0zM0 4h8.5v2H0zM15 4h9v2h-9zM0 8h24v2H0zM0 12h24v3H0zM0 16h8.5v3H0zM16 16h8v3h-8zM0 20h24v4H0z'/%3E%3C/clipPath%3E%3Cpath clip-path='url(%23s)' fill='%23000' d='M3 0h10.4c4.3 0 6.8 2.2 6.8 5.7 0 2.9-1.5 4.8-4.2 5.5 3.4.5 5.5 2.7 5.5 6.2 0 4.2-3 6.6-7.9 6.6H3z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* The mark's colour can crossfade between pages (js/site.js). */
@@ -419,7 +423,7 @@ body:has(.site-bar .tbar) {
 /* When the switches wrap to a second row, the mark and the menu stay on the first. */
 .site-bar:has(.tbar) .site-bar__home {
   align-self: flex-start;
-  margin-top: calc(var(--bar-space) / 2 - 9px);
+  margin-top: calc(var(--bar-space) / 2 - 12px);
 }
 
 .site-bar:has(.tbar) .site-bar__menu {
@@ -708,4 +712,5 @@ body:has(.site-bar .tbar) {
 .t-collection .tbar__title, .t-collection .nav__title { view-transition-name: name-collection; }
 .t-kana .tbar__title, .t-kana .nav__title { view-transition-name: name-kana; }
 .t-lol .tbar__title, .t-lol .nav__title { view-transition-name: name-lol; }
+html.from-bar :is(.tool__name, .tbar__title, .nav__title) { view-transition-name: none !important; } /* js/site.js */
 ::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }

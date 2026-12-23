@@ -16,7 +16,7 @@ main {
 
 .stage {
   --cap: clamp(84px, min(30vw, 24svh), 220px); /* the letters' height: six strings */
-  --disc: max(30px, calc(var(--cap) * 0.27)); /* the record */
+  --disc: max(44px, calc(var(--cap) * 0.38)); /* the record */
 }
 
 @media (min-width: 900px) {
@@ -198,7 +198,7 @@ main {
 
 /* ── Now playing: the full stop ───────────────────────────────────────
    A small record standing on the letters' baseline; js/strings.js rolls it along. With no
-   song it's a plain black one, the site's mark. */
+   song it's a plain one in the accent colour. */
 
 .hole {
   position: absolute;

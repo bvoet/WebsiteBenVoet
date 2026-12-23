@@ -561,19 +561,14 @@ img.is-missing {
   }
 }
 
-/* The champions come in as a wave on load; further down, each one as it scrolls in. */
+/* The champions come in as a wave on load, and every row further down does the same once it's
+   scrolled to (js/wave-in.js). */
 @media (prefers-reduced-motion: no-preference) {
-  #grid > li {
-    animation: tile-in 0.7s cubic-bezier(0.23, 1, 0.32, 1) backwards;
-    animation-delay: calc(0.2s + var(--i, 0) * 28ms);
-  }
+  #grid > li:not(.is-in) { opacity: 0; }
 
-  @supports (animation-timeline: view()) {
-    #grid > li:nth-child(n + 25) {
-      animation: tile-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 100%;
-    }
+  #grid > li.is-in {
+    animation: tile-in 0.7s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 28ms);
   }
 }
 

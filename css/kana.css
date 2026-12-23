@@ -36,6 +36,7 @@ button > [lang='ja'] {
 body:not([data-mode='chart']) .only-chart,
 body[data-mode='chart'] .only-train,
 body[data-mode='words'] .only-train,
+body[data-mode='strokes'] .only-train,
 body:not([data-mode='quiz']) .only-quiz {
   display: none;
 }
@@ -643,6 +644,13 @@ body[data-mode='words'] .typebox__in {
   font-weight: 600;
 }
 
+/* Five modes: keep the bar on one line for as long as it has a material. */
+@media (min-width: 761px) and (max-width: 1080px) {
+  .tbar { gap: 8px; }
+  .tbar .seg-ctl > button { padding-inline: 9px; }
+  .tbar .select { max-width: 108px; }
+}
+
 /* ── Small screens ─────────────────────────────────────────────────── */
 
 @media (max-width: 980px) {
@@ -696,30 +704,29 @@ body[data-mode='words'] .typebox__in {
   }
 }
 
-/* Opening the chart: the cells come in as a wave. */
+/* A kana in the chart: its strokes (js/kana-order.js), or its type in the fonts that aren't
+   handwriting, which waits while the strokes are written. */
+.ink { position: relative; display: inline-flex; justify-content: center; align-items: center; }
+.ink b { font-weight: inherit; }
+.ord { height: 1.32em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+.ord__ghost { opacity: 0.22; }
+.jp--textbook .ink b { display: none; }
+.jp:not(.jp--textbook) .ord { position: absolute; opacity: 0; }
+.jp:not(.jp--textbook) .is-writing .ord { opacity: 1; }
+.jp:not(.jp--textbook) .is-writing b { opacity: 0; }
+
+/* The cells come in as you reach them, and then write themselves. */
 @media (prefers-reduced-motion: no-preference) {
-  .chart__grid > * {
+  .ink b { transition: opacity 0.25s ease; }
+  .chart:not(.is-still) .chart__grid > :not(.is-in) { opacity: 0; }
+  .chart:not(.is-still) .chart__grid > .is-in {
     animation: cell-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) backwards;
-    animation-delay: calc(var(--k, 0) * 9ms);
+    animation-delay: calc(var(--i, 0) * 30ms);
   }
 }
 
 @keyframes cell-in {
   from { opacity: 0; transform: translateY(12px) scale(0.8); }
-}
-
-/* Hovering a kana in the chart writes it in: a brush wipe from the top left, the way the
-   strokes broadly run. shortcut: not true per-stroke order, that needs stroke data (KanjiVG). */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .kcell:hover .kcell__k > span:first-child {
-    animation: kana-write 0.7s cubic-bezier(0.65, 0, 0.35, 1);
-  }
-}
-
-@keyframes kana-write {
-  from { clip-path: polygon(0 0, 0 0, 0 0); }
-  60% { clip-path: polygon(0 0, 130% 0, 0 130%); }
-  to { clip-path: polygon(0 0, 260% 0, 0 260%); }
 }
 
 /* ── Writing (js/kana-brush.js): white paper, black ink ────────────── */
@@ -751,7 +758,7 @@ body[data-mode='words'] .typebox__in {
   cursor: crosshair;
 }
 
-.pad__btns { display: flex; gap: 10px; align-items: center; }
+.pad__btns { display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .pad__btns .chip { min-height: 44px; padding: 0 20px; }
 .pad__btns .chip:disabled { opacity: 0.4; }
 

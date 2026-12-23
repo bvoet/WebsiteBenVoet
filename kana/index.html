@@ -4,19 +4,19 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Kana — Ben Voet</title>
-  <meta name="description" content="Learn hiragana and katakana: a kana chart, an adaptive drill that brings back the ones you miss, and a scored quiz." />
+  <meta name="description" content="Learn hiragana and katakana: a kana chart that writes itself in stroke order, writing practice, an adaptive drill that brings back the ones you miss, and a scored quiz." />
   <meta name="theme-color" content="#000000" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%233a3a3c'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%232997ff'/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cg transform='translate(4 4)'%3E%3CclipPath id='s'%3E%3Cpath d='M0 0h24v2H0zM0 4h8.5v2H0zM15 4h9v2h-9zM0 8h24v2H0zM0 12h24v3H0zM0 16h8.5v3H0zM16 16h8v3h-8zM0 20h24v4H0z'/%3E%3C/clipPath%3E%3Cpath clip-path='url(%23s)' fill='%232997ff' d='M3 0h10.4c4.3 0 6.8 2.2 6.8 5.7 0 2.9-1.5 4.8-4.2 5.5 3.4.5 5.5 2.7 5.5 6.2 0 4.2-3 6.6-7.9 6.6H3z'/%3E%3C/g%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="../images/icons/apple-touch-icon.png" />
   <link rel="manifest" href="../site.webmanifest" />
   <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Noto+Sans+JP:wght@500&family=DotGothic16&display=swap" rel="stylesheet" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261223p" />
-  <script src="../js/site.js?v=20261223p"></script>
+  <link rel="stylesheet" href="../css/site.css?v=20261224c" />
+  <script src="../js/site.js?v=20261224c"></script>
   <link rel="stylesheet" href="../css/tools.css?v=20261222d" />
-  <link rel="stylesheet" href="../css/kana.css?v=20261223p" />
+  <link rel="stylesheet" href="../css/kana.css?v=20261224c" />
 </head>
 <body class="t-kana" data-mode="drill">
   <header class="site-bar">
@@ -25,6 +25,7 @@
       <h1 class="tbar__title">Kana</h1>
       <div class="seg-ctl" role="group" aria-label="Mode">
         <button type="button" data-set="mode" data-value="chart" aria-pressed="false">Chart</button>
+        <button type="button" data-set="mode" data-value="strokes" aria-pressed="false">Strokes</button>
         <button type="button" data-set="mode" data-value="drill" aria-pressed="true">Drill</button>
         <button type="button" data-set="mode" data-value="quiz" aria-pressed="false">Quiz</button>
         <button type="button" data-set="mode" data-value="words" aria-pressed="false">Words</button>
@@ -99,6 +100,7 @@
             <span class="pad__seal" id="pad-seal" lang="ja" aria-hidden="true">よし</span>
           </div>
           <div class="pad__btns">
+            <button type="button" class="chip" id="pad-show" hidden>Show me</button>
             <button type="button" class="chip" id="pad-undo" disabled>Undo</button>
             <button type="button" class="power-btn" id="pad-check">Compare</button>
             <button type="button" class="chip" id="pad-miss" hidden>Missed it</button>
@@ -159,6 +161,11 @@
 
   <footer class="tnotes">
     <div>
+      <h2>Strokes</h2>
+      <p>Learn to write each kana in its proper order. A new one you trace first, stroke by stroke, then write from memory; every stroke is checked for its order, direction and place. The ones you miss come back more often, and get traced again. In the chart, point at a kana or tap it to see it written.</p>
+      <p>Stroke data from <a href="https://kanjivg.tagaini.net">KanjiVG</a> by Ulrich Apel, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
+    </div>
+    <div>
       <h2>Drill</h2>
       <p>Never ends and serves the kana you miss more often. Each one moves up a box when you get it right and drops back to zero when you don't; the pips on the chart show where it stands.</p>
     </div>
@@ -168,7 +175,7 @@
     </div>
     <div>
       <h2>Write</h2>
-      <p>Set Answer to Write and brush the kana from memory. Compare lays the printed one under your ink and measures how well they match; you decide whether it counts. It looks at the shape, not the stroke order.</p>
+      <p>Set Answer to Write and brush the kana from memory. Compare lays the printed one under your ink and measures how well they match; you decide whether it counts. It looks at the shape; Strokes looks at the order.</p>
     </div>
     <div>
       <h2>Words</h2>
@@ -190,6 +197,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/kana.js?v=20261223p"></script>
+  <script type="module" src="../js/kana.js?v=20261224c"></script>
 </body>
 </html>

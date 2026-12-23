@@ -1,7 +1,8 @@
 // A sheet of paper and a brush: write a kana from memory, then lay the real one under it.
 // The brush is thick when it's slow and thin when it's quick, and a fast lift leaves a tail.
 // Strokes are kept in paper units (0..1), so they survive a resize. Nothing is recognised or
-// stored: compare() only measures how well the ink covers the printed shape.
+// stored: compare() only measures how well the ink covers the printed shape. js/kana-order.js
+// draws under and over the ink and takes every stroke as it's lifted (under, over, onStroke).
 
 const THICK = 0.078; // of the paper
 const THIN = 0.026;
@@ -13,6 +14,7 @@ export function createBrush(canvas, onInk) {
   let model = null; // { char, font, color, box } once it's shown
   let live = null;
   let S = 1;
+  const api = { under: null, over: null, onStroke: null, locked: false };
 
   const dab = (a, b) => {
     const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.004));
@@ -24,9 +26,15 @@ export function createBrush(canvas, onInk) {
     }
   };
 
+  const line = (s) => {
+    if (s.length) dab(s[0], s[0]);
+    for (let i = 1; i < s.length; i++) dab(s[i - 1], s[i]);
+  };
+
   function redraw() {
     S = canvas.width;
     ctx.clearRect(0, 0, S, S);
+    api.under?.(ctx, S);
     if (model) {
       const { char, font, color, box } = model;
       const g = glyph(char, font);
@@ -41,10 +49,9 @@ export function createBrush(canvas, onInk) {
     }
     ctx.globalAlpha = 1;
     ctx.fillStyle = INK;
-    for (const s of strokes) {
-      if (s.length) dab(s[0], s[0]);
-      for (let i = 1; i < s.length; i++) dab(s[i - 1], s[i]);
-    }
+    for (const s of strokes) line(s);
+    api.over?.(ctx, S);
+    ctx.fillStyle = INK; // for the stroke being written
   }
 
   const point = (e) => {
@@ -53,7 +60,7 @@ export function createBrush(canvas, onInk) {
   };
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button || live || model) return;
+    if (e.button || live || model || api.locked) return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
     const p = { ...point(e), w: THICK * 0.7 };
@@ -93,6 +100,7 @@ export function createBrush(canvas, onInk) {
       dab(b, end);
     }
     live = null;
+    api.onStroke?.(pts);
   };
   canvas.addEventListener('pointerup', lift);
   canvas.addEventListener('pointercancel', lift);
@@ -105,8 +113,11 @@ export function createBrush(canvas, onInk) {
     redraw();
   }).observe(canvas);
 
-  return {
-    get empty() { return !strokes.length; },
+  Object.assign(api, {
+    line,
+    redraw,
+    drop() { strokes.pop(); },
+    swap(i, pts) { strokes[i] = pts; },
     clear() { strokes = []; model = null; live = null; redraw(); onInk?.(false); },
     undo() { if (!model) { strokes.pop(); redraw(); onInk?.(strokes.length > 0); } },
     /** Lay the printed kana under the ink, at the ink's own size and place. Returns 0..100,
@@ -127,7 +138,8 @@ export function createBrush(canvas, onInk) {
       redraw();
       return compare(ink, b, char, font);
     },
-  };
+  });
+  return api;
 }
 
 // ── Measuring ──────────────────────────────────────────────────────────

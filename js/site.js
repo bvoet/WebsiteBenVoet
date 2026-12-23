@@ -14,6 +14,14 @@
   };
   const accent = () => getComputedStyle(document.body).getPropertyValue('--accent').trim();
 
+  // The big name on the landing page flies into the tool's bar only when it's the name you
+  // clicked: from a link in the bar, nothing on the page should move (css/site.css).
+  addEventListener('click', (e) => {
+    const link = e.target.closest?.('a[href]');
+    if (link) document.documentElement.classList.toggle('from-bar', !!link.closest('.site-bar'));
+  });
+  addEventListener('pageshow', () => document.documentElement.classList.remove('from-bar'));
+
   addEventListener('pageswap', () => {
     try {
       sessionStorage.setItem(KEY, accent());
