@@ -130,7 +130,13 @@ turntable). Don't bring those back.
   a tuner string tuned below standard hangs slack and pulls tight with a tremble; a right answer
   in Kana dissolves like ink in water into the next character. A seventh round (also Dec 23), things
   with weight: the landing's record can be thrown at the strings and rolls home; sand on the
-  tuner's ground jumps into a figure per string. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
+  tuner's ground jumps into a figure per string. An eighth round (also Dec 23), where a whole
+  thing moves as one, with weight and without loose particles: the name's six wires come along
+  down the landing page and become the walls of the tunnel of years; the big kana turns in
+  space and closes from the front; the record wall bends into a globe you can spin; Tone
+  Match's speaker pushes air that shakes the words nearest to it; another root slides the
+  notes along the neck and the strings bend with them; the cut between two champions is a tug
+  of war you can pull. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
   landing's phone drawings: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the
