@@ -15,6 +15,7 @@ import { waveIn } from './wave-in.js?v=20261224c';
 import { gearArt } from './gear-art.js?v=20261226a';
 import { apart, takeApart } from './gear-apart.js?v=20261226a';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
+import { createGlobe, globeSpots } from './record-globe.js?v=20261228a';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -1249,7 +1250,7 @@ function draw() {
     node.style.zIndex = 1000 - Math.round(a * 10);
     node.style.opacity = a > lim - 1 ? Math.max(0, lim - a) : 1;
   }
-  if (w) flow.style.height = `${flowH + (wallH - flowH) * w}px`;
+  if (w) flow.style.height = `${flowH + (wallH + (globeH - wallH) * clamp(b, 0, 1) - flowH) * w}px`;
   const idx = clamp(Math.round(pos), 0, n - 1);
   if (n && idx !== shown && !wallOn) {
     shown = idx;
@@ -1320,6 +1321,7 @@ function wireFlow() {
   // The flow leans slightly toward the cursor: the view's vanishing point follows it.
   if (!reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     flow.addEventListener('pointermove', (e) => {
+      if (ball) return;
       const r = flow.getBoundingClientRect();
       flow.style.perspectiveOrigin = `${(35 + 30 * (e.clientX - r.left) / r.width).toFixed(1)}% ${(35 + 30 * (e.clientY - r.top) / r.height).toFixed(1)}%`;
     });
@@ -1453,6 +1455,18 @@ let tiles = []; // the records in wall order
 let tile = 0; // px
 let lines = { starts: [], wide: true }; // where each line of covers starts, and whether they're columns
 let cur = -1; // the tile pointed at
+let ball = false; // the wall is bent into a globe (js/record-globe.js), b says how far
+let b = 0;
+let bAnim = null;
+let globeH = 0;
+let round = []; // the records in the globe's order
+const globe = createGlobe(flow, {
+  reduce,
+  draw: () => draw(),
+  ready: () => ball && b > 0.9,
+  picked: (i) => (i >= 0 ? caption(round[i]) : point(-1)),
+  open: (i) => openRecord(round[i], covers.get(round[i].id)),
+});
 const colours = new Map(); // release group → its colour
 const reading = new Map(); // release group → the promise of it
 const PAPER = { h: null, l: 0.91 }; // a record without a cover
@@ -1518,6 +1532,14 @@ function layWall() {
     node.style.setProperty('--o', `${cols > 1 ? (col / (cols - 1)) * 100 : 50}% ${rows > 1 ? (row / (rows - 1)) * 100 : 50}%`);
   });
   wallH = rows * tile;
+  // The same records on a globe that fits between the switch and the caption.
+  const spots = globeSpots(n);
+  const front = round[globe.sel];
+  round = wallOrder(order, colourOf, spots.lengths);
+  round.forEach((r, i) => { covers.get(r.id).gi = i; });
+  globeH = clamp(room, 300, Math.max(320, W * 0.96));
+  globe.lay(spots, globeH, flowH * 0.06 + cw / 2);
+  if (ball && front && round[globe.sel] !== front) globe.pick(round.indexOf(front));
 }
 
 // A cover on its way between the flow (x, z, turn) and its tile; the reds leave first.
@@ -1525,6 +1547,11 @@ function drawTile(node, x, z, turn, alpha, depth) {
   const u = clamp(w * 1.5 - (node.wi / tiles.length) * 0.5, 0, 1);
   const t = u * u * (3 - 2 * u);
   const k = 1 + ((tile - 2) / cw - 1) * t;
+  if (b) {
+    globe.place(node, node.gi, { x: x + (node.wx - x) * t, y: node.wy * t, z: z * (1 - t), turn: turn * (1 - t), k },
+      b, cw, alpha + (1 - alpha) * Math.min(1, t * 4));
+    return;
+  }
   node.style.visibility = node.hiddenForSheet ? 'hidden' : '';
   node.style.opacity = alpha + (1 - alpha) * Math.min(1, t * 4);
   node.style.zIndex = w === 1 ? 1 : depth;
@@ -1539,7 +1566,7 @@ function moveWall(to) {
     v: wAnim?.v || 0, response: 0.95, damping: 1,
     onUpdate: (x) => { w = clamp(x, 0, 1); if (w) draw(); },
     onDone: () => {
-      flow.classList.toggle('is-still', to === 1);
+      flow.classList.toggle('is-still', to === 1 && !ball && !b);
       if (to) return;
       flow.style.height = '';
       document.body.classList.remove('is-wall');
@@ -1550,19 +1577,53 @@ function moveWall(to) {
   if (reduce) flow.animate([{ opacity: 0 }, { opacity: 1 }], 250);
 }
 
+// Bends the wall into a globe, or flattens it again.
+function bend(to) {
+  bAnim?.stop();
+  flow.classList.remove('is-still');
+  flow.style.perspectiveOrigin = '';
+  globe.settle(b);
+  let pushed = !to;
+  bAnim = spring(b, to, {
+    v: bAnim?.v || 0, response: to ? 1.25 : 0.85, damping: 1,
+    onUpdate: (x) => {
+      b = clamp(x, 0, 1);
+      if (!pushed && b > 0.9) { pushed = true; globe.push(2.7); } // it comes in from the greens and runs on to the reds
+      if (w) draw();
+    },
+    onDone: () => {
+      if (!to && w === 1 && wallOn) flow.classList.add('is-still');
+      draw();
+    },
+  });
+}
+
 const wallTop = () => $('view').offsetTop - 52 - 12;
 
 function wallButtons() {
   $('v-shelf').setAttribute('aria-pressed', String(!wallOn));
-  $('v-colour').setAttribute('aria-pressed', String(wallOn));
+  $('v-colour').setAttribute('aria-pressed', String(wallOn && !ball));
+  $('v-globe').setAttribute('aria-pressed', String(wallOn && ball));
   if (wallOn) flow.removeAttribute('aria-roledescription');
   else flow.setAttribute('aria-roledescription', 'carousel');
-  flow.setAttribute('aria-label', wallOn ? 'Records by colour. Use the arrow keys to browse, Enter to bring one to the front and Escape to go back to the shelf.'
+  flow.setAttribute('aria-label', ball ? 'Records on a globe. Use the arrow keys to turn it, Enter to open the one in front and Escape to go back to the shelf.'
+    : wallOn ? 'Records by colour. Use the arrow keys to browse, Enter to bring one to the front and Escape to go back to the shelf.'
     : 'Records. Use the arrow keys to browse and Enter to open one.');
 }
 
-async function openWall() {
-  if (wallOn || !order.length) return;
+async function openWall(asBall) {
+  if (!order.length || (wallOn && ball === asBall)) return;
+  ball = asBall;
+  document.body.classList.toggle('is-globe', ball);
+  if (wallOn) { // from the one to the other
+    wallButtons();
+    point(-1);
+    if (w) {
+      bend(ball ? 1 : 0);
+      scrollTo({ top: wallTop(), behavior: reduce ? 'auto' : 'smooth' });
+    }
+    return;
+  }
   wallOn = true;
   wallButtons();
   anim?.stop();
@@ -1578,6 +1639,7 @@ async function openWall() {
   measure();
   layWall();
   point(-1);
+  if (ball) bend(1);
   moveWall(1);
   scrollTo({ top: wallTop(), behavior: reduce ? 'auto' : 'smooth' });
   if (!done) late.then(() => { if (wallOn) relayWall(); }); // covers that took longer find their place
@@ -1587,6 +1649,8 @@ async function openWall() {
 function foldWall(r) {
   if (!wallOn) return;
   wallOn = false;
+  ball = false;
+  document.body.classList.remove('is-globe');
   wallButtons();
   point(-1);
   if (r) pos = tgt = order.indexOf(r);
@@ -1594,7 +1658,8 @@ function foldWall(r) {
   if (!w) { draw(); return; }
   // From far down a tall wall: jump up to the flow and hold the tiles where they were on screen.
   const up = scrollY - wallTop();
-  if (up > 0) {
+  if (b) bend(0);
+  else if (up > 0) {
     for (const x of tiles) covers.get(x.id).wy -= up;
     scrollTo({ top: wallTop(), behavior: 'instant' });
   }
@@ -1612,6 +1677,7 @@ function relayWall() {
   const was = new Map([...covers].map(([id, node]) => [id, node.style.transform]));
   layWall();
   point(r ? tiles.indexOf(r) : -1);
+  if (ball && globe.sel < 0 && $('f-q').value.trim()) globe.pick(0); // what you searched for faces you
   if (!w) return;
   draw();
   if (reduce || w < 1) return;
@@ -1633,15 +1699,26 @@ function point(i) {
   if (i >= 0) {
     covers.get(tiles[i].id).classList.add('is-cur');
     caption(tiles[i]);
+  } else if (ball && globe.sel >= 0) {
+    caption(round[globe.sel]);
   } else if (tiles.length) {
-    $('cap-t').textContent = 'Pick a record to bring it forward';
+    $('cap-t').textContent = ball ? 'Give it a push, or pick a record' : 'Pick a record to bring it forward';
     $('cap-a').textContent = '';
   }
 }
 
 function wallKey(e) {
   if (e.key === 'Escape') { e.preventDefault(); foldWall(); return; }
-  if ((e.key === 'Enter' || e.key === ' ') && cur >= 0) { e.preventDefault(); foldWall(tiles[cur]); return; }
+  if (!ball && (e.key === 'Enter' || e.key === ' ') && cur >= 0) { e.preventDefault(); foldWall(tiles[cur]); return; }
+  if (ball) {
+    const i = globe.sel;
+    if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); openRecord(round[i], covers.get(round[i].id)); return; }
+    const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    globe.pick(globe.next(i, ...by));
+    return;
+  }
   const { starts, wide } = lines;
   const along = { [wide ? 'ArrowDown' : 'ArrowRight']: 1, [wide ? 'ArrowUp' : 'ArrowLeft']: -1 }[e.key];
   const across = { [wide ? 'ArrowRight' : 'ArrowDown']: 1, [wide ? 'ArrowLeft' : 'ArrowUp']: -1 }[e.key];
@@ -1661,19 +1738,20 @@ function wallKey(e) {
 
 function wireWall() {
   $('v-shelf').addEventListener('click', () => foldWall());
-  $('v-colour').addEventListener('click', openWall);
+  $('v-colour').addEventListener('click', () => openWall(false));
+  $('v-globe').addEventListener('click', () => openWall(true));
   // Only someone about to look at it loads every cover.
-  for (const type of ['pointerenter', 'focus']) $('v-colour').addEventListener(type, () => readColours(live(data.record)));
+  for (const type of ['pointerenter', 'focus']) for (const id of ['v-colour', 'v-globe']) $(id).addEventListener(type, () => readColours(live(data.record)));
   // Moves only: covers that fly or scroll under a still mouse aren't pointed at.
   flow.addEventListener('pointermove', (e) => {
-    if (!wallOn || w < 1 || e.pointerType !== 'mouse') return;
+    if (!wallOn || w < 1 || e.pointerType !== 'mouse' || e.buttons) return;
     const node = e.target.closest('.c');
     if (node && !node.falling) point(node.wi);
   });
   flow.addEventListener('pointerleave', (e) => { if (wallOn && e.pointerType === 'mouse') point(-1); });
   flow.addEventListener('click', (e) => {
     const node = e.target.closest('.c');
-    if (wallOn && w > 0.8 && node && !node.falling) foldWall(tiles[node.wi]);
+    if (wallOn && !ball && w > 0.8 && node && !node.falling) foldWall(tiles[node.wi]);
   });
 }
 
@@ -2311,7 +2389,8 @@ function wire() {
   // For checks: window.collectionLab.open(i) opens the i-th record of the flow.
   window.collectionLab = {
     get order() { return order; }, get pos() { return pos; }, goTo,
-    get wall() { return { on: wallOn, w, tiles, size: tile, cur }; },
+    get wall() { return { on: wallOn, w, tiles, size: tile, cur, ball, b, round }; },
+    globe,
     open: (i) => openRecord(order[i], covers.get(order[i].id)), close: () => closeSheet(),
     get apart() { return apart(); },
   };
