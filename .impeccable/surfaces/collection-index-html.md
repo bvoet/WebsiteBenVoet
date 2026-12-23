@@ -17,6 +17,8 @@ page, with each tool's own system colour in place of the red.
 - The hero element is the cover flow. Motion is spring-driven (damping ratio + response),
   interruptible, with momentum projection and rubber-banding; a record's cover morphs into
   its sheet and back. Section reveals happen once. Reduced motion: no springs, no spin.
+- The flow has one other state, By colour: every cover edge to edge as one wall, red round to
+  black, named in a strip at the foot of the window. The covers fly between the two.
 - Covers from the Cover Art Archive; a record without one gets a paper placeholder with
   its title, never an empty box.
 - Private fields (serials, notes, maintenance, problems) only appear signed in.

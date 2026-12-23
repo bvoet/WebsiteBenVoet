@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261223p" />
   <script src="../js/site.js?v=20261223p"></script>
-  <link rel="stylesheet" href="../css/collection.css?v=20261220a" />
+  <link rel="stylesheet" href="../css/collection.css?v=20261224b" />
 </head>
 <body class="t-collection">
   <header class="site-bar">
@@ -55,6 +55,12 @@
       </div>
     </header>
 
+    <div class="view" id="view" hidden>
+      <div class="seg-ctl" role="group" aria-label="How the records are laid out">
+        <button type="button" id="v-shelf" aria-pressed="true">Shelf</button>
+        <button type="button" id="v-colour" aria-pressed="false">By colour</button>
+      </div>
+    </div>
     <div class="flow" id="flow" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Records. Use the arrow keys to browse and Enter to open one."></div>
     <div class="cap" id="cap" aria-live="polite">
       <h2 class="cap__title" id="cap-t">&nbsp;</h2>
@@ -101,6 +107,6 @@
     <div id="sheet-body"></div>
   </div>
 
-  <script type="module" src="../js/collection.js?v=20261220a"></script>
+  <script type="module" src="../js/collection.js?v=20261224b"></script>
 </body>
 </html>

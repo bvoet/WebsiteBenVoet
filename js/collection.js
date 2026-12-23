@@ -10,6 +10,7 @@
 // Cover Art Archive.
 
 import { artistKey, bare, findGroup, kind, leadOf, mainArtist, plain, yearOf } from '../workers/collection/match.js?v=20261217c';
+import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -1054,6 +1055,7 @@ let order = []; // the records in the flow, in shelf order
 let pos = 0; // the flow's position, in records (fractional while moving)
 let tgt = 0;
 let anim = null;
+let flowH = 0;
 let cw = 0;
 let G = 0;
 let S = 0;
@@ -1119,10 +1121,11 @@ function coverEl(r) {
     const src = COVER(r.release_group_mbid);
     if (node.src === src) return;
     node.src = src;
-    const img = el('img', { src, alt: '', draggable: 'false', decoding: 'async' });
+    // crossorigin, so the colour wall can read the same download.
+    const img = el('img', { crossorigin: 'anonymous', src, alt: '', draggable: 'false', decoding: 'async' });
     img.addEventListener('error', placeholder, { once: true });
     art.replaceChildren(img);
-    refl.replaceChildren(el('img', { src, alt: '', draggable: 'false', decoding: 'async' }));
+    refl.replaceChildren(el('img', { crossorigin: 'anonymous', src, alt: '', draggable: 'false', decoding: 'async' }));
   };
   node.painted = false;
   return node;
@@ -1181,8 +1184,10 @@ function renderFlow(all) {
   flow.hidden = !n;
   $('scrub').hidden = n < 2;
   $('hint').hidden = !n;
+  $('view').hidden = all.length < 2;
   measure();
-  draw();
+  if (wallOn || w) relayWall();
+  else draw();
   if (!n) {
     $('cap-t').textContent = q ? 'Nothing on the shelf matches.' : loadFailed ? "Can't reach the collection right now." : all.length ? '' : 'No records yet.';
     $('cap-a').textContent = q ? `Nothing by that artist, title, label or genre: “${$('f-q').value.trim()}”.` : loadFailed ? 'Check the connection and try again.' : '';
@@ -1202,10 +1207,15 @@ function renderFlow(all) {
 }
 
 function measure() {
-  cw = Math.round(flow.clientHeight * 0.6);
+  const grown = flow.style.height; // the wall's; the covers are sized by the flow's own height
+  flow.style.height = '';
+  flowH = flow.clientHeight;
+  flow.style.height = grown;
+  cw = Math.round(flowH * 0.6);
   G = cw * 0.66;
   S = cw * 0.2;
   flow.style.setProperty('--cw', `${cw}px`);
+  flow.style.setProperty('--ct', `${flowH * 0.06}px`);
 }
 
 function draw() {
@@ -1216,18 +1226,20 @@ function draw() {
     if (node.falling) continue;
     const d = node.index - pos;
     const a = Math.abs(d);
-    if (a > lim) { node.style.visibility = 'hidden'; continue; }
-    if (!node.painted && a < lim + 1) { node.painted = true; node.paint(); }
+    if (a > lim && !w) { node.style.visibility = 'hidden'; continue; }
+    if (!node.painted && (w || a < lim + 1)) { node.painted = true; node.paint(); }
     node.style.visibility = node.hiddenForSheet ? 'hidden' : '';
     const s = Math.sign(d);
     const m = Math.min(a, 1);
-    const x = a < 1 ? d * G : s * (G + (a - 1) * S);
+    const x = a < 1 ? d * G : s * (G + (Math.min(a, lim) - 1) * S);
+    if (w) { drawTile(node, x, -m * 180, -s * m * 64, a > lim ? 0 : a > lim - 1 ? lim - a : 1, 1000 - Math.round(Math.min(a, 99) * 10)); continue; }
     node.style.transform = `translate3d(${x}px, 0, ${-m * 180}px) rotateY(${-s * m * 64}deg)`;
     node.style.zIndex = 1000 - Math.round(a * 10);
     node.style.opacity = a > lim - 1 ? Math.max(0, lim - a) : 1;
   }
+  if (w) flow.style.height = `${flowH + (wallH - flowH) * w}px`;
   const idx = clamp(Math.round(pos), 0, n - 1);
-  if (n && idx !== shown) {
+  if (n && idx !== shown && !wallOn) {
     shown = idx;
     caption(order[idx]);
   }
@@ -1302,9 +1314,9 @@ function wireFlow() {
     flow.addEventListener('pointerleave', () => { flow.style.perspectiveOrigin = ''; });
   }
   flow.addEventListener('pointerdown', (e) => {
-    if (e.button > 0) return;
-    anim?.stop();
     flow.classList.add('is-pointer');
+    if (e.button > 0 || wallOn) return;
+    anim?.stop();
     flow.setPointerCapture(e.pointerId);
     drag = { x0: e.clientX, p0: pos, hist: [[e.clientX, e.timeStamp]], moved: false, target: e.target.closest('.c') };
   });
@@ -1341,6 +1353,7 @@ function wireFlow() {
     settle(e.timeStamp - h.at(-1)[1] > 80 ? 0 : v);
   });
   flow.addEventListener('pointercancel', () => {
+    if (!drag) return;
     drag = null;
     flow.classList.remove('is-drag');
     settle();
@@ -1348,7 +1361,7 @@ function wireFlow() {
   let wheelT = 0;
   flow.addEventListener('wheel', (e) => {
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
-    if (!d || !order.length) return;
+    if (!d || !order.length || wallOn) return;
     e.preventDefault();
     anim?.stop();
     pos = clamp(pos + (d / S) * 0.6, -0.3, order.length - 0.7);
@@ -1360,6 +1373,7 @@ function wireFlow() {
     flow.classList.remove('is-pointer');
     const n = order.length;
     if (!n) return;
+    if (wallOn) { wallKey(e); return; }
     const step = { ArrowRight: 1, ArrowLeft: -1, PageDown: 5, PageUp: -5 }[e.key];
     if (step) {
       e.preventDefault();
@@ -1401,11 +1415,253 @@ function wireFlow() {
   sc.addEventListener('pointercancel', done);
 
   let resizeT = 0;
+  let width = innerWidth;
   addEventListener('resize', () => {
+    // A phone's address bar coming and going while you scroll down the wall changes nothing in it.
+    if (w && !lines.wide && innerWidth === width) return;
+    width = innerWidth;
     measure();
+    if (wallOn) layWall();
     draw();
     clearTimeout(resizeT);
     resizeT = setTimeout(ticks, 150);
+  });
+}
+
+// ── The colour wall ────────────────────────────────────────────────────
+// The same covers, flown out of the flow into one wall from red round to black. w goes from 0
+// (the flow) to 1 (the wall) on one spring, so it can be turned back halfway; draw() places
+// every cover between its two spots. Picking one folds the wall with that record in front.
+
+let wallOn = false;
+let w = 0;
+let wAnim = null;
+let wallH = 0;
+let tiles = []; // the records in wall order
+let tile = 0; // px
+let lines = { starts: [], wide: true }; // where each line of covers starts, and whether they're columns
+let cur = -1; // the tile pointed at
+const colours = new Map(); // release group → its colour
+const reading = new Map(); // release group → the promise of it
+const PAPER = { h: null, l: 0.91 }; // a record without a cover
+const colourOf = (r) => colours.get(r.release_group_mbid) || PAPER;
+
+const readColours = (records) => Promise.all(records.map(({ release_group_mbid: id }) => {
+  if (!id) return null;
+  if (!reading.has(id)) {
+    reading.set(id, (async () => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = COVER(id);
+      try {
+        await img.decode();
+        const N = 32;
+        const g = el('canvas', { width: N, height: N }).getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0, N, N);
+        colours.set(id, coverColour(g.getImageData(0, 0, N, N).data));
+      } catch { /* no cover: it hangs with the paper ones */ }
+    })());
+  }
+  return reading.get(id);
+}));
+
+// Works out the tiles: on a wide window the whole wall fits the screen and the colours run left
+// to right; on a tall one they run down the page.
+function layWall() {
+  const n = order.length;
+  const W = flow.clientWidth;
+  const top = flow.offsetTop - $('view').offsetTop;
+  const room = innerHeight - 52 - 12 - top - 60; // the bar, the switch and the caption's strip
+  const max = Math.min(cw, 220);
+  const wide = W > innerHeight;
+  let cols = Math.min(n, Math.max(Math.ceil(W / max), Math.floor(W / 72))); // on a phone, tiles a thumb can hit
+  let rows = Math.ceil(n / cols);
+  if (wide) {
+    // The most rows that fit, as long as they still fill the width; more on a low window, so
+    // the tiles stay large enough to hit.
+    rows = 1;
+    for (let r = 2; r <= n; r++) {
+      const size = W / Math.ceil(n / r);
+      if (size > max || (r * size > room && W / Math.ceil(n / rows) >= 56)) break;
+      rows = r;
+    }
+    cols = Math.ceil(n / rows);
+  }
+  tile = Math.min(max, W / cols);
+  // Columns share what's missing from the bottom row, so none is left with a single cover.
+  const lengths = wide ? Array.from({ length: cols }, (_, c) => Math.floor(n / cols) + (c < n % cols ? 1 : 0))
+    : Array.from({ length: rows }, (_, r) => Math.min(cols, n - r * cols));
+  const starts = lengths.map((_, k) => lengths.slice(0, k).reduce((a, b) => a + b, 0));
+  lines = { starts, wide };
+  tiles = wallOrder(order, colourOf, lengths);
+  const left = (W - cols * tile) / 2;
+  tiles.forEach((r, i) => {
+    const node = covers.get(r.id);
+    const line = starts.findLastIndex((s) => s <= i);
+    const [col, row] = wide ? [line, i - starts[line]] : [i - starts[line], line];
+    node.wi = i;
+    node.wx = left + (col + 0.5) * tile - W / 2;
+    node.wy = (row + 0.5) * tile - flowH * 0.06 - cw / 2;
+    // A lifted tile grows inward from the wall's edge.
+    node.style.setProperty('--o', `${cols > 1 ? (col / (cols - 1)) * 100 : 50}% ${rows > 1 ? (row / (rows - 1)) * 100 : 50}%`);
+  });
+  wallH = rows * tile;
+}
+
+// A cover on its way between the flow (x, z, turn) and its tile; the reds leave first.
+function drawTile(node, x, z, turn, alpha, depth) {
+  const u = clamp(w * 1.5 - (node.wi / tiles.length) * 0.5, 0, 1);
+  const t = u * u * (3 - 2 * u);
+  const k = 1 + ((tile - 2) / cw - 1) * t;
+  node.style.visibility = node.hiddenForSheet ? 'hidden' : '';
+  node.style.opacity = alpha + (1 - alpha) * Math.min(1, t * 4);
+  node.style.zIndex = w === 1 ? 1 : depth;
+  node.style.transform = w === 1 ? `translate(${node.wx}px, ${node.wy}px) scale(${k})`
+    : `translate3d(${x + (node.wx - x) * t}px, ${node.wy * t}px, ${z * (1 - t)}px) rotateY(${turn * (1 - t)}deg) scale(${k})`;
+}
+
+function moveWall(to) {
+  wAnim?.stop();
+  flow.classList.remove('is-still');
+  wAnim = spring(w, to, {
+    v: wAnim?.v || 0, response: 0.95, damping: 1,
+    onUpdate: (x) => { w = clamp(x, 0, 1); if (w) draw(); },
+    onDone: () => {
+      flow.classList.toggle('is-still', to === 1);
+      if (to) return;
+      flow.style.height = '';
+      document.body.classList.remove('is-wall');
+      draw();
+      ticks(); // the scrubber had no width while the wall was up
+    },
+  });
+  if (reduce) flow.animate([{ opacity: 0 }, { opacity: 1 }], 250);
+}
+
+const wallTop = () => $('view').offsetTop - 52 - 12;
+
+function wallButtons() {
+  $('v-shelf').setAttribute('aria-pressed', String(!wallOn));
+  $('v-colour').setAttribute('aria-pressed', String(wallOn));
+  if (wallOn) flow.removeAttribute('aria-roledescription');
+  else flow.setAttribute('aria-roledescription', 'carousel');
+  flow.setAttribute('aria-label', wallOn ? 'Records by colour. Use the arrow keys to browse, Enter to bring one to the front and Escape to go back to the shelf.'
+    : 'Records. Use the arrow keys to browse and Enter to open one.');
+}
+
+async function openWall() {
+  if (wallOn || !order.length) return;
+  wallOn = true;
+  wallButtons();
+  anim?.stop();
+  const all = live(data.record);
+  const late = readColours(all);
+  let done = false;
+  late.then(() => { done = true; });
+  const slow = setTimeout(() => { if (wallOn) { $('cap-t').textContent = 'Reading the colours…'; $('cap-a').textContent = '\u00a0'; } }, 250);
+  await Promise.race([late, sleep(3000)]);
+  clearTimeout(slow);
+  if (!wallOn) return;
+  document.body.classList.add('is-wall');
+  measure();
+  layWall();
+  point(-1);
+  moveWall(1);
+  scrollTo({ top: wallTop(), behavior: reduce ? 'auto' : 'smooth' });
+  if (!done) late.then(() => { if (wallOn) relayWall(); }); // covers that took longer find their place
+}
+
+/** Back to the flow, with record r in front if there is one. */
+function foldWall(r) {
+  if (!wallOn) return;
+  wallOn = false;
+  wallButtons();
+  point(-1);
+  if (r) pos = tgt = order.indexOf(r);
+  shown = -1;
+  if (!w) { draw(); return; }
+  // From far down a tall wall: jump up to the flow and hold the tiles where they were on screen.
+  const up = scrollY - wallTop();
+  if (up > 0) {
+    for (const x of tiles) covers.get(x.id).wy -= up;
+    scrollTo({ top: wallTop(), behavior: 'instant' });
+  }
+  draw();
+  moveWall(0);
+}
+
+// The wall changed while it's up (a search, a late cover): every tile glides to its new place.
+function relayWall() {
+  if (!order.length) { tiles = []; return; }
+  if (order.some((r) => r.release_group_mbid && !reading.has(r.release_group_mbid))) {
+    readColours(order).then(() => { if (wallOn) relayWall(); });
+  }
+  const r = tiles[cur];
+  const was = new Map([...covers].map(([id, node]) => [id, node.style.transform]));
+  layWall();
+  point(r ? tiles.indexOf(r) : -1);
+  if (!w) return;
+  draw();
+  if (reduce || w < 1) return;
+  for (const [id, node] of covers) {
+    const from = was.get(id);
+    if (from === node.style.transform) continue;
+    node.animate(from ? [{ transform: from }, { transform: node.style.transform }] : [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 450, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  }
+}
+
+// Lifts a tile and names it.
+function point(i) {
+  if (i === cur && i >= 0) return;
+  covers.get(tiles[cur]?.id)?.classList.remove('is-cur');
+  flow.querySelector('.is-cur')?.classList.remove('is-cur');
+  cur = i;
+  if (!wallOn) return;
+  if (i >= 0) {
+    covers.get(tiles[i].id).classList.add('is-cur');
+    caption(tiles[i]);
+  } else if (tiles.length) {
+    $('cap-t').textContent = 'Pick a record to bring it forward';
+    $('cap-a').textContent = '';
+  }
+}
+
+function wallKey(e) {
+  if (e.key === 'Escape') { e.preventDefault(); foldWall(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && cur >= 0) { e.preventDefault(); foldWall(tiles[cur]); return; }
+  const { starts, wide } = lines;
+  const along = { [wide ? 'ArrowDown' : 'ArrowRight']: 1, [wide ? 'ArrowUp' : 'ArrowLeft']: -1 }[e.key];
+  const across = { [wide ? 'ArrowRight' : 'ArrowDown']: 1, [wide ? 'ArrowLeft' : 'ArrowUp']: -1 }[e.key];
+  if (!along && !across && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault();
+  const last = tiles.length - 1;
+  let to = e.key === 'End' ? last : e.key === 'Home' || cur < 0 ? 0 : cur + (along || 0);
+  if (across && cur >= 0) {
+    const line = starts.findLastIndex((s) => s <= cur);
+    if (!(line + across in starts)) return;
+    to = Math.min(starts[line + across] + cur - starts[line], (starts[line + across + 1] ?? tiles.length) - 1);
+  }
+  if (to < 0 || to > last) return;
+  point(to);
+  covers.get(tiles[cur].id).scrollIntoView({ block: 'nearest', behavior: 'instant' });
+}
+
+function wireWall() {
+  $('v-shelf').addEventListener('click', () => foldWall());
+  $('v-colour').addEventListener('click', openWall);
+  // Only someone about to look at it loads every cover.
+  for (const type of ['pointerenter', 'focus']) $('v-colour').addEventListener(type, () => readColours(live(data.record)));
+  // Moves only: covers that fly or scroll under a still mouse aren't pointed at.
+  flow.addEventListener('pointermove', (e) => {
+    if (!wallOn || w < 1 || e.pointerType !== 'mouse') return;
+    const node = e.target.closest('.c');
+    if (node && !node.falling) point(node.wi);
+  });
+  flow.addEventListener('pointerleave', (e) => { if (wallOn && e.pointerType === 'mouse') point(-1); });
+  flow.addEventListener('click', (e) => {
+    const node = e.target.closest('.c');
+    if (wallOn && w > 0.8 && node && !node.falling) foldWall(tiles[node.wi]);
   });
 }
 
@@ -1485,6 +1741,11 @@ function showArtist(name) {
   }
   const i = order.findIndex((r) => shelf(r) === name);
   if (i < 0) return;
+  if (wallOn) {
+    foldWall(order[i]);
+    flow.focus({ preventScroll: true });
+    return;
+  }
   scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   setTimeout(() => goTo(i), reduce ? 0 : 250);
   flow.focus({ preventScroll: true });
@@ -1626,7 +1887,7 @@ function flyFrom(node) {
   fly?.remove();
   const img = node.querySelector('img');
   fly = el('div', { class: 'fly', 'aria-hidden': 'true' },
-    img ? el('img', { src: img.currentSrc || img.src, alt: '' }) : node.querySelector('.ph')?.cloneNode(true));
+    img ? el('img', { ...(img.crossOrigin && { crossorigin: img.crossOrigin }), src: img.currentSrc || img.src, alt: '' }) : node.querySelector('.ph')?.cloneNode(true));
   const slot = $('d-slot');
   fly.style.width = `${slot.offsetWidth}px`;
   fly.style.height = `${slot.offsetHeight}px`;
@@ -1831,7 +2092,7 @@ function discography(r) {
 function albumTile(title, year, coverId, rec, note = '', here = false) {
   const sq = el('span', { class: 'sq' });
   if (coverId) {
-    const img = el('img', { src: COVER(coverId), alt: '', loading: 'lazy', decoding: 'async' });
+    const img = el('img', { crossorigin: 'anonymous', src: COVER(coverId), alt: '', loading: 'lazy', decoding: 'async' });
     img.addEventListener('error', () => img.remove(), { once: true });
     sq.append(img);
   }
@@ -1919,6 +2180,7 @@ function render() {
 function wire() {
   document.body.append(el('datalist', { id: 'artist-names' }), el('datalist', { id: 'genres' }));
   wireFlow();
+  wireWall();
   wireSheet();
 
   $('sign-in').addEventListener('click', openLogin);
@@ -1979,6 +2241,7 @@ function wire() {
   // For checks: window.collectionLab.open(i) opens the i-th record of the flow.
   window.collectionLab = {
     get order() { return order; }, get pos() { return pos; }, goTo,
+    get wall() { return { on: wallOn, w, tiles, size: tile, cur }; },
     open: (i) => openRecord(order[i], covers.get(order[i].id)), close: () => closeSheet(),
   };
 }

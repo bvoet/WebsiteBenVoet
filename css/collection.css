@@ -79,7 +79,7 @@ a:hover { text-decoration: underline; }
 .flow:focus-visible { box-shadow: inset 0 0 0 2px var(--blue); border-radius: 0; }
 .flow.is-pointer:focus-visible { box-shadow: none; }
 .flow.is-drag { cursor: grabbing; }
-.c { position: absolute; left: 50%; top: 6%; width: var(--cw); height: var(--cw); margin-left: calc(var(--cw) / -2);
+.c { position: absolute; left: 50%; top: var(--ct, 6%); width: var(--cw); height: var(--cw); margin-left: calc(var(--cw) / -2);
   transform-style: preserve-3d; will-change: transform; }
 .c__art, .c__refl { position: absolute; left: 0; width: 100%; height: 100%; border-radius: 4px; overflow: hidden; background: #2c2c2e; }
 .c__art { top: 0; }
@@ -92,6 +92,27 @@ a:hover { text-decoration: underline; }
 .ph span { font-size: clamp(10px, 1vw, 13px); color: #6e6e73; }
 .c__tag { position: absolute; top: 8px; left: 8px; z-index: 1; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
   background: rgb(0 0 0 / 0.7); color: #fff; }
+
+/* The colour wall: the same covers as one wall, red round to black (js/collection.js). */
+.view { display: flex; justify-content: center; margin-top: 26px; }
+.view + .flow { margin-top: 20px; }
+.view .seg-ctl > button { min-height: 32px; padding: 0 16px; }
+.is-wall .flow { overflow: visible; overflow-x: clip; cursor: default; z-index: 1; }
+.is-wall .c { cursor: pointer; }
+.is-wall .c__refl { visibility: hidden; }
+.is-wall .c__tag, .is-wall .scrub, .is-wall .hint { display: none; }
+.flow.is-still .c { will-change: auto; transform-style: flat; }
+.flow.is-still .c__art { transform-origin: var(--o, 50% 50%); transition: scale 0.2s var(--ease); }
+.flow.is-still .c.is-cur { z-index: 2000 !important; }
+.flow.is-still .c.is-cur .c__art { scale: 1.35; }
+.flow.is-still:focus-visible { box-shadow: none; }
+.flow.is-still:not(.is-pointer):focus-visible .is-cur .c__art { outline: 8px solid var(--blue); }
+/* What you point at is named in a strip at the foot of the window. */
+.is-wall .cap { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: center; align-items: baseline; gap: 12px;
+  min-height: 0; margin: 0; padding: 16px 22px calc(16px + env(safe-area-inset-bottom)); background: var(--bg); }
+.is-wall .cap > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-wall .cap__title { font-size: 17px; }
+.is-wall .cap__meta:empty { display: none; }
 
 .cap { text-align: center; min-height: 82px; padding: 0 22px; margin-top: -4px; }
 .cap__title { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; }

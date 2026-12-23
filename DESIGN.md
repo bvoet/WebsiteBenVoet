@@ -114,7 +114,8 @@ turntable). Don't bring those back.
   facts arrive after the cover, the flow leans toward the cursor and searched-out records fall
   away. Dec 22: the tuner's strings run through their buttons and swing while their tone rings or
   you play them. A playing tab has a column of the accent running through it and each number
-  jumps as it's plucked; a stretched wave springs back when you let go. Dec 23: a strummed chord diagram's strings swing from the finger to the bridge,
+  jumps as it's plucked; a stretched wave springs back when you let go. The record covers fly out of
+  Collection's flow into one wall sorted by colour, and fold back around the one you pick. Dec 23: a strummed chord diagram's strings swing from the finger to the bridge,
   a bent string springs back, and a well-written kana gets a seal. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
   landing's phone drawings: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
