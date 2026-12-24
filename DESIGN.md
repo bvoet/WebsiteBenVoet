@@ -137,7 +137,9 @@ turntable). Don't bring those back.
   space and closes from the front; the record wall bends into a globe you can spin; Tone
   Match's speaker pushes air that shakes the words nearest to it; another root slides the
   notes along the neck and the strings bend with them; the cut between two champions is a tug
-  of war you can pull. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
+  of war you can pull. Dec 24: the landing's name is rubber, a letter pulled out of it stretches over
+  the page and snaps back past its place, and shaking the browser window swings everything on
+  the page but the bar. Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`, except the
   landing's phone drawings: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
   presses scale to 0.97. Springs where something is dragged or follows the pointer (the

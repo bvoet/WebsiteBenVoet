@@ -6,8 +6,12 @@
 // its colour, from the pointer outward. The full stop after the word is the record Ben is
 // listening to (js/now-playing.js); it rolls along the strings to the end of each word. Grab it
 // and throw it: it bends the strings, breaks through or bounces off, and rolls back to its place.
+// The letters are rubber (js/gum.js): take hold of one and pull, and it stretches over the page
+// until you let go. When the browser window is moved, all of it swings along (js/shake.js).
 // Sound is a Karplus-Strong pluck, off until the visitor turns it on (the button, or
 // pressing on the strings, which is playing them). Nothing loads or plays before that.
+
+import { gum } from './gum.js?v=20261230a';
 
 const box = document.getElementById('strings');
 if (box) {
@@ -31,7 +35,7 @@ if (box) {
   // A ringing string warms to a tool colour: Kana, Synth Lab, SongX, Tuner, Dylanchords, Fretboard.
   const HUE = [[255, 55, 95], [255, 159, 10], [255, 214, 10], [48, 209, 88], [100, 210, 255], [191, 90, 242]];
 
-  const strings = NOTES.map((f, i) => ({ i, f, y: 0, held: null, disp: 0, p: 0.5, amps: null, t0: 0, energy: 0 }));
+  const strings = NOTES.map((f, i) => ({ i, f, y: 0, held: null, disp: 0, p: 0.5, amps: null, t0: 0, energy: 0, sx: 0, sy: 0, vx: 0, vy: 0 }));
   let W = 0; // the canvas
   let H = 0;
   let X0 = 0; // where the page's column starts, and its width
@@ -57,6 +61,14 @@ if (box) {
   let toColor = INK;
   const stop = { x: 0, v: 0, to: 0, turn: 0, size: 0 }; // the record
   let ball = null; // the same record while it's in your hand or loose (see The record as a ball)
+
+  // The letters as rubber. Stretched, they reach outside their own canvas, so for as long as that
+  // takes everything is drawn on one the size of the window.
+  const rubber = gum();
+  const sheet = Object.assign(document.createElement('canvas'), { className: 'strings__sheet', hidden: true });
+  canvas.after(sheet);
+  const sheet2d = sheet.getContext('2d');
+  let swaying = false; // the window was moved (js/shake.js)
 
   const ROWS = 48; // samples per lane
   const family = getComputedStyle(document.body).fontFamily;
@@ -118,6 +130,8 @@ if (box) {
       vBot = new Float32Array(CW * 6);
       color = [...toColor];
       dropBall();
+      rubber.clear();
+      pull = null;
       stop.x = stop.to;
       stop.v = 0;
       settled = true;
@@ -195,12 +209,13 @@ if (box) {
   box.thin = (k) => {
     if (k === ink) return;
     ink = k;
+    if (pull) letGum(); // the letters go
     box.classList.toggle('is-loose', !k);
     wake();
   };
   box.wireAt = (i) => strings[i].y;
   box.wireSwing = (i, u, now) => shape(strings[i], u, now);
-  box.isRinging = () => strings.some((s) => s.amps || s.held);
+  box.isRinging = () => swaying || strings.some((s) => s.amps || s.held);
 
   const layout = () => {
     dpr = Math.min(2, devicePixelRatio || 1);
@@ -213,13 +228,15 @@ if (box) {
     CW = Math.round(col.width);
     lane = (H - 2 * PAD) / 6;
     push = Math.min(11, lane * 0.3);
+    rubber.size(lane * 1.5, lane * 1.3);
     stop.size = disc.offsetWidth;
     strings.forEach((s, i) => { s.y = PAD + (i + 0.5) * lane; });
     spell(word || box.dataset.word || NAME, word ? `#${toColor.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}` : box.dataset.color, 0, true);
   };
 
   // Displacement of string s at u (0..1 along it) at time now.
-  const shape = (s, u, now) => {
+  const shape = (s, u, now) => (s.sy ? s.sy * Math.sin(Math.PI * u) : 0) + swing(s, u, now);
+  const swing = (s, u, now) => {
     if (s.held) return s.disp * (u < s.p ? u / s.p : (1 - u) / (1 - s.p));
     if (!s.amps) return 0;
     const t = (now - s.t0) / 1000;
@@ -231,40 +248,114 @@ if (box) {
   };
 
   const bend = new Float32Array(NODES + 1);
+  const spot = [0, 0];
+
+  // Moved with the window, every string is dragged behind by its own weight and swings back:
+  // the letters along it, the string itself up and down.
+  function sway(dt) {
+    swaying = false;
+    for (const s of strings) {
+      const w = 26 - 2.2 * s.i; // rad/s, the thick ones slower
+      const n = Math.ceil(dt / 0.004);
+      const h = dt / n;
+      for (let i = 0; i < n; i++) {
+        s.vx += (-w * w * s.sx - 0.34 * w * s.vx) * h;
+        s.vy += (-w * w * s.sy - 0.34 * w * s.vy) * h;
+        s.sx += s.vx * h;
+        s.sy += s.vy * h;
+      }
+      if (Math.abs(s.sx) + Math.abs(s.sy) + (Math.abs(s.vx) + Math.abs(s.vy)) / 30 < 0.4) s.sx = s.sy = s.vx = s.vy = 0;
+      else swaying = true;
+    }
+  }
+
+  // The window moved by (dx, dy) px; (kx, ky) is how much its speed changed, in px/s.
+  box.jolt = (dx, dy, kx, ky, hard) => {
+    if (reduce) return;
+    const soft = (v, max) => max * Math.tanh(v / max);
+    for (const s of strings) {
+      const slack = 0.45 + 0.09 * s.i;
+      s.sx = soft(s.sx - dx * slack, lane * 2);
+      s.sy = soft(s.sy - dy * slack, lane * 0.55);
+    }
+    swaying = true;
+    if (hard && !ball && ink === 1) { // hard enough to knock the record loose
+      catchBall(null);
+      ball.vy = -Math.min(2200, 500 + Math.hypot(kx, ky) * 0.5);
+    }
+    if (ball && !ball.held) {
+      ball.vx = Math.max(-3200, Math.min(3200, ball.vx - kx * 0.8));
+      // Just over the top of the window and back, however long it's shaken.
+      const over = ball.sides.filter((side) => side === 'below').length; // strings it still has to break through
+      const up = Math.sqrt(2 * ball.g * Math.max(0, ball.rest + innerHeight * 0.12 + ball.y + over * lane * 2.1));
+      ball.vy = Math.max(-up, Math.min(3200, ball.vy - ky * 0.5));
+    }
+    wake();
+  };
 
   function draw(now) {
     const dt = (now - prev) / 1000;
     if (!settled) morph(Math.min(0.02, Math.max(0.001, dt)));
     prev = now;
+    const tick = Math.min(0.04, Math.max(0.001, dt));
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx2d.clearRect(0, 0, W, H);
-    if (ball) fly(Math.min(0.04, Math.max(0.001, dt)), now);
-    let busy = !settled || !!ball;
+    if (ball) fly(tick, now);
+    if (swaying) sway(tick);
+    if (rubber.busy) rubber.step(tick);
+    const gummy = rubber.busy;
+    const g = gummy ? sheet2d : ctx2d;
+    if (sheet.hidden === gummy) {
+      sheet.hidden = !gummy;
+      box.classList.toggle('is-stretched', gummy);
+    }
+    if (gummy) { // the sheet lies over the window, wherever the page is scrolled to
+      const r = canvas.getBoundingClientRect();
+      if (sheet.width !== canvas.width || sheet.height !== Math.round(innerHeight * dpr)) {
+        sheet.width = canvas.width;
+        sheet.height = Math.round(innerHeight * dpr);
+        sheet.style.width = `${W}px`;
+        sheet.style.height = `${innerHeight}px`;
+      }
+      sheet.style.transform = `translateY(${-r.top}px)`;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, sheet.width, sheet.height);
+      g.setTransform(dpr, 0, 0, dpr, 0, r.top * dpr);
+    }
+    let busy = !settled || !!ball || gummy || swaying;
     for (const s of strings) {
       if (s.amps) {
         s.energy = Math.abs(s.a0) * Math.exp(-((now - s.t0) / 1000) * 2.2);
         if (s.energy < 0.08) { s.amps = null; s.energy = 0; }
       }
       const glow = s.held ? Math.min(1, Math.abs(s.disp) / push) : Math.min(1, s.energy / push);
-      const live = !reduce && (s.held || s.amps);
+      const live = !reduce && (s.held || s.amps || s.sy);
       if (s.held || s.amps) busy = true;
       const rgb = HUE[s.i].map((c, k) => Math.round(color[k] + (c - color[k]) * glow)).join(' ');
       if (live) for (let n = 0; n <= NODES; n++) bend[n] = shape(s, n / NODES, now);
       const at = (x) => {
         if (!live) return s.y;
-        const f = (x / W) * NODES;
+        const f = Math.max(0, (x / W) * NODES);
         const n = Math.min(NODES - 1, Math.floor(f));
         return s.y + bend[n] + (bend[n + 1] - bend[n]) * (f - n);
       };
 
       // The bare string, edge to edge.
       const wire = new Path2D();
-      wire.moveTo(0, at(0));
-      if (live) for (let n = 1; n <= NODES; n++) wire.lineTo((n / NODES) * W, s.y + bend[n]);
-      else wire.lineTo(W, s.y);
-      ctx2d.strokeStyle = `rgb(${rgb} / ${0.4 + 0.6 * glow})`;
-      ctx2d.lineWidth = WIDTH[s.i];
-      ctx2d.stroke(wire);
+      if (gummy) {
+        // From far outside the window, so its ends are never pulled into view.
+        for (let x = -3 * W; x < 4 * W; x += x >= -5 && x < W ? 6 : W / 24) {
+          rubber.warp(x, at(Math.min(x, W)), spot);
+          wire.lineTo(spot[0], spot[1]);
+        }
+      } else {
+        wire.moveTo(0, at(0));
+        if (live) for (let n = 1; n <= NODES; n++) wire.lineTo((n / NODES) * W, s.y + bend[n]);
+        else wire.lineTo(W, s.y);
+      }
+      g.strokeStyle = `rgb(${rgb} / ${0.4 + 0.6 * glow})`;
+      g.lineWidth = WIDTH[s.i];
+      g.stroke(wire);
 
       // Its slice of the letters.
       const o = s.i * CW;
@@ -275,18 +366,35 @@ if (box) {
         const t = top[o + x];
         const b = bot[o + x];
         const same = x > 0 && x < CW - 1 && t === top[o + x - 1] && b === bot[o + x - 1] && t === top[o + x + 1] && b === bot[o + x + 1];
-        if (same && !(live && x % 10 === 0)) continue;
-        const y = at(X0 + x);
-        up.push(X0 + x, y + (t - 0.5) * T);
-        down.push(X0 + x, y + (b - 0.5) * T);
+        if (same && !((live || gummy) && x % (gummy ? 4 : 10) === 0)) continue;
+        const px = X0 + x + s.sx;
+        const y = at(px);
+        if (gummy) {
+          rubber.warp(px, y + (t - 0.5) * T, spot);
+          up.push(spot[0], spot[1]);
+          rubber.warp(px, y + (b - 0.5) * T, spot);
+          down.push(spot[0], spot[1]);
+          continue;
+        }
+        up.push(px, y + (t - 0.5) * T);
+        down.push(px, y + (b - 0.5) * T);
       }
-      ctx2d.beginPath();
-      for (let k = 0; k < up.length; k += 2) ctx2d.lineTo(up[k], up[k + 1]);
-      for (let k = down.length - 2; k >= 0; k -= 2) ctx2d.lineTo(down[k], down[k + 1]);
-      ctx2d.fillStyle = `rgb(${rgb})`;
-      ctx2d.fill();
+      g.beginPath();
+      for (let k = 0; k < up.length; k += 2) g.lineTo(up[k], up[k + 1]);
+      for (let k = down.length - 2; k >= 0; k -= 2) g.lineTo(down[k], down[k + 1]);
+      g.fillStyle = `rgb(${rgb})`;
+      g.fill();
     }
-    disc.style.transform = `translate(${stop.x.toFixed(1)}px, ${(ball ? ball.y : 0).toFixed(1)}px)`;
+    let dx = stop.x + (ball ? 0 : strings[5].sx);
+    let dy = ball ? ball.y : 0;
+    if (gummy && !ball) { // the record stands on the rubber
+      const r = stop.size / 2;
+      const y = H - PAD - lane * 0.18 - r;
+      rubber.warp(dx + r, y, spot);
+      dx = spot[0] - r;
+      dy = spot[1] - y;
+    }
+    disc.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
     discImg.style.rotate = `${(stop.turn % 360).toFixed(1)}deg`;
     raf = busy ? requestAnimationFrame(draw) : 0;
   }
@@ -417,14 +525,79 @@ if (box) {
     wake();
   };
 
+  // Is there a letter under this point? The slits between the strings and just beside it count too.
+  const onLetter = ({ x, y }) => {
+    if (ink < 1) return false;
+    const [a, b] = rubber.under(x, y);
+    const lane0 = Math.floor((b - PAD) / lane);
+    if (lane0 < -1 || lane0 > 6) return false;
+    const c = Math.round(a - X0);
+    const by = Math.round(lane * 0.4);
+    for (let i = Math.max(0, lane0 - 1); i <= Math.min(5, lane0 + 1); i++) {
+      for (let k = Math.max(0, c - by); k <= Math.min(CW - 1, c + by); k++) if (bot[i * CW + k] - top[i * CW + k] > 0.05) return true;
+    }
+    return false;
+  };
+
+  // A letter in your hand: { id, t (its tug), x, y, far, trail }. Under 6 px it was a tap after all.
+  let pull = null;
+  const stretch = (e) => {
+    const pt = local(e);
+    letGo();
+    pull = { id: e.pointerId, t: rubber.grab(pt.x, pt.y), x: e.clientX, y: e.clientY, far: false, trail: [[e.timeStamp, e.clientX, e.clientY]] };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('is-held');
+    wake();
+  };
+  const letGum = (e) => {
+    const { t, trail, far, id } = pull;
+    pull = null;
+    canvas.classList.remove('is-held');
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    const [t0, x0, y0] = trail[0];
+    const [t1, x1, y1] = trail.at(-1);
+    const s = Math.max(16, (e?.timeStamp ?? t1) - t0) / 1000;
+    const cap = (v) => Math.min(5000, Math.max(-5000, v));
+    rubber.drop(t, cap((x1 - x0) / s), cap((y1 - y0) / s));
+    if (reduce) rubber.clear(); // no wobble: it's simply back
+    else if (far) { // and the strings in it ring, loudest where it was held
+      const size = Math.hypot(t.px, t.py);
+      for (const st of strings) {
+        const share = 1 / (1 + ((st.y - t.y) / (lane * 2)) ** 2);
+        const hit = Math.min(1, size / (lane * 5)) * share;
+        setTimeout(() => {
+          if (st.held) return;
+          st.p = Math.min(0.92, Math.max(0.08, t.x / W));
+          release(st, push * hit * (t.py > 0 ? 1 : -1), 0.25 + 0.6 * hit, hit > 0.12);
+        }, (Math.abs(st.y - t.y) / lane) * 22);
+      }
+    }
+    wake();
+    return far;
+  };
+
   const letGo = () => {
     for (const s of strings) if (s.held && !s.held.ball) release(s, s.disp, 0, false);
     last = null;
   };
 
-  canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pull) {
+      // A finger that starts sideways on a letter pulls it; up or down is the page scrolling.
+      const across = tap?.letter && Math.abs(e.clientX - tap.x);
+      if (across > 8 && across > Math.abs(e.clientY - tap.y)) { tap = null; stretch(e); pull.far = true; } else move(e);
+      return;
+    }
+    if (e.pointerId !== pull.id) return;
+    const pt = local(e);
+    pull.t.hand = [pt.x, pt.y];
+    pull.trail.push([e.timeStamp, e.clientX, e.clientY]);
+    while (pull.trail.length > 2 && e.timeStamp - pull.trail[0][0] > 80) pull.trail.shift();
+    if (Math.hypot(e.clientX - pull.x, e.clientY - pull.y) > 6) pull.far = true;
+    wake();
+  });
   canvas.addEventListener('pointerleave', letGo);
-  canvas.addEventListener('pointercancel', letGo);
+  canvas.addEventListener('pointercancel', (e) => { tap = null; if (pull) letGum(e); letGo(); });
   const press = (e) => {
     if (!soundOn()) setSound(true); // pressing on the strings is playing them
     const pt = local(e);
@@ -439,10 +612,18 @@ if (box) {
   // A finger may only be scrolling the page past, so it plays on a tap, not on the way down.
   let tap = null;
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') press(e);
-    else tap = { x: e.clientX, y: e.clientY };
+    if (pull || e.button) return;
+    const letter = onLetter(local(e));
+    if (e.pointerType !== 'mouse') tap = { x: e.clientX, y: e.clientY, letter };
+    else if (letter) stretch(e);
+    else press(e);
   });
   canvas.addEventListener('pointerup', (e) => {
+    if (pull) {
+      if (e.pointerId === pull.id && !letGum(e)) press(e);
+      last = null; // the hand isn't on the strings yet
+      return;
+    }
     if (e.pointerType === 'mouse') return;
     if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) press(e);
     letGo();

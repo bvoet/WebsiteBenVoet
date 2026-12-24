@@ -140,6 +140,19 @@ main {
   cursor: grab;
 }
 
+.strings__neck.is-held { cursor: grabbing; }
+
+/* A letter pulled out of the name reaches over the whole window (js/strings.js): in front of the
+   tools, behind the bar. */
+.strings.is-stretched { z-index: 6; }
+
+.strings__sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
 /* On a phone they stay under the bar while the tools go by, and spell the one you're at. */
 @media (max-width: 899px) and (min-height: 500px) {
   .strings {
