@@ -6,7 +6,7 @@
 .shows { padding: clamp(28px, 5vw, 64px) max(22px, calc(50vw - 640px)) 0; }
 
 .shows__lead {
-  max-width: 24ch;
+  max-width: 28ch;
   margin: 0;
   font-size: clamp(30px, 4.6vw, 56px);
   font-weight: 700;

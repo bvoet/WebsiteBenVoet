@@ -80,8 +80,7 @@ turntable). Don't bring those back.
   colour) and `--on-accent`. The accent marks the tool's own instrument: lit LCD
   segments, the selected chip, the tile drawing on the landing page. Links, focus rings
   and generic primary actions are system blue `#2997ff`.
-  Concerts is the exception: an artist Ben saw more than once has a ticket colour of their own,
-  so you can find them on the wall.
+  Concerts is the exception: every venue has its own ticket colour, the way halls print their own.
 - **System type.** SF on Apple devices, Inter from Google Fonts elsewhere. Big titles
   are tight (-0.03 to -0.045em) and bold (700), never 800/900. Sentence case; no
   all-caps labels outside instrument displays. The one exception is the landing page's
@@ -161,7 +160,7 @@ multiples so the strings stay crisp.
 - **Landing (`index.html`):** "BEN VOET" made of six guitar strings, edge to edge, that you
   can strum. Point at a tool and the strings spell its name in its colour. The full stop is a
   record, what Ben's listening to, that rolls to the end of each word. Under it, one line
-  and what's playing on the left, the nine tools as big names in three columns on the right,
+  and what's playing on the left, the ten tools as big names in three columns on the right,
   all on the first screen. The column is the bar's and the tool pages' (1280px). On a phone the
   strings stick under the bar and spell the row you've scrolled to; each tool is a row with its
   line and drawing.

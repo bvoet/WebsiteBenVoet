@@ -1,11 +1,11 @@
 // Concerts (concerts/): every night Ben was there, as a ticket. The list comes from setlist.fm
 // through the Worker in workers/concerts/, which holds the API key.
-import { norm } from '../workers/collection/match.js?v=20261217c';
+import { artistKey, leadOf, norm } from '../workers/collection/match.js?v=20261217c';
 
 const WORKER_URL = 'https://benvoet-concerts.voetben.workers.dev';
 
-// Artists seen more than once, most seen first; everyone else has the page's own colour.
-const COLOURS = ['#ffd60a', '#30d158', '#ff9f0a', '#64d2ff', '#ff6482', '#da8fff', '#66d4cf', '#c69c6d'];
+// Every venue prints its own tickets: the one Ben went to most has the first colour.
+const COLOURS = ['#7d7aff', '#ffd60a', '#30d158', '#ff9f0a', '#64d2ff', '#ff6482', '#da8fff', '#66d4cf', '#f5f5f7', '#c69c6d'];
 const TEAR = 34; // px of pull before the stub comes off
 
 // Whose songs have a sheet on this site.
@@ -27,6 +27,14 @@ function el(tag, cls, text) {
 }
 
 // ── From setlists to nights ─────────────────────────────────────────────
+
+// setlist.fm calls it a cover when the name on the poster differs: Neil Young's own songs are,
+// with The Chrome Hearts. The same leader makes it their own.
+const leader = (name) => artistKey(leadOf(name) || name);
+const others = (song, show) => (song.cover && leader(song.cover) !== leader(show.artist) ? song.cover : '');
+
+// Brussels venues and towns come in two languages: 'Vorst / Forest'.
+const oneName = (s) => s.split(' / ')[0];
 
 const songsOf = (show) => show.sets.flatMap((s) => s.songs).filter((s) => !s.tape);
 
@@ -56,7 +64,7 @@ let colours = new Map();
 
 function fill(ticket, night, heading = 'span') {
   const [main, ...rest] = night.shows;
-  ticket.style.setProperty('--tk', colours.get(main.artist) || 'var(--accent)');
+  ticket.style.setProperty('--tk', colours.get(main.venue) || COLOURS[0]);
   const body = el('span', 'ticket__body');
   const name = el(heading, 'ticket__artist', main.artist || 'Unknown artist');
   body.append(name);
@@ -64,14 +72,14 @@ function fill(ticket, night, heading = 'span') {
     const names = rest.map((s) => s.artist).filter(Boolean);
     body.append(el('span', 'ticket__with', `with ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`));
   }
-  body.append(el('span', 'ticket__venue', [main.venue, main.city].filter(Boolean).join(', ')));
+  body.append(el('span', 'ticket__venue', [oneName(main.venue), oneName(main.city)].filter(Boolean).join(', ')));
 
   const bars = el('span', 'ticket__bars');
   bars.setAttribute('aria-hidden', 'true');
   let i = 0;
   main.sets.forEach((set, n) => {
     set.songs.filter((s) => !s.tape).forEach((song, first) => {
-      const bar = el('i', `${song.cover ? 'is-cover' : ''}${n && !first ? ' is-next' : ''}`);
+      const bar = el('i', `${others(song, main) ? 'is-cover' : ''}${n && !first ? ' is-next' : ''}`);
       bar.style.setProperty('--w', Math.min(8, Math.max(2, Math.round(song.name.length / 4))));
       bar.dataset.i = i++;
       bars.append(bar);
@@ -134,7 +142,7 @@ function draw(shows) {
   const nights = toNights(shows);
   const artists = tally(nights, (n) => n.shows.map((s) => s.artist));
   const venues = tally(nights, (n) => n.shows.map((s) => s.venue));
-  colours = new Map(artists.filter(([, n]) => n > 1).map(([a], i) => [a, COLOURS[i % COLOURS.length]]));
+  colours = new Map(tally(nights, (n) => [n.shows[0].venue]).map(([v], i) => [v, COLOURS[i % COLOURS.length]]));
 
   if (!nights.length) {
     $('lead').textContent = 'No concerts on setlist.fm yet.';
@@ -142,7 +150,11 @@ function draw(shows) {
   }
   const first = nights.findLast((n) => n.date)?.date.slice(0, 4);
   let lead = `${nights.length} ${nights.length === 1 ? 'night' : 'nights'}${first ? ` since ${first}` : ''}`;
-  if (venues[0]?.[1] > 1) lead += `, ${venues[0][1]} of them at ${venues[0][0]}`;
+  const [top, next] = venues;
+  if (top?.[1] > 1) {
+    lead += `, ${top[1]} of them at ${oneName(top[0])}`;
+    if (next?.[1] === top[1]) lead += ` and ${next[1]} at ${oneName(next[0])}`;
+  }
   lead += '.';
   if (artists[0]?.[1] > 1) lead += ` ${artists[0][0]} ${artists[0][1] === 2 ? 'twice' : `${artists[0][1]} times`}.`;
   $('lead').textContent = lead;
@@ -261,7 +273,7 @@ function setlist(show, next, named) {
         li.dataset.song = song.name;
         li.dataset.by = song.cover || show.artist;
       }
-      const note = [song.cover && `${song.cover} cover`, song.with && `with ${song.with}`, song.tape && 'from tape', song.info].filter(Boolean).join(', ');
+      const note = [others(song, show) && `by ${song.cover}`, song.with && `with ${song.with}`, song.tape && 'from tape', song.info].filter(Boolean).join(', ');
       if (note) li.append(' ', el('span', 'song__note', note));
       ol.append(li);
     }

@@ -3,7 +3,7 @@
 // and the bar's mark crossfades from the old tool's colour to the new one (css/site.css).
 // Loaded in every page's <head>, so pagereveal is heard before the first frame.
 (() => {
-  const TOOLS = ['lab', 'songx', 'dylanchords', 'tuner', 'fretboard', 'kana', 'lol', 'tone', 'collection'];
+  const TOOLS = ['lab', 'songx', 'dylanchords', 'tuner', 'fretboard', 'kana', 'lol', 'tone', 'collection', 'concerts'];
   const KEY = 'benvoet.accent';
   const toolOf = (url) => {
     try {

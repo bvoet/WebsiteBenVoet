@@ -695,6 +695,7 @@ body:has(.site-bar .tbar) {
   .site-bar__tools[popover]:popover-open a:nth-child(7) { animation-delay: 0.21s; }
   .site-bar__tools[popover]:popover-open a:nth-child(8) { animation-delay: 0.24s; }
   .site-bar__tools[popover]:popover-open a:nth-child(9) { animation-delay: 0.27s; }
+  .site-bar__tools[popover]:popover-open a:nth-child(10) { animation-delay: 0.3s; }
 }
 
 @keyframes menu-in {
@@ -730,6 +731,7 @@ body:has(.site-bar .tbar) {
 .t-tuner .tbar__title, .t-tuner .nav__title { view-transition-name: name-tuner; }
 .t-fret .tbar__title, .t-fret .nav__title { view-transition-name: name-fretboard; }
 .t-collection .tbar__title, .t-collection .nav__title { view-transition-name: name-collection; }
+.t-concerts .tbar__title, .t-concerts .nav__title { view-transition-name: name-concerts; }
 .t-kana .tbar__title, .t-kana .nav__title { view-transition-name: name-kana; }
 .t-lol .tbar__title, .t-lol .nav__title { view-transition-name: name-lol; }
 html.from-bar :is(.tool__name, .tbar__title, .nav__title) { view-transition-name: none !important; } /* js/site.js */
