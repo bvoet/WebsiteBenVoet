@@ -51,7 +51,8 @@ export default {
     } catch (err) {
       // key: refused (a wrong key, or setlist.fm blocks Cloudflare); user: no such name
       const error = { 401: 'key', 403: 'key', 404: 'user', 429: 'busy' }[err.status] || 'upstream';
-      return json(JSON.stringify({ error, detail: String(err.message || err).slice(0, 200) }), 502, cors);
+      // Only the status: setlist.fm's own message can repeat what's in the secrets.
+      return json(JSON.stringify({ error, status: err.status || 0 }), 502, cors);
     }
   },
 };
@@ -76,7 +77,7 @@ async function setlistfm(env, path, again = true) {
     return setlistfm(env, path, false);
   }
   if (!res.ok) {
-    const err = new Error(`setlist.fm ${res.status}: ${(await res.text()).replace(/\s+/g, ' ').slice(0, 150)}`);
+    const err = new Error(`setlist.fm ${res.status}`);
     err.status = res.status;
     throw err;
   }

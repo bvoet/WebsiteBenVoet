@@ -70,12 +70,11 @@ answer = (p) => { if (p === 2 && slow) { slow = false; return new Response('', {
 assert.equal((await (await get(w)).json()).concerts.length, 5);
 for (const [status, error] of [[403, 'key'], [404, 'user'], [429, 'busy'], [500, 'upstream']]) {
   w = await fresh();
-  answer = (p) => (p === 2 ? new Response('no', { status }) : page(p));
+  answer = (p) => (p === 2 ? new Response(`${env.SETLISTFM_KEY} ${env.SETLISTFM_USER} not found`, { status }) : page(p));
   r = await get(w);
   assert.equal(r.status, 502);
-  const body = await r.json();
-  assert.equal(body.error, error);
-  assert.ok(!body.concerts && !store.size && !body.detail.includes('K'));
+  assert.deepEqual(await r.json(), { error, status }); // nothing setlist.fm said: it can repeat a secret
+  assert.equal(store.size, 0);
 }
 answer = page;
 assert.equal((await get(w)).status, 200);

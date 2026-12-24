@@ -30,7 +30,7 @@ Redeploy with step 2 after changing `worker.js`; the secrets stay. Never commit 
 
 `{ "concerts": [{ id, date: "2019-07-05", artist, venue, city, country, tour, info, url, sets: [{ name, encore, songs: [{ name, cover, with, info, tape }] }] }] }`
 
-Errors are status 502 (500 for `setup`) with `{ error, detail }`:
+Errors are status 502 (500 for `setup`) with `{ error, status }` (setlist.fm's status):
 
 - `setup`: a secret is missing
 - `key`: setlist.fm refused (wrong key, or it blocks Cloudflare)

@@ -329,7 +329,7 @@ async function load() {
   try {
     const res = await fetch(WORKER_URL);
     const data = await res.json();
-    if (!res.ok) throw new Error(`${data.error}: ${data.detail || ''}`);
+    if (!res.ok) throw new Error(`${data.error} ${data.status || ''}`);
     draw(data.concerts);
   } catch (err) {
     console.warn('Concerts:', err.message);
