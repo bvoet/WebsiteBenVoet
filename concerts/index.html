@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Concerts — Ben Voet</title>
+  <meta name="description" content="Every concert Ben Voet went to, as a ticket with the setlist of that night. From setlist.fm." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cg transform='translate(4 4)'%3E%3CclipPath id='s'%3E%3Cpath d='M0 0h24v2H0zM0 4h8.5v2H0zM15 4h9v2h-9zM0 8h24v2H0zM0 12h24v3H0zM0 16h8.5v3H0zM16 16h8v3h-8zM0 20h24v4H0z'/%3E%3C/clipPath%3E%3Cpath clip-path='url(%23s)' fill='%232997ff' d='M3 0h10.4c4.3 0 6.8 2.2 6.8 5.7 0 2.9-1.5 4.8-4.2 5.5 3.4.5 5.5 2.7 5.5 6.2 0 4.2-3 6.6-7.9 6.6H3z'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="../images/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="../site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
+  <link rel="stylesheet" href="../css/site.css?v=20261231a" />
+  <script src="../js/site.js?v=20261224c"></script>
+  <script src="../js/six.js?v=20261225b"></script>
+  <link rel="stylesheet" href="../css/concerts.css?v=20261224a" />
+</head>
+<body class="t-concerts">
+  <header class="site-bar">
+    <a class="site-bar__home" href="../">Ben Voet</a>
+    <div class="tbar">
+      <h1 class="tbar__title">Concerts</h1>
+    </div>
+    <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
+    <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
+      <a href="../lab/">Synth Lab</a>
+      <a href="../songx/">SongX</a>
+      <a href="../dylanchords/">Dylanchords</a>
+      <a href="../tuner/">Tuner</a>
+      <a href="../fretboard/">Fretboard</a>
+      <a href="../kana/">Kana</a>
+      <a href="../lol/">Matchups</a>
+      <a href="../tone/">Tone Match</a>
+      <a href="../collection/">Collection</a>
+      <a href="./" aria-current="page">Concerts</a>
+    </nav>
+  </header>
+
+  <main class="shows">
+    <p class="shows__lead" id="lead" role="status">Getting the list from setlist.fm…</p>
+    <button class="shows__again" id="again" type="button" hidden>Try again</button>
+    <div id="nights"></div>
+    <noscript><p>The tickets need JavaScript.</p></noscript>
+  </main>
+
+  <dialog class="night" id="night" aria-labelledby="night-title">
+    <button class="night__close" id="close" type="button" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" /></svg></button>
+    <div id="night-body"></div>
+  </dialog>
+
+  <footer class="tnotes">
+    <div>
+      <h2>Tickets</h2>
+      <p>Click a ticket, or pull its stub off, for the setlist of that night. Artists I saw more than once have a colour of their own.</p>
+    </div>
+    <div>
+      <h2>The bars</h2>
+      <p>They are the setlist: a bar for every song, wider for a longer title, short for a cover. The encore stands apart.</p>
+    </div>
+    <div>
+      <h2>Chords</h2>
+      <p>Neil Young and Bob Dylan songs link to their sheet in <a href="../songx/">SongX</a> and <a href="../dylanchords/">Dylanchords</a>.</p>
+    </div>
+    <div>
+      <h2>Source</h2>
+      <p>Dates, venues and setlists come from <a href="https://www.setlist.fm/">setlist.fm</a>, written down by the people who were there.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="../js/concerts.js?v=20261224a"></script>
+</body>
+</html>

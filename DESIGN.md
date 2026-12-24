@@ -24,6 +24,7 @@ colors:
   accent-lol: "#ff453a"
   accent-tone: "#c69c6d"
   accent-collection: "#fa2d48"
+  accent-concerts: "#7d7aff"
 typography:
   display:
     fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, Hiragino Sans, Noto Sans JP, system-ui, sans-serif"
@@ -79,6 +80,8 @@ turntable). Don't bring those back.
   colour) and `--on-accent`. The accent marks the tool's own instrument: lit LCD
   segments, the selected chip, the tile drawing on the landing page. Links, focus rings
   and generic primary actions are system blue `#2997ff`.
+  Concerts is the exception: an artist Ben saw more than once has a ticket colour of their own,
+  so you can find them on the wall.
 - **System type.** SF on Apple devices, Inter from Google Fonts elsewhere. Big titles
   are tight (-0.03 to -0.045em) and bold (700), never 800/900. Sentence case; no
   all-caps labels outside instrument displays. The one exception is the landing page's

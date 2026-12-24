@@ -1,0 +1,264 @@
+/* Concerts (concerts/): a wall of tickets, one per night, and the setlist behind each. On top of
+   site.css. Drawn by js/concerts.js. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+.shows { padding: clamp(28px, 5vw, 64px) max(22px, calc(50vw - 640px)) 0; }
+
+.shows__lead {
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(30px, 4.6vw, 56px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.shows__again {
+  min-height: 44px;
+  margin-top: 22px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 980px;
+  background: var(--blue);
+  color: #000;
+  font: 600 15px var(--font);
+  cursor: pointer;
+}
+
+/* ── A year of tickets ─────────────────────────────────────────────── */
+
+.year {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  margin-top: clamp(40px, 5vw, 60px);
+}
+
+.year__no {
+  position: sticky;
+  top: calc(var(--bar-space) + 20px);
+  align-self: start;
+  margin: 0;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.year__tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── A ticket ──────────────────────────────────────────────────────── */
+
+.ticket {
+  --hole: 2.6px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  width: 100%;
+  height: 100%;
+  min-height: 156px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: #000;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+
+button.ticket { cursor: pointer; }
+
+/* Both halves have half the holes, so torn apart they show the bitten edge. */
+.ticket__body,
+.ticket__stub {
+  background: var(--tk);
+  -webkit-mask: radial-gradient(circle at var(--edge) 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.6px)) 0 0 / 100% 11px repeat round;
+  mask: radial-gradient(circle at var(--edge) 50%, #0000 var(--hole), #000 calc(var(--hole) + 0.6px)) 0 0 / 100% 11px repeat round;
+}
+
+.ticket__body {
+  --edge: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 18px;
+  border-radius: 14px 0 0 14px;
+}
+
+.ticket__stub {
+  --edge: 0%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0 14px 14px 0;
+  transform-origin: 0 100%;
+  transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  font-variant-numeric: tabular-nums;
+}
+
+button .ticket__stub { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.is-held .ticket__stub { transition: none; cursor: grabbing; }
+.ticket.is-held { z-index: 3; }
+.ticket.is-open { visibility: hidden; }
+
+.ticket__artist {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  padding-bottom: 2px;
+}
+
+.ticket__with,
+.ticket__venue { font-size: 13px; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
+.ticket__with { margin-top: 3px; }
+.ticket__venue { margin: 5px 0 16px; }
+
+.ticket__day { font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
+.ticket__month { margin-top: 2px; font-size: 15px; font-weight: 600; }
+.ticket__year { font-size: 13px; font-weight: 500; }
+
+/* The setlist: a bar per song. */
+.ticket__bars {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  height: 24px;
+  margin-top: auto;
+}
+
+.ticket__bars i {
+  flex: 0 1 calc(var(--w) * var(--u, 1) * 1px);
+  min-width: 0;
+  height: 100%;
+  background: #000;
+  transition: opacity 0.15s;
+}
+.ticket__bars .is-cover { height: 55%; }
+.ticket__bars .is-next { margin-left: 8px; }
+.ticket__bars.has-lit i:not(.is-lit) { opacity: 0.28; }
+
+@media (hover: hover) and (pointer: fine) {
+  button.ticket:not(.is-held):hover .ticket__stub { transform: rotate(3deg); }
+}
+button.ticket:not(.is-held):active .ticket__stub { transform: rotate(5deg); }
+
+/* ── One night ─────────────────────────────────────────────────────── */
+
+.night {
+  width: min(860px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: clamp(56px, 9vh, 96px) 22px 64px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  background: #000;
+  color: var(--ink);
+}
+.night::backdrop { background: #000; }
+html:has(.night[open]) { overflow: hidden; }
+html:has(.night[open]) .site-bar { view-transition-name: none; } /* or it flies over the night */
+
+.night__close {
+  position: fixed;
+  top: 14px;
+  right: max(14px, calc(50vw - 430px));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper-2);
+  cursor: pointer;
+}
+.night__close svg { width: 13px; height: 13px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+
+.ticket--big {
+  --hole: 3.6px;
+  --u: 2;
+  grid-template-columns: minmax(0, 1fr) clamp(92px, 20vw, 150px);
+  width: calc(100% - 34px); /* room for the stub, which lies turned */
+  height: auto;
+  min-height: clamp(190px, 34vw, 270px);
+}
+.ticket--big .ticket__body,
+.ticket--big .ticket__stub { -webkit-mask-size: 100% 15px; mask-size: 100% 15px; }
+.ticket--big .ticket__body { padding: clamp(18px, 3vw, 30px); }
+.ticket--big .ticket__stub { transform: translate(10px, 14px) rotate(6deg); }
+.ticket--big .ticket__artist { -webkit-line-clamp: 4; font-size: clamp(30px, 6.4vw, 60px); line-height: 1; letter-spacing: -0.045em; padding-bottom: 0.18em; }
+.ticket--big .ticket__with,
+.ticket--big .ticket__venue { font-size: clamp(14px, 2vw, 18px); }
+.ticket--big .ticket__venue { margin-bottom: 22px; }
+.ticket--big .ticket__bars { height: clamp(32px, 6vw, 48px); }
+.ticket--big .ticket__day { font-size: clamp(44px, 9vw, 76px); }
+.ticket--big .ticket__month { font-size: clamp(17px, 2.6vw, 22px); }
+.ticket--big .ticket__year { font-size: clamp(14px, 2vw, 17px); }
+
+.night__lists { display: grid; gap: 48px; margin-top: 48px; }
+
+.setlist__artist { margin: 0 0 6px; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.setlist__about { max-width: 60ch; margin: 0 0 14px; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.setlist__set { margin: 22px 0 4px; font-size: 15px; font-weight: 600; }
+
+.setlist ol { margin: 0; padding: 0 0 0 2.1em; font-variant-numeric: tabular-nums; }
+.setlist li { padding: 7px 0; font-size: 19px; line-height: 1.3; letter-spacing: -0.015em; }
+.setlist li::marker { color: var(--faint); font-size: 14px; }
+.setlist .is-tape { list-style: none; color: var(--muted); counter-increment: list-item 0; }
+.setlist li.is-lit .song__name { color: var(--accent); }
+.song__name { font-weight: 600; overflow-wrap: anywhere; }
+.song__note { color: var(--muted); font-size: 15px; }
+.song__chords { margin-left: 6px; padding: 6px 0; font-size: 15px; }
+.song__chords, .setlist__source { color: var(--blue); text-decoration: none; }
+.setlist__source { display: inline-block; margin-top: 14px; padding: 8px 0; font-size: 15px; }
+@media (hover: hover) and (pointer: fine) {
+  .song__chords:hover, .setlist__source:hover { text-decoration: underline; }
+}
+
+@media (max-width: 760px) {
+  .year { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .year__no { position: static; }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────── */
+
+::view-transition-group(ticket) { z-index: 2; animation-duration: 0.6s; }
+::view-transition-group(stub) { z-index: 3; animation-duration: 0.75s; }
+/* The small ticket fills the big one's box on the way, instead of keeping its own shape under it. */
+::view-transition-old(ticket), ::view-transition-new(ticket),
+::view-transition-old(stub), ::view-transition-new(stub) { height: 100%; animation-duration: 0.2s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .year__tickets > li { opacity: 0; transform: translateY(28px); }
+  .year__tickets > .is-in {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.5s, transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
+    transition-delay: calc(min(var(--i), 8) * 50ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket__stub { transition: none; }
+}

@@ -59,6 +59,7 @@
 .t-lol { --accent: #ff453a; --on-accent: #fff; --lit: #ff453a; }
 .t-tone { --accent: #c69c6d; --on-accent: #000; --lit: #e0b07a; }
 .t-collection { --accent: #fa2d48; --on-accent: #fff; --lit: #fa2d48; }
+.t-concerts { --accent: #7d7aff; --on-accent: #000; --lit: #7d7aff; }
 
 /* Derived on body, not :root, so they follow body's --accent. */
 body {
