@@ -30,7 +30,7 @@ if (box) {
   const VIS = [12, 11, 10, 9, 8, 7]; // drawn frequency, Hz: slow enough to see
   const MODES = 12;
   const PAD = 28; // px above and below the letters, room to swing
-  const FILL = [0.84, 0.86, 0.88, 0.9, 0.91, 0.92]; // how much of its lane each string's letters fill: close together, a hair's gap between them
+  const GAP = 0.035; // the black line between two strings' letters, as a share of the lane, never under 1px
   const NODES = 72; // points a swinging string is worked out at
   // A ringing string warms to a tool colour: Kana, Synth Lab, Songbook, Tuner, Dylan's blue, Fretboard.
   const HUE = [[255, 55, 95], [255, 159, 10], [255, 214, 10], [48, 209, 88], [100, 210, 255], [191, 90, 242]];
@@ -41,6 +41,7 @@ if (box) {
   let X0 = 0; // where the page's column starts, and its width
   let CW = 0;
   let lane = 0; // one string's share of the letters' height
+  let thick = 0; // how tall a string's letters are in its lane
   let push = 11; // px a string is pushed before it slips off
   let dpr = 1;
   let raf = 0;
@@ -192,7 +193,7 @@ if (box) {
       return s;
     };
     return {
-      x: X0 + canvas.getBoundingClientRect().left, step, T: FILL.map((f) => f * lane), color: `rgb(${color.map(Math.round).join(' ')})`,
+      x: X0 + canvas.getBoundingClientRect().left, step, T: strings.map(() => thick), color: `rgb(${color.map(Math.round).join(' ')})`,
       top: strings.map((s) => row(top, s.i)), bot: strings.map((s) => row(bot, s.i)),
     };
   };
@@ -227,6 +228,7 @@ if (box) {
     X0 = Math.round(col.left - canvas.getBoundingClientRect().left);
     CW = Math.round(col.width);
     lane = (H - 2 * PAD) / 6;
+    thick = lane - Math.max(1, lane * GAP);
     push = Math.min(11, lane * 0.3);
     rubber.size(lane * 1.5, lane * 1.3);
     stop.size = disc.offsetWidth;
@@ -359,7 +361,7 @@ if (box) {
 
       // Its slice of the letters.
       const o = s.i * CW;
-      const T = lane * FILL[s.i] * ink;
+      const T = thick * ink;
       const up = [];
       const down = [];
       for (let x = 0; x < CW; x++) {
