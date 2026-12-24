@@ -30,9 +30,9 @@ if (box) {
   const VIS = [12, 11, 10, 9, 8, 7]; // drawn frequency, Hz: slow enough to see
   const MODES = 12;
   const PAD = 28; // px above and below the letters, room to swing
-  const FILL = [0.58, 0.64, 0.7, 0.77, 0.84, 0.92]; // how much of its lane each string's letters fill: thin to thick, like the mark
+  const FILL = [0.84, 0.86, 0.88, 0.9, 0.91, 0.92]; // how much of its lane each string's letters fill: close together, a hair's gap between them
   const NODES = 72; // points a swinging string is worked out at
-  // A ringing string warms to a tool colour: Kana, Synth Lab, SongX, Tuner, Dylanchords, Fretboard.
+  // A ringing string warms to a tool colour: Kana, Synth Lab, Songbook, Tuner, Dylan's blue, Fretboard.
   const HUE = [[255, 55, 95], [255, 159, 10], [255, 214, 10], [48, 209, 88], [100, 210, 255], [191, 90, 242]];
 
   const strings = NOTES.map((f, i) => ({ i, f, y: 0, held: null, disp: 0, p: 0.5, amps: null, t0: 0, energy: 0, sx: 0, sy: 0, vx: 0, vy: 0 }));
