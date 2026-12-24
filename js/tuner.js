@@ -41,7 +41,7 @@ function loadSettings() {
     if (Number.isInteger(s.a4) && s.a4 >= A4_MIN && s.a4 <= A4_MAX) state.a4 = s.a4;
     if (s.tuning === 'chromatic' || parseTuning(s.tuning)) state.tuningId = s.tuning;
   } catch { /* storage blocked or corrupt */ }
-  // A ?tuning= link (e.g. from SongX) wins over the saved one.
+  // A ?tuning= link (e.g. from the songbook) wins over the saved one.
   const fromUrl = new URLSearchParams(location.search).get('tuning');
   if (fromUrl && parseTuning(fromUrl)) state.tuningId = fromUrl;
   state.tuning = state.tuningId === 'chromatic' ? null : parseTuning(state.tuningId);

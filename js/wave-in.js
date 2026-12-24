@@ -1,8 +1,8 @@
 // A grid's tiles come in as a wave: the rows in view when it appears, and every row after that
 // as it's scrolled to. Within a row they follow each other from left to right. Tiles wait
 // without .is-in; --i is a tile's place in its wave. The page's CSS has the move itself.
-// Used by js/songbook.js (css/songbook.css), js/lol.js (css/lol.css), js/collection.js
-// (css/collection.css) and js/kana.js, whose tiles write themselves: seen(tile, place).
+// Used by js/songbook.js (css/songbook.css), js/collection.js (css/collection.css)
+// and js/kana.js, whose tiles write themselves: seen(tile, place).
 
 /** Returns the observer; disconnect it when the grid is thrown away. */
 export function waveIn(grid, seen) {

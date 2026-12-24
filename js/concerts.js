@@ -322,7 +322,7 @@ async function chords(night, lists) {
       const id = ids.get(norm(li.dataset.song));
       if (!id) continue;
       const a = el('a', 'song__chords', 'Chords');
-      a.href = `../${path}/?song=${id}`;
+      a.href = `../songbook/?song=${id}`;
       a.setAttribute('aria-label', `Chords of ${li.dataset.song}`);
       li.append(' ', a);
     }

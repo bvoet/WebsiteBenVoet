@@ -1,6 +1,6 @@
 // The six strings run through the whole site. Click a tool's name on the landing page and the
 // strings that spell it pull straight and become the strings of that page: the fretboard's
-// neck, the tuner's six keys, a chord diagram in the songbooks, the line on Synth Lab's
+// neck, the tuner's six keys, a chord diagram in the songbook, the line on Synth Lab's
 // display. Where a page has none in view they wind up into the B in the bar, which is made of
 // six strings too. On the way back they swing out again and spell Ben's name. A link in the bar
 // does the same, from the landing page and from one tool straight to the next.
@@ -41,7 +41,7 @@
       const s = getComputedStyle(el);
       return hline(el.getBoundingClientRect(), parseFloat(s.strokeWidth) || 1, s.stroke);
     }),
-    // The songbooks' diagram.
+    // The songbook's diagram.
     () => [...document.querySelectorAll('.book-head__chord .string')].reverse().map((el) => {
       const m = el.getScreenCTM();
       const s = getComputedStyle(el);

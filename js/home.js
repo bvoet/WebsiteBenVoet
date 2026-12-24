@@ -24,7 +24,7 @@ for (const el of document.querySelectorAll('.tool__art :is(path, circle, rect, l
 // In the preview, a drawing draws itself each time its tool comes up.
 const drawIn = (svg) => {
   if (reduce) return;
-  svg.querySelectorAll(':is(path, circle, rect, line):not(.dot, .scope__trace, .trace)').forEach((el, k) => {
+  svg.querySelectorAll(':is(path, circle, rect, line):not(.dot, .scope__trace)').forEach((el, k) => {
     el.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], {
       duration: 700, delay: k * 60, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'backwards',
     });

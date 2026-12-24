@@ -7,8 +7,6 @@ index.html                  landing page; forwards old root share links (#fm2=..
 lab/index.html              Synth Lab page skeleton: header, top bar, empty panel, keyboard, sequencer slot
 css/home.css                landing page styling (same palette as the lab)
 css/themes.css              landing page themes: Win 95, Terminal, Vapor (default = studio look in home.css)
-lol/index.html              top lane matchup cheat sheet (Olaf / Illaoi), not part of Synth Lab
-css/lol.css                 matchup page styling
 tuner/index.html            TU-6 guitar tuner (mic → autocorrelation pitch detection)
 fretboard/index.html        FB-8 fretboard explorer (scales/chords on the neck, plays through Synth Lab synths)
 css/tools.css               shared base for tuner/ and fretboard/ (rack-unit look, controls)
@@ -16,7 +14,6 @@ css/tuner.css, fretboard.css  page-specific styling
 css/synthlab.css            all lab styling; design tokens live on :root
 js/
   home.js                   landing page LCD animation (visual only, no audio)
-  lol.js, lol-data.js       matchup page: search/grid/detail UI and the matchup data
   music.js                  note names, guitar tunings (with octaves), interval-based spelling
   tuner.js                  tuner: mic input, needle meter, reference tones
   pitch.js                  autocorrelation pitch detection (tuner)

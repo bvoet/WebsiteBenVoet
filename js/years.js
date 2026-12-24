@@ -2,7 +2,7 @@
 // The section is tall and its stage sticks; scrolling through it flies from 1962 to 2024. Every
 // album hangs in the tunnel at the depth of its year, Neil Young's on the left wall and Bob
 // Dylan's on the right, and comes past as the year at the far end reaches it.
-// Data and covers are the songbooks' own (albums.json, self-hosted thumbnails), loaded when
+// Data and covers are the songbook's own (albums.json, self-hosted thumbnails), loaded when
 // the section comes near. With reduced motion they're plain rows you scroll sideways.
 
 const box = document.getElementById('years');
@@ -39,7 +39,7 @@ if (box) {
     for (const a of lane.albums) {
       const link = document.createElement('a');
       link.className = 'lane__cover';
-      link.href = `${lane.dir}/?album=${slug(a.name)}`;
+      link.href = `songbook/?album=${slug(a.name)}`;
       link.tabIndex = -1; // the artist link reaches the book; 117 tab stops would not help
       link.title = `${a.name} (${a.y})`;
       const src = lane.cover(a);

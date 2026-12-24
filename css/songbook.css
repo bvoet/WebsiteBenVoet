@@ -1,7 +1,7 @@
 /* ───────────────────────────────────────────────────────────────────────
-   The two songbooks, SongX (songx/) and Dylanchords (dylanchords/).
-   Loads after css/site.css and css/tools.css. body.t-songx or
-   body.t-dylanchords sets the album colour.
+   The songbook (songbook/): Neil Young and Bob Dylan.
+   Loads after css/site.css and css/tools.css. body[data-artist] sets the
+   colour (css/site.css): the artist picked, or whose album is open.
 
    An album opens like the insert inside its sleeve: the sleeve and its
    tracklist on the left, the song's sheet beside it. body.is-insert means
@@ -280,6 +280,12 @@ button {
   text-wrap: balance;
 }
 
+.cover-artist {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+}
+
 .cover-meta {
   display: block;
   margin-top: 2px;
@@ -403,6 +409,18 @@ button {
 
 .song-link:focus-visible {
   outline-offset: -2px;
+}
+
+.song-who {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.song-who + .song-tag {
+  margin-left: 0;
 }
 
 .song-tag {

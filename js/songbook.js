@@ -1,19 +1,48 @@
-// Chords, tabs and tunings for a songbook (SongX, Dylanchords): the overview of album covers, an
-// open album and the song sheet. Each book's own script passes its names, filters and chord library
-// to start(); the two index.html files share one structure.
+// The songbook (songbook/): chords, tabs and tunings of Neil Young and Bob Dylan, together or one of
+// them. The overview of album covers, an open album and the song sheet. The two books keep their own
+// data, covers and chord library (songx/, dylanchords/); BOOKS says where they are.
 import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js?v=20261219a';
 import { strummable } from './strum.js?v=20261224a';
 import { findTabs } from './tab-parse.js?v=20261224a';
 import { waveIn } from './wave-in.js?v=20261224c';
 import { mountTabs, stopTab, toggleTab } from './tab.js?v=20261224a';
 import { parseTuning, STANDARD as STANDARD_TUNING } from './music.js';
+import * as neilChords from '../songx/js/chords.js';
+import * as dylanChords from '../dylanchords/js/chords.js';
 
-// Set by start().
-let BOOK, ARTIST, BOOK_TITLE, THEME_KEY, STANDARD, isStudio, isUnreleased;
-let libraryFingering, parseChordDefs, parseFret, diagramSVG, tuningStrings;
+// `id` is the artist in the address (?artist=) and on the switch. The chord libraries differ: Dylan's
+// sheets write lower-case bass notes (C/g) and name their tunings (Drop D).
+const BOOKS = [
+  {
+    id: 'neil-young',
+    artist: 'Neil Young',
+    path: '../songx/',
+    cover: (m) => m.mbid && `images/covers/${m.mbid}.jpg`,
+    isStudio: (x, album) => !!x.year && !['Unreleased & Rarities', 'Covers & Traditional'].includes(album),
+    isUnreleased: (x, album) => album === 'Unreleased & Rarities',
+    chords: neilChords,
+    emblem: { name: 'Em7', frets: '022030' },
+  },
+  {
+    id: 'bob-dylan',
+    artist: 'Bob Dylan',
+    path: '../dylanchords/',
+    cover: (m) => m.cover,
+    isStudio: (x) => x.category === 'studio',
+    isUnreleased: (x) => x.category === 'bootleg' || x.category === 'unreleased',
+    chords: dylanChords,
+    emblem: { name: 'G', frets: '320003' },
+  },
+];
+const PAGE_TITLE = 'Songbook — Ben Voet';
+const THEME_KEY = 'songbook_theme';
+const ARTIST_KEY = 'songbook_artist';
 
-let appData = null;
-let albumMeta = null; // data/albums.json: cover ids or paths + official track order
+// The chord library of the book on screen (useBook).
+let STANDARD, libraryFingering, parseChordDefs, parseFret, diagramSVG, tuningStrings;
+
+let appData = null; // { songs, albums } of both books; each song and album knows its `book`
+let currentArtist = null; // 'all' | a book's id
 let currentSong = null;
 let currentAlbum = null;
 let currentTab = 'album'; // 'album' | 'az'
@@ -32,6 +61,7 @@ const searchInput = document.getElementById('search-input');
 const searchClearBtn = document.getElementById('search-clear');
 const countBadge = document.getElementById('count-badge');
 const tabButtons = document.querySelectorAll('.tab-btn');
+const headTitleEl = document.querySelector('.book-head__title');
 const alphaBar = document.getElementById('alpha-bar');
 const albumView = document.getElementById('album-view');
 const azView = document.getElementById('az-view');
@@ -66,9 +96,7 @@ const btnTone = document.getElementById('btn-tone');
 // The sheet is dark like the site; the Light button prints it on white paper. The head
 // script in index.html applies a stored choice before the first paint.
 function initTheme() {
-  let stored = null;
-  try { stored = localStorage.getItem(THEME_KEY); } catch { /* storage blocked */ }
-  setTheme(stored === 'paper' ? 'light' : 'dark', false);
+  setTheme(document.documentElement.dataset.theme, false);
   themeToggleBtn.addEventListener('click', () => {
     setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true);
   });
@@ -90,54 +118,122 @@ function showToast(msg) {
   setTimeout(() => toastEl.classList.remove('show'), 2200);
 }
 
-// Load Data
-async function loadData() {
+// Load Data: both books at once; one that fails doesn't take the other down with it.
+async function loadBook(book) {
+  const res = await fetch(`${book.path}data/songs.json`);
+  if (!res.ok) throw new Error(`${book.artist}: ${res.status}`);
+  const data = await res.json();
+  let meta = [];
   try {
-    const res = await fetch('data/songs.json');
-    if (!res.ok) throw new Error('Failed to load songs.json');
-    appData = await res.json();
-    try {
-      const metaRes = await fetch('data/albums.json');
-      if (metaRes.ok) albumMeta = await metaRes.json();
-    } catch { /* covers and track order are optional */ }
-    buildTuningFilter();
-    renderAlbumView();
-    renderAZView();
-    updateCountBadge();
-    handleInitialRoute();
-  } catch (err) {
-    console.error('Error loading songs:', err);
-    if (mainBrowseArea) {
-      mainBrowseArea.innerHTML = `<div class="no-results">Error loading song database: ${err.message}</div>`;
-    }
+    const metaRes = await fetch(`${book.path}data/albums.json`);
+    if (metaRes.ok) meta = (await metaRes.json()).albums;
+  } catch { /* covers and track order are optional */ }
+  const byName = new Map(meta.map(m => [m.name, m]));
+  const latest = new Set(data.latest_ids || []);
+  for (const song of data.songs) Object.assign(song, { book, isLatest: latest.has(song.id) });
+  for (const album of data.albums) {
+    album.book = book;
+    album.meta = byName.get(album.name) || null;
+    const cover = album.meta && book.cover(album.meta);
+    album.cover = cover ? book.path + cover : null;
   }
+  return data;
 }
 
-// Route Handling
-function handleInitialRoute() {
-  const params = new URLSearchParams(window.location.search);
-  const songParam = params.get('song');
-  const hash = window.location.hash.replace('#', '');
-  const targetId = songParam || hash;
+async function loadData() {
+  const loaded = await Promise.allSettled(BOOKS.map(loadBook));
+  const books = loaded.filter(r => r.status === 'fulfilled').map(r => r.value);
+  loaded.forEach((r, i) => {
+    if (r.status === 'fulfilled') return;
+    console.error('Error loading songs:', r.reason);
+    showToast(`${BOOKS[i].artist}'s songs didn't load. Reload to try again.`);
+  });
+  if (!books.length) {
+    mainBrowseArea.innerHTML = '<div class="no-results">The songs didn\'t load. Reload to try again.</div>';
+    return;
+  }
+  const key = (song) => song.title.replace(/^[^\p{L}\p{N}]+/u, '');
+  appData = {
+    songs: books.flatMap(b => b.songs).sort((a, b) => key(a).localeCompare(key(b))),
+    albums: books.flatMap(b => b.albums),
+  };
+  songsById = new Map(appData.songs.map(song => [song.id, song]));
+  // Both books have a "Covers & Traditional": an album's slug has to say whose it is then.
+  const names = appData.albums.map(a => albumSlug(a.name));
+  appData.albums.forEach((a, i) => {
+    a.slug = names.indexOf(names[i]) === names.lastIndexOf(names[i]) ? names[i] : `${a.book.id}-${names[i]}`;
+  });
+  handleRoute(true);
+}
 
-  if (targetId && !isNaN(targetId)) {
-    const s = appData.songs.find(x => x.id === parseInt(targetId, 10));
-    if (s) {
-      openSong(s, false);
-      return;
-    }
+// ─── Whose songs ─────────────────────────────────────────────────────────
+
+const inScope = (x) => currentArtist === 'all' || x.book.id === currentArtist;
+
+// The address of a song, an album or the overview, for the artist on the switch.
+function urlFor({ song, album } = {}) {
+  const q = new URLSearchParams();
+  if (currentArtist !== 'all') q.set('artist', currentArtist);
+  if (song) q.set('song', song.id);
+  else if (album) q.set('album', album.slug);
+  return q.size ? `?${q}` : window.location.pathname;
+}
+
+// The chord library and the page's colour (css/site.css) follow the book on screen.
+function useBook(book) {
+  ({ STANDARD, libraryFingering, parseChordDefs, parseFret, diagramSVG, tuningStrings } = book.chords);
+  document.body.dataset.artist = book.id;
+}
+
+const scopeBook = () => BOOKS.find(b => b.id === currentArtist) || BOOKS[0];
+
+function setArtist(artist, force = false) {
+  if (artist === currentArtist && !force) return;
+  currentArtist = artist;
+  tabButtons.forEach(btn => {
+    if (btn.dataset.artist) setActive(btn, btn.dataset.artist === artist);
+  });
+  useBook(scopeBook());
+  drawEmblem(scopeBook().emblem);
+  headTitleEl.textContent = `The ${artist === 'all' ? BOOKS.map(b => b.artist).join(' and ') : scopeBook().artist} songbook.`;
+  buildTuningFilter();
+  rerenderLists();
+}
+
+const known = (id) => (BOOKS.some(b => b.id === id) ? id : null);
+const artistInUrl = () => known(new URLSearchParams(window.location.search).get('artist'));
+function artistLastTime() {
+  try { return known(localStorage.getItem(ARTIST_KEY)); } catch { return null; /* storage blocked */ }
+}
+
+// Route Handling. A link without an artist shows both, except the bare page, which opens on the
+// artist picked last time; a link to the other one's song or album shows both too.
+function handleRoute(first = false) {
+  if (!appData) return;
+  const params = new URLSearchParams(window.location.search);
+  let artist = artistInUrl();
+
+  const songId = params.get('song') || window.location.hash.slice(1);
+  const song = /^\d+$/.test(songId) ? songById(Number(songId)) : null;
+  const slug = params.get('album');
+  const album = !song && slug ? appData.albums.find(a => a.slug === slug)
+    || appData.albums.find(a => albumSlug(a.name) === slug && (!artist || a.book.id === artist)) : null;
+
+  if (first) artist ||= artistLastTime();
+  const item = song || album;
+  setArtist(!artist || (item && item.book.id !== artist) ? 'all' : artist, first);
+  if (first) history.replaceState(null, '', urlFor({ song, album }));
+
+  if (song) {
+    openSong(song, false);
+    return;
   }
   closeSong(false);
-
-  const albumParam = params.get('album');
-  const album = albumParam && getAllAlbums().find(a => albumSlug(a.name) === albumParam);
   if (album) openAlbum(album, false);
   else closeAlbum(false);
 }
 
-window.addEventListener('popstate', () => {
-  handleInitialRoute();
-});
+window.addEventListener('popstate', () => handleRoute());
 
 // ─── Albums ──────────────────────────────────────────────────────────────
 
@@ -148,7 +244,6 @@ function albumSlug(name) {
     .replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-// Albums from songs.json, enriched with MusicBrainz data when available.
 // Grows `from` into whatever `find()` returns after `update()` runs (a same-page view
 // transition named `name`). Without support or with reduced motion it just updates.
 function morph(from, name, update, find) {
@@ -166,14 +261,10 @@ function morph(from, name, update, find) {
   vt.finished.finally(() => { const to = find(); if (to) to.style.viewTransitionName = ''; });
 }
 
-function getAllAlbums() {
-  if (!appData) return [];
-  const meta = new Map((albumMeta?.albums || []).map(a => [a.name, a]));
-  return appData.albums.map(a => ({ ...a, meta: meta.get(a.name) || null }));
-}
+let songsById = null; // the two books' ids don't overlap
 
 function songById(id) {
-  return appData.songs.find(s => s.id === id);
+  return songsById.get(id);
 }
 
 // Songs of an album in tracklist order: [{ n, title, song }] with song = null
@@ -203,19 +294,10 @@ function albumCover(album, size, cls) {
   fallback.className = 'album-cover-fallback';
   fallback.textContent = album.name;
   wrap.appendChild(fallback);
-  if (album.meta?.cover) {
-    const img = document.createElement('img');
-    img.src = album.meta.cover;
-    img.alt = `${album.name} cover`;
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.addEventListener('load', () => wrap.classList.add('has-img'));
-    img.addEventListener('error', () => img.remove());
-    wrap.appendChild(img);
-  } else if (album.meta?.mbid) {
-    // The self-hosted 250 px thumbnail first; a larger sleeve loads the archive's art over it.
-    const srcs = [`images/covers/${album.meta.mbid}.jpg`];
-    if (size > 250) srcs.push(COVER_URL(album.meta.mbid, size));
+  if (album.cover) {
+    // The self-hosted thumbnail first; a larger sleeve loads the archive's art over it.
+    const srcs = [album.cover];
+    if (size > 250 && album.meta.mbid) srcs.push(COVER_URL(album.meta.mbid, size));
     for (const src of srcs) {
       const img = document.createElement('img');
       img.src = src;
@@ -263,8 +345,7 @@ async function coverTint(src) {
 }
 
 async function tintAlbumPage(album) {
-  const src = album.meta?.cover || (album.meta?.mbid && `images/covers/${album.meta.mbid}.jpg`);
-  const tint = src ? await coverTint(src).catch(() => null) : null;
+  const tint = album.cover ? await coverTint(album.cover).catch(() => null) : null;
   if (currentAlbum !== album) return; // another album opened meanwhile
   if (tint) document.body.style.setProperty('--cover-tint', tint);
   else document.body.style.removeProperty('--cover-tint');
@@ -289,7 +370,8 @@ function renderAlbumView() {
 
     const card = document.createElement('a');
     card.className = 'cover-card';
-    card.href = `?album=${albumSlug(album.name)}`;
+    card.href = urlFor({ album });
+    card.dataset.album = album.slug;
     card.appendChild(albumCover(album, 250));
 
     const info = document.createElement('span');
@@ -300,7 +382,7 @@ function renderAlbumView() {
     const meta = document.createElement('span');
     meta.className = 'cover-meta';
     meta.textContent = [album.year, `${count} song${count === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
-    info.append(name, meta);
+    info.append(name, ...whose(album, 'cover-artist'), meta);
     card.appendChild(info);
 
     card.addEventListener('click', (e) => {
@@ -323,6 +405,15 @@ function renderAlbumView() {
 
 let wave = null; // brings the covers in (css/songbook.css)
 let wallY = 0; // where the grid was when an album opened
+
+// With both artists on the page, whose album or song this is.
+function whose(x, cls) {
+  if (currentArtist !== 'all') return [];
+  const who = document.createElement('span');
+  who.className = cls;
+  who.textContent = x.book.artist;
+  return [who];
+}
 
 // The gatefold: the inside, with the tracklist on it, swings out from behind the cover
 // (css/songbook.css). Only when it's opened from the grid, not each time it's drawn again.
@@ -351,16 +442,17 @@ async function shutAlbum() {
   morph(sleeve.querySelector('.album-cover--large'), 'sleeve', () => {
     closeAlbum(true);
     window.scrollTo({ top: wallY, behavior: 'auto' });
-  }, () => albumView.querySelector(`.cover-card[href="?album=${albumSlug(album.name)}"] .album-cover`));
+  }, () => albumView.querySelector(`.cover-card[data-album="${album.slug}"] .album-cover`));
 }
 
 function openAlbum(album, pushState = true) {
   if (currentSong) closeSong(false);
   currentAlbum = album;
-  if (pushState) history.pushState({ album: album.name }, '', `?album=${albumSlug(album.name)}`);
+  useBook(album.book);
+  if (pushState) history.pushState(null, '', urlFor({ album }));
   renderAlbumDetail();
   showInsert();
-  document.title = `${album.name} — ${BOOK}`;
+  document.title = `${album.name} — ${album.book.artist}`;
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
@@ -382,7 +474,7 @@ function leaveInsert() {
   if (!document.body.classList.contains('is-insert')) return;
   closeSong(false);
   closeAlbum(false);
-  history.pushState(null, '', window.location.pathname);
+  history.pushState(null, '', urlFor());
 }
 
 function closeAlbum(pushState = true) {
@@ -393,9 +485,10 @@ function closeAlbum(pushState = true) {
     // The covers that were in view are simply there again.
     albumView.querySelectorAll('.cover-card.is-in').forEach((c) => c.classList.add('is-here'));
     hideInsert();
-    document.title = BOOK_TITLE;
+    useBook(scopeBook());
+    document.title = PAGE_TITLE;
   }
-  if (pushState) history.pushState(null, '', window.location.pathname);
+  if (pushState) history.pushState(null, '', urlFor());
 }
 
 function renderAlbumDetail() {
@@ -419,7 +512,7 @@ function renderAlbumDetail() {
   const rows = albumTracks(album);
   const have = rows.filter(r => r.song && !r.extra).length;
   const total = album.meta?.tracks?.length || 0;
-  sub.textContent = [album.year, total ? `${have} of ${total} tracks transcribed` : `${rows.length} songs`].filter(Boolean).join(' · ');
+  sub.textContent = [album.book.artist, album.year, total ? `${have} of ${total} tracks transcribed` : `${rows.length} songs`].filter(Boolean).join(' · ');
   // A record's worth of tracks fits on the inside of its sleeve; a box set's runs on below it.
   sleeve.classList.toggle('is-tight', rows.length > 10 && rows.length <= 14);
   sleeve.classList.toggle('is-long', rows.length > 14);
@@ -491,8 +584,11 @@ const TUNING_NAMES = {
   EbAbDbGbBb: 'E♭ standard',
 };
 
+// Dylan's sheets name a tuning where Neil's spell it: one entry in the filter for both.
+const TUNING_SPELLED = { Standard: 'EADGBE', 'Drop D': 'DADGBE', 'Double Drop D': 'DADGBD', 'Drop C': 'CGCFAD' };
+
 function songTuning(song) {
-  return song.tuning || 'none';
+  return TUNING_SPELLED[song.tuning] || song.tuning || 'none';
 }
 
 function matchesTuning(song) {
@@ -502,7 +598,7 @@ function matchesTuning(song) {
 function buildTuningFilter() {
   if (!tuningSelect || !appData) return;
   const counts = new Map();
-  for (const s of appData.songs) counts.set(songTuning(s), (counts.get(songTuning(s)) || 0) + 1);
+  for (const s of appData.songs.filter(inScope)) counts.set(songTuning(s), (counts.get(songTuning(s)) || 0) + 1);
   const order = [...counts.keys()].sort((a, b) => {
     if (a === 'none') return 1;
     if (b === 'none') return -1;
@@ -520,6 +616,7 @@ function buildTuningFilter() {
     o.textContent = `${label} · ${counts.get(t)}`;
     tuningSelect.appendChild(o);
   }
+  if (!counts.has(currentTuning)) currentTuning = 'all';
   tuningSelect.value = currentTuning;
 }
 
@@ -580,7 +677,7 @@ function renderAZView() {
     grid.className = 'song-grid';
 
     groups[l].forEach(song => {
-      grid.appendChild(createSongLink(song));
+      grid.appendChild(createSongLink(song, whose(song, 'song-who')));
     });
 
     sec.appendChild(grid);
@@ -589,14 +686,14 @@ function renderAZView() {
 }
 
 // Helper: create a song link element
-function createSongLink(song) {
+function createSongLink(song, who = []) {
   const a = document.createElement('a');
   a.className = 'song-link';
-  a.href = `?song=${song.id}`;
+  a.href = urlFor({ song });
 
   const titleSpan = document.createElement('span');
   titleSpan.textContent = song.title;
-  a.appendChild(titleSpan);
+  a.append(titleSpan, ...who);
 
   if (song.tag) {
     const tagSpan = document.createElement('span');
@@ -618,17 +715,16 @@ function createSongLink(song) {
 // Filter helpers
 function getFilteredSongs() {
   if (!appData) return [];
-  let list = appData.songs;
+  let list = appData.songs.filter(inScope);
 
   if (currentFilter === 'studio') {
-    list = list.filter(s => isStudio(s, s.album));
+    list = list.filter(s => s.book.isStudio(s, s.album));
   } else if (currentFilter === 'unreleased') {
-    list = list.filter(s => isUnreleased(s, s.album));
+    list = list.filter(s => s.book.isUnreleased(s, s.album));
   } else if (currentFilter === 'cover') {
     list = list.filter(s => s.tag === 'cover' || s.album === 'Covers & Traditional');
   } else if (currentFilter === 'latest') {
-    const latestIds = new Set(appData.latest_ids || []);
-    list = list.filter(s => latestIds.has(s.id));
+    list = list.filter(s => s.isLatest);
   }
 
   return list.filter(matchesTuning);
@@ -636,7 +732,12 @@ function getFilteredSongs() {
 
 function getFilteredAlbums() {
   if (!appData) return [];
-  let list = getAllAlbums();
+  let list = appData.albums.filter(inScope);
+  if (currentArtist === 'all') {
+    // The two shelves run into one, by year; what has no year comes last.
+    const year = (a) => parseInt(a.year, 10) || Infinity;
+    list.sort((a, b) => (year(a) === year(b) ? 0 : year(a) - year(b)));
+  }
   if (currentTuning !== 'all') {
     list = list.filter(a => a.song_ids.some(id => {
       const song = songById(id);
@@ -645,9 +746,9 @@ function getFilteredAlbums() {
   }
 
   if (currentFilter === 'studio') {
-    list = list.filter(a => isStudio(a, a.name));
+    list = list.filter(a => a.book.isStudio(a, a.name));
   } else if (currentFilter === 'unreleased') {
-    list = list.filter(a => isUnreleased(a, a.name));
+    list = list.filter(a => a.book.isUnreleased(a, a.name));
   } else if (currentFilter === 'cover') {
     list = list.filter(a => a.name === 'Covers & Traditional');
   }
@@ -676,6 +777,7 @@ function handleSearch(q) {
   }
 
   searchClearBtn.style.display = 'block';
+  if (!appData) return; // searched again once the songs are in (rerenderLists)
   albumView.classList.remove('active');
   albumView.style.display = 'none';
   azView.classList.remove('active');
@@ -686,7 +788,7 @@ function handleSearch(q) {
   searchView.style.display = 'block';
 
   // Search in title, album, body, chords, notes
-  const results = appData.songs.filter(matchesTuning).filter(s => {
+  const results = appData.songs.filter(s => inScope(s) && matchesTuning(s)).filter(s => {
     return s.title.toLowerCase().includes(q) ||
       (s.album && s.album.toLowerCase().includes(q)) ||
       (s.written_by && s.written_by.toLowerCase().includes(q)) ||
@@ -712,7 +814,7 @@ function handleSearch(q) {
   grid.className = 'song-grid';
 
   results.forEach(s => {
-    const item = createSongLink(s);
+    const item = createSongLink(s, whose(s, 'song-who'));
     grid.appendChild(item);
   });
 
@@ -723,7 +825,12 @@ function handleSearch(q) {
 function updateCountBadge() {
   if (!countBadge || !appData) return;
   const count = getFilteredSongs().length;
-  countBadge.textContent = `${count} songs`;
+  countBadge.textContent = `${count.toLocaleString('en')} songs`;
+}
+
+function setActive(btn, on) {
+  btn.classList.toggle('active', on);
+  btn.setAttribute('aria-pressed', String(on));
 }
 
 // Tab Switching
@@ -731,7 +838,7 @@ function switchTab(tab) {
   leaveInsert();
   currentTab = tab;
   tabButtons.forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tab);
+    if (btn.dataset.tab) setActive(btn, btn.dataset.tab === tab);
   });
 
   if (searchInput.value.trim()) {
@@ -760,7 +867,15 @@ function switchFilter(filter) {
   rerenderLists();
 }
 
+// Picked on the switch: remembered for the next visit, and in the address.
+function pickArtist(artist) {
+  setArtist(artist);
+  history.replaceState(null, '', urlFor());
+  try { localStorage.setItem(ARTIST_KEY, artist); } catch { /* storage blocked */ }
+}
+
 function rerenderLists() {
+  if (!appData) return; // a filter clicked before the songs are in applies once they are
   renderAlbumView();
   renderAZView();
   if (currentAlbum) renderAlbumDetail();
@@ -776,18 +891,18 @@ function openSong(song, pushState = true) {
   transposeDelta = 0;
   stopAutoScroll();
 
-  if (pushState) {
-    history.pushState({ songId: song.id }, '', `?song=${song.id}`);
-  }
+  useBook(song.book);
 
-  document.title = `${song.title} — ${BOOK}`;
-  btnTone.href = `../tone/?q=${encodeURIComponent(`${ARTIST} – ${song.title}`)}`;
-  currentAlbum = getAllAlbums().find(a => a.song_ids.includes(song.id)) || null;
+  if (pushState) history.pushState(null, '', urlFor({ song }));
+
+  document.title = `${song.title} — ${song.book.artist}`;
+  btnTone.href = `../tone/?q=${encodeURIComponent(`${song.book.artist} – ${song.title}`)}`;
+  currentAlbum = appData.albums.find(a => a.song_ids.includes(song.id)) || null;
 
   songTitleEl.textContent = song.title;
   const row = currentAlbum ? albumTracks(currentAlbum).find(r => r.song === song) : null;
   const side = row?.n && /^\d+$/.test(row.n) ? `Track ${row.n}` : row?.n;
-  songAlbumBadgeEl.textContent = [song.album, song.year, side].filter(Boolean).join(' · ');
+  songAlbumBadgeEl.textContent = [song.book.artist, song.album, song.year, side].filter(Boolean).join(' · ');
 
   songMetaGridEl.innerHTML = '';
   if (song.written_by) addMetaItem('Written by', song.written_by);
@@ -1064,13 +1179,14 @@ function closeSong(pushState = true) {
   songViewContainer.hidden = true;
   if (currentAlbum) {
     renderAlbumDetail();
-    document.title = `${currentAlbum.name} — ${BOOK}`;
+    document.title = `${currentAlbum.name} — ${currentAlbum.book.artist}`;
   } else {
     hideInsert();
-    document.title = BOOK_TITLE;
+    useBook(scopeBook());
+    document.title = PAGE_TITLE;
   }
   if (pushState) {
-    history.pushState(null, '', currentAlbum ? `?album=${albumSlug(currentAlbum.name)}` : window.location.pathname);
+    history.pushState(null, '', urlFor({ album: currentAlbum }));
   }
 }
 
@@ -1369,16 +1485,14 @@ function setupEvents() {
     group.classList.add('has-thumb');
     const place = () => {
       const on = group.querySelector('.tab-btn.active');
-      thumb.hidden = !on;
-      if (!on) return;
+      if (!on?.offsetWidth) return; // the bar's own is hidden while an album is open
       thumb.style.width = `${on.offsetWidth}px`;
       thumb.style.transform = `translateX(${on.offsetLeft}px)`;
     };
     place();
     requestAnimationFrame(() => group.classList.add('is-ready')); // no slide on the first placement
     new MutationObserver(place).observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    addEventListener('resize', place);
-    document.fonts?.ready.then(place);
+    new ResizeObserver(place).observe(group);
   }
 
   // Tabs
@@ -1388,10 +1502,11 @@ function setupEvents() {
         switchTab(btn.dataset.tab);
       } else if (btn.dataset.filter) {
         tabButtons.forEach(b => {
-          if (b.dataset.filter) b.classList.remove('active');
+          if (b.dataset.filter) setActive(b, b === btn);
         });
-        btn.classList.add('active');
         switchFilter(btn.dataset.filter);
+      } else {
+        pickArtist(btn.dataset.artist);
       }
     });
   });
@@ -1413,15 +1528,7 @@ function setupEvents() {
   window.addEventListener('touchmove', () => stopAutoScroll(), { passive: true });
 }
 
-// cfg: { book, artist (for the Tone Match link), title (the overview's tab title), themeKey,
-// isStudio(songOrAlbum, albumName), isUnreleased(songOrAlbum, albumName), chords (the book's chords.js) }.
-export function start(cfg) {
-  ({ book: BOOK, artist: ARTIST, title: BOOK_TITLE, themeKey: THEME_KEY, isStudio, isUnreleased } = cfg);
-  ({ STANDARD, libraryFingering, parseChordDefs, parseFret, diagramSVG, tuningStrings } = cfg.chords);
-  document.addEventListener('DOMContentLoaded', () => {
-    initTheme();
-    drawEmblem(cfg.emblem);
-    setupEvents();
-    loadData();
-  });
-}
+initTheme();
+setArtist(artistInUrl() || artistLastTime() || 'all');
+setupEvents();
+loadData();

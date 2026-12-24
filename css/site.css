@@ -51,12 +51,11 @@
 /* Each tool's colour (Apple's dark-mode system colours), the text that reads
    on it, and --lit, the colour as lit segments on a display. */
 .t-lab { --accent: #ff9f0a; --on-accent: #000; --lit: #ff9f0a; }
-.t-songx { --accent: #ffd60a; --on-accent: #000; --lit: #ffd60a; }
-.t-dylanchords { --accent: #64d2ff; --on-accent: #000; --lit: #64d2ff; }
+.t-songx, .t-songbook { --accent: #ffd60a; --on-accent: #000; --lit: #ffd60a; }
+.t-dylanchords, .t-songbook[data-artist='bob-dylan'] { --accent: #64d2ff; --on-accent: #000; --lit: #64d2ff; }
 .t-tuner { --accent: #30d158; --on-accent: #000; --lit: #30d158; }
 .t-fret { --accent: #bf5af2; --on-accent: #fff; --lit: #bf5af2; }
 .t-kana { --accent: #ff375f; --on-accent: #fff; --lit: #ff375f; }
-.t-lol { --accent: #ff453a; --on-accent: #fff; --lit: #ff453a; }
 .t-tone { --accent: #c69c6d; --on-accent: #000; --lit: #e0b07a; }
 .t-collection { --accent: #fa2d48; --on-accent: #fff; --lit: #fa2d48; }
 .t-concerts { --accent: #7d7aff; --on-accent: #000; --lit: #7d7aff; }
@@ -694,8 +693,6 @@ body:has(.site-bar .tbar) {
   .site-bar__tools[popover]:popover-open a:nth-child(6) { animation-delay: 0.18s; }
   .site-bar__tools[popover]:popover-open a:nth-child(7) { animation-delay: 0.21s; }
   .site-bar__tools[popover]:popover-open a:nth-child(8) { animation-delay: 0.24s; }
-  .site-bar__tools[popover]:popover-open a:nth-child(9) { animation-delay: 0.27s; }
-  .site-bar__tools[popover]:popover-open a:nth-child(10) { animation-delay: 0.3s; }
 }
 
 @keyframes menu-in {
@@ -725,14 +722,12 @@ body:has(.site-bar .tbar) {
 .six-in body:has(.site-bar .tbar) main > *,
 .six-in body .strings { animation-name: tool-fade; animation-duration: 0.5s; animation-delay: 0s; }
 .t-lab .tbar__title, .t-lab .nav__title { view-transition-name: name-lab; }
-.t-songx .tbar__title, .t-songx .nav__title { view-transition-name: name-songx; }
-.t-dylanchords .tbar__title, .t-dylanchords .nav__title { view-transition-name: name-dylanchords; }
+.t-songbook .tbar__title, .t-songbook .nav__title { view-transition-name: name-songbook; }
 .t-tone .tbar__title, .t-tone .nav__title { view-transition-name: name-tone; }
 .t-tuner .tbar__title, .t-tuner .nav__title { view-transition-name: name-tuner; }
 .t-fret .tbar__title, .t-fret .nav__title { view-transition-name: name-fretboard; }
 .t-collection .tbar__title, .t-collection .nav__title { view-transition-name: name-collection; }
 .t-concerts .tbar__title, .t-concerts .nav__title { view-transition-name: name-concerts; }
 .t-kana .tbar__title, .t-kana .nav__title { view-transition-name: name-kana; }
-.t-lol .tbar__title, .t-lol .nav__title { view-transition-name: name-lol; }
 html.from-bar :is(.tool__name, .tbar__title, .nav__title) { view-transition-name: none !important; } /* js/site.js */
 ::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }

@@ -429,13 +429,11 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 @media (min-width: 900px) {
   .has-strings .tools__list {
     display: grid;
-    grid-template: repeat(4, auto) / repeat(3, auto);
-    grid-auto-flow: column; /* ten names, read down: four, three, three */
+    grid-template: repeat(3, auto) / repeat(3, auto);
+    grid-auto-flow: column; /* eight names, read down: three, three, two */
     justify-content: space-between;
     gap: clamp(6px, 1.6vh, 18px) 1.8vw;
   }
-
-  .has-strings li:nth-child(n + 8) { grid-column: 3; }
 
   .has-strings .tool {
     display: block;
@@ -518,7 +516,6 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 .tool__art .knob:nth-of-type(3) path { transform-origin: 180px 75px; }
 .tool__art .dot { transform-box: fill-box; transform-origin: center; }
 .tool__art .k2 { opacity: 0; }
-.tool__art .trace { stroke-dasharray: 0.16 0.84; opacity: 0; }
 
 /* ── Years: a flight through both songbooks (js/years.js) ─────────────
    A tall section whose stage sticks under the bar; scrolling through it flies down a tunnel of
@@ -776,12 +773,10 @@ li:last-child .tool { border-bottom: 1px solid var(--line); }
 /* Opening a tool, its name flies from this list into the tool's bar (a cross-page view
    transition; css/site.css names the title on the other side). */
 #lab .tool__name { view-transition-name: name-lab; }
-#songx .tool__name { view-transition-name: name-songx; }
-#dylanchords .tool__name { view-transition-name: name-dylanchords; }
+#songbook .tool__name { view-transition-name: name-songbook; }
 #tone .tool__name { view-transition-name: name-tone; }
 #tuner .tool__name { view-transition-name: name-tuner; }
 #fretboard .tool__name { view-transition-name: name-fretboard; }
 #collection .tool__name { view-transition-name: name-collection; }
 #concerts .tool__name { view-transition-name: name-concerts; }
 #kana .tool__name { view-transition-name: name-kana; }
-#lol .tool__name { view-transition-name: name-lol; }

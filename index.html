@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Ben Voet</title>
-  <meta name="description" content="Ben Voet: guitarist and builder of browser instruments. Synth Lab, the SongX Neil Young songbook, the Dylanchords Bob Dylan songbook, a tuner, a fretboard, kana and more." />
+  <meta name="description" content="Ben Voet: guitarist and builder of browser instruments. Synth Lab, a Neil Young and Bob Dylan songbook, a tuner, a fretboard, kana and more." />
   <meta name="theme-color" content="#000000" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cg transform='translate(4 4)'%3E%3CclipPath id='s'%3E%3Cpath d='M0 0h24v2H0zM0 4h8.5v2H0zM15 4h9v2h-9zM0 8h24v2H0zM0 12h24v3H0zM0 16h8.5v3H0zM16 16h8v3h-8zM0 20h24v4H0z'/%3E%3C/clipPath%3E%3Cpath clip-path='url(%23s)' fill='%232997ff' d='M3 0h10.4c4.3 0 6.8 2.2 6.8 5.7 0 2.9-1.5 4.8-4.2 5.5 3.4.5 5.5 2.7 5.5 6.2 0 4.2-3 6.6-7.9 6.6H3z'/%3E%3C/g%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png" />
@@ -17,10 +17,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="css/site.css?v=20261231b" />
-  <script src="js/site.js?v=20261231a"></script>
+  <link rel="stylesheet" href="css/site.css?v=20261224e" />
+  <script src="js/site.js?v=20261224e"></script>
   <script src="js/six.js?v=20261225b"></script>
-  <link rel="stylesheet" href="css/home.css?v=20261231a" />
+  <link rel="stylesheet" href="css/home.css?v=20261224e" />
 </head>
 <body class="t-home">
     <header class="site-bar">
@@ -28,12 +28,10 @@
       <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
       <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
         <a href="lab/">Synth Lab</a>
-        <a href="songx/">SongX</a>
-        <a href="dylanchords/">Dylanchords</a>
+        <a href="songbook/">Songbook</a>
         <a href="tuner/">Tuner</a>
         <a href="fretboard/">Fretboard</a>
         <a href="kana/">Kana</a>
-        <a href="lol/">Matchups</a>
         <a href="tone/">Tone Match</a>
         <a href="collection/">Collection</a>
         <a href="concerts/">Concerts</a>
@@ -83,20 +81,12 @@
           <path class="w w3" d="M0 210 V 180 H 40 V 210 H 80 V 180 H 120 V 210 H 160 V 180 H 200 V 210 H 240 V 180 H 280 V 210 H 320 V 180 H 360 V 210 H 400 V 180 H 440 V 210 H 480 V 180 H 520 V 210 H 560" />
         </svg>
         </a></li>
-        <li><a class="tool t-songx" id="songx" href="songx/">
-          <span class="tool__name">SongX</span>
-          <span class="tool__line">Chords and tabs for 625+ Neil Young songs, album by album.</span>
+        <li><a class="tool t-songbook" id="songbook" href="songbook/">
+          <span class="tool__name">Songbook</span>
+          <span class="tool__line">Chords and tabs for 1,490 songs by Neil Young and Bob Dylan, album by album.</span>
           <svg class="tool__art" viewBox="0 0 240 150" aria-hidden="true">
           <g class="grid"><path d="M70 20h100M70 42h100M70 64h100M70 86h100M70 108h100M70 130h100" /><path d="M70 20v110M90 20v110M110 20v110M130 20v110M150 20v110M170 20v110" /></g>
           <circle class="dot" cx="70" cy="53" r="8" /><circle class="dot" cx="90" cy="31" r="8" /><circle class="dot" cx="170" cy="53" r="8" /><circle class="dot" cx="150" cy="53" r="8" />
-        </svg>
-        </a></li>
-        <li><a class="tool t-dylanchords" id="dylanchords" href="dylanchords/">
-          <span class="tool__name">Dylanchords</span>
-          <span class="tool__line">Chords and tabs for 865+ Bob Dylan songs, bootlegs included.</span>
-          <svg class="tool__art" viewBox="0 0 240 150" aria-hidden="true">
-          <g class="grid"><path d="M70 20h100M70 42h100M70 64h100M70 86h100M70 108h100M70 130h100" /><path d="M70 20v110M90 20v110M110 20v110M130 20v110M150 20v110M170 20v110" /></g>
-          <circle class="dot" cx="90" cy="75" r="8" /><circle class="dot" cx="110" cy="53" r="8" /><circle class="dot" cx="150" cy="31" r="8" />
         </svg>
         </a></li>
         <li><a class="tool t-collection" id="collection" href="collection/">
@@ -115,6 +105,13 @@
           <path class="stub" d="M162 40 H 200 A 10 10 0 0 1 210 50 V 100 A 10 10 0 0 1 200 110 H 162 Z" stroke-linejoin="round" />
         </svg>
         </a></li>
+        <li><a class="tool t-kana" id="kana" href="kana/">
+          <span class="tool__name">Kana</span>
+          <span class="tool__line">Hiragana and katakana: a chart, a drill that brings back what you miss, and a quiz.</span>
+          <svg class="tool__art" viewBox="0 0 240 150" aria-hidden="true">
+          <text class="glyph k1" x="120" y="112" text-anchor="middle" lang="ja">かな</text><text class="glyph k2" x="120" y="112" text-anchor="middle" lang="ja">カナ</text>
+        </svg>
+        </a></li>
         <li><a class="tool t-tone" id="tone" href="tone/">
           <span class="tool__name">Tone Match</span>
           <span class="tool__line">Name a song and get the settings for the Mustang Micro Plus and the GP-200.</span>
@@ -122,13 +119,6 @@
           <g class="knob"><circle cx="60" cy="75" r="26" /><path d="M60 75 L 44 56" /></g>
           <g class="knob"><circle cx="120" cy="75" r="26" /><path d="M120 75 L 132 52" /></g>
           <g class="knob"><circle cx="180" cy="75" r="26" /><path d="M180 75 L 202 68" /></g>
-        </svg>
-        </a></li>
-        <li><a class="tool t-kana" id="kana" href="kana/">
-          <span class="tool__name">Kana</span>
-          <span class="tool__line">Hiragana and katakana: a chart, a drill that brings back what you miss, and a quiz.</span>
-          <svg class="tool__art" viewBox="0 0 240 150" aria-hidden="true">
-          <text class="glyph k1" x="120" y="112" text-anchor="middle" lang="ja">かな</text><text class="glyph k2" x="120" y="112" text-anchor="middle" lang="ja">カナ</text>
         </svg>
         </a></li>
         <li><a class="tool t-tuner" id="tuner" href="tuner/">
@@ -149,34 +139,25 @@
           <circle class="dot" cx="65" cy="30" r="7" /><circle class="dot" cx="165" cy="30" r="7" /><circle class="dot" cx="65" cy="48" r="7" /><circle class="dot" cx="115" cy="66" r="7" /><circle class="dot" cx="165" cy="84" r="7" /><circle class="dot" cx="115" cy="102" r="7" /><circle class="dot" cx="65" cy="120" r="7" /><circle class="dot" cx="165" cy="120" r="7" />
         </svg>
         </a></li>
-        <li><a class="tool t-lol" id="lol" data-word="Matchups" href="lol/">
-          <span class="tool__name">Top Lane Matchups</span>
-          <span class="tool__line">The pick, spells, build and lane tips for 76 League of Legends matchups.</span>
-          <svg class="tool__art" viewBox="0 0 240 150" aria-hidden="true">
-          <path class="grid" d="M120 22 L 172 40 V 80 C 172 108, 150 124, 120 134 C 90 124, 68 108, 68 80 V 40 Z" />
-          <path class="trace" pathLength="1" d="M120 22 L 172 40 V 80 C 172 108, 150 124, 120 134 C 90 124, 68 108, 68 80 V 40 Z" />
-          <path d="M120 50 V 108 M100 66 H 140" />
-        </svg>
-        </a></li>
       </ul>
     </section>
     </div>
 
-    <!-- A flight through both songbooks (js/years.js): scrolling runs the years. -->
+    <!-- A flight through the songbook (js/years.js): scrolling runs the years. -->
     <section class="years" id="years" aria-labelledby="years-title" hidden>
       <div class="years__stage">
         <div class="years__head">
           <h2 class="years__title" id="years-title">Neil Young and Bob Dylan, year by year.</h2>
-          <p class="years__lead">Every album in the two songbooks on one timeline. Open a cover for its chords.</p>
+          <p class="years__lead">Every album in the songbook on one timeline. Open a cover for its chords.</p>
         </div>
         <div class="years__tunnel"><p class="years__year" aria-hidden="true">1962</p></div>
         <div class="years__lanes">
           <div class="lane t-songx">
-            <p class="lane__label"><a class="lane__name" href="songx/">Neil Young</a> <span class="lane__now"></span></p>
+            <p class="lane__label"><a class="lane__name" href="songbook/?artist=neil-young">Neil Young</a> <span class="lane__now"></span></p>
             <div class="lane__track" aria-hidden="true"></div>
           </div>
           <div class="lane t-dylanchords">
-            <p class="lane__label"><a class="lane__name" href="dylanchords/">Bob Dylan</a> <span class="lane__now"></span></p>
+            <p class="lane__label"><a class="lane__name" href="songbook/?artist=bob-dylan">Bob Dylan</a> <span class="lane__now"></span></p>
             <div class="lane__track" aria-hidden="true"></div>
           </div>
         </div>
@@ -197,8 +178,8 @@
     <a href="https://www.last.fm/user/manassas777" target="_blank" rel="noopener noreferrer">Last.fm</a>
   </footer>
 
-  <script type="module" src="js/home.js?v=20261223p"></script>
-  <script type="module" src="js/years.js?v=20261228a"></script>
+  <script type="module" src="js/home.js?v=20261224e"></script>
+  <script type="module" src="js/years.js?v=20261224e"></script>
   <script type="module" src="js/strings.js?v=20261230a"></script>
   <script type="module" src="js/long-strings.js?v=20261229a"></script>
   <script type="module" src="js/shake.js?v=20261230a"></script>

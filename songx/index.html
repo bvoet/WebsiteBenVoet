@@ -2,144 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>SongX — Ben Voet</title>
-  <meta name="description" content="SongX, the Neil Young songbook: chords, tabs and tunings for 625 songs, by album or A to Z, with transpose and auto scroll." />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Songbook — Ben Voet</title>
   <meta name="theme-color" content="#000000" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23f7f7f4'/%3E%3Crect x='7' y='7' width='18' height='18' fill='%23f5b800'/%3E%3Crect x='7' y='7' width='4' height='18' fill='%23121212'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="../images/icons/apple-touch-icon.png" />
-  <link rel="manifest" href="../site.webmanifest" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&amp;family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261231b" />
-  <script src="../js/site.js?v=20261231a"></script>
-  <script src="../js/six.js?v=20261225b"></script>
-  <link rel="stylesheet" href="../css/tools.css?v=20261222d" />
-  <link rel="stylesheet" href="../css/songbook.css?v=20261226a" />
+  <link rel="canonical" href="https://benvoet.be/songbook/?artist=neil-young" />
   <script>
-    // Light sheet before first paint, so it never flashes dark.
-    try { if (localStorage.getItem('songx_theme') === 'paper') document.documentElement.dataset.theme = 'light'; } catch { /* storage blocked */ }
+    // This page became part of songbook/. Old links to a song or album still open it.
+    const q = new URLSearchParams(location.search);
+    q.set('artist', 'neil-young');
+    location.replace(`../songbook/?${q}${location.hash}`);
   </script>
+  <noscript><meta http-equiv="refresh" content="0; url=../songbook/?artist=neil-young" /></noscript>
 </head>
-<body class="t-songx">
-  <header class="site-bar">
-    <a class="site-bar__home" href="../">Ben Voet</a>
-    <nav class="tbar" aria-label="SongX">
-      <h1 class="tbar__title">SongX</h1>
-      <label class="search-box">
-        <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" /><path d="m11 11 3.5 3.5" /></svg>
-        <span class="sr-only">Search</span>
-        <input type="search" id="search-input" class="search-input" placeholder="Songs, albums, lyrics, chords" autocomplete="off" spellcheck="false" enterkeyhint="search" />
-        <button id="search-clear" class="search-clear" type="button" aria-label="Clear search"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="2.2"/></svg></button>
-        <kbd class="search-hint" aria-hidden="true">/</kbd>
-      </label>
-      <div class="seg-ctl" role="group" aria-label="Browse">
-        <button class="tab-btn active" data-tab="album" type="button">Albums</button>
-        <button class="tab-btn" data-tab="az" type="button">A–Z</button>
-      </div>
-    </nav>
-    <button class="site-bar__menu" type="button" popovertarget="site-menu" aria-label="All tools"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" /></svg></button>
-    <nav class="site-bar__tools" id="site-menu" popover aria-label="Tools">
-      <a href="../lab/">Synth Lab</a>
-      <a href="../songx/" aria-current="page">SongX</a>
-      <a href="../dylanchords/">Dylanchords</a>
-      <a href="../tuner/">Tuner</a>
-      <a href="../fretboard/">Fretboard</a>
-      <a href="../kana/">Kana</a>
-      <a href="../lol/">Matchups</a>
-      <a href="../tone/">Tone Match</a>
-      <a href="../collection/">Collection</a>
-      <a href="../concerts/">Concerts</a>
-    </nav>
-  </header>
-  <div class="room">
-
-    <header class="book-head">
-      <figure class="book-head__chord" id="book-chord"></figure>
-      <h2 class="book-head__title">The Neil Young songbook.</h2>
-      <p class="book-head__lead">Chords, tabs and tunings for 625 songs.</p>
-    </header>
-
-    <div class="filter-row" role="search">
-      <div class="seg-ctl" role="group" aria-label="Show">
-        <button class="tab-btn active" data-filter="all" type="button">All</button>
-        <button class="tab-btn" data-filter="studio" type="button">Studio</button>
-        <button class="tab-btn" data-filter="unreleased" type="button">Unreleased</button>
-        <button class="tab-btn" data-filter="cover" type="button">Covers</button>
-        <button class="tab-btn" data-filter="latest" type="button">Latest</button>
-      </div>
-      <label class="tuning-filter">
-        <span class="sr-only">Tuning</span>
-        <select id="tuning-filter" class="select"><option value="all">All tunings</option></select>
-      </label>
-      <span id="count-badge" class="count-badge">625 songs</span>
-    </div>
-
-    <main id="main-browse-area">
-      <nav id="alpha-bar" class="alpha-bar" style="display: none;" aria-label="Jump to letter"></nav>
-      <section id="album-view" class="view-panel active" aria-label="Albums"></section>
-      <section id="az-view" class="view-panel" style="display: none;" aria-label="Songs A to Z"></section>
-      <section id="search-view" class="view-panel" style="display: none;" aria-label="Search results"></section>
-    </main>
-
-    <div class="insert" id="insert" hidden>
-      <div class="insert__album" id="album-detail"></div>
-
-      <article id="song-view-container" class="sheet" aria-labelledby="song-title" hidden>
-        <header class="sheet__head">
-          <div class="sheet__nav">
-            <button id="btn-back-to-browse" class="sheet__back" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 2.5 4 7l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span id="back-label">Album</span></button>
-            <span id="sheet-next"></span>
-          </div>
-          <div>
-            <h2 id="song-title" class="sheet__title"></h2>
-            <p id="song-album-badge" class="sheet__album"></p>
-          </div>
-          <div id="song-meta-grid" class="sheet__chips"><a id="btn-tone" class="fact fact--link" href="../tone/">Tone Match →</a></div>
-        </header>
-
-        <div class="sheet__controls" role="toolbar" aria-label="Sheet">
-          <div class="stepper" role="group" aria-label="Transpose">
-            <span class="stepper__label" aria-hidden="true">Key</span>
-            <button id="btn-transpose-down" type="button" aria-label="Down a semitone">−</button>
-            <output id="transpose-val" aria-live="polite">0</output>
-            <button id="btn-transpose-up" type="button" aria-label="Up a semitone">+</button>
-          </div>
-          <button id="btn-transpose-reset" class="ctl" type="button">Reset</button>
-          <button id="btn-autoscroll" class="ctl ctl--go" type="button" aria-pressed="false">Auto scroll</button>
-          <button id="btn-tab" class="ctl" type="button" aria-pressed="false" title="Or tap a tab to play from there. Its spacing sets the rhythm." hidden>Play tab</button>
-          <div class="stepper" role="group" aria-label="Text size">
-            <button id="btn-font-down" type="button" aria-label="Smaller text">A−</button>
-            <button id="btn-font-up" type="button" aria-label="Larger text">A+</button>
-          </div>
-          <button id="theme-toggle" class="ctl ctl--push" type="button" aria-pressed="false">Light</button>
-          <button id="btn-copy" class="ctl" type="button">Copy</button>
-          <button id="btn-print" class="ctl" type="button">Print</button>
-        </div>
-
-        <p id="song-notes-box" class="sheet__notes" hidden></p>
-
-        <section id="song-chords-box" class="sheet__chords" aria-label="Chords" hidden>
-          <div id="song-chord-defs" class="diagrams"></div>
-        </section>
-
-        <pre id="chords-display" class="chords-display"></pre>
-
-        <nav id="sheet-turn" class="sheet__turn" aria-label="Other tracks" hidden></nav>
-      </article>
-    </div>
-
-    <footer class="tnotes">
-      <div>
-      <p>Chords and tabs from the SongX.se songbook; album covers and track order from <a href="https://musicbrainz.org/">MusicBrainz</a>.</p>
-      </div>
-    </footer>
-  </div>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <div id="chord-pop" class="chord-pop" role="tooltip" hidden></div>
-
-  <script type="module" src="js/songx.js?v=20261226a"></script>
+<body style="background: #000; color: #f5f5f7; font-family: system-ui, sans-serif">
+  <p>The Neil Young songbook moved to the <a style="color: #2997ff" href="../songbook/?artist=neil-young">songbook</a>.</p>
 </body>
 </html>

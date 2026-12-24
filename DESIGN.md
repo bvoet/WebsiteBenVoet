@@ -16,12 +16,11 @@ colors:
   good: "#30d158"
   bad: "#ff453a"
   accent-lab: "#ff9f0a"
-  accent-songx: "#ffd60a"
-  accent-dylanchords: "#64d2ff"
+  accent-songbook: "#ffd60a"
+  accent-songbook-dylan: "#64d2ff"
   accent-tuner: "#30d158"
   accent-fret: "#bf5af2"
   accent-kana: "#ff375f"
-  accent-lol: "#ff453a"
   accent-tone: "#c69c6d"
   accent-collection: "#fa2d48"
   accent-concerts: "#7d7aff"
@@ -73,7 +72,7 @@ turntable). Don't bring those back.
   so don't add a decorative one. On it all type and every control is black.
 - **What's drawn can be played (Dec 23 2026).** The name on the landing page is strings you
   strum, a chord diagram is a small guitar, a note on the fretboard bends, a kana is written
-  with a brush. A tab in the songbooks plays when you tap it, a drawn amp's knobs turn and are
+  with a brush. A tab in the songbook plays when you tap it, a drawn amp's knobs turn and are
   heard, the wave on the synth's display stretches, the tuner's peg tunes a string. A drawing
   of an instrument that does nothing when you touch it is unfinished.
 - **One colour per tool.** `body.t-<tool>` sets `--accent` (an Apple dark-mode system
@@ -97,7 +96,7 @@ turntable). Don't bring those back.
   rolls its figures while the albums fly past. Tool pages:
   the title and instrument rise in on load, the notes come in on scroll (`site.css`), the
   tuner's needle swings across on load, fretboard notes pop in from the nut, songbook covers
-  rise in a wave, LoL champions come in as a wave, Synth Lab's modules cascade in on load
+  rise in a wave, Synth Lab's modules cascade in on load
   and a glissando runs up its keys on load, the tools menu's links drop in
   one after another, and a new now-playing record drops onto the spindle. Then ten more: a landing tool name flies
   into its tool's bar title (cross-page view transition), a songbook cover grows into the open
@@ -122,8 +121,7 @@ turntable). Don't bring those back.
   neck, the tuner's strings, the scope's wave, a chord diagram's, else they wind into the mark)
   and turn back into the name on the way back; Kana's chart bends stroke by stroke into the
   other script; a songbook album is a gatefold sleeve that opens in 3D (downwards on a phone)
-  and folds shut; picking a matchup fills the window with both champions along one slanting cut,
-  then shrinks into the answer's head; Synth Lab's rack is a heavy block that turns a quarter to
+  and folds shut; Synth Lab's rack is a heavy block that turns a quarter to
   the next synth; Tone Match's cable runs from the guitar through the blocks to the speaker and
   lights each one it reaches. A sixth round (also Dec 23): the years are a tunnel of covers you fly
   through; the fretboard tilts back and a scale falls towards you; a guitar in Collection comes
@@ -160,12 +158,12 @@ multiples so the strings stay crisp.
 - **Landing (`index.html`):** "BEN VOET" made of six guitar strings, edge to edge, that you
   can strum. Point at a tool and the strings spell its name in its colour. The full stop is a
   record, what Ben's listening to, that rolls to the end of each word. Under it, one line
-  and what's playing on the left, the ten tools as big names in three columns on the right,
+  and what's playing on the left, the eight tools as big names in three columns on the right,
   all on the first screen. The column is the bar's and the tool pages' (1280px). On a phone the
   strings stick under the bar and spell the row you've scrolled to; each tool is a row with its
   line and drawing.
   Under the tools, a sticky stage runs a big year clock (1962 to 2024) as you scroll, with
-  Neil Young's and Bob Dylan's albums from the two songbooks as covers in depth that
+  Neil Young's and Bob Dylan's albums from the songbook as covers in depth that
   fly past it, Neil on the left and Dylan on the right; with reduced motion they're two plain rows.
 - **Tool pages:** one sticky bar: the `.tbar` sits inside the site bar (on phones it scrolls
   away and has no material, so the title sits on the ground):

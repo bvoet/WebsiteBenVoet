@@ -16,7 +16,7 @@ if (box?.wireAt && years && end && !matchMedia('(prefers-reduced-motion: reduce)
   const g = canvas.getContext('2d');
   const N = 6;
   const INK = [245, 245, 247];
-  const WALLS = [[255, 214, 10], [100, 210, 255]]; // SongX and Dylanchords: whose covers hang there
+  const WALLS = [[255, 214, 10], [100, 210, 255]]; // Neil Young and Bob Dylan: whose covers hang there
   const WIDTH = [1, 1.3, 1.7, 2.1, 2.6, 3.1];
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const ease = (u) => u * u * (3 - 2 * u);
