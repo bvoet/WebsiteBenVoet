@@ -2,7 +2,8 @@
 // strings that spell it pull straight and become the strings of that page: the fretboard's
 // neck, the tuner's six keys, a chord diagram in the songbooks, the line on Synth Lab's
 // display. Where a page has none in view they wind up into the B in the bar, which is made of
-// six strings too. On the way back they swing out again and spell Ben's name.
+// six strings too. On the way back they swing out again and spell Ben's name. A link in the bar
+// does the same, from the landing page and from one tool straight to the next.
 //
 // It needs cross-document view transitions (as js/site.js does): the page you leave notes where
 // its strings are, and the next one draws them on a canvas over the page from there to its own,
@@ -86,19 +87,16 @@
 
   // ── Leaving ──
 
-  let viaTool = false; // a tool's name on the landing page, not a link in the bar
-  addEventListener('click', (e) => { viaTool = !!e.target.closest?.('a.tool'); });
-  addEventListener('pageshow', () => { viaTool = false; });
-
   addEventListener('pageswap', (e) => {
     try {
       sessionStorage.removeItem(KEY);
-      if (!e.viewTransition || reduce.matches || (isHome() && !viaTool)) return;
+      if (!e.viewTransition || reduce.matches) return;
       const lines = own();
-      if (isHome() && !lines) return;
       sessionStorage.setItem(KEY, JSON.stringify({
-        t: Date.now(), home: isHome(), lines: lines || mark(), word: isHome() ? $('#strings').handOver?.() : null,
+        t: Date.now(), wound: !lines, lines: lines || mark(), word: lines && isHome() ? $('#strings').handOver?.() : null,
       }));
+      // The page slides away without its strings: the next one draws them from here.
+      if (lines && !isHome()) root.classList.add('six-on');
     } catch {
       // private mode: the pages just crossfade
     }
@@ -132,8 +130,9 @@
     canvas.height = innerHeight * dpr;
     const g = canvas.getContext('2d');
     root.append(canvas);
-    root.classList.add('six-on', 'six-in'); // .six-in stays: this page came in with its strings
-    const { word } = from;
+    const { word, wound } = from; // wound: they come out of the B in the bar, if this page has any
+    root.classList.add('six-on');
+    if (!wound) root.classList.add('six-in'); // stays: this page came in with its strings
     let start = 0;
     let to = null;
     let toMark = false;
@@ -155,6 +154,11 @@
       const t = now - start;
       // The page's own strings may still be built by its script: wait for them a little.
       const mine = own();
+      if (wound && !mine && !to) { // still in the B, and that's where they stay if this page has none
+        if (t > 420) end();
+        else raf = requestAnimationFrame(draw);
+        return;
+      }
       if (mine) { to = mine; toMark = false; } else if (t > 420 && $('.site-bar__home')) { to = mark(); toMark = true; }
       root.classList.toggle('six-mark', toMark);
       const lead = mine || t > 420 ? t - (draw.found ??= mine ? Math.max(90, t) : t) : 0;
@@ -216,9 +220,9 @@
   }
 
   addEventListener('pagereveal', (e) => {
+    root.classList.remove('six-on', 'six-mark'); // left on by pageswap when Back brings this page back
     const from = read();
-    // From the landing page to a tool, or from a tool back to it.
-    if (!e.viewTransition || !from || reduce.matches || from.home === isHome()) return;
+    if (!e.viewTransition || !from || reduce.matches) return;
     fly(from);
   });
 })();
