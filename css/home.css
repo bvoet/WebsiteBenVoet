@@ -134,13 +134,15 @@ html:has(> .t-home) { background: #0d0d12; }
   position: absolute;
   z-index: 3;
   left: 50%;
-  bottom: 24px;
+  bottom: 18px;
   translate: -50% 0;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: rgb(12 12 18 / 0.62); /* a yellow taxi drives behind it */
   color: var(--ink);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.9);
   pointer-events: none;
 }
 

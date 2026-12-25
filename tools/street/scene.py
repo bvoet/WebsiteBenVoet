@@ -277,17 +277,17 @@ def lantern(fr, a, y, d, r=.16, h=.42, col=(255, 50, 26), g=9, power=2.0, text=N
 
 
 @clutter
-def bike(fr, a, d, col, lean=.0, turn=0.0):
+def bike(fr, a, d, col, lean=.0, turn=0.0, spin=0.0):
     m, k = mat(rgb(*col), 2, .2), alu
     c, s = math.cos(turn), math.sin(turn)
     P = lambda x, y, z=0: (a + x * c - (z + y * lean) * s, y, d + x * s + (z + y * lean) * c)
     for wx in (0, 1.05):
-        n = 18
+        n = 36
         for i in range(n):
             t0, t1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
             fr.c(rubber, P(wx + .32 * math.cos(t0), .34 + .32 * math.sin(t0)), .019, P(wx + .32 * math.cos(t1), .34 + .32 * math.sin(t1)), .019)
         for i in range(7):
-            t = math.pi * i / 7
+            t = math.pi * i / 7 + spin
             fr.c(k, P(wx + .3 * math.cos(t), .34 + .3 * math.sin(t)), .0035, P(wx - .3 * math.cos(t), .34 - .3 * math.sin(t)), .0035)
     A, B, C, D, E = (0, .34), (.4, .3), (.28, .82), (.86, .86), (1.05, .34)
     for p, q in ((A, B), (A, C), (C, B), (C, D), (B, D), (D, E)):
@@ -769,6 +769,122 @@ def walker(coat, legs, hair, h, extra, ph):
     cone(mh, P(-.0, 1.59 + bob), .1 * s, P(.01, 1.645 + bob), .097 * s)
 
 
+def cyclist(ph):
+    """One frame of somebody riding to the right on a shopping bike, umbrella up."""
+    f = Fr((0, 0), (1, 0), (0, 1))
+    bike(f, 0, 0, (190, 60, 50), spin=-ph * math.pi / 7 * 5)
+    coat, legs, hair, skin, blk = mat(rgb(86, 138, 176)), mat(rgb(48, 46, 62)), mat(rgb(20, 14, 14)), mat(rgb(224, 172, 138)), mat(rgb(20, 18, 20))
+    hip, sh = (.27, 1.02), (.4, 1.48)
+    for q, z in ((.5, .1), (0, -.1)):
+        t = -2 * math.pi * (ph + q)
+        ft = (.4 + .16 * math.cos(t), .3 + .16 * math.sin(t))
+        cone(alu, (.4, .3, z * .5), .014, (*ft, z * .5), .014)
+        cone(blk, (ft[0] - .06, ft[1] + .035, z), .036, (ft[0] + .1, ft[1] + .03, z), .03)
+        an = (ft[0] - .03, ft[1] + .07)
+        dx, dy = an[0] - hip[0], an[1] - hip[1]
+        d = min(.879, math.hypot(dx, dy)); h = math.sqrt(.44 ** 2 - (d / 2) ** 2)
+        kn = (hip[0] + dx / 2 - dy / d * h, hip[1] + dy / 2 + dx / d * h)  # the knee points forward
+        cone(legs, (*hip, z), .09, (*kn, z), .064); cone(legs, (*kn, z), .064, (*an, z), .042)
+    cone(coat, (hip[0], hip[1] - .02, 0), .135, (*sh, 0), .125)
+    cone(coat, (hip[0] - .04, hip[1] - .1, 0), .12, (hip[0] + .1, hip[1] - .02, 0), .13)
+    cone(coat, (.41, 1.46, .16), .055, (.52, 1.2, .2), .045); cone(coat, (.52, 1.2, .2), .045, (.72, 1.06, .2), .034); cone(skin, (.74, 1.05, .2), .034, (.77, 1.04, .2), .03)
+    cone(coat, (.41, 1.46, -.16), .055, (.52, 1.24, -.19), .045); cone(coat, (.52, 1.24, -.19), .045, (.64, 1.38, -.17), .034); cone(skin, (.65, 1.4, -.17), .034, (.65, 1.43, -.17), .03)
+    cone(skin, (.42, 1.55, 0), .05, (.45, 1.64, 0), .05); cone(skin, (.475, 1.68, 0), .08, (.465, 1.74, 0), .092)
+    cone(hair, (.425, 1.72, 0), .1, (.435, 1.78, 0), .097); cone(hair, (.4, 1.7, 0), .085, (.37, 1.58, 0), .06)
+    top = (.6, 2.2, -.1)
+    cone(blk, (.655, 1.38, -.17), .009, top, .009)
+    um = mat(rgb(226, 232, 236))
+    for r in range(48):
+        t = 2 * math.pi * r / 48
+        for j in range(4):
+            a, b = j / 4, (j + 1) / 4
+            at_ = lambda k: (top[0] + math.cos(t) * .52 * k - .03 * k, top[1] - .28 * k * k, top[2] + math.sin(t) * .52 * k)
+            cone(um, at_(a), .022 + .024 * a, at_(b), .022 + .024 * b)
+    cone(mat(rgb(236, 232, 214)), (1.12, .8, 0), .035, (1.2, 1.12, .03), .03)  # leeks in the basket
+    for k in range(5):
+        cone(mat(rgb(70, 130, 60)), (1.2, 1.1, .03), .016, (1.2 + .05 * k, 1.34 - .02 * k, .03 * (k - 2)), .012)
+    cone(mat(rgb(255, 240, 200), emis=6, group=9), (1.12, .7, 0), .035, (1.14, .7, 0), .035)
+
+
+# The taxi, driving to the left. The page builds it live out of flat sides, so its nose and its
+# tail turn past you; here those sides get their light. Its outline, front to back:
+CAR = [(-2.32, .5), (-2.32, .9), (-1.0, 1.0), (-.42, 1.42), (.95, 1.42), (1.58, 1.02), (2.3, .98), (2.32, .5)]
+
+
+def taxi():
+    from PIL import ImageDraw
+    k, x0, y0 = 300, -2.4, .25
+    im = T.Image.new('RGBA', (int(4.8 * k), int(1.4 * k)), (0, 0, 0, 0))
+    g = ImageDraw.Draw(im)
+    P = lambda *ps: [((x - x0) * k, im.height - (y - y0) * k) for x, y in ps]
+    yel, red = (244, 178, 24), (188, 30, 34)
+    g.polygon(P((-2.32, .25), *CAR, (2.32, .25)), fill=yel)
+    g.polygon(P((-2.32, .62), (2.32, .62), (2.32, .76), (-2.32, .76)), fill=red)
+    for y in (.6, .775):
+        g.line(P((-2.32, y), (2.32, y)), fill=(232, 230, 224), width=5)
+    g.line(P((-2.3, .9), (-1.0, .965), (1.6, .965), (2.3, .94)), fill=(150, 100, 14), width=3)
+    for w in ([(-.86, 1.02), (-.36, 1.375), (.22, 1.375), (.22, 1.02)], [(.32, 1.02), (.32, 1.375), (.88, 1.375), (1.08, 1.25), (1.08, 1.02)], [(1.14, 1.02), (1.14, 1.21), (1.42, 1.04), (1.42, 1.02)]):
+        q = P(*w)
+        g.polygon(q, fill=(0, 0, 0, 0)); g.line(q + q[:2], fill=(226, 226, 222), width=7, joint='curve')
+    for x in (-.93, .27, 1.13):
+        g.line(P((x, .3), (x, 1.0)), fill=(120, 76, 12), width=3)
+    for x in (.0, .92):
+        g.rounded_rectangle([*P((x, .9))[0], *P((x + .16, .865))[0]], 4, fill=(236, 236, 232))
+    for x in (-1.45, 1.4):
+        cx, cy = P((x, .32))[0]
+        g.ellipse([cx - .39 * k, cy - .39 * k, cx + .39 * k, cy + .39 * k], fill=(0, 0, 0, 0))
+    g.rectangle([*P((-2.32, .52))[0], *P((-1.9, .38))[0]], fill=(214, 214, 210)); g.rectangle([*P((1.92, .52))[0], *P((2.32, .38))[0]], fill=(214, 214, 210))
+    g.rectangle([*P((-2.3, .72))[0], *P((-2.2, .62))[0]], fill=(255, 150, 40))
+    T.fit_text(im, '夕焼交通', (P((-.72, 0))[0][0], P((0, .97))[0][1] + 14, P((.12, 0))[0][0], P((0, .79))[0][1]), (150, 26, 30), heavy=2)
+    side = mat((1, 1, 1), 2, .16, tex=tex(im))
+    body_, blk, chrome = mat(rgb(*yel), 2, .14), mat(rgb(20, 20, 24)), mat(rgb(220, 222, 226), 1, .12)
+    for z in (0, 1.7):
+        quad(side, (x0, y0, z), (4.8, 0, 0), (0, 1.4, 0))
+    for i, ((ax, ay), (bx, by)) in enumerate(zip(CAR, CAR[1:])):
+        quad(glass if i in (2, 4) else body_, (ax, ay, 0), (bx - ax, by - ay, 0), (0, 0, 1.7))
+    for i in (2, 4):  # pillars and the frame round the windscreens
+        (ax, ay), (bx, by) = CAR[i], CAR[i + 1]
+        for z in (.03, 1.67):
+            cone(body_, (ax, ay, z), .035, (bx, by, z), .035)
+        for x, y in (CAR[i], CAR[i + 1]):
+            cone(chrome, (x, y, .05), .016, (x, y, 1.65), .016)
+    f = Fr((0, 0), (1, 0), (0, 1))
+    f.box(blk, -2.2, .3, .1, 2.2, .84, 1.6); f.box(blk, -.95, .8, .1, 1.55, .97, 1.6)
+    for x in (-1.45, 1.4):
+        for z in (.12, 1.4):
+            cone(mat(rgb(16, 16, 18)), (x, .32, z), .3, (x, .32, z + .15), .3); cone(chrome, (x, .32, z - .06), .13, (x, .32, z - .02), .13)
+    lace = mat(rgb(236, 236, 230))  # white covers on the seats, a driver in a cap, somebody in the back
+    for x in (.16, 1.12):
+        for z in ((.45, 1.25) if x < 1 else (.35, .85, 1.35)):
+            cone(lace, (x, .9, z), .16, (x + .06, 1.2, z), .13)
+    for x, z, c in ((-.08, 1.25, (44, 50, 80)), (.92, .5, (120, 60, 60))):
+        cone(mat(rgb(*c)), (x, .8, z), .2, (x, 1.06, z), .15); cone(mat(rgb(224, 172, 138)), (x - .03, 1.2, z), .085, (x - .02, 1.25, z), .09); cone(mat(rgb(22, 18, 20)), (x + .01, 1.26, z), .1, (x + .01, 1.29, z), .095)
+    cone(blk, (-.18, 1.29, 1.25), .05, (-.05, 1.31, 1.25), .1)
+    for a in range(12):
+        t0, t1 = a * math.pi / 6, (a + 1) * math.pi / 6
+        cone(blk, (-.45, 1.0 + .17 * math.sin(t0), 1.25 + .17 * math.cos(t0)), .014, (-.45, 1.0 + .17 * math.sin(t1), 1.25 + .17 * math.cos(t1)), .014)
+    quad(mat(rgb(255, 224, 170), emis=1.6, group=9), (-.1, 1.4, .5), (0, 0, .7), (.7, 0, 0))
+    # nose and tail
+    nose, tail = Fr((-2.33, 1.7), (0, -1), (1, 0)), Fr((2.33, 0), (0, 1), (-1, 0))
+    nose.box(blk, .05, .58, -.01, 1.65, .82, .02)
+    for i in range(7):
+        nose.box(chrome, .52, .6 + i * .031, -.03, 1.18, .612 + i * .031, 0)
+    hot, amber, stop_ = mat(rgb(255, 244, 214), emis=9, group=9), mat(rgb(255, 150, 40), emis=1.2, group=9), mat(rgb(255, 24, 20), emis=2.6, group=9)
+    for a in (.1, .31, 1.2, 1.41):
+        nose.box(chrome, a - .012, .6, -.03, a + .192, .8, 0); nose.face(hot, a + .01, .625, -.035, .16, .15)
+    for a in (.12, 1.34):
+        nose.face(amber, a, .5, -.05, .24, .055)
+        tail.face(stop_, a - .02, .64, -.03, .28, .15); tail.face(amber, a - .02 if a > 1 else a + .16, .64, -.034, .1, .15)
+    for e in (nose, tail):
+        e.box(chrome, .02, .36, -.06, 1.68, .48, 0)
+        plate = T.new(.36, .17, (240, 240, 232)); T.fit_text(plate, '55-84', (8, 6, plate.width - 8, plate.height - 6), (30, 90, 60), heavy=2)
+        e.face(mat((1, 1, 1), tex=tex(plate)), .67, .4, -.07, .36, .17)
+    lamp = T.new(.62, .17, (255, 236, 190)); T.fit_text(lamp, '夕焼', (20, 4, lamp.width - 20, lamp.height - 4), (180, 28, 34), heavy=5)
+    lm = mat((1, 1, 1), emis=2.4, group=9, tex=tex(lamp))
+    nose.face(lm, .54, 1.45, 2.3, .62, .17); tail.face(lm, .54, 1.45, 2.1, .62, .17)
+    f.box(mat(rgb(255, 236, 190), emis=1.8, group=9), -.02, 1.45, .55, .22, 1.62, 1.15, 'lr')
+
+
 if __name__ == '__main__':
     import json
     q = lambda x, y, z: (round(W / 2 + x / z * FOC, 1), round(HOR * H - (y - EYE) / z * FOC, 1))
@@ -819,4 +935,24 @@ if __name__ == '__main__':
     prims.append((0, 'q %d -30 -6 -20  60 0 0  0 0 -14' % mat(rgb(255, 180, 120), emis=1.1, group=9)))
     ms = sorted(mats.items(), key=lambda kv: kv[1])
     (OUT / 'train.txt').write_text('\n'.join(['cam 1536 300 200 0 1.8 -60 4800 .5 0 0 -1.35'] + [texs[k] for k in sorted(texs)][:1] + ['mat ' + ' '.join(str(c) if k_ != 7 else '-1' for k_, c in enumerate(k)) for k, _ in ms] + [p for _, p in prims[n0:]]))
+    # somebody on a bike: one turn of the pedals
+    glow = lambda: [prims.append((0, 'q %d ' % m + ' '.join(map(str, q)))) for m, q in (
+        (mat(rgb(255, 178, 104), emis=3.0, group=9), (3.6, -.2, 3, 0, 0, -3, 0, 4, 0)), (mat(rgb(255, 120, 120), emis=1.8, group=9), (-3, -.2, .5, 0, 0, 3, 0, 4, 0)),
+        (mat(rgb(255, 200, 150), emis=.9, group=9), (-3, 3.4, -4.5, 6, 0, 0, 0, 2.5, -1)), (mat(rgb(130, 170, 255), emis=1.3, group=9), (-3, 3.6, -3, 6, 0, 0, 0, 0, 5)))]
+    def shot(name, cam):
+        ms = sorted(mats.items(), key=lambda kv: kv[1])
+        (OUT / f'{name}.txt').write_text('\n'.join([cam] + [texs[k] for k in sorted(texs)] + ['mat ' + ' '.join(str(c) for c in k) for k, _ in ms] + [p for _, p in prims[n0:]]))
+    for f in range(12):
+        del prims[n0:]
+        cyclist(f / 12); glow()
+        shot(f'bike-{f}', 'cam 360 392 160 .52 1.15 -12 2040 .5 0 0 -1.35')
+    # the taxi: its side, its nose, its tail
+    del prims[n0:]
+    taxi()
+    for m, q in ((mat(rgb(255, 190, 120), emis=6.5, group=9), (-6, 2.2, -7, 5, 0, 0, 0, 3, 0)), (mat(rgb(255, 110, 120), emis=4.5, group=9), (1, 2.2, -7, 4, 0, 0, 0, 3, 0)),
+                 (mat(rgb(130, 170, 255), emis=1.5, group=9), (-5, 6, -3, 10, 0, 0, 0, 0, 8)), (mat(rgb(255, 170, 100), emis=6, group=9), (-7, 2.2, 5, 0, 0, -7, 0, 3, 0)), (mat(rgb(255, 170, 100), emis=6, group=9), (7, 2.2, -2, 0, 0, 7, 0, 3, 0))):
+        prims.append((0, 'q %d ' % m + ' '.join(map(str, q))))
+    shot('taxi-side', 'cam 1392 406 200 0 .95 -60 17400 .5 0 0 -1.35')
+    shot('taxi-nose', f'cam 522 406 200 -60 .95 .85 17400 .5 {math.pi / 2} 0 -1.35')
+    shot('taxi-tail', f'cam 522 406 200 60 .95 .85 17400 .5 {-math.pi / 2} 0 -1.35')
     print(len(prims), 'prims', len(mats), 'mats', len(texs), 'textures')

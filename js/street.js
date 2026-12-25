@@ -4,11 +4,12 @@
 // lights come up on its walls and on the wet road, and something of it moves; go in and you
 // walk through its door. This module also hangs the six wires across the street (they're
 // strings) with the record Ben is listening to on them (#np-img, js/now-playing.js), walks
-// people by and runs the train. With reduced motion only the lights change.
+// people by and runs the train, a taxi and a bicycle, brings a shower over, keeps crows on the
+// wires and moves the camera with your pointer. With reduced motion only the lights change.
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createStreetGL } from './street-gl.js?v=20261226d';
+import { createStreetGL, STILL } from './street-gl.js?v=20261226j';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -28,7 +29,7 @@ async function start() {
   const inside = $('.street__in', street);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const pic = (name) => `images/street/${name}?v=20261226d`;
+  const pic = (name, v = 'd') => `images/street/${name}?v=20261226${v}`;
 
   // ── Size: the picture covers the screen; on a narrow one you swipe along it ──
   let s = 1;
@@ -64,7 +65,17 @@ async function start() {
     const u = (e.clientX - pan.getBoundingClientRect().left) / pan.clientWidth;
     drift = e.pointerType !== 'mouse' || !street.classList.contains('is-narrow') || reduce ? 0 : Math.min(0, u - 0.16) + Math.max(0, u - 0.84);
   });
-  street.addEventListener('pointerleave', () => { drift = 0; });
+  street.addEventListener('pointerleave', () => { drift = 0; aim[0] = aim[1] = 0; });
+  // The camera: it leans the way you point, and sways a little by itself. In metres.
+  const aim = [0, 0];
+  const eye = [0, 0];
+  street.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = street.getBoundingClientRect();
+    aim[0] = ((e.clientX - r.left) / r.width - 0.5) * 0.4;
+    aim[1] = (0.5 - (e.clientY - r.top) / r.height) * 0.16;
+  });
+  const shift = (z) => { const k = data.foc * (1 / z - 1 / STILL); return [-eye[0] * k, eye[1] * k]; }; // how far that moves something at z, in picture pixels
   pan.addEventListener('scroll', () => { panned = true; see(); place(); }, { passive: true });
 
   // ── The shops ──
@@ -155,7 +166,7 @@ async function start() {
       { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 3}px) scale(${1 + (k - 1) * 0.44})`, offset: 0.66 },
       { transform: `translate(${dx}px, ${dy}px) scale(${k})` }], o);
     inside.src = sh.inside.src;
-inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)', offset: 0.56 }, { opacity: 1, transform: 'scale(1.05)', offset: 0.9 }, { opacity: 1, transform: 'scale(1.07)' }], { ...o, easing: 'linear' });
+    inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)', offset: 0.56 }, { opacity: 1, transform: 'scale(1.05)', offset: 0.9 }, { opacity: 1, transform: 'scale(1.07)' }], { ...o, easing: 'linear' });
     wake();
     const go = () => { location.href = sh.el.href; };
     setTimeout(go, 860);
@@ -197,12 +208,14 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
   };
 
   // ── The wires, from pole to pole ──
+  let gust = reduce ? 0 : 0.6;
   const [PL, PR] = [344, 1256];
   const wires = [[-40, 168, 66, 2], [0, 166, 74, 2.2], [40, 168, 82, 2.4], [-32, 219, 60, 2.7], [0, 217, 68, 3], [32, 219, 76, 3.4]]
     .map(([dx, y, sag, w], i) => ({ i, x0: PL + dx, x1: PR + dx, y, sag, w, amp: 0, t0: 0, dent: 0, dentX: 0 }));
   const wireY = (wr, x, now) => {
     const t = clamp((x - wr.x0) / (wr.x1 - wr.x0));
     let y = wr.y + wr.sag * 4 * t * (1 - t);
+    if (!reduce) y += Math.sin(Math.PI * t) * gust * (3.2 * Math.sin(now * 0.00115 + wr.i * 0.6) + 1.3 * Math.sin(now * 0.0027 + wr.i));
     if (wr.amp) {
       const age = (now - wr.t0) / 1000;
       if (age > 3) wr.amp = 0;
@@ -306,13 +319,16 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
   const drops = new Float32Array(32);
   let nextDrop = 0;
   let lastSplash = 0;
+  const ripple = (x, z, amp) => {
+    drops.set([x, z, clock(performance.now()), amp], nextDrop * 4);
+    nextDrop = (nextDrop + 1) % 8;
+  };
   const splash = (p, amp) => {
     const now = performance.now();
     if (reduce || p.y < 806 || now - lastSplash < 90) return;
     lastSplash = now;
     const z = (data.eye * data.foc) / (p.y - data.hor);
-    drops.set([((p.x - W / 2) / data.foc) * z, z, clock(now), amp], nextDrop * 4);
-    nextDrop = (nextDrop + 1) % 8;
+    ripple(((p.x - W / 2) / data.foc) * z, z, amp);
     wake();
   };
 
@@ -394,12 +410,15 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
   let nextPerson = 2600;
   let nextTrain = 5000;
   let train = null;
-  const px = (x, y, z) => [(W / 2 + (x / z) * data.foc) / W, (data.hor - ((y - data.eye) / z) * data.foc) / H];
+  const px = (x, y, z) => { const [dx, dy] = shift(z); return [(W / 2 + (x / z) * data.foc + dx) / W, (data.hor - ((y - data.eye) / z) * data.foc + dy) / H]; };
+  let who = 0;
   const spawn = () => {
+    who = (who + 1 + Math.floor(Math.random() * 3)) % 4; // never the same one twice running
+    if (shower > 0.2) who |= 1; // the two with an umbrella
     const dir = Math.random() < 0.5 ? 1 : -1;
     const z = 11.3 + Math.random() * 0.9;
     const end = 5.6;
-    people.push({ who: Math.floor(Math.random() * 4), dir, z, x: -dir * end, end, v: 1.05 + Math.random() * 0.5, ph: Math.random() });
+    people.push({ who, dir, z, x: -dir * end, end, v: (1.05 + Math.random() * 0.5) * (1 + shower * 0.35), ph: Math.random() });
   };
   const walkers = (t, dt) => {
     const out = [];
@@ -431,14 +450,161 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
     });
   };
 
-  // ── What's drawn over the picture: the dial's needle, the wires, the record ──
+  // ── The cross street in front of you: a taxi, and somebody cycling home with the leeks ──
+  let paint = null;
+  let bikes = null;
+  let taxi = null;
+  let rider = null;
+  let nextTaxi = 7000;
+  let nextRider = 14000;
+  const beams = new Float32Array(12); // x, z, which way, how bright: headlights, tail lights, the bicycle's lamp
+  const glows = new Float32Array([1, 0.82, 0.52, 1, 0.06, 0.05, 1, 0.86, 0.6].map((v) => v * 0.16));
+  // Its flat sides (tools/street/scene.py: taxi()), in metres from the middle of its near flank.
+  const SHEET = [2436, 406];
+  const sideU = (x) => ((x + 2.4) * 290) / SHEET[0];
+  const noseU = (z) => (1392 + (1.75 - z) * 290) / SHEET[0];
+  const tailU = (z) => (1914 + (z + 0.05) * 290) / SHEET[0];
+  const V = (y) => 1 - ((y - 0.25) * 290) / SHEET[1];
+  const NEAR = 6.35;
+  const taxiSides = (x) => {
+    const out = [];
+    const wide = 1.7;
+    const paintOf = [sideU(-2.15), V(0.86), sideU(-1.95), V(0.8)];
+    const strip = ([ax, ay], [bx, by], src, lit) => {
+      if (-(by - ay) * (eye[0] - x - ax) + (bx - ax) * (data.eye + eye[1] - ay) <= 0) return; // turned away
+      out.push({ c: [x + ax, ay, NEAR], a: [0, 0, wide], b: [bx - ax, by - ay, 0], src, lit });
+    };
+    strip([-2.32, 0.9], [-1, 1], paintOf, 1.5);
+    strip([-0.42, 1.42], [0.95, 1.42], paintOf, 1.7);
+    strip([1.58, 1.02], [2.3, 0.98], paintOf, 1.5);
+    strip([-1, 1], [-0.42, 1.42], [noseU(0), V(1.0), noseU(wide), V(1.42)], 0.3);
+    strip([0.95, 1.42], [1.58, 1.02], [tailU(0), V(1.42), tailU(wide), V(1.02)], 0.3);
+    const end = (ex, y0, y1, z0, z1, U) => out.push({ c: [x + ex, y0, NEAR + z0], a: [0, 0, z1 - z0], b: [0, y1 - y0, 0], src: [U(z0), V(y0), U(z1), V(y1)] });
+    if (eye[0] < x - 2.32) end(-2.32, 0.26, 0.9, 0, wide, noseU);
+    if (eye[0] > x + 2.31) end(2.31, 0.26, 0.97, 0, wide, tailU);
+    if (eye[0] < x) end(0, 1.45, 1.62, 0.56, 1.14, noseU); else end(0.2, 1.45, 1.62, 0.56, 1.14, tailU);
+    out.push({ c: [x, 1.45, NEAR + 0.56], a: [0.2, 0, 0], b: [0, 0.17, 0], src: [sideU(0), V(1.45), sideU(0.2), V(1.62)] });
+    out.push({ c: [x - 2.4, 0.26, NEAR], a: [4.8, 0, 0], b: [0, 1.18, 0], src: [sideU(-2.4), V(0.26), sideU(2.4), V(1.44)] });
+    return out;
+  };
+  const traffic = (dt, ms) => {
+    beams[3] = beams[7] = beams[11] = 0;
+    if (paint && !taxi && ms > nextTaxi && !rider) taxi = { x: 11.5, wet: 0 };
+    if (taxi) {
+      taxi.x -= 6.4 * dt;
+      beams.set([taxi.x - 2.2, NEAR + 0.9, -1, 5, taxi.x + 2.2, NEAR + 0.9, 1, 3.4]);
+      taxi.wet -= dt;
+      if (taxi.wet < 0) { taxi.wet = 0.16; ripple(taxi.x + 1.5, 8.1 + Math.random() * 0.5, 1.1); }
+      if (taxi.x < -12.5) { taxi = null; nextTaxi = ms + 13000 + Math.random() * 12000; }
+    }
+    if (bikes && !rider && ms > nextRider && !taxi) { const dir = Math.random() < 0.5 ? 1 : -1; rider = { dir, x: -8 * dir, ph: 0 }; }
+    if (!rider) return [];
+    rider.x += rider.dir * 2.7 * dt;
+    rider.ph += dt * 0.95;
+    if (rider.x * rider.dir > 8) { rider = null; nextRider = ms + 12000 + Math.random() * 14000; return []; }
+    const f = Math.floor(rider.ph * 12) % 12;
+    const z = 7.95;
+    beams.set([rider.x + rider.dir * 0.6, z + 0.35, rider.dir, 1.7], 8);
+    const src = [(f % 6) / 6 + 0.001, Math.floor(f / 6) / 2 + 0.002, ((f % 6) + 1) / 6 - 0.001, (Math.floor(f / 6) + 1) / 2 - 0.002];
+    if (rider.dir < 0) [src[0], src[2]] = [src[2], src[0]];
+    return [{ im: bikes, z, box: [...px(rider.x - 1.06, 2.3, z), ...px(rider.x + 1.06, -0.003, z)], src, a: 1, lit: 1.15 }];
+  };
+
+  // ── Weather: a shower comes over now and then, and the wind with it ──
+  let shower = 0;
+  let wet = false;
+  let nextWeather = 10000;
+  const weather = (t, dt, ms) => {
+    if (ms > nextWeather) { wet = !wet; nextWeather = ms + (wet ? 22000 : 26000) + Math.random() * 12000; }
+    shower += clamp((wet ? 1 : 0) - shower, -dt / 4, dt / 4);
+    gust = 0.62 + 0.3 * Math.sin(t * 0.41) * Math.sin(t * 0.17 + 1) + shower * 0.6;
+  };
+
+  // ── Crows: they sit on the wires until you pluck one, throw something, or they've had enough ──
+  const crows = [0, 1, 2, 3].map((i) => ({ i, on: null, x: 0, y: 0, to: null, wait: 1500 + i * 700, look: 1 }));
+  const fly = (c, now, off) => {
+    const from = c.on ? [c.x, c.y] : [Math.random() < 0.5 ? 560 : 1040, -30];
+    const wr = off ? null : wires[Math.floor(Math.random() * 3)];
+    const free = () => { const x = 470 + Math.random() * 660; return crows.some((k) => k !== c && (k.on || k.to)?.x && Math.abs((k.on || k.to).x - x) < 34) || Math.abs(x - home.x) < 70 ? free() : x; };
+    c.to = off ? { from, x: 0, end: [clamp(c.x + (c.x < W / 2 ? 1 : -1) * (80 + Math.random() * 260), 540, 1060), -40], t: now, dur: 1500 + Math.random() * 500 } : { from, wr, x: free(), t: now, dur: 2300 };
+    c.on = null;
+  };
+  const crow = (c, now) => {
+    if (c.on) {
+      c.y = wireY(c.on.wr, c.on.x, now);
+      const scared = (c.on.wr.amp > 4.5 && now - c.on.wr.t0 < 400) || (!ball.home && Math.hypot(ball.x - c.x, ball.y - c.y) < 90);
+      if (scared && !c.scare) c.scare = now + Math.random() * 160;
+      if (now > c.wait || (c.scare && now > c.scare)) { fly(c, now, true); c.scare = 0; } else if (Math.random() < 0.006) c.look *= -1;
+    } else if (!c.to) { if (now > c.wait) fly(c, now, false); return; }
+    let flap = null;
+    if (c.to) {
+      const u = clamp((now - c.to.t) / c.to.dur);
+      const e = c.to.wr ? 1 - (1 - u) ** 2 : u ** 1.5;
+      const [ex, ey] = c.to.end || [c.to.x, wireY(c.to.wr, c.to.x, now)];
+      const nx = c.to.from[0] + (ex - c.to.from[0]) * e;
+      if (Math.abs(ex - c.to.from[0]) > 4) c.look = ex > c.to.from[0] ? 1 : -1;
+      c.x = nx;
+      c.y = c.to.from[1] + (ey - c.to.from[1]) * e + (c.to.wr ? 26 : -10) * Math.sin(Math.PI * u);
+      flap = Math.sin(now * 0.024 + c.i * 2) * (c.to.wr && u > 0.86 ? 1.3 : 1);
+      if (u >= 1) {
+        if (c.to.wr) { c.on = { wr: c.to.wr, x: c.to.x }; c.on.wr.amp = Math.max(c.on.wr.amp, 2.4); c.on.wr.t0 = now; c.wait = now + 12000 + Math.random() * 20000; } else c.wait = now + 5000 + Math.random() * 9000;
+        c.to = null;
+      }
+    }
+    g.save();
+    g.translate(c.x, c.y);
+    g.scale(c.look * 1.25, 1.25);
+    g.fillStyle = '#07080c';
+    g.beginPath();
+    if (flap === null) { // sitting: tail down behind, head up
+      g.moveTo(-13, 5); g.quadraticCurveTo(-7, -6, 0, -11.5); g.quadraticCurveTo(1.5, -16.5, 5.4, -16); g.quadraticCurveTo(8, -15.6, 8.4, -13.6); g.lineTo(13, -12); g.lineTo(8, -11.4);
+      g.quadraticCurveTo(8.4, -4, 2, -0.6); g.quadraticCurveTo(-4, 1, -10, 6.4);
+    } else { // flying: the body, and both wings on the beat
+      g.moveTo(-14, -3); g.quadraticCurveTo(-4, -8.5, 6, -7.5); g.quadraticCurveTo(9, -9, 11, -7); g.lineTo(15.4, -5.6); g.lineTo(10.6, -4.6); g.quadraticCurveTo(2, -0.6, -6, -2.4); g.lineTo(-14, 0.4);
+      for (const k of [1, 0.82]) { g.moveTo(5, -6.4); g.quadraticCurveTo(3 * k, -7 - flap * 11, -5 - k * 3, -6 - flap * 19 * k); g.quadraticCurveTo(-5, -7 - flap * 6, -5, -4.4); }
+    }
+    g.fill();
+    g.restore();
+  };
+
+  // ── What's drawn over the picture: the dial's needle, the fans, a plane, the crows, the wires, the record ──
+  const FANS = [[688, 335.5, 14, 14, 13.4, 1], [915.5, 317, 14.5, 14.5, 13.4, -1], [154, 217, 15.5, 20, 9.4, 1], [1465.5, 202.5, 16, 21, 9.1, 1]]; // x, y, half width and height, how far, which way round
+  const fans = (now) => {
+    g.fillStyle = 'rgb(150 152 160 / 0.4)';
+    for (const [x, y, rx, ry, z, dir] of FANS) {
+      const [dx, dy] = shift(z);
+      g.save();
+      g.translate(x + dx, y + dy);
+      g.scale(rx, ry);
+      g.rotate(dir * now * 0.0072 + x);
+      for (let k = 0; k < 3; k++) { g.rotate((Math.PI * 2) / 3); g.beginPath(); g.moveTo(0.14, 0); g.quadraticCurveTo(0.5, -0.42, 0.9, -0.2); g.quadraticCurveTo(0.84, 0.24, 0.66, 0.42); g.quadraticCurveTo(0.42, 0.1, 0.14, 0); g.fill(); }
+      g.restore();
+    }
+  };
+  const plane = (t) => { // on its way to Haneda
+    const u = (t % 47) / 30;
+    if (u > 1) return;
+    const x = 1088 - u * 545;
+    const y = 58 + u * 34;
+    const a = clamp(Math.min(u, 1 - u) * 14);
+    const dot = (dx, c, r) => { g.fillStyle = c; g.beginPath(); g.arc(x + dx, y, r, 0, 7); g.fill(); };
+    g.globalAlpha = a;
+    dot(0, '#f4efe2', 1.1);
+    if ((t * 0.9) % 1 < 0.12) dot(3, '#fff', 2.3);
+    if ((t * 0.9 + 0.5) % 1 < 0.16) dot(-3, '#ff4a3c', 2);
+    g.globalAlpha = 1;
+  };
   let needle = 0;
   const over2d = (now, dt) => {
     const k = live.width / W;
     g.setTransform(k, 0, 0, k, 0, 0);
     g.clearRect(0, 0, W, H);
     const t = now / 1000;
-    const [cx, cy, r] = data.dial;
+    const r = data.dial[2];
+    const [sx, sy] = shift(8.55);
+    const cx = data.dial[0] + sx;
+    const cy = data.dial[1] + sy;
+    if (!reduce && lamps) { fans(now); if (gl) plane(t - t00 / 1000); }
     const tuner = shops[0];
     const aim = active === tuner || reduce ? 0 : Math.sin(t * 0.9) * 0.55 * Math.sin(t * 0.37 + 1) + 0.16;
     needle += (aim - needle) * (1 - Math.exp(-dt * 6));
@@ -462,6 +628,8 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
       line();
       if (ring > 0.02) { g.strokeStyle = `rgb(255 196 120 / ${ring * 0.8})`; g.lineWidth = wr.w * 0.7; line(); }
     }
+
+    if (!reduce && lamps) for (const c of crows) crow(c, now);
 
     const src = !npImg.hidden && npImg.getAttribute('src');
     if (src && src !== coverSrc) { coverSrc = src; cover.src = src; }
@@ -499,7 +667,29 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
   const canvas = $('.street__gl', street);
   try { gl = createStreetGL(canvas, data); } catch (err) { console.warn(err); }
   const plain = () => { gl = null; const im = $('.street__plain', street); im.src = pic('street.webp'); im.hidden = false; canvas.hidden = true; for (const sh of shops) sh.on = 1; };
-  const bitmap = async (name) => createImageBitmap(await fetch(pic(name)).then((r) => { if (!r.ok) throw new Error(name); return r.blob(); }));
+  const bitmap = async (name, v) => createImageBitmap(await fetch(pic(name, v)).then((r) => { if (!r.ok) throw new Error(name); return r.blob(); }));
+  // What hangs in the wind and who stands about, as a small picture for the shader: how far each
+  // bit of it gives (red, for people blue) and, in green, which one it is so they don't move as one.
+  const swaying = () => {
+    const c = Object.assign(document.createElement('canvas'), { width: W / 4, height: H / 4 });
+    const m = c.getContext('2d');
+    m.fillStyle = '#000';
+    m.fillRect(0, 0, c.width, c.height);
+    m.scale(0.25, 0.25);
+    const put = (x0, y0, x1, y1, most, who, stands) => {
+      const f = m.createLinearGradient(0, y0, 0, y1);
+      const at = (k) => `rgb(${stands ? 0 : most * k} ${who} ${stands ? most * k : 0})`;
+      f.addColorStop(0, at(0));
+      if (stands) f.addColorStop(0.2, at(1));
+      if (!stands) f.addColorStop(0.82, at(0.9));
+      f.addColorStop(1, at(0));
+      m.fillStyle = f;
+      m.fillRect(x0, y0, x1 - x0, y1 - y0);
+    };
+    [[748, 600, 790, 668, 230], [811, 600, 853, 668, 230], [1086, 612, 1246, 676, 130], [1066, 612, 1110, 704, 250], [514, 604, 730, 634, 110]].forEach((q, i) => put(...q, 20 + i * 37));
+    [[560, 650, 612, 700], [628, 650, 660, 700], [462, 650, 488, 700], [950, 650, 1048, 705], [1050, 655, 1076, 705], [764, 650, 805, 752], [805, 658, 836, 752], [1110, 686, 1136, 740], [84, 755, 172, 818], [1462, 762, 1532, 822], [488, 640, 496, 641]].forEach((q, i) => put(...q, 255, 14 + i * 22, true));
+    return c;
+  };
   const w = new Float32Array(10);
   const t00 = performance.now();
   const clock = (now) => (now - t00) / 1000;
@@ -509,9 +699,10 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
 
   // The lights go on as they arrive: the sky, the street, then shop by shop.
   const load = async () => {
-    const [a, d] = await Promise.all([bitmap('light-0.avif'), bitmap('depth.png')]);
+    const [a, d] = await Promise.all([bitmap('light-0.avif'), bitmap('depth.png', 'j')]);
     gl.setDepth(d);
     gl.setLight(0, a);
+    if (!reduce) gl.setSway(swaying());
     sky = 1;
     wake();
     const light = async (i) => { const im = await bitmap(`light-${i}.avif`); gl?.setLight(i, im); };
@@ -523,6 +714,8 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
     if (reduce) return;
     sheet = gl?.image(await bitmap('people.webp'));
     carriage = gl?.image(await bitmap('train.webp'));
+    paint = gl?.image(await bitmap('taxi.webp'));
+    bikes = gl?.image(await bitmap('bike.webp'));
   };
   if (gl) load().catch((err) => { console.warn(err); plain(); });
   else plain();
@@ -543,6 +736,9 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
   };
 
   let raf = 0;
+  let late = 0;
+  let before = 0;
+  let slow = false;
   let prev = 0;
   let drawn = 0;
   let glPrev = 0;
@@ -560,12 +756,23 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
       if (Math.abs(aim - sh.up) > 0.004) busy = true;
     }
     if (drift && !entering && !ball.held) pan.scrollBy(drift * 5200 * dt, 0);
+    if (!reduce) {
+      const narrow = street.classList.contains('is-narrow');
+      const to = [(narrow ? ((view.x0 + view.x1) / W - 1) * 0.3 : aim[0]) + 0.05 * Math.sin(t * 0.3), aim[1] + 0.025 * Math.sin(t * 0.23 + 1)];
+      for (const k of [0, 1]) eye[k] += ((entering ? 0 : to[k]) - eye[k]) * (1 - Math.exp(-dt * 3.2));
+      weather(t, dt, now - t00);
+    }
     step(dt, now);
     if (!reduce && hole.classList.contains('is-playing') && !ball.held) ball.spin += dt * 3.49; // 33⅓ rpm
     over2d(now, dt || 1);
 
-    // The big picture at some thirty frames a second is plenty; the wires get them all.
-    if (gl && (now - drawn > 30 || reduce)) {
+    // The big picture at some thirty frames a second is plenty, until something passes close by or
+    // you move the camera; a machine that can't keep up stays at thirty.
+    const quick = !slow && (taxi || rider || Math.abs(aim[0] - eye[0]) > 0.06);
+    if (quick && now - before > 24) late += 1; else if (late) late -= 0.25;
+    before = now;
+    if (late > 40) slow = true;
+    if (gl && (now - drawn > (quick ? 12 : 30) || reduce)) {
       const gdt = Math.min(0.08, (now - (glPrev || now)) / 1000);
       drawn = glPrev = now;
       w[0] += (sky - w[0]) * (reduce ? 1 : 0.09);
@@ -574,9 +781,13 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
       const m = active || entering;
       if (m && m.mode) { move.rect = m.rect; move.mode = m.mode; }
       move.amp = reduce ? 0 : move.amp + ((m?.mode ? 1 : 0) - move.amp) * 0.16;
-      if (sheet && now - t00 > nextPerson && people.length < 4) { spawn(); nextPerson = now - t00 + 2600 + Math.random() * 4200; }
+      if (sheet && now - t00 > nextPerson && people.length < 7) { spawn(); nextPerson = now - t00 + 1300 + Math.random() * 2600; }
       if (carriage && !train && now - t00 > nextTrain) { const dir = Math.random() < 0.5 ? 1 : -1; train = { dir, x: -64 * dir }; nextTrain = now - t00 + 22000 + Math.random() * 14000; }
-      gl.render({ t, w, drops, rain: reduce ? 0 : 1, move, sprites: sheet ? [...trainSprites(gdt), ...walkers(t, gdt)] : [] });
+      const near = reduce ? [] : traffic(gdt, now - t00);
+      gl.render({
+        t, w, drops, rain: reduce ? 0 : 1 + shower, shower, smoke: reduce ? 0 : lamps * w[9], gust, cam: [eye[0] * data.foc, eye[1] * data.foc], beams, glows, move,
+        sprites: sheet ? [...trainSprites(gdt), ...walkers(t, gdt), ...near] : [], sides: taxi ? taxiSides(taxi.x) : [], paint,
+      });
     }
     raf = visible && !document.hidden && (!reduce || busy) ? requestAnimationFrame(tick) : 0;
   };
@@ -589,7 +800,7 @@ inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 
   fit();
   wake();
 
-  window.streetLab = { ball, home, wires, people, shops, enter, train: () => { nextTrain = 0; }, get gl() { return !!gl; }, get active() { return active?.id || null; } }; // for checks
+  window.streetLab = { ball, home, wires, people, shops, enter, crows, eye, train: () => { nextTrain = 0; }, taxi: () => { nextTaxi = 0; }, rider: () => { nextRider = 0; }, rain: () => { nextWeather = 0; }, get slow() { return slow; }, get shower() { return shower; }, get gl() { return !!gl; }, get active() { return active?.id || null; } }; // for checks
 
   // #<tool> on the landing URL starts at that shop.
   const first = shops.find((sh) => `#${sh.id}` === location.hash);
