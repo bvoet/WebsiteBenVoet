@@ -30,10 +30,10 @@ if (box) {
   const VIS = [12, 11, 10, 9, 8, 7]; // drawn frequency, Hz: slow enough to see
   const MODES = 12;
   const PAD = 28; // px above and below the letters, room to swing
-  const GAP = 0.035; // the black line between two strings' letters, as a share of the lane, never under 1px
+  const GAP = 0.012; // the black line between two strings' letters, as a share of the lane, never under half a px
   const NODES = 72; // points a swinging string is worked out at
-  // A ringing string warms to a tool colour: Kana, Synth Lab, Songbook, Tuner, Dylan's blue, Fretboard.
-  const HUE = [[255, 55, 95], [255, 159, 10], [255, 214, 10], [48, 209, 88], [100, 210, 255], [191, 90, 242]];
+  // A ringing string warms to its stripe of the 80s six-colour rainbow: green, yellow, orange, red, purple, blue.
+  const HUE = [[97, 187, 70], [253, 184, 39], [245, 130, 31], [224, 58, 62], [150, 61, 151], [0, 157, 220]];
 
   const strings = NOTES.map((f, i) => ({ i, f, y: 0, held: null, disp: 0, p: 0.5, amps: null, t0: 0, energy: 0, sx: 0, sy: 0, vx: 0, vy: 0 }));
   let W = 0; // the canvas
@@ -228,7 +228,7 @@ if (box) {
     X0 = Math.round(col.left - canvas.getBoundingClientRect().left);
     CW = Math.round(col.width);
     lane = (H - 2 * PAD) / 6;
-    thick = lane - Math.max(1, lane * GAP);
+    thick = lane - Math.max(0.5, lane * GAP);
     push = Math.min(11, lane * 0.3);
     rubber.size(lane * 1.5, lane * 1.3);
     stop.size = disc.offsetWidth;
