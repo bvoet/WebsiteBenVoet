@@ -5,7 +5,7 @@ import { artistKey, leadOf, norm } from '../workers/collection/match.js?v=202612
 const WORKER_URL = 'https://benvoet-concerts.voetben.workers.dev';
 
 // Every venue prints its own tickets: the one Ben went to most has the first colour.
-const COLOURS = ['#7d7aff', '#ffd60a', '#30d158', '#ff9f0a', '#64d2ff', '#ff6482', '#da8fff', '#66d4cf', '#f5f5f7', '#c69c6d'];
+const COLOURS = ['#9a94e0', '#f2c832', '#58b272', '#ee8d35', '#76bcd8', '#ea6b7f', '#cc92c9', '#66b8ac', '#f3ead7', '#c69c6d'];
 const TEAR = 34; // px of pull before the stub comes off
 
 // Whose songs have a sheet on this site.

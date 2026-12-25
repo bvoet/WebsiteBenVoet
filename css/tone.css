@@ -42,7 +42,7 @@
   margin-top: 28px;
   padding: 6px;
   border-radius: 980px;
-  background: #1c1c1e;
+  background: var(--paper);
   transition: box-shadow 0.2s var(--ease);
 }
 
@@ -83,7 +83,7 @@
 }
 
 .ask__q input::placeholder {
-  color: #636366;
+  color: var(--faint);
 }
 
 .ask__go {
@@ -108,7 +108,7 @@
 }
 
 .ask__go:disabled {
-  background: #3a3a3c;
+  background: var(--paper-3);
   color: var(--muted);
   cursor: default;
   transform: none;
@@ -146,7 +146,7 @@
 .ask__try .chip {
   min-height: 34px;
   padding: 0 14px;
-  background: #1c1c1e;
+  background: var(--paper);
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
@@ -154,7 +154,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .ask__try .chip:hover {
-    background: #2c2c2e;
+    background: var(--paper-2);
     color: var(--ink);
   }
 }
@@ -249,7 +249,7 @@
   min-width: 0;
   padding: 8px 28px 28px;
   border-radius: 28px;
-  background: #161617;
+  background: var(--paper-1);
 }
 
 .chain {
@@ -264,7 +264,7 @@
   list-style: none;
   overflow-x: auto;
   scrollbar-width: thin;
-  scrollbar-color: #3a3a3c transparent;
+  scrollbar-color: var(--paper-3) transparent;
 }
 
 /* Up to twelve blocks: the chain scrolls, and fades out where more follow. */
@@ -324,7 +324,7 @@
   padding: 11px 13px 12px;
   border: 0;
   border-radius: 16px;
-  background: #2c2c2e;
+  background: var(--paper-2);
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -363,7 +363,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .blk:not([aria-pressed='true']):hover {
-    background: #3a3a3c;
+    background: var(--paper-3);
   }
 }
 
@@ -374,7 +374,7 @@
 
 .blk[aria-pressed='true'] .blk__slot,
 .blk[aria-pressed='true'] .blk__based {
-  color: #48484a;
+  color: var(--paper-4);
 }
 
 .blk:focus-visible {
@@ -382,13 +382,13 @@
 }
 
 .blk--empty {
-  background: #161617;
-  box-shadow: inset 0 0 0 1px #3a3a3c;
+  background: var(--paper-1);
+  box-shadow: inset 0 0 0 1px var(--paper-3);
   cursor: default;
 }
 
 .blk--empty .blk__model {
-  color: #636366;
+  color: var(--faint);
 }
 
 .chain__notes {
@@ -419,7 +419,7 @@
   margin-left: 10px;
   padding: 2px 9px;
   border-radius: 980px;
-  background: #2c2c2e;
+  background: var(--paper-2);
   color: var(--muted);
   font-size: 12px;
   font-weight: 500;
@@ -471,7 +471,7 @@
 }
 
 .knob__ptr {
-  stroke: #161617;
+  stroke: var(--paper-1);
   stroke-width: 3;
   stroke-linecap: round;
   transform: rotate(var(--deg, -135deg));
@@ -519,7 +519,7 @@
   max-width: 200px;
   padding: 10px 14px;
   border-radius: 14px;
-  background: #2c2c2e;
+  background: var(--paper-2);
 }
 
 .plate .knob__val {
@@ -603,7 +603,7 @@
 .notes {
   padding: 24px 24px 18px;
   border-radius: 28px;
-  background: #161617;
+  background: var(--paper-1);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -657,7 +657,7 @@
   margin: 0;
   padding: 22px 22px 24px;
   border-radius: 28px;
-  background: #161617;
+  background: var(--paper-1);
 }
 
 .refine__title {
@@ -693,7 +693,7 @@
   padding: 0 16px;
   border: 0;
   border-radius: 980px;
-  background: #2c2c2e;
+  background: var(--paper-2);
   color: var(--ink);
   caret-color: var(--accent);
   font: 500 15px / 1.2 var(--font);
@@ -727,7 +727,7 @@
 }
 
 .adjust__go {
-  background: #3a3a3c;
+  background: var(--paper-3);
   color: var(--ink);
 }
 
@@ -739,14 +739,14 @@
 
 .adjust__go:disabled,
 .send__go:disabled {
-  background: #2c2c2e;
-  color: #636366;
+  background: var(--paper-2);
+  color: var(--faint);
   cursor: default;
   transform: none;
 }
 
 .listen__rec {
-  background: #2c2c2e;
+  background: var(--paper-2);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -830,7 +830,7 @@
   padding: 0 18px;
   border: 0;
   border-radius: 16px;
-  background: #161617;
+  background: var(--paper-1);
   color: var(--ink);
   font: 500 15px var(--font);
   text-align: left;
@@ -857,7 +857,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .recent__list button:hover {
-    background: #2c2c2e;
+    background: var(--paper-2);
   }
 }
 
@@ -901,7 +901,7 @@
   .ask__q {
     padding: 0 16px;
     border-radius: 980px;
-    background: #1c1c1e;
+    background: var(--paper);
   }
 
   .ask__q:focus-within {

@@ -1,9 +1,8 @@
-// The six strings run through the whole site. Click a tool's name on the landing page and the
-// strings that spell it pull straight and become the strings of that page: the fretboard's
-// neck, the tuner's six keys, a chord diagram in the songbook, the line on Synth Lab's
-// display. Where a page has none in view they wind up into the B in the bar, which is made of
-// six strings too. On the way back they swing out again and spell Ben's name. A link in the bar
-// does the same, from the landing page and from one tool straight to the next.
+// The six strings run through the tool pages: go from one tool to the next and the strings of
+// the page you leave (the fretboard's neck, the tuner's six keys, a chord diagram in the
+// songbook, the line on Synth Lab's display) become the strings of the page you open. From a
+// page that has none in view they come out of the name in the bar. The landing page takes no
+// part: there you walk in through a shop's door (js/street.js).
 //
 // It needs cross-document view transitions (as js/site.js does): the page you leave notes where
 // its strings are, and the next one draws them on a canvas over the page from there to its own,
@@ -55,14 +54,6 @@
       const r = el.getBoundingClientRect();
       return Array.from({ length: 6 }, () => hline(r, 2, getComputedStyle(el).color));
     },
-    // The landing page's own.
-    () => {
-      const el = $('.strings__neck');
-      if (!el || !isHome()) return [];
-      const r = el.getBoundingClientRect();
-      const lane = (r.height - 56) / 6; // PAD in js/strings.js, twice
-      return [1, 1.3, 1.7, 2.1, 2.6, 3.1].map((w, i) => ({ a: [r.left, r.top + 28 + (i + 0.5) * lane], b: [r.right, r.top + 28 + (i + 0.5) * lane], w, color: 'rgb(245 245 247 / 0.4)' }));
-    },
   ];
 
   const own = () => {
@@ -75,13 +66,13 @@
     return null;
   };
 
-  // The B in the bar, on its 24-unit grid (css/site.css).
+  // Where the strings leave from on a page that has none of its own: the home link in the bar.
   const mark = () => {
     const el = $('.site-bar__home');
     const r = el.getBoundingClientRect();
     const color = getComputedStyle(el).getPropertyValue('--mark');
-    return [[1, 2], [5, 2], [9, 2], [13.5, 3], [17.5, 3], [22, 4]].map(([y, w]) => ({
-      a: [r.left + 3, r.top + r.height / 2 - 12 + y], b: [r.left + 20, r.top + r.height / 2 - 12 + y], w, color,
+    return [[2, 3], [6, 3], [10, 4], [14, 4], [18, 4], [22, 4]].map(([y, w]) => ({
+      a: [r.left + 5, r.top + r.height / 2 - 12 + y], b: [r.left + 19, r.top + r.height / 2 - 12 + y], w, color,
     }));
   };
 
@@ -91,12 +82,13 @@
     try {
       sessionStorage.removeItem(KEY);
       if (!e.viewTransition || reduce.matches) return;
+      if (isHome()) return; // you walked in from the street
       const lines = own();
       sessionStorage.setItem(KEY, JSON.stringify({
-        t: Date.now(), wound: !lines, lines: lines || mark(), word: lines && isHome() ? $('#strings').handOver?.() : null,
+        t: Date.now(), wound: !lines, lines: lines || mark(),
       }));
       // The page slides away without its strings: the next one draws them from here.
-      if (lines && !isHome()) root.classList.add('six-on');
+      if (lines) root.classList.add('six-on');
     } catch {
       // private mode: the pages just crossfade
     }
@@ -130,7 +122,7 @@
     canvas.height = innerHeight * dpr;
     const g = canvas.getContext('2d');
     root.append(canvas);
-    const { word, wound } = from; // wound: they come out of the B in the bar, if this page has any
+    const { wound } = from; // they come out of the name in the bar, if this page has any
     root.classList.add('six-on');
     if (!wound) root.classList.add('six-in'); // stays: this page came in with its strings
     let start = 0;
@@ -154,18 +146,17 @@
       const t = now - start;
       // The page's own strings may still be built by its script: wait for them a little.
       const mine = own();
-      if (wound && !mine && !to) { // still in the B, and that's where they stay if this page has none
+      if (wound && !mine && !to) { // nothing to show yet, and nothing ever if this page has none
         if (t > 420) end();
         else raf = requestAnimationFrame(draw);
         return;
       }
-      if (mine) { to = mine; toMark = false; } else if (t > 420 && $('.site-bar__home')) { to = mark(); toMark = true; }
+      if (mine) { to = mine; toMark = false; } else if (t > 420) { end(); return; } // no strings here, and no mark to wind into: they're gone
       root.classList.toggle('six-mark', toMark);
       const lead = mine || t > 420 ? t - (draw.found ??= mine ? Math.max(90, t) : t) : 0;
 
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, innerWidth, innerHeight);
-      const letters = word ? 1 - clamp(t / 380) : 0; // the letters thin out into the strings
       from.lines.forEach((A, i) => {
         const B = to?.[i] || A;
         const u = to ? (lead - i * LATER) / MOVE : 0;
@@ -193,24 +184,12 @@
           else g.moveTo(x, y);
         }
         g.stroke();
-
-        if (letters > 0 && word.top?.[i]) {
-          const T = word.T[i] * letters ** 2;
-          g.fillStyle = word.color;
-          g.beginPath();
-          const v = (row, k) => (row.charCodeAt(k) - 48) / 48 - 0.5;
-          const n = word.top[i].length;
-          for (let k = 0; k < n; k++) g.lineTo(word.x + k * word.step, A.a[1] + v(word.top[i], k) * T);
-          for (let k = n - 1; k >= 0; k--) g.lineTo(word.x + k * word.step, A.a[1] + v(word.bot[i], k) * T);
-          g.fill();
-        }
       });
 
       // Down: the page's own strings take over.
       if (!landed && to && lead > MOVE + 5 * LATER + (toMark ? 0 : 260)) {
         landed = now;
         root.classList.remove('six-on', 'six-mark');
-        $('#strings')?.takeOver?.();
         canvas.animate({ opacity: [1, 0] }, { duration: 160, fill: 'forwards' });
       }
       if (landed && now - landed > 170) end();
@@ -222,7 +201,7 @@
   addEventListener('pagereveal', (e) => {
     root.classList.remove('six-on', 'six-mark'); // left on by pageswap when Back brings this page back
     const from = read();
-    if (!e.viewTransition || !from || reduce.matches) return;
+    if (!e.viewTransition || !from || isHome() || reduce.matches) return;
     fly(from);
   });
 })();

@@ -85,7 +85,7 @@ a {
   min-width: 0;
   padding: 26px 30px 30px;
   border-radius: 28px;
-  background: #161617;
+  background: var(--paper-1);
 }
 
 .device__label {

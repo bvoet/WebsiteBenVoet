@@ -21,7 +21,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #3a3a3c;
+  background: var(--paper-3);
   transition: background-color 0.3s var(--ease);
 }
 
@@ -43,7 +43,7 @@
   padding: 0 14px;
   border: 0;
   border-radius: 980px;
-  background: #1c1c1e;
+  background: var(--paper);
   color: var(--muted);
   font: 500 13px var(--font);
   cursor: pointer;
@@ -51,7 +51,7 @@
 }
 
 .toggle[aria-pressed='true'] {
-  background: #636366;
+  background: var(--thumb);
   color: #fff;
 }
 
@@ -68,6 +68,8 @@
   width: 100%;
   height: 100svh;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent 200px, #000 440px);
+  mask-image: linear-gradient(transparent 200px, #000 440px); /* none on the shop's picture */
 }
 
 /* The small type stays readable where a line of sand runs under it: the line stops for it. */
@@ -150,7 +152,7 @@
 .is-ear .meter > * { opacity: 0; }
 
 .meter__tick {
-  stroke: #3a3a3c;
+  stroke: var(--paper-3);
   stroke-width: 1.2;
   stroke-linecap: round;
 }
@@ -202,7 +204,7 @@
 }
 
 .screen:not(.is-live) .meter__needle {
-  stroke: #48484a;
+  stroke: var(--paper-4);
 }
 
 .screen:has(.flag--ok.is-on) .meter__needle {
@@ -216,7 +218,7 @@
 }
 
 .screen:not(.is-live) .meter__hub {
-  stroke: #48484a;
+  stroke: var(--paper-4);
 }
 
 /* ── Note and readings ─────────────────────────────────────────────── */
@@ -249,12 +251,12 @@
 }
 
 .screen:not(.is-live) .readout__note {
-  color: #3a3a3c;
+  color: var(--paper-3);
 }
 
 /* Nothing heard yet: a natural sign between the flat and the sharp, at their size. */
 .screen.is-idle #note {
-  color: #2c2c2e;
+  color: var(--paper-2);
   font-size: clamp(36px, 6vh, 56px);
   font-weight: 600;
   position: relative;
@@ -263,7 +265,7 @@
 }
 
 .screen:not(.is-live) .readout__note sub {
-  color: #3a3a3c;
+  color: var(--paper-3);
 }
 
 .screen.is-live:has(.flag--ok.is-on) .readout__note {
@@ -272,7 +274,7 @@
 
 /* Flat and sharp sit either side of the note and light when you're off. */
 .flag {
-  color: #2c2c2e;
+  color: var(--paper-2);
   font-size: clamp(36px, 6vh, 56px);
   font-weight: 600;
   line-height: 1;
@@ -352,7 +354,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 16px;
-  background: #161617;
+  background: var(--paper-1);
   color: var(--ink);
   cursor: pointer;
   transition: transform 0.12s var(--ease), background-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
@@ -360,7 +362,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .string:hover {
-    background: #1c1c1e;
+    background: var(--paper);
   }
 }
 
@@ -468,12 +470,12 @@
 }
 
 .power-btn--second {
-  background: #1c1c1e;
+  background: var(--paper);
   color: var(--ink);
 }
 
 .power-btn[aria-pressed='true'] {
-  background: #2c2c2e;
+  background: var(--paper-2);
   color: var(--ink);
 }
 

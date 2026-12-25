@@ -175,7 +175,7 @@ button.ticket:not(.is-held):active .ticket__stub { transform: rotate(5deg); }
   background: #000;
   color: var(--ink);
 }
-.night::backdrop { background: #000; }
+.night::backdrop { background: #170d1a; }
 html:has(.night[open]) { overflow: hidden; }
 html:has(.night[open]) .site-bar { view-transition-name: none; } /* or it flies over the night */
 

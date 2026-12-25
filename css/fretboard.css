@@ -93,7 +93,7 @@
   grid-row: 1 / 7;
   grid-column: 3 / -1;
   border-radius: 0 18px 18px 0;
-  background: #161617;
+  background: var(--paper-1);
 }
 
 .neck__nut {
@@ -110,7 +110,7 @@
   justify-content: center;
   align-items: center;
   gap: calc(clamp(38px, 5.6vh, 52px) * 2 - 12px);
-  border-right: 2px solid #48484a;
+  border-right: 2px solid var(--paper-4);
 }
 
 .neck__fret:last-of-type {
@@ -121,7 +121,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #2c2c2e;
+  background: var(--paper-2);
 }
 
 .neck__string {
@@ -162,7 +162,7 @@
   justify-content: space-evenly;
   gap: 0;
   border-right: 0;
-  border-bottom: 2px solid #48484a;
+  border-bottom: 2px solid var(--paper-4);
 }
 
 .neck.is-vertical .neck__fret:last-of-type {
@@ -196,7 +196,7 @@
 .neck__num {
   grid-row: 7;
   padding-top: 10px;
-  color: #48484a;
+  color: var(--paper-4);
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -239,14 +239,14 @@
   .spot:hover .spot__dot {
     opacity: 1;
     transform: scale(0.75);
-    background: #3a3a3c;
+    background: var(--paper-3);
   }
 }
 
 .spot.is-in .spot__dot {
   opacity: 1;
   transform: none;
-  background: #3a3a3c;
+  background: var(--paper-3);
 }
 
 .spot.is-root .spot__dot {
@@ -255,7 +255,7 @@
 }
 
 .spot.is-shape .spot__dot {
-  box-shadow: 0 0 0 2px #161617, 0 0 0 4px var(--ink);
+  box-shadow: 0 0 0 2px var(--paper-1), 0 0 0 4px var(--ink);
 }
 
 .spot--open .spot__dot {
@@ -350,7 +350,7 @@
   padding: 4px;
   border: 0;
   border-radius: 14px;
-  background: #161617;
+  background: var(--paper-1);
 }
 
 .chord-svg .fret,
@@ -464,7 +464,7 @@
 .spot.is-bent .spot__dot {
   opacity: 1;
   transform: scale(1.15);
-  background: #636366;
+  background: var(--thumb);
   color: #fff;
   transition: background-color 0.1s ease;
 }
@@ -489,7 +489,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #3a3a3c;
+  background: var(--paper-3);
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;

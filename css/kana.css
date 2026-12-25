@@ -138,7 +138,7 @@ body:not([data-mode='quiz']) .only-quiz {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #1c1c1e;
+  background: var(--paper);
   color: var(--ink);
   cursor: pointer;
   transition: background-color 0.2s var(--ease), transform 0.12s var(--ease);
@@ -150,7 +150,7 @@ body:not([data-mode='quiz']) .only-quiz {
 
 @media (hover: hover) and (pointer: fine) {
   .say:hover {
-    background: #2c2c2e;
+    background: var(--paper-2);
   }
 }
 
@@ -217,7 +217,7 @@ body:not([data-mode='quiz']) .only-quiz {
   padding: 0 18px;
   border: 0;
   border-radius: 980px;
-  background: #1c1c1e;
+  background: var(--paper);
   color: var(--ink);
   caret-color: var(--accent);
   font: 500 24px var(--font);
@@ -229,7 +229,7 @@ body[data-mode='words'] .typebox__in {
 }
 
 .typebox__in::placeholder {
-  color: #636366;
+  color: var(--faint);
 }
 
 .typebox__in:focus-visible {
@@ -261,7 +261,7 @@ body[data-mode='words'] .typebox__in {
   padding: 6px 8px;
   border: 0;
   border-radius: 18px;
-  background: #1c1c1e;
+  background: var(--paper);
   color: var(--ink);
   cursor: pointer;
   transition: background-color 0.2s var(--ease), transform 0.12s var(--ease);
@@ -269,7 +269,7 @@ body[data-mode='words'] .typebox__in {
 
 @media (hover: hover) and (pointer: fine) {
   .choice:hover:not(:disabled) {
-    background: #2c2c2e;
+    background: var(--paper-2);
   }
 }
 
@@ -288,12 +288,12 @@ body[data-mode='words'] .typebox__in {
 }
 
 .choice.is-right {
-  background: color-mix(in srgb, var(--good) 22%, #1c1c1e);
+  background: color-mix(in srgb, var(--good) 22%, var(--paper));
   box-shadow: inset 0 0 0 2px var(--good);
 }
 
 .choice.is-wrong {
-  background: color-mix(in srgb, var(--bad) 18%, #1c1c1e);
+  background: color-mix(in srgb, var(--bad) 18%, var(--paper));
   box-shadow: inset 0 0 0 2px var(--bad);
 }
 
@@ -367,7 +367,7 @@ body[data-mode='words'] .typebox__in {
   gap: 6px;
   padding: 4px 14px;
   border-radius: 980px;
-  background: #1c1c1e;
+  background: var(--paper);
   color: var(--muted);
   font-size: 15px;
 }
@@ -469,7 +469,7 @@ body[data-mode='words'] .typebox__in {
   padding: 6px 2px 10px;
   border: 0;
   border-radius: 12px;
-  background: #161617;
+  background: var(--paper-1);
   color: var(--ink);
   cursor: pointer;
   transition: background-color 0.2s var(--ease);
@@ -477,7 +477,7 @@ body[data-mode='words'] .typebox__in {
 
 @media (hover: hover) and (pointer: fine) {
   .kcell:hover {
-    background: #2c2c2e;
+    background: var(--paper-2);
   }
 }
 
@@ -527,7 +527,7 @@ body[data-mode='words'] .typebox__in {
   width: 6px;
   height: 2px;
   border-radius: 1px;
-  background: #3a3a3c;
+  background: var(--paper-3);
 }
 
 .kcell__pips i.is-on {
@@ -584,7 +584,7 @@ body[data-mode='words'] .typebox__in {
   padding: 0 14px 0 12px;
   border: 0;
   border-radius: 980px;
-  background: #1c1c1e;
+  background: var(--paper);
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
@@ -602,7 +602,7 @@ body[data-mode='words'] .typebox__in {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #3a3a3c;
+  background: var(--paper-3);
 }
 
 .rowgroup__head .led.is-on {
@@ -610,7 +610,7 @@ body[data-mode='words'] .typebox__in {
 }
 
 .rowgroup__head .led.is-part {
-  background: color-mix(in srgb, var(--accent) 50%, #3a3a3c);
+  background: color-mix(in srgb, var(--accent) 50%, var(--paper-3));
 }
 
 .rowgroup__rows {
@@ -629,7 +629,7 @@ body[data-mode='words'] .typebox__in {
   padding: 2px 6px;
   border: 0;
   border-radius: 12px;
-  background: #161617;
+  background: var(--paper-1);
   color: var(--ink);
   cursor: pointer;
   transition: background-color 0.2s var(--ease);
@@ -637,7 +637,7 @@ body[data-mode='words'] .typebox__in {
 
 @media (hover: hover) and (pointer: fine) {
   .rowchip:hover {
-    background: #2c2c2e;
+    background: var(--paper-2);
   }
 }
 

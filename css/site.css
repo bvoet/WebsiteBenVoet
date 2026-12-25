@@ -48,20 +48,32 @@
   color-scheme: dark;
 }
 
-/* Each tool's colour (Apple's dark-mode system colours), the text that reads
-   on it, and --lit, the colour as lit segments on a display. */
-.t-lab { --accent: #ff9f0a; --on-accent: #000; --lit: #ff9f0a; }
-.t-songx, .t-songbook { --accent: #ffd60a; --on-accent: #000; --lit: #ffd60a; }
-.t-dylanchords, .t-songbook[data-artist='bob-dylan'] { --accent: #64d2ff; --on-accent: #000; --lit: #64d2ff; }
-.t-tuner { --accent: #30d158; --on-accent: #000; --lit: #30d158; }
-.t-fret { --accent: #bf5af2; --on-accent: #fff; --lit: #bf5af2; }
-.t-kana { --accent: #ff375f; --on-accent: #fff; --lit: #ff375f; }
-.t-tone { --accent: #c69c6d; --on-accent: #000; --lit: #e0b07a; }
-.t-collection { --accent: #fa2d48; --on-accent: #fff; --lit: #fa2d48; }
-.t-concerts { --accent: #7d7aff; --on-accent: #000; --lit: #7d7aff; }
+/* Every tool is a shop on the landing page's street (js/street.js), and its page is the inside
+   of that shop: --shop is the room (rendered by tools/street/), --ground its walls in the dark,
+   --paper its furniture, --sign and --on-sign the lit sign with its name, --jp the Japanese on
+   it. --accent is the light the tool works with, --on-accent the text that reads on it, --lit
+   the same as lit segments on a display. */
+.t-tuner { --shop: url('../images/street/in-tuner.webp?v=20261226d'); --jp: '調律'; --sign: #17784a; --on-sign: #fbf4e0; --ground: #1d1710; --paper: #2f261b; --paper-2: #43372a; --accent: #35c06f; --on-accent: #10160f; --lit: #46d684; }
+.t-lab { --shop: url('../images/street/in-lab.webp?v=20261226d'); --jp: 'シンセ'; --sign: #11242a; --on-sign: #74f5dc; --ground: #0d1c21; --paper: #17303a; --paper-2: #22434d; --accent: #ff7a2e; --on-accent: #1a1410; --lit: #ff8a45; }
+.t-songbook { --shop: url('../images/street/in-songbook.webp?v=20261226d'); --jp: '歌本'; --sign: #5b3420; --on-sign: #fbeccb; --ground: #21140d; --paper: #362419; --paper-2: #4b3426; --accent: #f3c93c; --on-accent: #1e1610; --lit: #f3c93c; }
+.t-songbook[data-artist='bob-dylan'] { --accent: #7cc0e6; --on-accent: #14181c; --lit: #7cc0e6; }
+.t-collection { --shop: url('../images/street/in-collection.webp?v=20261226d'); --jp: 'レコード'; --sign: #1a4aa6; --on-sign: #fffaf0; --ground: #111a2e; --paper: #1d2a47; --paper-2: #2b3b5e; --accent: #ff6b57; --on-accent: #1c1112; --lit: #ff6b57; }
+.t-concerts { --shop: url('../images/street/in-concerts.webp?v=20261226d'); --jp: 'ライブ'; --sign: #23122b; --on-sign: #ff86bd; --ground: #1f0f22; --paper: #351d38; --paper-2: #4a2b4d; --accent: #6fe3f2; --on-accent: #131a1c; --lit: #6fe3f2; }
+.t-kana { --shop: url('../images/street/in-kana.webp?v=20261226d'); --jp: 'かな'; --sign: #f4ecda; --on-sign: #1c1a1f; --ground: #161a33; --paper: #252b4d; --paper-2: #353d66; --accent: #ff5c4d; --on-accent: #1a1012; --lit: #ff6f60; }
+.t-tone { --shop: url('../images/street/in-tone.webp?v=20261226d'); --jp: 'アンプ'; --sign: #17130f; --on-sign: #f7cc55; --ground: #24170c; --paper: #3a2816; --paper-2: #503923; --accent: #f0b848; --on-accent: #1e1610; --lit: #f5c15a; }
+.t-fret { --shop: url('../images/street/in-fretboard.webp?v=20261226d'); --jp: 'ギター'; --sign: #f7f0e2; --on-sign: #c32428; --ground: #28130f; --paper: #41231b; --paper-2: #593428; --accent: #ff8d6b; --on-accent: #22110c; --lit: #ff9b7c; }
 
 /* Derived on body, not :root, so they follow body's --accent. */
 body {
+  --paper-1: color-mix(in srgb, var(--ground) 40%, var(--paper));
+  --paper-3: color-mix(in srgb, var(--paper-2) 86%, #fff);
+  --paper-4: color-mix(in srgb, var(--paper-2) 74%, #fff);
+  --thumb: color-mix(in srgb, var(--paper-2) 62%, #fff4e0); /* the chosen one in a segmented control */
+  --ink-block: color-mix(in srgb, var(--ground) 62%, #000);
+  --line: var(--paper-3);
+  --ink: #f7f0e4; /* lamp light, not screen white */
+  --muted: #c4b9ab;
+  --faint: #a69b8f;
   --c: var(--accent);
   --c-ink: var(--accent); /* the colour as text: on black it reads as it is */
   --room: var(--ground);
@@ -70,7 +82,7 @@ body {
   --tile: var(--surface);
   --rule: rgb(255 255 255 / 0.12);
   --rule-strong: var(--line);
-  --bar: rgb(22 22 23 / 0.8);
+  --bar: color-mix(in srgb, var(--ground) 84%, transparent);
 
   margin: 0;
   background-color: var(--room);
@@ -79,12 +91,12 @@ body {
   letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  scrollbar-color: #48484a var(--room);
+  scrollbar-color: var(--paper-4) var(--room);
 }
 
 html {
   overflow-x: clip;
-  background: #000;
+  background: #14110f;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -129,18 +141,7 @@ html {
   text-decoration: none;
 }
 
-/* The site's mark: a B made of six strings, thin on top to thick at the bottom, the way
-   js/strings.js draws the name on the landing page. In the page's colour. The same drawing is
-   in every page's favicon and in tools/make_icons.py. */
-.site-bar__home::before {
-  content: '';
-  flex: none;
-  width: 24px; /* its own grid: every edge is on a pixel */
-  height: 24px;
-  background: var(--mark);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3CclipPath id='s'%3E%3Cpath d='M0 0h24v2H0zM0 4h8.5v2H0zM15 4h9v2h-9zM0 8h24v2H0zM0 12h24v3H0zM0 16h8.5v3H0zM16 16h8v3h-8zM0 20h24v4H0z'/%3E%3C/clipPath%3E%3Cpath clip-path='url(%23s)' fill='%23000' d='M3 0h10.4c4.3 0 6.8 2.2 6.8 5.7 0 2.9-1.5 4.8-4.2 5.5 3.4.5 5.5 2.7 5.5 6.2 0 4.2-3 6.6-7.9 6.6H3z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3CclipPath id='s'%3E%3Cpath d='M0 0h24v2H0zM0 4h8.5v2H0zM15 4h9v2h-9zM0 8h24v2H0zM0 12h24v3H0zM0 16h8.5v3H0zM16 16h8v3h-8zM0 20h24v4H0z'/%3E%3C/clipPath%3E%3Cpath clip-path='url(%23s)' fill='%23000' d='M3 0h10.4c4.3 0 6.8 2.2 6.8 5.7 0 2.9-1.5 4.8-4.2 5.5 3.4.5 5.5 2.7 5.5 6.2 0 4.2-3 6.6-7.9 6.6H3z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
+/* No mark: the home link is the name alone (Dec 25 2026, Ben). */
 
 /* The mark's colour can crossfade between pages (js/site.js). */
 @property --mark {
@@ -219,7 +220,7 @@ html {
   padding: 12px max(22px, calc(50vw - 640px), env(safe-area-inset-left)) 28px;
   overflow: auto;
   border: 0;
-  background: #161617;
+  background: var(--ground);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   color: var(--ink);
@@ -384,20 +385,17 @@ html:active-view-transition-type(slide-prev)::view-transition-new(root) { animat
 @media (prefers-reduced-transparency: reduce) {
   .site-bar,
   .site-bar__tools[popover] {
-    background: #161617;
+    background: var(--ground);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
 
 @media (prefers-contrast: more) {
-  :root {
-    --muted: #d1d1d6;
-    --faint: #aeaeb2;
-    --line: #636366;
-  }
-
   body {
+    --muted: #ded6cb;
+    --faint: #c4bbb0;
+    --line: var(--paper-4);
     --rule: rgb(255 255 255 / 0.3);
   }
 }
@@ -432,9 +430,8 @@ body:has(.site-bar .tbar) {
 }
 
 .site-bar:has(.tbar) .site-bar__home {
-  gap: 0;
   margin-right: 0;
-  font-size: 0; /* the mark alone; "Ben Voet" stays its accessible name */
+  color: var(--muted);
 }
 
 .tbar {
@@ -479,7 +476,7 @@ body:has(.site-bar .tbar) {
   gap: 2px;
   padding: 2px;
   border-radius: 9px;
-  background: #1c1c1e;
+  background: var(--paper);
 }
 
 .seg-ctl > button {
@@ -506,7 +503,7 @@ body:has(.site-bar .tbar) {
 .seg-ctl > button[aria-selected='true'],
 .seg-ctl > button.active,
 .seg-ctl > button.is-on {
-  background: #636366;
+  background: var(--thumb);
   color: #fff;
 }
 
@@ -518,7 +515,7 @@ body:has(.site-bar .tbar) {
   border-radius: 9px;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a1a1a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center,
-    #1c1c1e;
+    var(--paper);
   color: var(--ink);
   font: 500 13px var(--font);
   letter-spacing: -0.01em;
@@ -539,7 +536,7 @@ body:has(.site-bar .tbar) {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #1c1c1e;
+  background: var(--paper);
   color: var(--ink);
   font: 500 17px/1 var(--font);
   cursor: pointer;
@@ -553,7 +550,7 @@ body:has(.site-bar .tbar) {
 @media (hover: hover) and (pointer: fine) {
   .tbar__btn:not(:disabled):hover,
   .tbar .select:hover {
-    background-color: #2c2c2e;
+    background-color: var(--paper-2);
   }
 }
 
@@ -731,3 +728,50 @@ body:has(.site-bar .tbar) {
 .t-kana .tbar__title, .t-kana .nav__title { view-transition-name: name-kana; }
 html.from-bar :is(.tool__name, .tbar__title, .nav__title) { view-transition-name: none !important; } /* js/site.js */
 ::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* ── The shop you're in ─────────────────────────────────────────────────
+   You come in from the street (js/street.js) and the room stays round you: its picture at the
+   top of the page, going down into the dark of its own walls. The tool's name is its sign. */
+
+html body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana, .t-tone, .t-fret) {
+  --shop-h: max(43.75vw, 420px); /* the picture's 16:7 */
+  --shop-w: clamp(64px, 13vh, 132px); /* what you see of the shop before the tool starts */
+  --blue: var(--accent); /* links and rings in the shop's own light */
+  background:
+    linear-gradient(var(--ground) 20px, color-mix(in srgb, var(--ground) 22%, transparent) calc(var(--bar-space) + 24px), color-mix(in srgb, var(--ground) 40%, transparent) calc(var(--bar-space) + var(--shop-w)), color-mix(in srgb, var(--ground) 74%, transparent) calc(var(--bar-space) + var(--shop-w) + 70px), var(--ground) var(--fade, 100%)) 50% 0 / 100% calc(var(--shop-h) * 0.86 + 2px) no-repeat,
+    var(--shop) 50% calc(var(--shop-h) * -0.14) / auto var(--shop-h) no-repeat, /* without its own sign: that's the title */
+    var(--ground);
+}
+
+.site-bar:has(:is(.tbar__title, .nav__title)) { margin-bottom: var(--shop-w); }
+.t-tuner { --fade: max(52%, 290px); } /* the dial and the big kana need a quiet wall */
+.t-kana { --fade: max(62%, 290px); }
+@media (max-width: 1600px) { .t-lab .tbar__title::before { content: none; } } /* its bar is full */
+
+:is(.tbar__title, .nav__title) {
+  align-items: baseline;
+  padding: 5px 12px 6px;
+  border-radius: 3px;
+  background: var(--sign);
+  color: var(--on-sign);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-sign) 45%, transparent);
+}
+
+:is(.tbar__title, .nav__title)::before {
+  content: var(--jp) / '';
+  margin-right: 8px;
+  font: 700 0.86em 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 760px) {
+  .site-bar .tbar__title { flex: 0 1 auto; margin-right: auto; font-size: 22px; }
+  .site-bar .tbar { gap: 12px 14px; }
+  .nav__title { white-space: nowrap; }
+  .nav__title::before { content: none; }
+}
+html body.t-tuner { --shop-w: clamp(40px, 7vh, 72px); } /* its first screen holds the whole instrument */
+
+/* An open album's page is its cover's colour (js/songbook.js), and paper prints white. */
+html body.t-songbook.is-insert:not(.has-song) { background: var(--cover-tint, var(--ground)); }
+@media print { html body[class] { background: #fff; } }
