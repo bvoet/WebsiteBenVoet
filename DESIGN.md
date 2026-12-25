@@ -88,6 +88,10 @@ logo, a pixel-art street, a gradient sky.
   `--paper-2`; selects and inputs are filled, 10–14px radius.
 - **The nav is the one translucent layer.** `.site-bar` is sticky, `rgb(22 22 23 / .8)`
   with a backdrop blur. Under 900px the tool links fold into a Popover API sheet.
+- **The street never stands still** (landing page, Dec 26 2026): the camera leans with the
+  pointer, showers come over, signs run, lanterns and wires give in the wind, crows scatter, a
+  taxi and a bicycle pass close by. One big thing at a time in front, small things all over
+  behind, each at its own pace. None of it with reduced motion.
 - **Motion answers the visitor, and the site has more of it since Dec 19 2026 (Ben asked for
   more, and more drastic).** Landing: a shop you point at lights up and
   something of it moves, the wires ring, the record can be thrown, and a click walks you in
