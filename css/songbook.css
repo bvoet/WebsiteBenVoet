@@ -147,7 +147,7 @@ button {
   letter-spacing: -0.015em;
 }
 
-/* A chord from the book, to strum. The landing page's six strings come down into it (js/six.js). */
+/* A chord from the book, to strum. */
 .book-head__chord {
   float: right;
   width: clamp(104px, 11vw, 148px);

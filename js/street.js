@@ -9,7 +9,7 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createStreetGL, STILL } from './street-gl.js?v=20261226j';
+import { createStreetGL, STILL } from './street-gl.js?v=20261226k';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -159,17 +159,21 @@ async function start() {
     world.style.transformOrigin = `${cx * s}px ${cy * s}px`;
     const dx = f.left + f.width / 2 - (w.left + cx * s);
     const dy = f.top + f.height * 0.52 - (w.top + cy * s);
-    const o = { duration: 900, easing: 'cubic-bezier(0.5, 0, 0.5, 1)', fill: 'forwards' };
-    // You bob a little: two steps.
-    world.animate([
-      { transform: 'none' }, { transform: `translate(${dx * 0.2}px, ${dy * 0.2 + 5}px) scale(${1 + (k - 1) * 0.16})`, offset: 0.35 },
-      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 3}px) scale(${1 + (k - 1) * 0.44})`, offset: 0.66 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${k})` }], o);
+    const o = { duration: 860, easing: 'linear', fill: 'forwards' };
+    // Walking at an even pace makes things grow by the same factor every moment; you only start
+    // gently. You don't slow down: the room takes over while you're still moving.
+    const frames = Array.from({ length: 37 }, (_, n) => {
+      const u = n / 36;
+      const z = k ** (u < 0.4 ? u * u / 0.64 : (u - 0.2) / 0.8);
+      const f = (1 - 1 / z) / (1 - 1 / k);
+      return { transform: `translate(${dx * f}px, ${dy * f}px) scale(${z})` };
+    });
+    world.animate(frames, o);
     inside.src = sh.inside.src;
-    inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)', offset: 0.56 }, { opacity: 1, transform: 'scale(1.05)', offset: 0.9 }, { opacity: 1, transform: 'scale(1.07)' }], { ...o, easing: 'linear' });
+    inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)', offset: 0.5 }, { opacity: 1, transform: 'scale(1.07)', offset: 0.86 }, { opacity: 1, transform: 'scale(1.1)' }], o);
     wake();
     const go = () => { location.href = sh.el.href; };
-    setTimeout(go, 860);
+    setTimeout(go, 830);
   };
   addEventListener('pageshow', (e) => { // Back brings you out on the street again
     if (!e.persisted) return;

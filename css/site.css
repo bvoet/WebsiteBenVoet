@@ -355,22 +355,37 @@ html {
 
 /* ── Page transitions (Chrome, Edge, Safari 18.2+) ───────────────────── */
 
+/* Pages are opaque: laid over each other, never added up (the browser's default). */
+::view-transition-image-pair(root) { isolation: auto; }
 ::view-transition-old(root),
 ::view-transition-new(root) {
+  mix-blend-mode: normal;
   animation-duration: 240ms;
 }
+::view-transition { background: #0b0a0e; }
 
-/* Between two tool pages, the old page slides out and the new one in, in the bar's order
-   (types set by js/site.js). */
-html:active-view-transition-type(slide-next)::view-transition-old(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-out-left; }
-html:active-view-transition-type(slide-next)::view-transition-new(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-in-right; }
-html:active-view-transition-type(slide-prev)::view-transition-old(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-out-right; }
-html:active-view-transition-type(slide-prev)::view-transition-new(root) { animation: 0.42s cubic-bezier(0.77, 0, 0.175, 1) both page-in-left; }
+/* Between two tool pages the new one is pushed in over the old, in the bar's order; going back
+   up the order the old one slides off it (types set by js/site.js). One curve for both. */
+html:active-view-transition-type(slide-next, slide-prev)::view-transition-old(root),
+html:active-view-transition-type(slide-next, slide-prev)::view-transition-new(root) { animation: 0.52s cubic-bezier(0.32, 0.72, 0, 1) both; }
+html:active-view-transition-type(slide-next)::view-transition-old(root) { animation-name: page-under-out; }
+html:active-view-transition-type(slide-next)::view-transition-new(root) { animation-name: page-over-in; }
+html:active-view-transition-type(slide-prev)::view-transition-old(root) { animation-name: page-over-out; z-index: 1; }
+html:active-view-transition-type(slide-prev)::view-transition-new(root) { animation-name: page-under-in; }
 
-@keyframes page-out-left { to { transform: translateX(-30%); opacity: 0; } }
-@keyframes page-in-right { from { transform: translateX(30%); opacity: 0; } }
-@keyframes page-out-right { to { transform: translateX(30%); opacity: 0; } }
-@keyframes page-in-left { from { transform: translateX(-30%); opacity: 0; } }
+/* In from the street you keep walking; back out, the street comes to rest round you. */
+html:active-view-transition-type(walk-in)::view-transition-old(root) { animation: 0.45s cubic-bezier(0.23, 1, 0.32, 1) both walk-past; z-index: 1; }
+html:active-view-transition-type(walk-in)::view-transition-new(root) { animation: none; }
+html:active-view-transition-type(walk-out)::view-transition-old(root) { animation: 0.3s ease-out both page-gone; z-index: 1; }
+html:active-view-transition-type(walk-out)::view-transition-new(root) { animation: 0.7s cubic-bezier(0.23, 1, 0.32, 1) both walk-back; }
+
+@keyframes page-over-in { from { transform: translateX(100%); } }
+@keyframes page-over-out { to { transform: translateX(100%); } }
+@keyframes page-under-out { to { transform: translateX(-26%); opacity: 0.45; } }
+@keyframes page-under-in { from { transform: translateX(-26%); opacity: 0.45; } }
+@keyframes walk-past { to { transform: scale(1.07); opacity: 0; } }
+@keyframes page-gone { to { opacity: 0; } }
+@keyframes walk-back { from { transform: scale(1.12); } }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
@@ -696,37 +711,13 @@ body:has(.site-bar .tbar) {
   from { opacity: 0; transform: translateY(-14px); }
 }
 
-/* Cross-page: the landing page's big tool name flies into the tool's bar title, and the bar
-   itself stays put. */
+/* Cross-page: the bar stays put and changes in place. */
 .site-bar { view-transition-name: site-bar; }
 
-/* The six strings on their way from page to page (js/six.js), over everything. The page's own
-   wait for them, and hold still while they're aimed at. */
-.six {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  view-transition-name: six;
-}
-::view-transition-group(six) { animation: none; z-index: 2; }
-::view-transition-old(six) { display: none; }
-::view-transition-new(six) { animation: none; opacity: 1; }
-.six-on :is(.neck__string, .string__wire, .book-head__chord .string, .strings__neck, #scope) { opacity: 0 !important; }
-.six-mark .site-bar__home::before { opacity: 0; }
-.six-in body:has(.site-bar .tbar) main > *,
-.six-in body .strings { animation-name: tool-fade; animation-duration: 0.5s; animation-delay: 0s; }
-.t-lab .tbar__title, .t-lab .nav__title { view-transition-name: name-lab; }
-.t-songbook .tbar__title, .t-songbook .nav__title { view-transition-name: name-songbook; }
-.t-tone .tbar__title, .t-tone .nav__title { view-transition-name: name-tone; }
-.t-tuner .tbar__title, .t-tuner .nav__title { view-transition-name: name-tuner; }
-.t-fret .tbar__title, .t-fret .nav__title { view-transition-name: name-fretboard; }
-.t-collection .tbar__title, .t-collection .nav__title { view-transition-name: name-collection; }
-.t-concerts .tbar__title, .t-concerts .nav__title { view-transition-name: name-concerts; }
-.t-kana .tbar__title, .t-kana .nav__title { view-transition-name: name-kana; }
-html.from-bar :is(.tool__name, .tbar__title, .nav__title) { view-transition-name: none !important; } /* js/site.js */
+/* Came in from another page: that was the entrance (js/site.js). */
+.arrived body:not(.t-collection) .tbar__title,
+.arrived body:not(.t-collection):has(.site-bar .tbar) main > *,
+.arrived body .strings { animation: none; }
 ::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
 
 /* ── The shop you're in ─────────────────────────────────────────────────
