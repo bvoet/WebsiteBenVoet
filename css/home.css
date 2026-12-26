@@ -246,12 +246,12 @@ html:has(> .t-home) { background: #0d0d12; }
 .np {
   position: absolute;
   z-index: 3;
-  right: max(14px, calc(50vw - 640px));
+  right: 14px;
   bottom: 14px;
   display: grid;
   justify-items: end;
   gap: 1px;
-  max-width: min(44ch, 60%);
+  max-width: min(44ch, 50vw - 200px); /* up to the hint in the middle */
   padding: 8px 12px;
   border-radius: 12px;
   background: rgb(12 12 18 / 0.66);
@@ -301,10 +301,16 @@ html:has(> .t-home) { background: #0d0d12; }
   .card { transition: none; }
 }
 
+/* The headline above what Ben is listening to, where they'd meet. */
+@media (max-width: 1700px) {
+  .street__head { bottom: 92px; }
+}
+
 @media (max-width: 760px) {
-  .street__head { bottom: 96px; }
+  .street__head { bottom: 126px; }
+  .np { max-width: calc(100% - 80px); }
   .street__title { font-size: clamp(20px, 5.6vw, 26px); max-width: 15em; }
-  .street__hint { bottom: 62px; font-size: 13px; }
+  .street__hint { bottom: 90px; font-size: 13px; }
 }
 
 /* A mouse can't swipe: a narrow window with one also shows where along the street you are. */
