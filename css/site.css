@@ -374,16 +374,18 @@ html:active-view-transition-type(slide-prev)::view-transition-old(root) { animat
 html:active-view-transition-type(slide-prev)::view-transition-new(root) { animation-name: page-under-in; }
 
 /* In from the street: the camera stopped on the room this page has at its top (js/street.js),
-   so the room stays where it is and what you came for comes up in front of it. Back out, the
-   street comes to rest round you. */
-html:active-view-transition-type(walk-in) :is(body:not(.t-home, .t-songbook) main, .t-songbook .room) { view-transition-name: floor; }
-html:active-view-transition-type(walk-in) main ~ .tnotes { view-transition-name: notes; }
+   so the room stays where it is and what you came for comes up in front of it. Back out, that
+   slides off again and the same shot runs the other way (js/site.js, js/street.js). */
+html:active-view-transition-type(walk-in, walk-out) :is(body:not(.t-home, .t-songbook) main, .t-songbook .room) { view-transition-name: floor; }
+html:active-view-transition-type(walk-in, walk-out) main ~ .tnotes { view-transition-name: notes; }
 html:active-view-transition-type(walk-in)::view-transition-old(root) { animation: 0.4s ease-out both page-gone; z-index: 1; }
 html:active-view-transition-type(walk-in)::view-transition-new(root) { animation: none; }
 html:active-view-transition-type(walk-in)::view-transition-new(floor),
 html:active-view-transition-type(walk-in)::view-transition-new(notes) { animation: 0.65s cubic-bezier(0.23, 1, 0.32, 1) both floor-up; }
-html:active-view-transition-type(walk-out)::view-transition-old(root) { animation: 0.3s ease-out both page-gone; z-index: 1; }
-html:active-view-transition-type(walk-out)::view-transition-new(root) { animation: 0.7s cubic-bezier(0.23, 1, 0.32, 1) both walk-back; }
+html:active-view-transition-type(walk-out)::view-transition-old(root) { animation: 0.25s ease-out both page-gone; z-index: 1; }
+html:active-view-transition-type(walk-out)::view-transition-new(root) { animation: none; }
+html:active-view-transition-type(walk-out)::view-transition-old(floor),
+html:active-view-transition-type(walk-out)::view-transition-old(notes) { animation: 0.3s cubic-bezier(0.32, 0.72, 0, 1) both floor-down; }
 
 @keyframes page-over-in { from { transform: translateX(100%); } }
 @keyframes page-over-out { to { transform: translateX(100%); } }
@@ -391,7 +393,7 @@ html:active-view-transition-type(walk-out)::view-transition-new(root) { animatio
 @keyframes page-under-in { from { transform: translateX(-26%); opacity: 0.45; } }
 @keyframes floor-up { from { transform: translateY(70vh); } }
 @keyframes page-gone { to { opacity: 0; } }
-@keyframes walk-back { from { transform: scale(1.12); } }
+@keyframes floor-down { to { transform: translateY(34vh); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
@@ -746,6 +748,14 @@ html body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana,
     var(--shop) 50% 0 / auto var(--shop-h) no-repeat, /* where the walk in from the street ends (js/street.js) */
     var(--ground);
 }
+
+/* What moves or lights up in the room (js/room.js), exactly over its picture. The lamps shine
+   through the dark over it; the clocks hang in it, so they get that dark over them again. */
+body:is(.t-tuner, .t-lab, .t-fret) { isolation: isolate; }
+.roomfx { position: absolute; inset: 0 0 auto; z-index: -2; height: var(--shop-h); overflow: hidden; pointer-events: none; }
+.roomfx canvas { position: absolute; left: 50%; top: 0; height: 100%; translate: -50% 0; }
+.roomfx.is-shaded::after { content: ''; position: absolute; inset: 0 0 -2px; background: var(--shade); }
+@media print { .roomfx { display: none; } }
 
 .site-bar:has(:is(.tbar__title, .nav__title)) { margin-bottom: var(--shop-w); }
 .t-tuner { --fade: max(52%, 290px); } /* the dial and the big kana need a quiet wall */

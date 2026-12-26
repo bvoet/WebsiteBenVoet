@@ -97,11 +97,17 @@ logo, a pixel-art street, a gradient sky.
   pointer, showers come over, signs run, lanterns and wires give in the wind, crows scatter,
   people and a bicycle cross in front of the shops. One big thing at a time in front, small things all over
   behind, each at its own pace. None of it with reduced motion.
-- **A page switch is one movement** (Dec 26 2026): the next tool is pushed in over this one, a
+- **A page switch is one movement** (Dec 26 2026): the next tool is pushed in over this one. The
   way into a shop is one shot by the street's camera, through the opening door to the room the
-  tool page has at its top; that room never moves or fades when the page takes over, only the
+  tool page has at its top, and the way out is that shot backwards; that room never moves or fades when the page takes over, only the
   page's content slides up in front of it. The page is already built when you click.
   Nothing else moves along with it, and the page doesn't make an entrance of its own after it.
+- **The street has its own time and weather**: the visitor's hour (darker at night, windows
+  upstairs going out, a clock that is right), snow in winter, a power cut when a wire is hit too
+  hard. Things a real street would do, never an effect over the picture.
+- **The room answers the tool** (Synth Lab, Fretboard, Tuner): lamps, guitars and clocks that are
+  already in the picture react to what sounds. In silence the room is exactly its picture (the
+  clocks tick). With reduced motion only the guitars' light stays.
 - **People are people**: scanned bodies (MakeHuman) in real clothes for a December evening,
   walking the way somebody once walked (motion capture), mostly against the light. They are
   filmed inside the traced scene, so the shops light them and the road mirrors them. Nobody

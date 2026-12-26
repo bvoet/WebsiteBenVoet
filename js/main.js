@@ -8,6 +8,7 @@ import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
 import { Scope } from './ui/scope.js?v=20261226a';
 import { stretchable } from './ui/stretch.js?v=20261224a';
 import { turn } from './ui/turn.js?v=20261225a';
+import { labRoom } from './room.js?v=20261226u';
 import { midiSupported, connectMidi } from './ui/midi.js';
 import { connectGuitar, listInputs, openInput } from './ui/guitar.js?v=20261220a';
 import { SequencerPanel } from './ui/sequencer.js';
@@ -452,6 +453,7 @@ const seq = new SequencerPanel($('#seq'), {
 // ─── Scope ────────────────────────────────────────────────────────────────
 
 const scope = new Scope($('#scope'));
+labRoom(engine); // the lamps on the modular wall behind it all
 
 // Grab the wave on the display and stretch it: wider is lower. It bends what's sounding, or
 // plays the last note again while you hold it.

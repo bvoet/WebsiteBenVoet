@@ -29,6 +29,8 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | `shoot.py -- depth 1 100`, `-- wet 16 100` | how far away everything is, and what is wet |
 | `ENDS=1 OUT=walkset.blend street.py -- 0`, then `OUT=walk.blend play.py -- customer,reader,queue0,queue1,queue2,queue3,teacher,watchmaker,engineer,seller,buyer,tea,player` | the street with its ends built shut and doors that slide |
 | `walk.py -- <shop> 0:54:1 40` | the walk into a shop, 54 frames, about 9 s each; ends on the view the tool page shows |
+| `walkback.py` | after `walkpack.py`: the same films backwards, for walking out (`out-<shop>.mp4`) |
+| `faces_blank.py`, then `clocks.py` | the Tuner's room with clock faces without hands, and where every clock hangs and what time it shows (`clocks.json`, the list `CLOCKS` in `js/room.js`) |
 | `walkpack.py -- <shop>` | develops them, cuts `walk-<shop>.mp4` and takes the last frame as the room (`in-<shop>.png`) |
 | `aim.py -- street.json` | where the door is in every walk, for narrow windows |
 | `cast.py -- crow 0 - 48`, `train 0 - 160` | the birds, the train (its walkers, bicycle and taxi aren't used any more) |

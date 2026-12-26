@@ -6,6 +6,7 @@ import { libraryFingering, diagramSVG, parseFret } from '../songx/js/chords.js';
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
 import { createSlide } from './neck-slide.js?v=20261228a';
+import { guitarRoom } from './room.js?v=20261226u';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -363,7 +364,10 @@ function playNotes(list, light = true) {
   return now;
 }
 
+const onWall = guitarRoom(); // the guitars behind it (js/room.js)
+
 function flash(midi) {
+  onWall(midi);
   light(els.neck.querySelectorAll(`.spot[data-midi="${midi}"]`));
 }
 

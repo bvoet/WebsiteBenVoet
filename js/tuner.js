@@ -5,6 +5,7 @@ import { SHARP, TUNINGS, STANDARD, parseTuning, tuningLabel, pitchClass, mtof, f
 import { detectPitch } from './pitch.js?v=20261216a';
 import { startRound } from './tuner-ear.js?v=20261224a';
 import { createSand } from './tuner-sand.js?v=20261227a';
+import { clockRoom } from './room.js?v=20261226u';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -172,9 +173,11 @@ function setSlack(was) { // the pitches before, or nothing: straight to rest
 
 // The sand on the page behind it all jumps into that string's figure (js/tuner-sand.js).
 const sand = createSand($('sand'));
+const clocks = clockRoom(); // on the wall (js/room.js)
 
 function ring(i) {
   sand.strike(i);
+  clocks.tremble();
   ringing.set(i, performance.now());
   if (!ringId) ringId = requestAnimationFrame(drawRings);
 }
@@ -282,6 +285,7 @@ function render() {
 // across the room (css/tuner.css).
 function flood(on) {
   if (on === document.body.classList.contains('is-in-tune')) return;
+  if (!on) clocks.agree(); // as the green drains, so you see them do it
   if (on) {
     const hub = els.screen.querySelector('.meter__hub').getBoundingClientRect();
     document.body.style.setProperty('--hub', `${Math.round(hub.left + hub.width / 2)}px ${Math.round(hub.top + hub.height / 2)}px`);
