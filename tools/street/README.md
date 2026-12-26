@@ -24,19 +24,22 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | Script | Makes |
 |---|---|
 | `art2.py`, `fuji.py` | `work/art`: signs, posters, the eroded Mount Fuji |
-| `street.py -- 1` | `work/street.blend`: everything, people included |
+| `street.py -- 0` | `work/street.blend`: everything but the people |
 | `shoot.py -- groups 128 160` | one picture per lamp group (0 sky, 1 to 8 the shops, 9 the street) |
 | `shoot.py -- depth 1 100`, `-- wet 16 100` | how far away everything is, and what is wet |
 | `shoot.py -- rooms 128 100` | the inside of every shop (cameras in `rooms.json`) |
-| `cast.py -- walk 0 - 72` (0 to 5) | a walker: 24 frames of one stride |
-| `cast.py -- bike 0 - 72`, `crow 0 - 48`, `train 0 - 160`, `taxi 0 - 96` | the rest of the traffic |
-| `pack1.py -- lights check depth walk bike crow train taxi rooms` | PNGs and sheets in `work/out/png` |
+| `cast.py -- crow 0 - 48`, `train 0 - 160` | the birds, the train (its walkers, bicycle and taxi aren't used any more) |
+| `pack1.py -- lights check depth crow train rooms` | PNGs and sheets in `work/out/png` |
+| `play.py -- -` (on `street.blend`) | `work/play.blend`: everybody, 576 frames that come round; or only the names you give, in `play_test.blend` |
+| `roll.py -- set` (on `play.blend`), then `-- film 0 576 48` | the empty street and the film, as EXR; about 11 s a frame, goes on where it stopped |
+| `reel.py -- pack 0 576`, then `-- cut cast.mp4 1600 HIGH 0 576` | the frames matched to the light images, with who is where under them, and the video (`cast-s.mp4` at 1200) |
+| `look.py -- out.png 1.2 a.exr b.exr` | develops a few frames to look at |
+
+`street.blend` has to be the same for the light images and the film, and `v0.exr` (the empty
+street) is what the film is matched with: delete `out/match.npz` after a new one.
 
 Then, with ordinary Python and Pillow: `python work/publish.py <repo>`. Bump the images' `?v=`
 afterwards (`js/street.js`, `index.html`, `css/site.css`).
-
-`windows.webp`, the shadows behind the curtains upstairs, still comes from the first street's own
-tracer (`tools/street/figure.py` in commit 5af1ada).
 
 Units are metres: x to the right, y up, z away from you, the row of shops at z = 14.
 

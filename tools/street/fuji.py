@@ -44,8 +44,8 @@ for b in range(0 if C_.exists() else 24):
     H = H * .9 + gaussian_filter(H, .8) * .1
 np.save(C_, H); print('eroded', round(time.time() - t, 1), float(np.abs(H - h).max()))
 # seen from the south, level, from so far that nothing gets smaller: for every point of the picture, the first ground in the way
-WP, HP = 1900, 800; K = 5.6 / WP * 1.   # km per pixel
-wx = (np.arange(WP) - WP / 2) * K; top = H.max() + .06; wz = top - np.arange(HP) * K
+WP, HP = 1900, 470; K = 13.4 / WP * 1.   # km per pixel
+wx = (np.arange(WP) - WP / 2) * K; top = H.max() + .06; wz = top - np.arange(HP) * K / 1.12   # stood up a little: the eye does that too
 front = H[: N // 2 + 120]; cols = np.clip(wx / dx + N / 2, 0, N - 1.001); c0 = cols.astype(int); cf = cols - c0; F = front[:, c0] * (1 - cf) + front[:, c0 + 1] * cf   # y by px
 M = np.maximum.accumulate(F, 0); hit = np.zeros((HP, WP), np.float32); ok = np.zeros((HP, WP), bool)
 for i in range(WP): j = np.searchsorted(M[:, i], wz); ok[:, i] = j < len(M); j = np.clip(j, 1, len(M) - 1); a, b = M[j - 1, i], M[j, i]; hit[:, i] = j - 1 + np.clip((wz - a) / np.maximum(b - a, 1e-6), 0, 1)
@@ -53,11 +53,11 @@ Hs = gaussian_filter(H, .6); gy, gx = np.gradient(Hs, dx); big = gaussian_filter
 nx, ny = -s(gx), -s(gy); nz = 1 / np.sqrt(1 + nx ** 2 + ny ** 2); nx *= nz; ny *= nz; ho = np.clip(s(hol), -.03, .03); rd = np.hypot((cols - N / 2)[None] * dx, (hit - N / 2) * dx); ho = ho * np.clip((rd - .42) / .3, 0, 1); no = s(fbm(N, 60, 5, .6)); no2 = s(fbm(N, 9, 4)); z = np.broadcast_to(wz[:, None], hit.shape)
 TH = np.arctan2((hit - N / 2) * dx, (cols - N / 2)[None] * dx) + .03 * no2; Q1 = fbm(700, 6, 7, .62); Q2 = fbm(700, 60, 5, .7)
 rib = map_coordinates(Q1, [np.clip(rd * 40 + 5, 0, 690), (np.abs(TH) * 215) % 690]) * .6 + map_coordinates(Q2, [np.clip(rd * 22 + 5, 0, 690), (np.abs(TH) * 215) % 690]) * .6   # ribs of lava running down, thin across and long down
-line = 1.2 + .16 * no2; snow = 1 / (1 + np.exp(-((z - line) * 4.2 - ho * 150 - rib * 1.9 + no * .5 + .3)))
-snow *= 1 - .8 / (1 + np.exp(-(rib * 2.2 + ho * 260 + no * .6 - 3.3)))     # bare ribs where the wind has been
-gu = np.clip(1 + rib * .16, .5, 1.4); nx = nx + ho * 9 * np.sign(cols - N / 2)[None] * .3; l = np.array([-.72, -.42, .55]); l /= np.linalg.norm(l); key = np.clip(nx * l[0] + ny * l[1] + nz * l[2], 0, 1); occ = np.clip(1 + ho * 22, .4, 1.25); sky = (.55 + .45 * nz) * occ * gu; warm = np.clip(-nx * .95 + .12 - ny * .1, 0, 1) ** 1.4
+line = 1.35 + .2 * no2; snow = 1 / (1 + np.exp(-((z - line) * 5. - ho * 60 - rib * 1.5 + no * .9)))   # winter: white to a third of the way down, in tongues along the gullies
+snow *= 1 - .55 / (1 + np.exp(-(rib * 1.6 + ho * 120 + no * 1.2 - 2.6)))
+l = np.array([-.8, .1, .5]); l /= np.linalg.norm(l); key = np.clip(nx * l[0] + ny * l[1] + nz * l[2], 0, 1); occ = np.clip(1 + ho * 14, .6, 1.2)   # the sun is down behind it: skylight, a shade more from the left where the west still glows
 c = lambda *q: np.array(q)[None, None]
 S_ = lambda q: q[..., None]
-snowc = c(.30, .345, .56) * S_(sky) + c(.38, .36, .46) * S_(key) * 1.1 + c(.5, .2, .16) * S_(warm) * .8; rock = c(.055, .068, .13) * S_(sky) + c(.09, .08, .11) * S_(key)
-col = snowc * S_(snow) + rock * S_(1 - snow); u = np.clip((z - .2) / (top - .2), 0, 1); hz = .8 - .62 * u ** .7; col = col * S_(1 - hz) + c(.165, .185, .42) * S_(hz)
-al = gaussian_filter(ok.astype(np.float32), .8); out = np.concatenate([np.clip(col, 0, 1) ** (1 / 2.2), al[..., None]], -1); put(out, str(D_ / 'art/fuji.png')); bg = c(.13, .15, .42) ** (1 / 2.2); put(out[..., :3] * out[..., 3:] + bg * (1 - out[..., 3:]), str(D_ / 'out/fuji.png'))
+snowc = c(.20, .235, .42) * S_(occ ** 1.5 * (.55 + .45 * nz)) + c(.44, .30, .33) * S_(key); rock = c(.035, .045, .10) * S_(occ) + c(.02, .02, .035) * S_(key)
+col = snowc * S_(snow) + rock * S_(1 - snow); u = np.clip((z - .35) / (top - .35), 0, 1); hz = .92 - .74 * u ** .62; col = col * S_(1 - hz) + c(.115, .125, .30) * S_(hz); col = col * S_(1 + 1.1 * snow * np.clip(u * 1.6, 0, 1))   # sixty miles of air
+al = gaussian_filter(ok.astype(np.float32), .8) * np.clip((z - .42) / .75, 0, 1) ** .8; out = np.concatenate([np.clip(col, 0, 1) ** (1 / 2.2), al[..., None]], -1); put(out, str(D_ / 'art/fuji.png')); bg = c(.13, .15, .42) ** (1 / 2.2); put(out[..., :3] * out[..., 3:] + bg * (1 - out[..., 3:]), str(D_ / 'out/fuji.png'))

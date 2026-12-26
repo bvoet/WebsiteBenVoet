@@ -4,7 +4,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from things import *
 A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; PEOPLE = '1' in A[:1]
-FT = Fr((-6.6, 14), (1, 0)); LT = Fr((-6.6, 8), (0, 1)); LL = Fr((-6.6, 10.7), (0, 1)); RT = Fr((6.6, 14), (0, -1)); RF = Fr((6.6, 10.7), (0, -1)); G = lambda g: let(g=g)
+# a street crosses between z 10.3 and 14: the synth lab and the amps stand on its far side, in the row
+FT = Fr((-6.6, 14), (1, 0)); LT = Fr((-6.6, 7.6), (0, 1)); LL = Fr((-9.9, 14), (1, 0)); RT = Fr((6.6, 14), (1, 0)); RF = Fr((6.6, 10.3), (0, -1)); G = lambda g: let(g=g)
 def SR(w, d): return Fr((w - .05, d), (0, -1))   # the wall on your right in a shop: from the back towards the door
 def SL(): return Fr((.05, 0), (0, 1))            # and on your left: from the door to the back
 TWB = lambda: lamp('tubewb', (255, 212, 150), 78.)
@@ -49,7 +50,7 @@ with at(LT), G(1):
     pil(tile, tw); upper(tw, 2.8, 12.4, tile, [(.35, 4.3, 1.1, 1.3, 'curtain', 'green'), (.35, 7.2, 1.1, 1.3, 'glow', 'warm'), (.35, 10., 1.1, 1.3, 'dark')]); balcony(.35, 7.2, 1.1, 4)
     room(tw, 2.6, 2.55, lino, pale, pale); front(tw, 2.5, 3, 2, .42)
     for a, z in ((.7, .8), (1.9, .8), (.7, 1.9), (1.9, 1.9)): fixture(a, z, 2.46, 1., TWB())
-    signbox(pic('s-tuner', 3.6, 2), .05, 2.62, tw - .1, .66, -.24, -.02, putty)
+    signbox(pic('s-tuner', 3.6, 2), .62, 2.62, tw - .68, .52, -.24, -.02, putty)
     r = random.Random(2); spots = [(.38, 2.05, .15), (.78, 1.98, .19), (1.2, 2.08, .14), (1.58, 1.98, .17), (2.0, 2.06, .19), (2.4, 2., .14), (.36, 1.58, .17), (.1, 1.8, .09), (.58, 1.75, .08), (1.02, 1.79, .1), (1.42, 1.76, .09), (1.83, 1.78, .1), (2.28, 1.76, .1), (2.45, 1.5, .12), (.3, 1.2, .13), (.66, 1.18, .11), (1.02, 1.24, .13), (1.44, 1.2, .12), (1.85, 1.22, .13), (2.24, 1.24, .1), (.82, 1.5, .15), (1.24, 1.62, .18), (1.66, 1.52, .15), (2.06, 1.56, .17)]
     with at(T(0, 0, 2.58)):
         for i, (a, y, q) in enumerate(spots): clock(a, y, 0, q, i, i % 5); quad(cards[i % 5], (a + q * .4, y - q * 1.15, -.09), (.07, .004, 0), (0, .05, 0))
@@ -79,7 +80,7 @@ with at(LL), G(2):
     pil(tilew, lw); upper(lw, 2.8, 9.4, tilew, [(1.0, 4.3, 1.3, 1.25, 'blind'), (1.0, 7., 1.3, 1.25, 'dark'), (2.45, 4.3, .6, 1.25, 'dark')])
     room(lw, 2.8, 2.55, lino, cream, paint('labwall', (120, 128, 128), .6, 0, .2, streak=False)); front(lw, 2.5, 4, 2, 0)
     for a, z in ((.8, .7), (2.4, .7), (.8, 1.9), (2.4, 1.9)): fixture(a, z, 2.46, 1.2)
-    box(blackm, .05, 2.6, -.2, lw - .05, 3.3, -.02); quad(pic('s-lab', 8.), (.08, 2.63, -.206), (lw - .16, 0, 0), (0, .64, 0)); [cyl(steel, (a, 3.28, -.1), (a, 3.7, 0), .01, 6) for a in (.5, 2.8)]
+    box(blackm, 1., 2.62, -.2, lw - .02, 3.14, -.02); quad(pic('s-lab', 8.), (1.03, 2.65, -.206), (lw - 1.08, 0, 0), (0, .46, 0)); [cyl(steel, (a, 3.12, -.1), (a, 3.6, 0), .01, 6) for a in (1.3, 2.9)]
     modular(.25, 1.05, 2.6, 1.7, .95, 3); modular(2.05, 1.05, 2.6, 1.05, .95, 8)
     for k, kind in enumerate(('sine', 'saw', 'square', 'fm')): scope(.3 + k * .72, 2.02 - .02, 2.42, kind, .4)
     box(ply, .1, 1.98, 2.35, lw - .1, 2.0, 2.78); box(ped, .1, .1, 2.2, lw - .1, .9, 2.75); [synth_ for synth_ in ()]
@@ -97,14 +98,14 @@ with at(LL), G(2):
         with at(T(.4, .9, -.4)): synth(1., .3, 2)
         scope(1.75, 1.5, -.36, 'fm', .42); box(ply, 1.7, 1.48, -.38, 2.3, 1.5, 0)
     pipes(.55, 3.4, 9, 1); meters(2.5, 3.65, 2, 5); ac(2.55, 6.2)
-with at(LL): stack(.12, 3.5, .46, .98, [('l1', 1.7, 2.4, 2), ('l2', .62, 2.4, 9), ('l3', .62, 2.6, 9), ('l4', 1.5, 2.2, 9)], -1)
+with at(LT): stack(2.58, 3.5, .46, .98, [('l1', 1.7, 2.4, 2), ('l2', .62, 2.4, 9), ('l3', .62, 2.6, 9), ('l4', 1.5, 2.2, 9)], -1)
 
 # ════ Tone Match ════
 with at(RT), G(7):
     pil(tileg, lw); upper(lw, 2.8, 10.6, tileg, [(.35, 4.3, .7, 1.25, 'dark'), (1.3, 4.3, 1.2, 1.25, 'curtain', 'warm'), (.9, 7.1, 1.4, 1.25, 'blind')])
     room(lw, 2.8, 2.55, lino, panelw, panelw); front(lw, 2.5, 4, 1, 0, blackm)
     for a, z in ((.8, .7), (2.4, .7), (.8, 1.9), (2.4, 1.9)): fixture(a, z, 2.46, 1., TWB())
-    signbox(pic('s-tone', 4.4, 2), .05, 2.6, lw - .1, .7, -.26, -.02, blackm)
+    signbox(pic('s-tone', 4.4, 2), .04, 2.62, 2.26, .5, -.26, -.02, blackm)
     r = random.Random(11)
     def pile(a, z, kinds, w=.72):
         y = .1
@@ -118,14 +119,14 @@ with at(RT), G(7):
     for s in (-.12, .12): cyl(blackm, (1.35 + s, .1, 1.05), (1.35, .75, 1.32), .01, 8)
     cyl(blackm, (1.35, .1, 1.55), (1.35, 1.0, 1.3), .01, 8)
     pipes(2.95, 3.4, 10, 1); meters(.5, 3.7, 2, 9); ac(2.7, 6.3)
-with at(RT): stack(3., 3.5, .46, .98, [('n1', 1.7, 2.6, 7), ('n2', .62, 2.4, 9), ('n3', .62, 2.6, 9), ('n4', 1.9, 2.3, 9)], 1)
+with at(RF): stack(.12, 3.5, .46, .98, [('n1', 1.7, 2.6, 7), ('n2', .62, 2.4, 9), ('n3', .62, 2.6, 9), ('n4', 1.9, 2.3, 9)], 1)
 
 # ════ Fretboard: guitars ════
 with at(RF), G(8):
     pil(brickr, tw); upper(tw, 2.8, 13., brickr, [(.95, 4.2, 1.2, 1.4, 'curtain', 'pink'), (.95, 7.1, 1.2, 1.4, 'dark'), (.95, 10., 1.2, 1.4, 'glow', 'warm')]); balcony(.95, 7.1, 1.2, 8)
     room(tw, 2.6, 2.55, panelw, slat, slat); front(tw, 2.5, 3, 0, 0)
     for a, z in ((.7, .8), (1.9, .8), (.7, 1.9), (1.9, 1.9)): fixture(a, z, 2.46, 1., TWB())
-    signbox(pic('s-fret', 3.4, 2), .05, 2.62, tw - .1, .66, -.24, -.02, putty)
+    signbox(pic('s-fret', 3.4, 2), .06, 2.62, tw - .68, .52, -.24, -.02, putty)
     SB, HB = ((214, 140, 50), (60, 22, 14)), ((196, 70, 40), (70, 16, 14))
     row = [('s', (232, 222, 196), None, rosew), ('l', *HB, None), ('t', (222, 176, 92), None, maple), ('e', (152, 34, 34), (60, 14, 16), None), ('s', *SB, maple)]
     def hang(a, y, z, k, tilt=0, yaw=0):
@@ -144,7 +145,7 @@ with at(RF), G(8):
             for s in (-.13, .13): tube(blackm, [(s, 0, -.1), (s, .12, -.02), (s * .4, .3, .13)], .009, 8)
             tube(blackm, [(0, 0, .34), (0, .55, .19), (0, .86, .17)], .01, 8)
     pipes(2.45, 2.9, 12.5, 2); meters(1.8, 3.65, 2, 7); ac(1.75, 6.); 
-with at(RF): stack(.55, 3.4, .1, .8, [('f1', 1.9, 3., 8), ('f2', .6, 2.4, 9), ('f3', .6, 2.4, 9), ('f4', 1.6, 2.3, 9)], 1)
+with at(RF): stack(.98, 3.4, .1, .8, [('f1', 1.9, 3., 8), ('f2', .6, 2.4, 9), ('f3', .6, 2.4, 9), ('f4', 1.6, 2.3, 9)], 1)
 
 # ════ Songbook ════
 sw = 2.85
@@ -179,7 +180,7 @@ with at(FT), G(3):
 # ════ Collection ════
 cw = 2.75
 with at(FT @ T(2.85)), G(4):
-    pil(tile, cw); record_shop(.1, cw - .2); upper(cw, 2.8, 7.4, tile, [(.3, 4.45, 1., 1.25, 'glow', 'pink'), (1.5, 4.45, 1., 1.25, 'dark')], 9)
+    pil(tile, cw); record_shop(.1, cw - .2); upper(cw, 2.8, 7.4, tile, [(.3, 4.45, 1., 1.25, 'show', 'pink'), (1.5, 4.45, 1., 1.25, 'dark')], 9)
     box(steel, .02, 2.46, -.1, cw - .02, 2.8, .1)
     for a in (.1, cw - .15): box(alu, a, .1, -.02, a + .05, 2.46, .06)
     box(alu, .1, 2.4, .03, cw - .1, 2.46, .16); box(alu, .1, .1, .03, cw - .1, .115, .16); dw = (cw - .3) / 3
@@ -207,7 +208,7 @@ with at(FT @ T(2.85)), G(4):
 # ════ Concerts: a club down the stairs ════
 with at(FT @ T(7.6)), G(5):
     bl = paint('blackwall', (26, 23, 26), .55, 0, .5); wine = paint('wine', (74, 16, 26), .5, 0, .3, streak=False)
-    pil(bl, cw, 2.8, .12); upper(cw, 2.8, 7.7, bl, [(.25, 4.5, 1., 1.2, 'dark'), (1.5, 4.5, 1., 1.2, 'curtain', 'warm')], 9)
+    pil(bl, cw, 2.8, .12); upper(cw, 2.8, 7.7, bl, [(.25, 4.5, 1., 1.2, 'dark'), (1.5, 4.5, 1., 1.2, 'show', 'warm')], 9)
     RB = lambda: lamp('redbulb', (255, 70, 76), 120.)
     box(lino, .05, .06, 0, cw - .05, .1, 1.3); box(wine, 0, .1, .02, .05, 2.5, 3.2); box(wine, cw - .05, .1, .02, cw, 2.5, 3.2); box(wine, 0, .1, 3.2, cw, 2.5, 3.3); box(blackm, 0, 2.5, .02, cw, 2.56, 3.3)
     for i in range(7): box(dirtyc, .1, .1 - (i + 1) * .17 if i else .06, 1.3 + i * .26, 1.55, .1 - i * .17, 1.56 + i * .26)
@@ -276,11 +277,11 @@ with at(FT @ T(10.35)), G(6): chochin(.22, 1.62, -.5, .17, .5)
 
 # ════ the alley ════
 with at(T(0, 0, 14)):
-    AL = 12; box(pave, -1, .0, -.02, 1, .06, AL + 6); box(boards, .98, .1, .3, 1.06, 5, AL); box(boards, -1.06, .1, .3, -.98, 5, AL)
+    AL = 12; box(pave, -1, .0, -.02, 1, .06, AL + 6); box(boards, .98, .1, .3, 1.06, 5, AL); box(boards, -1.06, .1, .3, -.98, 5, AL - 1.3)
     r = random.Random(21)
     for s in (-1, 1):
         z = .5; k = 0
-        while z < AL - 1.2:  # a row of tiny bars: a door, a lit window, a noren, a sign, a crate or two
+        while z < AL - 1.3 - (1.2 if s < 0 else 0):  # a row of tiny bars: a door, a lit window, a noren, a sign, a crate or two
             w_ = 1.55 + r.random() * .4
             with at(Fr((s * .97, z if s < 0 else z + w_), (0, 1) if s < 0 else (0, -1))):
                 box(beam, 0, .06, -.06, .06, 2.5, .04); box(beam, 0, 2.0, -.08, w_, 2.1, .03); box(boards, .05, .06, -.03, w_, .8, .02)
@@ -296,7 +297,7 @@ with at(T(0, 0, 14)):
     for zz in (1.2, 3., 4.9, 6.7, 8.8, 10.6): cyl(BULB(), (0, 2.72, zz), (0, 2.78, zz), .032, 10); tube(blackm, [(-1, 2.95, zz), (-.5, 2.86, zz), (0, 2.8, zz), (.5, 2.86, zz), (1, 2.95, zz)], .006, 5)
     for k in range(5): tube(blackm, [(-.8 + .4 * k + .1 * math.sin(i + k), 3.3 + .2 * (k % 3) - .12 * math.sin(math.pi * ((i * .8) % 2.4) / 2.4), i * .8) for i in range(15)], .008, 5)
     signbox(pic('gate2', 2.6, 2), -.98, 3.2, 1.96, .6, -.3, -.1, steel); box(steel, -1.02, 3.78, -.26, 1.02, 3.86, -.14)
-    box(plaster, -1.4, 0, AL, 1.4, 5.2, AL + .2); quad(sheet('bar', (255, 190, 112), 2.6, .5, .95), (-.35, .1, AL - .05), (.75, 0, 0), (0, 1.95, 0)); box(beam, -.42, .1, AL - .15, -.35, 2.1, AL); box(beam, .4, .1, AL - .15, .47, 2.1, AL); box(beam, -.02, .1, AL - .08, .02, 2.05, AL)
+    box(plaster, -5., 0, AL, 1.4, 5.2, AL + .2); box(plaster, -5., 0, AL - 1.45, -1.06, 5.2, AL - 1.3); box(pave, -5, 0, AL - 1.4, -1, .06, AL); quad(sheet('bar', (255, 190, 112), 2.6, .5, .95), (-.35, .1, AL - .05), (.75, 0, 0), (0, 1.95, 0)); box(beam, -.42, .1, AL - .15, -.35, 2.1, AL); box(beam, .4, .1, AL - .15, .47, 2.1, AL); box(beam, -.02, .1, AL - .08, .02, 2.05, AL)
     for y0, y1, z0 in ((5.0, 5.3, .1), (4.4, 5.6, 5.)): box(iron, -1.0, y0, z0 + 3, -.55, y0 + .05, z0 + 7)
 
 # ════ behind: blocks, the railway, the mountain ════
@@ -326,25 +327,28 @@ cyl(concrete, (-3.1, 7.6, 18), (-3.1, 9., 18), .55, 24); cyl(steel, (-3.1, 7.4, 
 def fuji():
     """The mountain fuji.py wore down, set up far behind the roofs at its own light."""
     m = M('fuji'); FLAT.add(m.m); t = m.img(ART / 'fuji.png'); e = m.n('Emission'); e.name = 'FUJI'; m.l(t.outputs[0], e.inputs[0]); m.l(m.gain(.3), e.inputs[1]); tr = m.n('BsdfTransparent'); x = m.n('MixShader'); m.l(t.outputs[1], x.inputs[0]); m.l(tr.outputs[0], x.inputs[1]); m.l(e.outputs[0], x.inputs[2]); m.l(x.outputs[0], m.out.inputs[0])
-    w = 760 / 988 * 600; h = w * 800 / 1900; quad(m.m, (14 / 988 * 600 - w / 2, 2.1 + (634.5 - 56) / 988 * 600 - h, 600.), (w, 0, 0), (0, h, 0))
+    w = 860 / 988 * 600; h = w * 470 / 1900; quad(m.m, (34 / 988 * 600 - w / 2, 2.1 + (634.5 - 112) / 988 * 600 - h, 600.), (w, 0, 0), (0, h, 0))
 with G(0): fuji()
 
 # ════ the street itself ════
-quad(wet, (-14, 0, -3), (28, 0, 0), (0, 0, 15.5))
-for i in range(19): box(dirtyc, -5.6 + i * .6 + .003, -.1, 12.5, min(5.6, -5.6 + i * .6 + .597), .1 + R.uniform(-.004, .004), 12.65)
+quad(wet, (-30, 0, -3), (60, 0, 0), (0, 0, 15.5))
+for i in range(66): box(dirtyc, -20 + i * .6 + .003, -.1, 12.5, -20 + i * .6 + .597, .1 + R.uniform(-.004, .004), 12.65)
 for s in (-1, 1):
-    for i in range(26): z = -3 + i * .6; box(dirtyc, s * 5.45, -.1, z + .003, s * 5.6, .1 + R.uniform(-.004, .004), min(12.65, z + .597))
-    box(pave, s * 5.6, -.1, -3, s * 6.62, .1, 14.05); 
-box(pave, -5.6, -.1, 12.65, 5.6, .1, 14.05)
+    for i in range(22): z = -3 + i * .6; box(dirtyc, s * 5.45, -.1, z + .003, s * 5.6, .1 + R.uniform(-.004, .004), z + .597)
+    for i in range(24): x = s * (5.6 + i * .6); box(dirtyc, min(x, x + s * .597), -.1, 10.2, max(x, x + s * .597), .1 + R.uniform(-.004, .004), 10.35)
+    box(pave, s * 5.6, -.1, -3, s * 6.62, .1, 10.2); 
+box(pave, -20, -.1, 12.65, 20, .1, 14.05); office(-17., 14.2, 7., 11, 21); office(10., 14.2, 7., 12.5, 22)
 line = M('line'); w_ = line.ramp(line.math('ADD', line.noise(26., 5, .7), line.math('MULTIPLY', line.noise(2.), .5)), .8, .95)
 def worn(m, w): tr = m.n('BsdfTransparent'); mx = m.n('MixShader'); m.set(Base_Color=m.dirt(srgb(150, 146, 134), .6, streak=False), Roughness=.45); m.l(w, mx.inputs[0]); m.l(m.b.outputs[0], mx.inputs[1]); m.l(tr.outputs[0], mx.inputs[2]); m.l(mx.outputs[0], m.out.inputs[0]); FLAT.add(m.m); return m.m
-line = worn(line, w_); quad(line, (-4.95, .003, 11.3), (9.9, 0, 0), (0, 0, .28)); [quad(line, (s * 4.95 - .07, .003, -3), (.14, 0, 0), (0, 0, 14.3)) for s in (-1, 1)]
-tm = M('tomare'); w_ = tm.ramp(tm.math('ADD', tm.noise(26., 5, .7), tm.math('MULTIPLY', tm.noise(1.3), .6)), .84, .97); t_ = tm.img(ART / 'tomare.png', True); quad(worn(tm, tm.math('MAXIMUM', w_, tm.math('SUBTRACT', 1, t_.outputs[0]))), (-1.75, .0035, 8.6), (3.5, 0, 0), (0, 0, 2.3))
-prop('water_manhole_cover', ['water_manhole_cover', 'water_manhole_cover_frame'], (-2.9, -.0355, 9.6), .3); prop('water_manhole_cover', ['water_manhole_cover', 'water_manhole_cover_frame'], (2.8, -.0355, 11.), 1.1)
+line = worn(line, w_); quad(line, (-4.95, .003, 9.85), (9.9, 0, 0), (0, 0, .28)); [quad(line, (s * 4.95 - .07, .003, -3), (.14, 0, 0), (0, 0, 13.0)) for s in (-1, 1)]
+tm = M('tomare'); w_ = tm.ramp(tm.math('ADD', tm.noise(26., 5, .7), tm.math('MULTIPLY', tm.noise(1.3), .6)), .84, .97); t_ = tm.img(ART / 'tomare.png', True); quad(worn(tm, tm.math('MAXIMUM', w_, tm.math('SUBTRACT', 1, t_.outputs[0]))), (-1.75, .0035, 7.3), (3.5, 0, 0), (0, 0, 2.3))
+prop('water_manhole_cover', ['water_manhole_cover', 'water_manhole_cover_frame'], (-2.9, -.0355, 9.2), .3); prop('water_manhole_cover', ['water_manhole_cover', 'water_manhole_cover_frame'], (2.8, -.0355, 11.), 1.1)
 
 # poles: concrete, with what the power company hung on them
 conc = scan('polec', ph('concrete_wall_008', 'diff'), ph('concrete_wall_008', 'rough', 'exr'), ph('concrete_wall_008', 'disp', 'png'), 1.3, (.5, .48, .45), dirt=.7)
+PZ = 12.8 / 11.6; PS = T(0, 2.1, 0) @ Matrix.Diagonal((PZ, PZ, PZ, 1)) @ T(0, -2.1, 0)   # moved back onto the far pavement along the line of sight: in the picture they stand where they stood
 for s in (-1, 1):
+    CUR['X'] = PS
     x, z = s * 5.35, 11.6; tube(conc, [(x, -.1, z), (x, 14, z)], [.17, .12], 28)
     for y, w_ in ((7.2, .9), (7.8, 1.1), (8.8, 1.2)):
         box(steel, x - w_ / 2, y - .1, z - .17, x + w_ / 2, y - .03, z - .11)
@@ -360,29 +364,31 @@ for s in (-1, 1):
     box(putty, x - .13, 4.2, z - .28, x + .13, 4.65, z - .14); [tube(blackm, [(x + .1 + .012 * k, 4.3, z - .16), (x + .1 + .012 * k, 7., z - .15)], .009, 6) for k in range(3)]
     for y in (1.2, 1.7, 3.1): ring(steel, x, y, z, .165, .008, 24, 'y')
     quad(pic('town'), (x - .1, 1.75, z - .172), (.2, 0, 0), (0, .5, 0))
-    # drops to the houses
+    CUR['X'] = Matrix.Identity(4)   # drops to the houses
     for k in (1, 2, 4, 8): # only those that end in front of a wall: the rest would run through the signs
-        a = Vector((x, 6.6 + .27 * k, z - .1)); b = Vector([(s * 6.55, 7.9, 10.1), (s * 6.4, 5.25, 13.9), (s * 3.5, 6.05, 13.9), (s * 6.55, 8.6, 9.2), (s * 1.75, 6.95, 13.9), (s * 9, 8.4, 6.), (s * 5.35, 7.9, 0.), (s * 5.35, 8.7, 0.), (s * 5.5, 5.28, 13.9)][k]); [(box(steel, b.x - .05, b.y - .03, b.z, b.x + .05, b.y + .03, b.z + .12), cyl(ivory, (b.x, b.y, b.z - .05), (b.x, b.y, b.z + .02), .028, 10), tube(blackm, [tuple(b), (b.x + .03, b.y - .14, b.z + .03), (b.x + .09, b.y - .1, b.z + .07), (b.x + .09, b.y - .5, b.z + .08)], .007, 6)) if k in (1, 2, 4, 8) else 0]; sag = .06 * (b - a).length; tube(blackm, [tuple(a.lerp(b, t) - Vector((0, sag * 4 * t * (1 - t), 0))) for t in (i / 20 for i in range(21))], .008 + .004 * (k % 3), 6)
+        a = PS @ Vector((x, 6.6 + .27 * k, z - .1)); b = Vector([(s * 6.55, 7.9, 9.9), (s * 6.4, 5.25, 13.9), (s * 3.5, 6.05, 13.9), (s * 6.55, 8.6, 9.2), (s * 1.75, 6.95, 13.9), (s * 9, 8.4, 6.), (s * 5.35, 7.9, 0.), (s * 5.35, 8.7, 0.), (s * 5.5, 5.28, 13.9)][k]); [(box(steel, b.x - .05, b.y - .03, b.z, b.x + .05, b.y + .03, b.z + .12), cyl(ivory, (b.x, b.y, b.z - .05), (b.x, b.y, b.z + .02), .028, 10), tube(blackm, [tuple(b), (b.x + .03, b.y - .14, b.z + .03), (b.x + .09, b.y - .1, b.z + .07), (b.x + .09, b.y - .5, b.z + .08)], .007, 6)) if k in (1, 2, 4, 8) else 0]; sag = .06 * (b - a).length; tube(blackm, [tuple(a.lerp(b, t) - Vector((0, sag * 4 * t * (1 - t), 0))) for t in (i / 20 for i in range(21))], .008 + .004 * (k % 3), 6)
     # the lamp post and its banner
     lx = -3.95
     with G(9) if s < 0 else let():
         if s > 0: continue
         prop('street_lamp_01', 'street_lamp_01', (lx, .1, 12.35)); cyl(lamp('gas', (255, 190, 112), 260.), (lx, 3.42, 12.35), (lx, 3.54, 12.35), .032, 12)
         with clut(): box(steel, lx + .02, 3.03, 12.33, lx + .5, 3.05, 12.35); quad(pic('town'), (lx + .06, 1.98, 12.34), (.42, 0, 0), (0, 1.05, 0))
-with at(RT @ T(3.02, .1, -.8)), clut(): vend(1)
+with at(RT @ T(1.95, .1, -.8)), clut(): vend(1)
 with clut():
-    for x, z, t, c in ((-5.35, 12.98, 14, (28, 62, 44)), (4.35, 12.95, 196, (96, 30, 30)), (4.0, 13.3, 186, (52, 54, 58)), (-5.9, 10.9, -68, (34, 44, 76))):
+    for x, z, t, c in ((-5.35, 12.98, 14, (28, 62, 44)), (4.35, 12.95, 196, (96, 30, 30)), (4.0, 13.3, 186, (52, 54, 58)), (-6.05, 9.4, -80, (34, 44, 76))):
         with at(T(x + (1.06 if t == 180 else 0), .1, z) @ Rt('Y', t) @ Rt('X', 6)): bike(c)
     prop('korean_public_payphone_01', 'korean_public_payphone_01', (-1.3, .85, 13.55), 0, .008); box(ped, -1.5, .1, 13.35, -1.1, .85, 13.75)
     P4 = ['potted_plant_01_stem', 'potted_plant_01_pot', 'potted_plant_01_pebbles', 'potted_plant_01_leaves']
     for x, z, s, t in ((-6.25, 9.95, .6, .3), (-.76, 13.8, .5, .6), (6.2, 8.75, .7, 2.), (6.3, 9.9, .5, 1.1), (6.28, 9.5, .42, 4.1), (3.62, 13.75, .5, 2.6), (-3.98, 13.78, .45, 1.9), (6.95 - .6, 9.2, .5, 5.)): prop('potted_plant_01', P4, (x, .1, z), t, s)
-    prop('plastic_crate_02', 'plastic_crate_02', (4.02, .1, 13.5), .1, .9); prop('plastic_crate_02', 'plastic_crate_02', (4.03, .4, 13.51), .25, .9); prop('trashbag', 'trashbag', (-5.0, .1, 13.6), .4, .8); prop('small_lpg_tank', 'small_lpg_tank', (.78, .06, 14.35), 0, 1.); prop('metal_trash_can', 'metal_trash_can', (6.2, .1, 11.5), 0, .8)
+    prop('plastic_crate_02', 'plastic_crate_02', (4.02, .1, 13.5), .1, .9); prop('plastic_crate_02', 'plastic_crate_02', (4.03, .4, 13.51), .25, .9); prop('trashbag', 'trashbag', (-5.0, .1, 13.6), .4, .8); prop('small_lpg_tank', 'small_lpg_tank', (.78, .06, 14.35), 0, 1.); prop('metal_trash_can', 'metal_trash_can', (6.25, .1, 8.25), 0, .8)
 # nearer than the picture reaches: only their light and their reflection count
 for s in (-1, 1):
-    with at(Fr((s * 6.6, -6 if s < 0 else 7.98), (0, 1) if s < 0 else (0, -1))):
-        wall(concrete, 0, 13.95, 0, 14, [(1 + k * 2.6, y, 1.4, 1.3) for k in range(5) for y in (4.2, 7.2)]); r = random.Random(40 + s)
+    with at(Fr((s * 6.6, -6 if s < 0 else 7.58), (0, 1) if s < 0 else (0, -1))):
+        wall(concrete, 0, 13.55, 0, 14, [(1 + k * 2.6, y, 1.4, 1.3) for k in range(5) for y in (4.2, 7.2)]); r = random.Random(40 + s)
         for k in range(5):
             quad(sheet('lampc2', (255, 214, 160), 2., .5, .8), (1 + k * 2.6, 4.2, .3), (1.4, 0, 0), (0, 1.3, 0)); quad(lamp(f'near{k % 3}', ((255, 206, 140), (255, 90, 90), (150, 220, 255))[k % 3], (1.6, 2., 1.4)[k % 3]), (.6 + k * 2.6, .5 if k % 3 == 0 else 2.7, -.05), (1.9, 0, 0), (0, 1.7 if k % 3 == 0 else .55, 0))
+
+for x in (-4.6, 4.2): cyl(lamp('front', (255, 206, 150), 150.), (x, 5.5, 5.2), (x, 5.55, 5.2), .13, 16)   # two street lamps on our side, over the edge of the picture: what falls on the front of whoever passes
 
 # ════ people ════
 if PEOPLE:

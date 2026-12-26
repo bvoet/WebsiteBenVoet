@@ -204,6 +204,10 @@ def win(x, y, w, h, kind='dark', col='warm', frame=None):
         for i in range(n + 1): t = i / n; zz = z + .026 * math.sin(t * (b - a) * 62 + math.sin(t * 9 + x) * 1.4); v += [(a + (b - a) * t, y, zz), (a + (b - a) * t, y + h, zz + .004)]
         put(m, v, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)])
     if kind == 'glow': gather(glowc[col], x + .03, x + w - .03); quad(shine('gl' + col, {'pink': (255, 170, 150), 'warm': (255, 206, 150), 'green': (190, 255, 200)}[col], 3.4), (x - .1, y - .1, .75), (w + .2, 0, 0), (0, h + .2, 0))
+    elif kind == 'show':   # a thin curtain and one bare bulb far behind it: whoever stands between them is drawn on the cloth (play.py)
+        gather(glowc[col], x + .03, x + w - .03); C_ = {'pink': (255, 150, 120), 'warm': (255, 196, 130)}[col]; box(cream, x - .9, y - 1.05, .3, x + w + .9, y - 1., 3.4)
+        for dy, dz in ((0, 0),): [cyl(shine('bulb' + col, C_, 900.), (x + w * .5, y + h * .62, 3.0), (x + w * .5, y + h * .62 + .13, 3.0), .06, 14)]
+        quad(shine('gl2' + col, C_, .55), (x - .5, y - .6, 3.3), (w + 1., 0, 0), (0, h + 1., 0))
     elif kind == 'curtain': gather({'warm': curtain2, 'pink': curtain, 'green': glowc['green']}[col], x + .03, x + w * .8); quad(sheet('lampw', (255, 190, 120), 2.4, .7, .9), (x - .3, y - .4, 1.6), (w + .6, 0, 0), (0, h + .9, 0))
     elif kind == 'blind':
         for k in range(int(h / .035)): box(cream, x + .05, y + .03 + k * .035, .2, x + w - .05, y + .034 + k * .035, .224, (.7, 0, 0))

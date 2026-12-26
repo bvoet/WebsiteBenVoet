@@ -13,7 +13,9 @@ if len(A) > 4: x0, y0, x1, y1 = (float(v) for v in A[4].split(',')); r.use_borde
 bg = S.world.node_tree.nodes['Background']; sky = bg.inputs[1].default_value
 gains = [(m.get('grp', 9), n) for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.name.startswith('GAIN')]
 def go(f): t = time.time(); r.filepath = str(O / f); bpy.ops.render.render(write_still=True); print('SHOT', f, round(time.time() - t, 1), flush=True)
-if MODE == 'all': go('all.exr')
+if MODE == 'all':
+    import os
+    for f in os.environ.get('FRAMES', '0').split(','): S.frame_set(int(f)); go(f'all{os.environ.get("TAG", "")}{"" if f == "0" else "-" + f}.exr')
 if MODE == 'groups':
     for g in GR:
         for k, n in gains: n.outputs[0].default_value = float(k == g)
@@ -25,7 +27,10 @@ if MODE in ('depth', 'wet'):
     if MODE == 'wet':
         for m in bpy.data.materials:
             if m.name == 'road': t = m.node_tree; t.links.new(t.nodes['WETMASK'].outputs[0], t.nodes['Material Output'].inputs[0])
-    else: S.view_layers[0].use_pass_z = True; r.image_settings.media_type = 'MULTI_LAYER_IMAGE'; r.image_settings.color_depth = '32'
+    else:
+        for o in S.objects:   # you look through a pane, so it isn't what is there
+            if o.type == 'MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.split('.')[0] in ('glass', 'paneup'): o.hide_render = True; print('LAP pane', o.name)
+        S.view_layers[0].use_pass_z = True; r.image_settings.media_type = 'MULTI_LAYER_IMAGE'; r.image_settings.color_depth = '32'
     go(f'{MODE}.exr')
 if MODE == 'rooms':  # inside every shop, seen from its middle, what stands on the pavement left out
     from mathutils import Vector

@@ -3,13 +3,13 @@
 // light up again here, with a dial for every shop. Each shop is a tool: point at one and its
 // lights come up on its walls and on the wet road, and something of it moves; go in and you
 // walk through its door. This module also hangs the six wires across the street (they're
-// strings) with the record Ben is listening to on them (#np-img, js/now-playing.js), walks
-// people by and runs the train, a taxi and a bicycle, brings a shower over, keeps crows on the
+// strings) with the record Ben is listening to on them (#np-img, js/now-playing.js), plays
+// the film of everybody in it (images/street/cast.mp4), runs the train, brings a shower over, keeps crows on the
 // wires and moves the camera with your pointer. With reduced motion only the lights change.
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createStreetGL, STILL } from './street-gl.js?v=20261226q';
+import { createStreetGL, STILL } from './street-gl.js?v=20261226r';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -22,14 +22,14 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 if (street) start();
 
 async function start() {
-  const data = await fetch('images/street/street.json?v=20261226q').then((r) => r.json());
+  const data = await fetch('images/street/street.json?v=20261226r').then((r) => r.json());
   const pan = $('.street__pan', street);
   const world = $('.street__world', street);
   const card = $('#card');
   const inside = $('.street__in', street);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const pic = (name) => `images/street/${name}?v=20261226q`;
+  const pic = (name) => `images/street/${name}?v=20261226r`;
 
   // ── Size: the picture covers the screen; on a narrow one you swipe along it ──
   let s = 1;
@@ -122,7 +122,7 @@ async function start() {
     card.classList.toggle('is-on', !!sh);
     wake();
   };
-  const ahead = (sh) => { if (!sh.inside) { sh.inside = new Image(); sh.inside.src = pic(`in-${sh.id}.webp`); } };
+  const ahead = (sh) => { if (!sh.inside) { sh.inside = new Image(); sh.inside.src = `images/street/in-${sh.id}.webp?v=20261226q`; } }; // the version site.css asks for, so the page has it already
   let touchPick = false;
   for (const sh of shops) {
     const a = sh.el;
@@ -407,50 +407,11 @@ async function start() {
     }
   };
 
-  // ── People, and the train behind the roofs ──
-  const people = [];
-  let sheet = null;
+  // ── The train behind the roofs. Everybody on foot is in the film (load) ──
   let carriage = null;
-  let nextPerson = 2600;
   let nextTrain = 5000;
   let train = null;
   const px = (x, y, z) => { const [dx, dy] = shift(z); return [(W / 2 + (x / z) * data.foc + dx) / W, (data.hor - ((y - data.eye) / z) * data.foc + dy) / H]; };
-  let who = 0;
-  const spawn = () => {
-    const free = (shower > 0.2 ? [1, 3, 5] : [0, 1, 2, 3, 4, 5]).filter((k) => k !== who && !people.some((p) => p.who === k)); // rain: the three with an umbrella; nobody is in the street twice
-    if (!free.length) return;
-    who = free[Math.floor(Math.random() * free.length)];
-    const dir = Math.random() < 0.5 ? 1 : -1;
-    const z = 11.3 + Math.random() * 0.9;
-    const end = 5.6;
-    people.push({ who, dir, z, x: -dir * end, end, v: (1.05 + Math.random() * 0.5) * (1 + shower * 0.35), ph: Math.random() });
-  };
-  const walkers = (dt) => {
-    const out = [];
-    const { cols, rows } = data.people;
-    for (const p of people) {
-      const w = data.people.who[p.who];
-      p.x += p.dir * p.v * dt;
-      p.ph += (p.v * dt) / w.stride; // so the foot on the ground stays where it is
-      const f = p.who * 24 + (Math.floor(p.ph * 24) % 24);
-      const [col, row] = [f % cols, Math.floor(f / cols)];
-      const a = clamp((p.end - Math.abs(p.x)) / 0.7);
-      const c = p.x + p.dir * w.dx;
-      const [x0, y0] = px(c - w.w / 2, w.y1, p.z);
-      const [x1, y1] = px(c + w.w / 2, w.y0, p.z);
-      const ground = px(p.x, 0, p.z)[1];
-      const src = [(col + 0.01) / cols, (row + 0.01) / rows, (col + 0.99) / cols, (row + 0.99) / rows];
-      if (p.dir < 0) [src[0], src[2]] = [src[2], src[0]];
-      const [sx0, sy0] = px(p.x - 0.5, 0, p.z + 0.2);
-      const [sx1, sy1] = px(p.x + 0.5, 0, p.z - 0.24);
-      const base = { im: sheet, z: p.z, lit: 1 };
-      out.push({ ...base, kind: 2, box: [sx0, sy0, sx1, sy1], src: [0, 0, 1, 1], a: a * 0.62 });
-      out.push({ ...base, kind: 1, box: [x0, ground + (ground - y0), x1, ground - (y1 - ground)], src, a });
-      out.push({ ...base, box: [x0, y0, x1, y1], src, a });
-    }
-    for (let k = people.length - 1; k >= 0; k--) if (people[k].x * people[k].dir > people[k].end) people.splice(k, 1);
-    return out;
-  };
   const trainSprites = (dt) => {
     if (!train) return [];
     train.x += train.dir * 13 * dt;
@@ -458,63 +419,8 @@ async function start() {
     const [y, z] = data.rail;
     return [-1, 0, 1].map((k) => {
       const c = train.x + k * 19.2;
-      return { im: carriage, z, box: [...px(c - 9.6, y + data.train.y1, z), ...px(c + 9.6, y + data.train.y0, z)], src: [0, 0, 1, 1], a: 1, lit: 1 };
+      return { im: carriage, z, box: [...px(c - 9.6, y + data.train.y1, z), ...px(c + 9.6, y + data.train.y0, z)], src: [0, 0, 1, 1] };
     });
-  };
-
-  // ── The cross street in front of you: a taxi, and somebody cycling home with the leeks ──
-  let cab = null;
-  let bikes = null;
-  let taxi = null;
-  let rider = null;
-  let nextTaxi = 7000;
-  let nextRider = 14000;
-  const beams = new Float32Array(12); // x, z, which way, how bright: headlights, tail lights, the bicycle's lamp
-  const glows = new Float32Array([1, 0.82, 0.52, 1, 0.06, 0.05, 1, 0.86, 0.6].map((v) => v * 0.05));
-  // Twenty true views of it, taken along its way past, each fading into the next (tools/street/cast.py).
-  const NEAR = 6.35;
-  const taxiSprites = () => {
-    const c = data.taxi;
-    const k = clamp((c.x0 - taxi.x) / c.step, 0, c.n - 1);
-    const i = Math.min(Math.floor(k), c.n - 2);
-    const at = (f) => [(f % 4 + 0.002) / 4, (Math.floor(f / 4) + 0.004) / 5, (f % 4 + 0.998) / 4, (Math.floor(f / 4) + 0.996) / 5];
-    const m = taxi.x * c.k;
-    const box = [...px(m - c.w / 2, c.y1, c.z), ...px(m + c.w / 2, c.y0, c.z)];
-    const ground = px(0, 0, c.z)[1];
-    const base = { im: cab, z: c.z, lit: 1, hot: 1.6 };
-    const out = [{ ...base, kind: 2, box: [...px(taxi.x - 2.9, 0, c.z + 2), ...px(taxi.x + 2.9, 0, c.z - 0.3)], src: [0, 0, 1, 1], a: 0.9 }];
-    for (const [f, a] of [[i, 1], [i + 1, k - i]]) if (a > 0.01) out.push({ ...base, kind: 1, box: [box[0], ground * 2 - box[1], box[2], ground * 2 - box[3]], src: at(f), a });
-    for (const [f, a] of [[i, 1], [i + 1, k - i]]) if (a > 0.01) out.push({ ...base, box, src: at(f), a });
-    return out;
-  };
-  const traffic = (dt, ms) => {
-    beams[3] = beams[7] = beams[11] = 0;
-    if (cab && !taxi && ms > nextTaxi && !rider) taxi = { x: 11.5, wet: 0 };
-    if (taxi) {
-      taxi.x -= 6.4 * dt;
-      beams.set([taxi.x - 2.2, NEAR + 0.9, -1, 2.2, taxi.x + 2.2, NEAR + 0.9, 1, 1]);
-      taxi.wet -= dt;
-      if (taxi.wet < 0) { taxi.wet = 0.16; ripple(taxi.x + 1.5, 8.1 + Math.random() * 0.5, 1.1); }
-      if (taxi.x < -12.5) { taxi = null; nextTaxi = ms + 13000 + Math.random() * 12000; }
-    }
-    if (bikes && !rider && ms > nextRider && !taxi) { const dir = Math.random() < 0.5 ? 1 : -1; rider = { dir, x: -8 * dir, ph: 0 }; }
-    if (!rider) return [];
-    rider.x += rider.dir * 2.7 * dt;
-    rider.ph += dt * 0.95;
-    if (rider.x * rider.dir > 8) { rider = null; nextRider = ms + 12000 + Math.random() * 14000; return []; }
-    const f = Math.floor(rider.ph * 12) % 12;
-    const z = 7.95;
-    beams.set([rider.x + rider.dir * 0.6, z + 0.35, rider.dir, 1.7], 8);
-    const src = [(f % 6) / 6 + 0.001, Math.floor(f / 6) / 2 + 0.002, ((f % 6) + 1) / 6 - 0.001, (Math.floor(f / 6) + 1) / 2 - 0.002];
-    if (rider.dir < 0) [src[0], src[2]] = [src[2], src[0]];
-    const b = data.bike;
-    const box = [...px(rider.x - b.w / 2, b.y1, z), ...px(rider.x + b.w / 2, b.y0, z)];
-    const ground = px(0, 0, z)[1];
-    return [
-      { im: bikes, z, kind: 2, box: [...px(rider.x - 0.95, 0, z + 0.22), ...px(rider.x + 0.95, 0, z - 0.26)], src: [0, 0, 1, 1], a: 0.6 },
-      { im: bikes, z, kind: 1, box: [box[0], ground * 2 - box[1], box[2], ground * 2 - box[3]], src, a: 1, lit: 1 },
-      { im: bikes, z, box, src, a: 1, lit: 1 },
-    ];
   };
 
   // ── Weather: a shower comes over now and then, and the wind with it ──
@@ -541,7 +447,7 @@ async function start() {
       c.y = wireY(c.on.wr, c.on.x, now);
       const scared = (c.on.wr.amp > 4.5 && now - c.on.wr.t0 < 400) || (!ball.home && Math.hypot(ball.x - c.x, ball.y - c.y) < 90);
       if (scared && !c.scare) c.scare = now + Math.random() * 160;
-      if (now > c.wait || (c.scare && now > c.scare)) { fly(c, now, true); c.scare = 0; } else if (Math.random() < 0.006) c.look *= -1;
+      if (now > c.wait || (c.scare && now > c.scare)) { fly(c, now, true); c.scare = 0; }
     } else if (!c.to) { if (now > c.wait) fly(c, now, false); return; }
     let flap = null;
     if (c.to) {
@@ -558,9 +464,17 @@ async function start() {
         c.to = null;
       }
     }
-    if (birds) bird(flap === null ? (c.turned = Math.random() < 0.004 ? !c.turned : c.turned) ? 1 : 0 : 2 + (Math.floor((now * 0.0065 + c.i * 0.3) * 8) % 8), c.x, c.y + (flap === null ? -10.6 : 0), 110, c.look, 1);
+    if (flap === null && now > (c.next || 0)) { // sits side on, looks round, calls, or turns about by way of facing you
+      if (c.turn) { c.look *= -1; c.turn = false; c.f = 0; c.next = now + 1500 + Math.random() * 4000; } else {
+        const q = Math.random();
+        c.f = c.f ? 0 : q < 0.5 ? 1 : q < 0.72 ? 2 : 3;
+        c.turn = c.f === 3;
+        c.next = now + (c.turn ? 260 + Math.random() * 900 : c.f === 2 ? 420 : 900 + Math.random() * 3600);
+      }
+    }
+    if (birds) bird(flap === null ? c.f || 0 : 4 + (Math.floor((now * 0.0044 + c.i * 0.3) * 8) % 8), c.x, c.y + (flap === null ? -5.5 : 0), 109, c.look, 1);
   };
-  let birds = null; // birds.webp: two ways to sit, eight beats of the wing
+  let birds = null; // birds.webp: side on, head turned, calling, facing you; then eight beats of the wing
   const bird = (f, x, y, size, look, a) => {
     const n = birds.naturalHeight;
     g.save();
@@ -580,7 +494,7 @@ async function start() {
       if (x < 480 || x > 1100) continue;
       const beat = t * (3.1 + k * 0.5) + i * 0.37;
       const glide = Math.sin(t * 0.8 + i * 2) > 0.72;
-      bird(2 + (glide ? 3 : Math.floor(beat * 8) % 8), x, 196 - u * 92 + Math.abs(i - 3) * 6 + k * 20 + 3 * Math.sin(t * 0.9 + i), 22 + k * 8, 1, 0.82);
+      bird(4 + (glide ? 3 : Math.floor(beat * 8) % 8), x, 196 - u * 92 + Math.abs(i - 3) * 6 + k * 20 + 3 * Math.sin(t * 0.9 + i), 22 + k * 8, 1, 0.82);
     }
   };
 
@@ -676,33 +590,29 @@ async function start() {
   try { gl = createStreetGL(canvas, data); } catch (err) { console.warn(err); }
   const plain = () => { gl = null; const im = $('.street__plain', street); im.src = pic('street.webp'); im.hidden = false; canvas.hidden = true; for (const sh of shops) sh.on = 1; };
   const bitmap = async (name) => createImageBitmap(await fetch(pic(name)).then((r) => { if (!r.ok) throw new Error(name); return r.blob(); }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  // What hangs in the wind and who stands about, as a small picture for the shader: how far each
-  // bit of it gives (red, for people blue) and, in green, which one it is so they don't move as one.
+  // What hangs in the wind, as a small picture for the shader: how far each bit of it gives (red)
+  // and, in green, which one it is so they don't move as one.
   const swaying = () => {
     const c = Object.assign(document.createElement('canvas'), { width: W / 4, height: H / 4 });
     const m = c.getContext('2d');
     m.fillStyle = '#000';
     m.fillRect(0, 0, c.width, c.height);
     m.scale(0.25, 0.25);
-    const put = (x0, y0, x1, y1, most, who, stands) => {
-      if (stands === true) { // soft at the sides too, or their outline tears off
-        for (let x = x0 - 12; x < x1 + 12; x += 4) put(x, y0, x + 4, y1, most * clamp(Math.min(x - x0 + 14, x1 + 10 - x) / 12), who, 1);
-        return;
-      }
+    const put = (x0, y0, x1, y1, most, which) => {
       const f = m.createLinearGradient(0, y0, 0, y1);
-      const at = (k) => `rgb(${stands ? 0 : most * k} ${who} ${stands ? most * k : 0})`;
+      const at = (k) => `rgb(${most * k} ${which} 0)`;
       f.addColorStop(0, at(0));
-      if (stands) f.addColorStop(0.2, at(1));
-      if (!stands) f.addColorStop(0.82, at(0.9));
+      f.addColorStop(0.82, at(0.9));
       f.addColorStop(1, at(0));
       m.fillStyle = f;
       const [l, u, r, b] = [x0, y0, x1, y1].map((v) => Math.round(v / 4) * 4); // whole pixels: a blended number is somebody else's
       m.fillRect(l, u, r - l, b - u);
     };
     [[742, 612, 778, 654, 230], [820, 612, 856, 654, 230], [1100, 612, 1244, 672, 130], [1074, 632, 1106, 676, 250], [524, 602, 730, 622, 110], [486, 556, 524, 642, 60]].forEach((q, i) => put(...q, 20 + i * 33));
-    data.stand.forEach((q, i) => put(...q, 255, 14 + i * 15, true));
     return c;
   };
+  const reel = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto' });
+  let fresh = false; // a new frame of the film to show
   const w = new Float32Array(10);
   const t00 = performance.now();
   const clock = (now) => (now - t00) / 1000;
@@ -724,17 +634,22 @@ async function start() {
     const order = reduce ? shops : [3, 4, 2, 1, 6, 5, 7, 0].map((k) => shops[k]);
     const t0 = performance.now();
     await Promise.all(order.map(async (sh, k) => { await light(sh.i); sh.at = Math.max(performance.now(), t0 + k * 130); wake(); }));
-    if (reduce) return;
+    const still = () => bitmap('cast.webp').then((b) => gl?.setFilm(b, data.film), (err) => console.warn(err));
+    if (reduce) { await still(); wake(); return; }
+    // Everybody on the street: twenty-four seconds that end where they began. A browser that won't
+    // play it by itself (a phone saving power) gets one frame of it.
+    const film = await fetch(pic(size ? 'cast-s.mp4' : 'cast.mp4')).then((r) => (r.ok ? r.blob() : null), () => null);
+    if (!film) { await still(); return; }
+    reel.src = URL.createObjectURL(film); // whole, so the round closes without asking the server again
+    const next = () => { fresh = true; reel.requestVideoFrameCallback?.(next); };
+    next();
+    reel.play().then(() => gl?.setFilm(reel, data.film), still);
     // What passes by; one that doesn't come only stays away itself.
     const extra = (file, use) => bitmap(file).then((im) => { if (gl) use(im); }, (err) => console.warn(err));
     const im = new Image();
     im.src = pic('birds.webp');
     im.decode().then(() => { birds = im; }, () => {});
-    await extra('windows.webp', (b) => gl.setWindows(b));
-    await extra('people.webp', (b) => { sheet = gl.image(b); });
     await extra('train.webp', (b) => { carriage = gl.image(b); });
-    await extra('taxi.webp', (b) => { cab = gl.image(b); });
-    await extra('bike.webp', (b) => { bikes = gl.image(b); });
   };
   if (gl) load().catch((err) => { console.warn(err); plain(); });
   else plain();
@@ -785,41 +700,40 @@ async function start() {
     if (!reduce && hole.classList.contains('is-playing') && !ball.held) ball.spin += dt * 3.49; // 33⅓ rpm
     over2d(now, dt || 1);
 
-    // The big picture at some thirty frames a second is plenty, until something passes close by or
-    // you move the camera; a machine that can't keep up stays at thirty.
-    const quick = !slow && (taxi || rider || Math.abs(aim[0] - eye[0]) > 0.06);
+    // The big picture goes with the film, 24 frames a second, and faster while you move the camera or
+    // a train goes by; a machine that can't keep up stays at the film's pace.
+    const quick = !slow && (train || Math.abs(aim[0] - eye[0]) > 0.06);
     if (quick && now - before > 24) late += 1; else if (late) late -= 0.25;
     before = now;
     if (late > 40) slow = true;
-    if (gl && (now - drawn > (quick ? 12 : 30) || reduce)) {
+    if (gl && ((fresh && !quick) || now - drawn > (quick ? 12 : 48) || reduce)) {
       const gdt = Math.min(0.08, (now - (glPrev || now)) / 1000);
       drawn = glPrev = now;
+      fresh = false;
       w[0] += (sky - w[0]) * (reduce ? 1 : 1 - Math.exp(-gdt * 3));
       w[9] += (lamps - w[9]) * (reduce ? 1 : 1 - Math.exp(-gdt * 4));
       for (const sh of shops) w[sh.i] = Math.max(0, level(sh, t));
       const m = active || entering;
       if (m && m.mode) { move.rect = m.rect; move.mode = m.mode; }
       move.amp = reduce ? 0 : move.amp + ((m?.mode ? 1 : 0) - move.amp) * 0.16;
-      if (sheet && now - t00 > nextPerson && people.length < 7) { spawn(); nextPerson = now - t00 + 1300 + Math.random() * 2600; }
       if (carriage && !train && now - t00 > nextTrain) { const dir = Math.random() < 0.5 ? 1 : -1; train = { dir, x: -64 * dir }; nextTrain = now - t00 + 22000 + Math.random() * 14000; }
-      const near = reduce ? [] : traffic(gdt, now - t00);
       gl.render({
-        t, w, drops, rain: reduce ? 0 : 1 + shower, shower, smoke: reduce ? 0 : lamps * w[9], gust, cam: [eye[0] * data.foc, eye[1] * data.foc], beams, glows, move,
-        sprites: [...trainSprites(gdt), ...walkers(gdt), ...near, ...(taxi ? taxiSprites() : [])],
+        t, w, drops, rain: reduce ? 0 : 1 + shower, shower, smoke: reduce ? 0 : lamps * w[9], gust, cam: [eye[0] * data.foc, eye[1] * data.foc], move,
+        sprites: trainSprites(gdt),
       });
     }
     raf = visible && !document.hidden && (!reduce || busy) ? requestAnimationFrame(tick) : 0;
   };
   const wake = () => { if (!raf) { prev = 0; raf = requestAnimationFrame(tick); } };
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }).observe(street);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); if (reel.src) reel.play().catch(() => {}); } else reel.pause(); });
   cover.addEventListener('load', wake);
   new MutationObserver(wake).observe(npImg, { attributes: true, attributeFilter: ['src', 'hidden'] });
   new ResizeObserver(fit).observe(pan);
   fit();
   wake();
 
-  window.streetLab = { ball, home, wires, people, shops, enter, crows, eye, train: () => { nextTrain = 0; }, taxi: () => { nextTaxi = 0; }, rider: () => { nextRider = 0; }, rain: () => { nextWeather = 0; }, get slow() { return slow; }, get shower() { return shower; }, get gl() { return !!gl; }, get active() { return active?.id || null; } }; // for checks
+  window.streetLab = { ball, home, wires, reel, shops, enter, crows, eye, train: () => { nextTrain = 0; }, rain: () => { nextWeather = 0; }, get slow() { return slow; }, get shower() { return shower; }, get gl() { return !!gl; }, get active() { return active?.id || null; } }; // for checks
 
   // #<tool> on the landing URL starts at that shop.
   const first = shops.find((sh) => `#${sh.id}` === location.hash);

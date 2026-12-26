@@ -29,24 +29,11 @@ def rim(x, y, z, to, e=130, col=(1, .8, .56), size=(2.2, .3)):
     li = bpy.data.lights.new('rim', 'AREA'); li.energy = e; li.color = col; li.shape = 'RECTANGLE'; li.size, li.size_y = size; lo = bpy.data.objects.new('rim', li); S.collection.objects.link(lo); lo.location = (x, z, y); lo.rotation_euler = (Vector((to[0], to[2], to[1])) - lo.location).to_track_quat('-Z', 'Y').to_euler(); lo.visible_camera = False
 def new(fn, bevel=.004):
     old = set(S.objects); fn(); flush(bevel); return [o for o in S.objects if o not in old]
-def brolly(col, rad=.5):
-    """An umbrella, its hand at the origin, the shaft going up: eight ribs, the cloth drawn tight between them."""
-    m = cloth(f'brolly{col}', col, .4); n, k = 8, 12; H_ = .82; v = []; f = []
-    for j in range(k + 1):
-        t = j / k
-        for i in range(n * 6):
-            a = 2 * math.pi * i / (n * 6); u = abs((i % 6) / 6 - .5) * 2; rr = rad * math.sin(t * 1.25) / math.sin(1.25) * (1 - .06 * (1 - u * u) * t); y = H_ - .25 * (1 - math.cos(t * 1.25)) / (1 - math.cos(1.25)) + .03 * (1 - u * u) * t; v.append((rr * math.cos(a), y, rr * math.sin(a)))
-    N_ = n * 6; f = [(j * N_ + i, j * N_ + (i + 1) % N_, (j + 1) * N_ + (i + 1) % N_, (j + 1) * N_ + i) for j in range(k) for i in range(N_)]; put(m, v, f)
-    cyl(chrome, (0, -.05, 0), (0, H_ + .05, 0), .005, 8); tube(blackm, [(0, .06, 0), (0, -.1, 0), (.015, -.13, 0), (.04, -.13, 0), (.055, -.1, 0)], .011, 8)
-    for i in range(n): a = 2 * math.pi * i / n; tube(chrome, [(rad * math.sin(t * 1.25) / math.sin(1.25) * math.cos(a), H_ - .004 - .25 * (1 - math.cos(t * 1.25)) / (1 - math.cos(1.25)), rad * math.sin(t * 1.25) / math.sin(1.25) * math.sin(a)) for t in (0, .25, .5, .75, 1)], .0025, 5); cyl(chrome, (0, .42, 0), (rad * .5 * math.cos(a), H_ - .065, rad * .5 * math.sin(a)), .002, 5)
-def case(): box(hidem, -.2, -.41, -.04, .2, -.12, .04); tube(hidem, [(-.06, -.12, 0), (-.055, -.06, 0), (.055, -.06, 0), (.06, -.12, 0)], .009, 8); [box(alu, a - .015, -.17, -.046, a + .015, -.145, -.03) for a in (-.11, .11)]
-def bag(): box(red2, -.14, -.52, -.05, .14, -.28, .05); tube(red2, [(-.08, -.28, 0), (-.05, -.03, 0), (.05, -.03, 0), (.08, -.28, 0)], .007, 8)
-def carrier(): box(white, -.16, -.5, -.06, .16, -.14, .06); tube(white, [(-.06, -.14, 0), (-.03, -.02, 0), (.03, -.02, 0), (.06, -.14, 0)], .004, 6)
+from props import *
 
 if WHAT == 'walk':
     import person as P
     from folk import dye
-    hidem = paint('hide', (46, 30, 22), .42, 0, .3, streak=False, bs=60.); red2 = paint('red2', (110, 26, 30), .35, 0, .2, streak=False)
     CAST = [
         dict(clip='07_01', look=dict(height=.6, weight=.42, skin='middleage_asian_male', hair='short02', dye=(12, 10, 10), clothes=('toigo_male_suit_3', 'shoes04')), hand=('Right', case)),
         dict(clip='08_01', look=dict(gender=0., height=.5, weight=.42, skin='young_asian_female', hair='bob01', dye=(15, 11, 10), clothes=('toigo_long_full_skirt', 'toigo_fisherman_sweater', 'culturalibre_heroine_boots_1')), umb=(120, 30, 40), hand=('Left', bag)),
@@ -126,32 +113,43 @@ if WHAT == 'bike':
         for q, n in ((1, 'l'), (0, 'r')): t = -ph + q * math.pi; E_['f' + n].location = (X + .44 + .165 * math.cos(t) - .1, Zw + (.09 if q else -.09), .3 + .165 * math.sin(t) + .1); E_['h' + n].location = (X + .66, Zw + (.25 if q else -.25), 1.06)
         bpy.context.view_layer.update(); r.filepath = str(O / f'bike0-{f:02}.exr'); t = time.time(); bpy.ops.render.render(write_still=True); print('SHOT', f, round(time.time() - t, 1), flush=True)
 
-if WHAT == 'crow':  # jungle crow: 52 cm, heavy bill, steep forehead; two ways of sitting, eight beats of the wing
-    hide(); dim(.5, 1.6); fe = M('feather'); fe.set(Base_Color=srgb(20, 21, 27), Roughness=.42, Sheen_Weight=.3, Normal=fe.bump(fe.noise(1., 5, .7, (90, 260, 260)), .002)); FLAT.add(fe.m); fe = fe.m; X, Y, Zw = 0., 6., 11.6
+if WHAT == 'crow':  # jungle crow: 55 cm, heavy bill, steep forehead. Four ways of sitting (side on, head turned, calling, facing you), eight beats of the wing
+    hide(); dim(.5, 1.2); fe = M('feather'); fe.set(Base_Color=srgb(17, 17, 23), Roughness=.38, Normal=fe.bump(fe.noise(1., 5, .7, (90, 260, 260)), .0012)); FLAT.add(fe.m); fe = fe.m; X, Y, Zw = 0., 6., 11.6
+    def loft(m, q, n=20):  # (x, y, z, radius) run through by a smooth curve
+        q = [q[0], *q, q[-1]]; p, r = [], []
+        for i in range(1, len(q) - 2):
+            for k in range(5): t = k / 5; w = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(q[i - 1], q[i], q[i + 1], q[i + 2])]; p.append(tuple(w[:3])); r.append(max(.0015, w[3]))
+        p.append(q[-1][:3]); r.append(q[-1][3]); tube(m, p, r, n)
+    def head(caw=0):  # from the neck, at the origin, looking along x
+        loft(fe, [(-.03, -.045, 0, .05), (-.008, -.012, 0, .044), (.012, .02, 0, .0405), (.034, .031, 0, .037), (.056, .029, 0, .03), (.07, .022, 0, .02)]); loft(blackg, [(.05, .026, 0, .0165), (.08, .026, 0, .0145), (.112, .019, 0, .01), (.135, .006, 0, .003)], 12)
+        with at(T(.055, .016, 0) @ Rt('Z', -22 * caw)): loft(blackg, [(0, 0, 0, .011), (.035, .001, 0, .008), (.068, .0, 0, .002)], 10)
+        for s in (-1, 1): cyl(chrome, (.05, .034, s * .027), (.05, .034, s * .0285), .0035, 8)
     def bird(f):
-        sit = f < 2
-        with at(T(X, Y, Zw) @ (Rt('Z', 38) if sit else Rt('Z', 6))):
-            tube(fe, [(-.17, .0, 0), (-.13, .002, 0), (-.06, .0, 0), (.02, .0, 0), (.09, .012, 0), (.13, .03, 0)], [.012, .035, .06, .068, .055, .044], 18)
-            with at(T(.15, .045, 0) @ Rt('Z', -30 if sit else -4) @ Rt('Y', 34 if f == 1 else 0)):
-                tube(fe, [(-.05, -.02, 0), (-.02, -.002, 0), (.012, .008, 0), (.038, .006, 0), (.05, .002, 0)], [.04, .043, .04, .028, .014], 16); tube(blackg, [(.035, .004, 0), (.06, .004, 0), (.085, -.003, 0), (.1, -.014, 0)], [.018, .014, .009, .002], 10)
-                for s in (-1, 1): cyl(blackg, (.024, .014, s * .03), (.024, .014, s * .033), .004, 8)
-            tw_ = .022 if sit else .05  # the tail, closed or fanned
-            for i in range(7): u = i / 6 - .5; put(fe, [(-.12, .004, u * .03), (-.31, -.012 - abs(u) * .01, u * tw_ * 3 - .013), (-.335, -.014, u * tw_ * 3), (-.31, -.012 - abs(u) * .01, u * tw_ * 3 + .013)], [(0, 1, 2, 3)])
-            if sit:
-                for s in (-1, 1):
-                    for i in range(9): u = i / 8; put(fe, [(.08 - u * .06, .03 - u * .05, s * (.05 + .012 * (1 - u))), (-.02 - u * .1, .02 - u * .03, s * .066), (-.22 - .03 * math.sin(u * 3), -.005 - u * .018, s * .026), (-.05 - u * .08, -.028 - u * .02, s * .064)], [(0, 1, 2, 3)])
-                for s in (-.02, .02): tube(blackg, [(-.01, -.045, s), (-.038, -.097, s), (-.053, -.117, s), (-.034, -.132, s)], .005, 6)
-            else:
-                b_ = (f - 2) / 8 * 2 * math.pi; up = .28 + .85 * math.cos(b_); out = .28 + .85 * math.cos(b_ - .9)
-                for s in (-1, 1):
-                    P0 = Vector((.06, .035, s * .045)); P1 = P0 + Vector((.05, .17 * math.sin(up), s * .17 * math.cos(up))); P2 = P1 + Vector((-.05, .16 * math.sin(out), s * .16 * math.cos(out)))
-                    tube(fe, [tuple(P0), tuple(P1), tuple(P2)], [.02, .014, .006], 8); n = 11
-                    for i in range(n):  # flight feathers: short ones on the arm, long fingers at the hand
-                        u = i / (n - 1); a = P0.lerp(P1, u * 2) if u < .5 else P1.lerp(P2, u * 2 - 1); d = Vector((-1, 0, 0)).lerp((P2 - P1).normalized(), max(0, u - .45) * 1.5).normalized(); L_ = .15 + .11 * max(0, u - .4) * 1.6; w_ = Vector((.55, 0, 0)).lerp((P1 - P0).normalized(), .6).normalized() * .021; e = a + d * L_ + Vector((0, -.014, 0)); put(fe, [tuple(a - w_), tuple(a + d * L_ * .7 - w_), tuple(e), tuple(a + d * L_ * .7 + w_), tuple(a + w_)], [(0, 1, 2, 3, 4)])
+        if f < 4:
+            with at(T(X, Y - .055, Zw) @ Rt('Y', (0, 0, 0, 78)[f]) @ T(0, .055, 0) @ Rt('Z', (0, 4, -24, 0)[f])):
+                loft(fe, [(-.115, -.06, 0, .014), (-.085, -.034, 0, .036), (-.045, .0, 0, .056), (-.008, .04, 0, .0655), (.022, .082, 0, .0635), (.043, .12, 0, .054), (.056, .152, 0, .045)])
+                with at(T(.066, .176, 0) @ Rt('Z', (-3, -6, 34, -4)[f]) @ Rt('Y', (0, 58, 0, -30)[f])): head(f == 2)
+                for s in (-1, 1): loft(fe, [(.046, .118, s * .034, .014), (.022, .088, s * .046, .033), (-.02, .04, s * .045, .035), (-.068, -.018, s * .034, .026), (-.115, -.075, s * .02, .014), (-.158, -.124, s * .008, .003)], 12)
+                for i in range(5): u = i / 4 - .5; put(fe, [(-.09, -.035, u * .03 - .012), (-.09, -.035, u * .03 + .012), (-.2, -.15 - .003 * i, u * .044 + .014), (-.212, -.163, u * .044), (-.2, -.15 - .003 * i, u * .044 - .014)], [(0, 1, 2, 3, 4)])
+                for s in (-.021, .021): loft(fe, [(-.004, -.004, s, .022), (-.002, -.028, s, .012), (0, -.036, s, .005)], 8); tube(blackg, [(0, -.034, s), (.004, -.056, s), (.02, -.058, s), (.026, -.066, s)], .0042, 6)
+            return
+        b_ = (f - 4) / 8 * 2 * math.pi; up, hand = .16 + .74 * math.cos(b_), .1 + .8 * math.cos(b_ - .95); reach = .86 + .14 * math.sin(b_)   # the hand follows the arm; on the way up the wing is drawn in
+        with at(T(X, Y - .02 * math.cos(b_), Zw) @ Rt('Y', -24) @ Rt('Z', 5)):
+            loft(fe, [(-.155, .0, 0, .014), (-.12, -.002, 0, .034), (-.06, -.008, 0, .054), (.0, -.008, 0, .06), (.055, .002, 0, .053), (.1, .018, 0, .044)])
+            with at(T(.115, .02, 0) @ Rt('Z', -8)): head()
+            for i in range(7): u = i / 6 - .5; d = Vector((-1, -.02, u * .5)).normalized(); w_ = Vector((0, 0, .015)); a = Vector((-.13, 0, u * .03)); e = a + d * (.17 - .05 * abs(u)); put(fe, [tuple(a - w_ * .7), tuple(a + w_ * .7), tuple(e - d * .02 + w_), tuple(e), tuple(e - d * .02 - w_)], [(0, 1, 2, 3, 4)])
+            for s in (-1, 1):
+                A_ = lambda t: Vector((0, math.sin(t), s * math.cos(t))); P0 = Vector((.05, .022, s * .035)); P1 = P0 + A_(up) * .135 * reach + Vector((.03, 0, 0)); P2 = P1 + A_((up + hand) / 2) * .14 * reach + Vector((.02, 0, 0))
+                loft(fe, [(*P0, .02), (*P1, .015), (*P2, .009)], 8); n = 12; v = []   # the arm: one unbroken surface, its back edge scalloped by the feather tips
+                for i in range(n + 1): u = i / n; a = P0.lerp(P1, u * 2) if u < .5 else P1.lerp(P2, u * 2 - 1); v += [tuple(a), tuple(a + Vector((-.095, -.004, 0))), tuple(a + Vector((-.205 - .007 * (i % 2) + .012 * u, -.018, 0)))]
+                put(fe, v, [(3 * i + j, 3 * i + j + 1, 3 * i + j + 4, 3 * i + j + 3) for i in range(n) for j in range(2)])
+                out = A_(hand)
+                for i in range(9):   # the hand: nine long feathers, spread like fingers
+                    q = i / 8; ang = 1.42 * (1 - q) ** 1.1 - .1; d = (out * math.cos(ang) + Vector((-1, 0, 0)) * math.sin(ang)).normalized(); d = (d + Vector((0, .1 * q * -math.sin(b_), 0))).normalized(); L_ = (.205 + .145 * math.sin(math.pi * min(1, q * .72 + .14))) * (.92 + .08 * reach); c_ = d.cross(Vector((0, 1, 0)).cross(d)).normalized(); w_ = c_.cross(d).normalized() * .03; a = P2 + Vector((-.012 * (1 - q), 0, 0)); put(fe, [tuple(a - w_ * .7), tuple(a + d * L_ * .55 - w_ * 1.15), tuple(a + d * L_ * .92 - w_ * .55), tuple(a + d * L_), tuple(a + d * L_ * .92 + w_ * .55), tuple(a + d * L_ * .55 + w_ * 1.15), tuple(a + w_ * .7)], [(0, 1, 2, 3, 4, 5, 6)])
     size = window(X, Zw, 1.28, Y - .64, Y + .64, 200); (O / 'crow0.json').write_text(json.dumps(dict(w=1.28, size=size))); prev_ = []
-    for f in range(10):
+    for f in range(12):
         for o in prev_: bpy.data.objects.remove(o)
-        prev_ = new(lambda: bird(f), .001); r.filepath = str(O / f'crow0-{f:02}.exr'); bpy.ops.render.render(write_still=True); print('SHOT', f, flush=True)
+        prev_ = new(lambda: bird(f), .0006); r.filepath = str(O / f'crow0-{f:02}.exr'); bpy.ops.render.render(write_still=True); print('SHOT', f, flush=True)
 
 if WHAT == 'train':  # a commuter car in orange, windows lit, straps and heads behind the glass
     hide(); X, Y, Zw = 0., 8.3, 22.; org = paint('orange', (206, 84, 28), .32, 0, .35, coat=.4); ro = paint('roof', (120, 122, 122), .6, 0, .6); r_ = random.Random(4); bench = cloth('bench', (120, 36, 44), .1); wallp = paint('carwall', (206, 200, 180), .5, 0, .1, streak=False); folk_ = [paint(f'fk{i}', q, .8, 0, 0, streak=False) for i, q in enumerate(((34, 36, 48), (70, 60, 52), (52, 36, 40), (92, 90, 86)))]; skin = paint('fks', (190, 140, 108), .6, 0, 0, streak=False); hair_ = paint('fkh', (16, 14, 14), .6, 0, 0, streak=False)

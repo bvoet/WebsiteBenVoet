@@ -37,7 +37,7 @@ for what in A:
             k += 1
         w = load(str(O / 'wet.exr'))[..., 0]; put(np.stack([4 / np.maximum(z, 4), np.zeros_like(z), w], -1), 'depth.png'); print('LUM', z.min(), np.median(z), w.max())
     if what in ('walk', 'bike', 'crow', 'train', 'taxi'):
-        F = sorted(O.glob(f'{what}[0-9]-*.exr')); I = [cut(p) for p in F]; I = [bare(a) for a in I] if what == 'taxi' else I; h, w = I[0].shape[:2]; cols = dict(walk=max(1, 4096 // w), bike=6, crow=10, train=1, taxi=4)[what]; rows = -(-len(I) // cols); s = np.zeros((h * rows, w * cols, 4), np.float32)
+        F = sorted(O.glob(f'{what}[0-9]-*.exr')); I = [cut(p) for p in F]; I = [bare(a) for a in I] if what == 'taxi' else I; h, w = I[0].shape[:2]; cols = dict(walk=max(1, 4096 // w), bike=6, crow=12, train=1, taxi=4)[what]; rows = -(-len(I) // cols); s = np.zeros((h * rows, w * cols, 4), np.float32)
         for n, a in enumerate(I): s[n // cols * h:n // cols * h + h, n % cols * w:n % cols * w + w] = a
         put(s, f'{what}.png'); print('LUM', what, len(I), cols, rows, w, h)
     if what == 'rooms':

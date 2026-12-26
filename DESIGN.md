@@ -94,14 +94,18 @@ logo, a pixel-art street, a gradient sky.
 - **The nav is the one translucent layer.** `.site-bar` is sticky, `rgb(22 22 23 / .8)`
   with a backdrop blur. Under 900px the tool links fold into a Popover API sheet.
 - **The street never stands still** (landing page, Dec 26 2026): the camera leans with the
-  pointer, showers come over, signs run, lanterns and wires give in the wind, crows scatter, a
-  taxi and a bicycle pass close by. One big thing at a time in front, small things all over
+  pointer, showers come over, signs run, lanterns and wires give in the wind, crows scatter,
+  people and a bicycle cross in front of the shops. One big thing at a time in front, small things all over
   behind, each at its own pace. None of it with reduced motion.
 - **A page switch is one movement** (Dec 26 2026): the next tool is pushed in over this one, a
   shop door grows evenly until you're inside, and the page is already built when you click.
   Nothing else moves along with it, and the page doesn't make an entrance of its own after it.
 - **People are people**: scanned bodies (MakeHuman) in real clothes for a December evening,
-  walking the way somebody once walked (motion capture), mostly against the light. And a shadow behind a curtain is the outline of a whole body.
+  walking the way somebody once walked (motion capture), mostly against the light. They are
+  filmed inside the traced scene, so the shops light them and the road mirrors them. Nobody
+  fades in or out (you leave behind a corner) and nobody stands frozen: whoever waits shifts,
+  looks round, turns a page. A shadow behind a curtain is somebody doing something you can read
+  from the outline: a guitar, a cup of tea.
 - **Motion answers the visitor, and the site has more of it since Dec 19 2026 (Ben asked for
   more, and more drastic).** Landing: a shop you point at lights up and
   something of it moves, the wires ring, the record can be thrown, and a click walks you in
