@@ -489,6 +489,7 @@ function startRide(midis) {
 
 function land(g) {
   g.done = true;
+  onWall(Number(g.spot.dataset.midi));
   light([g.spot]);
   const at = `translate3d(${g.x}px, ${g.y}px, 0) ${upright.matches ? '' : 'rotate(90deg)'}`;
   g.el.classList.add('is-down');
