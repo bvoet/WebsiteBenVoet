@@ -9,7 +9,7 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createStreetGL, STILL } from './street-gl.js?v=20261226r';
+import { createStreetGL, STILL } from './street-gl.js?v=20261226u';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -153,8 +153,39 @@ async function start() {
   // Going in is one shot by the street's own camera (images/street/walk-<shop>.mp4): it leaves
   // from the picture as it stands here, the door slides open, and it stops on the very view the
   // tool's page has at its top. That page then only has to come up over it (css/site.css, walk-in).
+  const skin = (id) => `t-${id === 'fretboard' ? 'fret' : id}`;
+  // Where the film lies over the window: from the street as you see it (u = 0) to the room as the
+  // tool's page has it at its top (u = 1).
+  const way = (id, box, reel) => {
+    const w = world.getBoundingClientRect();
+    const k = Math.max(innerWidth * 0.4375, 420) / 700; // --shop-h in site.css: how big the page shows the room
+    const probe = Object.assign(document.createElement('div'), { style: 'position:absolute;overflow:scroll;width:50px;visibility:hidden' });
+    document.body.append(probe);
+    const mid = (innerWidth - (probe.offsetWidth - probe.clientWidth)) / 2; // the page's own middle: it has a scrollbar, the street hasn't
+    probe.remove();
+    const z0 = w.width / W;
+    return (u) => {
+      const v = Math.max(0, u - 0.25) / 0.75; // full size for the first steps
+      const e = v * v * (3 - 2 * v);
+      const z = z0 + (k - z0) * e;
+      let x = w.left + (mid - (W * k) / 2 - w.left) * e;
+      if (innerWidth < w.width * 0.8) { // a narrow window looks where the door is
+        const at = data.aim[id];
+        const i = Math.min(at.length - 2, Math.floor(u * (at.length - 1)));
+        const door = Math.min(0, Math.max(innerWidth - W * z, mid - (at[i] + (at[i + 1] - at[i]) * (u * (at.length - 1) - i)) * z));
+        const b = Math.min(1, u * 3);
+        x = w.left + (door - w.left) * b * b * (3 - 2 * b);
+      }
+      reel.style.transform = `translate(${x}px, ${w.top * (1 - e)}px) scale(${z})`;
+      if (innerHeight > H * k) box.style.setProperty('--foot', Math.min(1, e * 6)); // a tall window sees under the film
+      box.style.setProperty('--floor', Math.max(0, u - 0.6) / 0.4);
+      box.style.setProperty('--night', nightAt() * (1 - Math.min(1, u * 1.8))); // it was filmed at blue hour
+    };
+  };
   const enter = async (sh) => {
     if (entering) return;
+    out?.();
+    power(true);
     ahead(sh);
     entering = sh;
     street.classList.add('is-entering');
@@ -163,9 +194,7 @@ async function start() {
     const film = sh.walk;
     let gone = false;
     const go = () => { if (entering === sh && !gone) { gone = true; location.href = sh.el.href; } };
-    const w = world.getBoundingClientRect();
-    const k = Math.max(innerWidth * 0.4375, 420) / 700; // --shop-h in site.css: how big the page shows the room
-    walk.className = `walk t-${sh.id === 'fretboard' ? 'fret' : sh.id}`;
+    walk.className = `walk ${skin(sh.id)}`;
     const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
     reel.append(film);
     walk.replaceChildren(reel);
@@ -178,34 +207,68 @@ async function start() {
     if (!on) { go(); return; } // a slow line: straight in
     walk.style.opacity = '';
     walk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' });
-    const probe = Object.assign(document.createElement('div'), { style: 'position:absolute;overflow:scroll;width:50px;visibility:hidden' });
-    document.body.append(probe);
-    const mid = (innerWidth - (probe.offsetWidth - probe.clientWidth)) / 2; // the page's own middle: it has a scrollbar, the street hasn't
-    probe.remove();
+    const at = way(sh.id, walk, reel);
     const place = () => { // on the film's own clock, so a stutter never pulls the two apart
       if (entering !== sh) return;
-      const u = Math.min(1, film.currentTime / (film.duration - 1 / 30));
-      const v = Math.max(0, u - 0.25) / 0.75; // full size for the first steps
-      const e = v * v * (3 - 2 * v);
-      const z0 = w.width / W;
-      const z = z0 + (k - z0) * e;
-      let x = w.left + (mid - (W * k) / 2 - w.left) * e;
-      if (innerWidth < w.width * 0.8) { // a narrow window looks where the door is
-        const at = data.aim[sh.id];
-        const i = Math.min(at.length - 2, Math.floor(u * (at.length - 1)));
-        const door = Math.min(0, Math.max(innerWidth - W * z, mid - (at[i] + (at[i + 1] - at[i]) * (u * (at.length - 1) - i)) * z));
-        const b = Math.min(1, u * 3);
-        x = w.left + (door - w.left) * b * b * (3 - 2 * b);
-      }
-      reel.style.transform = `translate(${x}px, ${w.top * (1 - e)}px) scale(${z})`;
-      if (innerHeight > H * k) walk.style.setProperty('--foot', Math.min(1, e * 6)); // a tall window sees under the film
-      walk.style.setProperty('--floor', Math.max(0, u - 0.6) / 0.4);
+      at(Math.min(1, film.currentTime / (film.duration - 1 / 30)));
       requestAnimationFrame(place);
     };
     place();
     film.addEventListener('ended', go, { once: true });
     setTimeout(go, 2600); // whatever the player does
   };
+  // Coming out again: the same shot turned round (out-<shop>.mp4). js/site.js has put the room over
+  // the street before its first frame, as the page you leave had it. A click or a key skips it.
+  let out = null;
+  const leaveShop = async (box) => {
+    const sh = shops.find((q) => q.id === box.dataset.tool);
+    if (!sh || reduce) { box.remove(); return; }
+    out?.();
+    if (street.classList.contains('is-narrow')) { panned = true; pan.scrollLeft = ((sh.x0 + sh.x1) / 2) * s - pan.clientWidth / 2; see(); }
+    let done = false;
+    const film = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: box.dataset.film });
+    const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
+    reel.style.opacity = 0;
+    reel.append(film);
+    box.append(reel);
+    const finish = (ms = 260) => {
+      if (done) return;
+      done = true;
+      out = null;
+      street.classList.remove('is-entering');
+      removeEventListener('keydown', skip);
+      box.style.pointerEvents = 'none';
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).finished.then(() => box.remove(), () => box.remove());
+      wake();
+    };
+    const skip = () => finish(160);
+    out = skip;
+    street.classList.add('is-entering');
+    box.addEventListener('pointerdown', skip);
+    addEventListener('keydown', skip);
+    const at = way(sh.id, box, reel);
+    at(1);
+    const t0 = performance.now();
+    const on = await Promise.race([film.play().then(() => true, () => false), new Promise((ok) => setTimeout(ok, 900, false))]);
+    if (done) return;
+    if (!on) { finish(); return; } // it isn't here yet: you're simply outside
+    film.pause();
+    film.currentTime = 0;
+    await new Promise((ok) => setTimeout(ok, Math.max(0, 170 - (performance.now() - t0)))); // what was on the page goes first
+    if (done) return;
+    film.playbackRate = 1.3;
+    film.play().catch(() => finish());
+    reel.style.opacity = '';
+    const place = () => {
+      if (done) return;
+      const u = 1 - Math.min(1, film.currentTime / (film.duration - 1 / 30));
+      at(u);
+      if (u <= 0.001 && (!gl || shops.every((q) => q.on >= 1) || performance.now() - t0 > 5000)) finish();
+      requestAnimationFrame(place);
+    };
+    place();
+  };
+  document.addEventListener('walkout', (e) => leaveShop(e.detail));
   addEventListener('pageshow', (e) => { // Back brings you out on the street again
     if (!e.persisted) return;
     entering = null;
@@ -316,7 +379,7 @@ async function start() {
       wake();
       return;
     }
-    if (e.pointerType === 'mouse' && last) { strum(last, p); if (Math.hypot(p.x - last.x, p.y - last.y) > 3) splash(p, 0.55); }
+    if (e.pointerType === 'mouse' && last) { p.t = e.timeStamp; strike1(p); strum(last, p); if (Math.hypot(p.x - last.x, p.y - last.y) > 3) splash(p, 0.55); }
     last = p;
     world.style.cursor = over(p) && !reduce ? 'grab' : '';
   });
@@ -342,11 +405,23 @@ async function start() {
   world.addEventListener('pointerup', letGo);
   world.addEventListener('pointercancel', letGo);
 
+  // How hard you hit a wire: how fast you came at it over the last few moments, whatever the mouse reports.
+  const HARD = 4; // picture pixels a millisecond
+  const swing = [];
+  let blow = 0;
+  const strike1 = (p) => {
+    swing.push(p);
+    while (swing.length > 2 && p.t - swing[0].t > 45) swing.shift();
+    blow = Math.abs(p.y - swing[0].y) / Math.max(12, p.t - swing[0].t);
+  };
   const strum = (a, b) => {
     const now = performance.now();
     for (const wr of wires) {
       if (Math.max(a.x, b.x) < wr.x0 || Math.min(a.x, b.x) > wr.x1) continue;
-      if ((a.y - wireY(wr, a.x, now)) * (b.y - wireY(wr, b.x, now)) < 0) pluck(wr, clamp(Math.abs(b.y - a.y) * 0.5, 5, 13), 0.45, now);
+      if ((a.y - wireY(wr, a.x, now)) * (b.y - wireY(wr, b.x, now)) < 0) {
+        pluck(wr, clamp(Math.abs(b.y - a.y) * 0.5, 5, 13), blow > HARD ? 1 : 0.45, now);
+        if (blow > HARD) power(false, wr, b.x);
+      }
     }
   };
 
@@ -406,6 +481,7 @@ async function start() {
       const w0 = wireY(wr, px, now);
       if (py + R <= w0 + 1.5 && ball.y + R > wy && ball.vy > 0) {
         ball.y = wy - R;
+        if (ball.vy > 1250) power(false, wr, ball.x);
         if (ball.vy > 190) { pluck(wr, Math.min(22, ball.vy / 55), Math.min(1, ball.vy / 1100), now); ball.vy *= -0.55; } else {
           const slope = (wireY(wr, ball.x + 3, now) - wireY(wr, ball.x - 3, now)) / 6;
           ball.vy = 0;
@@ -417,6 +493,7 @@ async function start() {
         break;
       }
       if (py - R >= w0 - 1.5 && ball.y - R < wy && ball.vy < 0) {
+        if (ball.vy < -1500) power(false, wr, ball.x);
         pluck(wr, Math.min(20, -ball.vy / 60), Math.min(1, -ball.vy / 1200), now);
         ball.y = wy + R;
         ball.vy *= -0.35;
@@ -455,13 +532,39 @@ async function start() {
     });
   };
 
-  // ── Weather: a shower comes over now and then, and the wind with it ──
+  // ── The hour: blue hour until the evening is over, then the sky goes and the windows upstairs,
+  // one by one, until the morning. By your own clock ──
+  let forced = null;
+  const hour = () => { if (forced !== null) return forced; const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
+  function nightAt() { const h = hour(); return h > 12 ? clamp((h - 19.5) / 4) : 1 - clamp((h - 5) / 2); }
+
+  // ── The mains: a wire hit too hard takes the whole street with it, and it comes back shop by shop ──
+  let lampsAt = 0;
+  let nextCut = 0;
+  const sparks = [];
+  function power(on, wr = null, x = 0) {
+    const now = performance.now();
+    if (on) { if (now < lampsAt + 4500) { lampsAt = 0; for (const sh of shops) if (sh.at > now - 700 && sh.at < Infinity) { sh.at = 0; sh.on = 1; } } return; }
+    if (reduce || entering || out || !gl || now < nextCut || shops.some((sh) => sh.on < 1)) return;
+    nextCut = now + 30000;
+    lampsAt = now + 1500;
+    w[9] = 0;
+    [4, 3, 5, 2, 6, 1, 7, 0].forEach((k, i) => { shops[k].on = 0; shops[k].at = lampsAt + 350 + i * 270; });
+    if (wr) for (let i = 0; i < 22; i++) sparks.push({ x, y: wireY(wr, x, now), vx: (Math.random() - 0.5) * 330, vy: -Math.random() * 230, t: now, life: 350 + Math.random() * 650 });
+  }
+
+  // ── Weather: a shower comes over now and then, and the wind with it; in winter it may be snow ──
+  let snow = 0;
+  let cold = false;
+  let coming = ''; // for checks
+  const winter = [10, 11, 0, 1].includes(new Date().getMonth());
   let shower = 0;
   let wet = false;
   let nextWeather = 10000;
   const weather = (t, dt, ms) => {
-    if (ms > nextWeather) { wet = !wet; nextWeather = ms + (wet ? 22000 : 26000) + Math.random() * 12000; }
-    shower += clamp((wet ? 1 : 0) - shower, -dt / 4, dt / 4);
+    if (ms > nextWeather) { if (!wet) cold = coming === 'snow' || (coming !== 'rain' && winter && Math.random() < 0.6); coming = ''; wet = !wet; nextWeather = ms + (wet ? 22000 : 26000) + Math.random() * 12000; }
+    shower += clamp((wet && !cold ? 1 : 0) - shower, -dt / 4, dt / 4);
+    snow += clamp((wet && cold ? 1 : 0) - snow, -dt / 7, dt / 7);
     gust = 0.62 + 0.3 * Math.sin(t * 0.41) * Math.sin(t * 0.17 + 1) + shower * 0.6;
   };
 
@@ -545,6 +648,8 @@ async function start() {
     g.globalAlpha = 1;
   };
   let needle = 0;
+  let face = 0;
+  const iris = () => face * face * (3 - 2 * face);
   const over2d = (now, dt) => {
     const k = live.width / W;
     g.setTransform(k, 0, 0, k, 0, 0);
@@ -555,19 +660,42 @@ async function start() {
     const cx = data.dial[0] + sx;
     const cy = data.dial[1] + sy;
     if (!reduce && lamps && gl) { plane(t - t00 / 1000); flock(t - t00 / 1000); }
+    // Over the Tuner hangs a clock that has the time, until you point at the shop: then it's the dial.
     const tuner = shops[0];
+    const meter = active === tuner || entering === tuner || (out && !entering);
+    if (gl && reduce) face = meter ? 0 : 1;
+    else if (gl) face += clamp((meter ? 0 : 1) - face, -dt * 4, dt * 4);
     const aim = active === tuner || reduce ? 0 : Math.sin(t * 0.9) * 0.55 * Math.sin(t * 0.37 + 1) + 0.16;
     needle += (aim - needle) * (1 - Math.exp(-dt * 6));
     if (tuner.on > 0.5) {
-      g.strokeStyle = Math.abs(needle) < 0.03 ? '#0c8a44' : '#c42a24';
-      g.lineWidth = 3.4;
+      const hand = (a, len, wide, c, tail = 0) => { g.strokeStyle = c; g.lineWidth = wide; g.beginPath(); g.moveTo(cx - Math.sin(a) * tail * r, hy + Math.cos(a) * tail * r); g.lineTo(cx + Math.sin(a) * r * len, hy - Math.cos(a) * r * len); g.stroke(); };
+      let hy = cy + r * 0.2;
       g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(cx, cy + r * 0.2);
-      g.lineTo(cx + Math.sin(needle) * r * 0.86, cy + r * 0.2 - Math.cos(needle) * r * 0.86);
-      g.stroke();
-      g.fillStyle = '#1c181a';
-      g.beginPath(); g.arc(cx, cy + r * 0.2, 6, 0, 7); g.fill();
+      const open = 0.86 * iris();
+      if (open < 0.85) {
+        g.save();
+        g.beginPath(); g.rect(cx - r, cy - r, r * 2, r * 2); g.arc(cx, cy, r * open, 0, 7, true); g.clip();
+        hand(needle, 0.86, 3.4, Math.abs(needle) < 0.03 ? '#0c8a44' : '#c42a24');
+        g.fillStyle = '#1c181a';
+        g.beginPath(); g.arc(cx, hy, 6, 0, 7); g.fill();
+        g.restore();
+      }
+      if (open > 0.01) {
+        const h = hour();
+        const sec = (Date.now() / 1000) % 60;
+        const tock = Math.floor(sec) + (reduce ? 0 : 1 - Math.exp(-(sec % 1) * 26) * Math.cos((sec % 1) * 55) - 1); // it jumps, and quivers
+        g.save();
+        g.beginPath(); g.arc(cx, cy, r * open, 0, 7); g.clip();
+        hy = cy;
+        g.strokeStyle = '#241f22';
+        for (let k = 0; k < 60; k++) { const a = (k * Math.PI) / 30; const big = k % 5 === 0; g.lineWidth = big ? 3 : 1; g.beginPath(); g.moveTo(cx + Math.sin(a) * r * (big ? 0.68 : 0.75), cy - Math.cos(a) * r * (big ? 0.68 : 0.75)); g.lineTo(cx + Math.sin(a) * r * 0.79, cy - Math.cos(a) * r * 0.79); g.stroke(); }
+        hand((h / 12) * 2 * Math.PI, 0.44, 6, '#1c181a', 0.1);
+        hand((h % 1) * 2 * Math.PI, 0.68, 4, '#1c181a', 0.12);
+        if (!reduce) hand((tock / 60) * 2 * Math.PI, 0.72, 1.5, '#c42a24', 0.18);
+        g.fillStyle = '#1c181a';
+        g.beginPath(); g.arc(cx, cy, 4.5, 0, 7); g.fill();
+        g.restore();
+      }
     }
 
     for (const wr of wires) {
@@ -580,6 +708,24 @@ async function start() {
     }
 
     if (!reduce && lamps) for (const c of crows) crow(c, now);
+    if (sparks.length) {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.lineCap = 'round';
+      for (const q of sparks) {
+        const a = (now - q.t) / 1000;
+        const f = 1 - (now - q.t) / q.life;
+        if (f <= 0) continue;
+        const [x, y] = [q.x + q.vx * a, q.y + q.vy * a + 420 * a * a];
+        g.strokeStyle = `rgb(255 ${Math.round(150 + 90 * f)} ${Math.round(70 + 150 * f * f)} / ${f})`;
+        g.lineWidth = 1.2 + f;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - q.vx * 0.022, y - (q.vy + 840 * a) * 0.022); g.stroke();
+      }
+      const f = 1 - (now - sparks[0].t) / 160;
+      if (f > 0) { const o = g.createRadialGradient(sparks[0].x, sparks[0].y, 0, sparks[0].x, sparks[0].y, 60); o.addColorStop(0, `rgb(210 230 255 / ${f})`); o.addColorStop(1, 'rgb(90 130 255 / 0)'); g.fillStyle = o; g.fillRect(sparks[0].x - 60, sparks[0].y - 60, 120, 120); }
+      g.restore();
+      if (now - sparks[0].t > 1100) sparks.length = 0;
+    }
 
     const src = !npImg.hidden && npImg.getAttribute('src');
     if (src && src !== coverSrc) { coverSrc = src; cover.src = src; }
@@ -665,7 +811,7 @@ async function start() {
     lamps = 1;
     const order = reduce ? shops : [3, 4, 2, 1, 6, 5, 7, 0].map((k) => shops[k]);
     const t0 = performance.now();
-    await Promise.all(order.map(async (sh, k) => { await light(sh.i); sh.at = Math.max(performance.now(), t0 + k * 130); wake(); }));
+    await Promise.all(order.map(async (sh, k) => { await light(sh.i); sh.at = out ? 0 : Math.max(performance.now(), t0 + k * 130); wake(); }));
     const still = () => bitmap('cast.webp').then((b) => gl?.setFilm(b, data.film), (err) => console.warn(err));
     if (reduce) { await still(); wake(); return; }
     // Everybody on the street: twenty-four seconds that end where they began. A browser that won't
@@ -725,7 +871,7 @@ async function start() {
     if (!reduce) {
       const narrow = street.classList.contains('is-narrow');
       const to = [(narrow ? ((view.x0 + view.x1) / W - 1) * 0.3 : aim[0]) + 0.05 * Math.sin(t * 0.3), aim[1] + 0.025 * Math.sin(t * 0.23 + 1)];
-      for (const k of [0, 1]) eye[k] += ((entering ? 0 : to[k]) - eye[k]) * (1 - Math.exp(-dt * 3.2));
+      for (const k of [0, 1]) eye[k] += ((entering || out ? 0 : to[k]) - eye[k]) * (1 - Math.exp(-dt * 3.2));
       weather(t, dt, now - t00);
     }
     step(dt, now);
@@ -742,15 +888,17 @@ async function start() {
       const gdt = Math.min(0.08, (now - (glPrev || now)) / 1000);
       drawn = glPrev = now;
       fresh = false;
-      w[0] += (sky - w[0]) * (reduce ? 1 : 1 - Math.exp(-gdt * 3));
-      w[9] += (lamps - w[9]) * (reduce ? 1 : 1 - Math.exp(-gdt * 4));
+      const night = nightAt();
+      w[0] += (sky * (1 - 0.86 * night) - w[0]) * (reduce ? 1 : 1 - Math.exp(-gdt * 3));
+      if (now < lampsAt + 700) w[9] = now < lampsAt ? 0 : strike((now - lampsAt) / 620);
+      else w[9] += (lamps - w[9]) * (reduce ? 1 : 1 - Math.exp(-gdt * 4));
       for (const sh of shops) w[sh.i] = Math.max(0, level(sh, t));
       const m = active || entering;
       if (m && m.mode) { move.rect = m.rect; move.mode = m.mode; }
       move.amp = reduce ? 0 : move.amp + ((m?.mode ? 1 : 0) - move.amp) * 0.16;
       if (carriage && !train && now - t00 > nextTrain) { const dir = Math.random() < 0.5 ? 1 : -1; train = { dir, x: -64 * dir }; nextTrain = now - t00 + 22000 + Math.random() * 14000; }
       gl.render({
-        t, w, drops, rain: reduce ? 0 : 1 + shower, shower, smoke: reduce ? 0 : lamps * w[9], gust, cam: [eye[0] * data.foc, eye[1] * data.foc], move,
+        t, w, drops, rain: reduce ? 0 : 1 + shower, shower, snow: reduce ? 0 : snow, night, face: [data.dial[0], data.dial[1], data.dial[2], iris()], smoke: reduce ? 0 : lamps * w[9], gust, cam: [eye[0] * data.foc, eye[1] * data.foc], move,
         sprites: trainSprites(gdt),
       });
     }
@@ -765,7 +913,10 @@ async function start() {
   fit();
   wake();
 
-  window.streetLab = { ball, home, wires, reel, shops, enter, crows, eye, train: () => { nextTrain = 0; }, rain: () => { nextWeather = 0; }, get slow() { return slow; }, get shower() { return shower; }, get gl() { return !!gl; }, get active() { return active?.id || null; } }; // for checks
+  window.streetLab = { ball, home, wires, reel, shops, enter, crows, eye, train: () => { nextTrain = 0; }, rain: () => { coming = 'rain'; wet = false; nextWeather = 0; }, snow: () => { coming = 'snow'; wet = false; nextWeather = 0; }, hour: (h) => { forced = h; wake(); }, cut: () => { nextCut = 0; power(false, wires[1], 800); }, get slow() { return slow; }, get shower() { return shower; }, get gl() { return !!gl; }, get active() { return active?.id || null; } }; // for checks
+
+  const back = $('.walk.is-out');
+  if (back) leaveShop(back);
 
   // #<tool> on the landing URL starts at that shop.
   const first = shops.find((sh) => `#${sh.id}` === location.hash);

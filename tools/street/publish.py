@@ -28,5 +28,5 @@ if 'film' in W:   # the round, a smaller one for small windows, and one frame of
     for a in ('cast.mp4', 'cast-s.mp4'): shutil.copy(D / a, T / a)
     Image.open(D / 'reel' / 'f-0096.png').save(T / 'cast.webp', quality=88, method=6)
 if 'walks' in W:   # the ways into the shops, and the rooms they end in
-    for p in D.glob('walk-*.mp4'):
+    for p in [*D.glob('walk-*.mp4'), *D.glob('out-*.mp4')]:
         if 'rough' not in p.name: shutil.copy(p, T / p.name)

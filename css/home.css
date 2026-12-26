@@ -79,6 +79,9 @@ html:has(> .t-home) { background: #0d0d12; }
   pointer-events: none;
 }
 
+/* Coming out: the room as its page had it, until the film runs. */
+.walk.is-out { background: var(--shop) 50% 0 / auto var(--shop-h) no-repeat var(--ground); pointer-events: auto; }
+
 .walk__reel { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
 .walk__reel video { display: block; width: 100%; height: 100%; }
 
@@ -88,6 +91,17 @@ html:has(> .t-home) { background: #0d0d12; }
   inset: 60% 0 -2px;
   background: linear-gradient(transparent, var(--ground) 92%);
   opacity: var(--foot, 0);
+}
+
+/* Filmed at blue hour; later in the evening the sky over it is as dark as the street's. */
+.walk__reel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(38% 46% at 51% 8%, #2a2a34 45%, #d8d6dc); /* the signs beside it stay lit */
+  mix-blend-mode: multiply;
+  opacity: var(--night, 0);
 }
 
 .walk::after {

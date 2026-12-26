@@ -32,7 +32,7 @@ const SCENE = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; ${LOOK} ${LIGHT}
 uniform sampler2D l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, sway, film;
 uniform vec4 band; uniform float play; // the film: from which row of the picture to which, and how much of its height that is; is there one
-uniform float gust;
+uniform float gust, night; uniform vec4 face; // the hour, and the round dial while it is a clock: where, how big, how far open
 uniform float w[10]; uniform float t, rain; uniform vec4 geo; // focal, horizon, eye, 0
 uniform vec4 drop[8]; uniform vec4 mv; uniform float amp; uniform int mode;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
@@ -57,11 +57,21 @@ float signs(vec2 p, float b) { // b: how bright it is there, so a dark window ta
   if (in4(p, vec4(1076, 100, 1240, 300)) && p.x < 1184. + step(150., p.y) * 60.) { vec2 k = floor(vec2((p.x - 1076.6) / 50.6, p.y / 122.5)); if (p.x > 1130. && p.x < 1175.) return 1.; return hash(vec2(k.x + k.y * 5., floor(t / 11. + hash(k + 3.)))) > .4 ? 1. : mix(1., .2, smoothstep(.1, .3, b)); }
   return 1.;
 }
+// Upstairs they go to bed: every window has its own hour, and stays dark after it.
+float home(vec2 p) {
+  float at = 2.;
+  if (in4(p, vec4(362, 441, 508, 518))) at = .3; else if (in4(p, vec4(1076, 438, 1160, 520))) at = .45; else if (in4(p, vec4(1168, 438, 1242, 520))) at = .7;
+  else if (in4(p, vec4(556, 381, 628, 469))) at = .85; else if (in4(p, vec4(974, 381, 1044, 469))) at = .97; // she, and he with his guitar, last
+  else if (in4(p, vec4(352, 100, 455, 300)) || in4(p, vec4(520, 236, 536, 300)) || in4(p, vec4(1076, 128, 1126, 300)) || in4(p, vec4(1140, 28, 1240, 48)) || in4(p, vec4(760, 436, 848, 488))) at = .15 + .8 * hash(floor(p / vec2(25., 44.)) + 11.);
+  return mix(1., .015, smoothstep(at - .02, at + .02, night));
+}
 void main() {
   vec2 u = look(uv), px = u * vec2(1600., 900.);
   float d0 = texture(dep, u).r, z = 4. / max(d0, .004);
   vec4 sw = texture(sway, u); sw.g = texelFetch(sway, ivec2(clamp(u, 0., .9999) * vec2(textureSize(sway, 0))), 0).g; // r: hangs in the wind, g: which one it is
   if (sw.r > .01) { float a = sw.g * 40.; u.x += sw.r * 5.5 * gust * (sin(t * 1.9 + a) + .5 * sin(t * 3.1 + a * 2.)) / 1600.; }
+  vec2 q0 = (px - face.xy) / face.z; // a clock: the same lit glass, from where nothing is printed on it
+  if (dot(q0, q0) < .74 * face.w * face.w) u = (face.xy + face.z * vec2(q0.x * .9, .06 + q0.y * .14)) / vec2(1600., 900.);
   float y = geo.z - (px.y - geo.y) / geo.x * z;
   if (y < .07 && px.y > geo.y + 60. && z < 14.) { // the wet road
     vec2 g = vec2((px.x - 800.) / geo.x * z, z), n = vec2(0.);
@@ -97,6 +107,7 @@ void main() {
       if (a > .003) { f = filmed(q); c = mix(c, f * f * f * gain, a); }
     }
   }
+  c *= home(px);
   if (gust > 0.) c *= signs(px, max(c.r, c.g) * 16.); // still air: everything lit and at rest
   if (d0 > .02) c = mix(c, vec3(.0016, .0019, .0042) * w[0], 1. - exp(-max(z - 13., 0.) / 260.)); // damp air: what is far off goes blue (the mountain has its own)
   o = vec4(pow(min(c, 1.), vec3(1. / 3.)), 1.); // over 16, as the images are (the sky's is over 1.6)
@@ -128,12 +139,23 @@ void main() {
 // From light to picture, as a camera would have it: a little of everything spreads in the lens (b1,
 // b2, b3: ever wider), lamps bleed red into the film around them (hal), the film's own curve, grain.
 const FINAL = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; uniform sampler2D im, b1, b2, b3, hal; uniform float t, shower, smoke; ${LIGHT}
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D im, b1, b2, b3, hal; uniform sampler2D dep; uniform vec2 cam; uniform float t, shower, snow, smoke, sky; ${LIGHT}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
 float drops(vec2 p, float wide, float tall, float v) { // one sheet of rain
   p.x += p.y * .07; float k = floor(p.x / wide), h = hash(vec2(k, wide)); float y = p.y / tall - t * v * (.85 + .3 * h) + h * 31.; float f = fract(y);
   return step(hash(vec2(k, floor(y))), .5 * shower) * smoothstep(.5, .1, abs(fract(p.x / wide) - .5) * wide * .55) * f * f * step(.35, f);
+}
+// Snow: sheets of it at real distances, so what is near falls past faster and what is behind a
+// wall stays there. A flake has no light of its own: it takes the colour of the lamps round it.
+float flakes(vec2 p, float z, float far, float cell, float size, float soft) {
+  if (z > far) return 0.;
+  p += cam * vec2(-1., 1.) * (1. / z - 1. / ${STILL.toFixed(1)});
+  vec2 q = (p - vec2(800., 634.)) / 988. * z; q.x += .22 * sin(t * .5 + z * 2.) + .1 * sin(t * 1.3 + q.y * 2. + z) - t * .16; q.y -= t * (.72 + .1 * sin(z * 5.));
+  vec2 c = floor(q / cell); float h = hash(c + z * 7.); if (h > .62 * snow) return 0.;
+  vec2 at = .5 + .3 * vec2(sin(t * (.7 + h) + h * 40.), hash(c + z + 5.) * 2. - 1.);
+  float d = length((q / cell - c - at) * cell) * 988. / z, r = size * (.6 + .8 * hash(c + 3.)) * 988. / z;
+  return smoothstep(r * (1. + soft) + .8, r * (1. - soft) - .3, d) * min(1., r * r * 1.6 + .25);
 }
 vec3 film(vec3 v) { return (v * (.22 * v + .03) + .002) / (v * (.22 * v + .30) + .06) - .0333333; }
 vec3 tone(vec3 x) { x = .2 * pow(max(x, 0.) / .2, vec3(1.2)) + .0008; return film(x * 2.64) / film(vec3(13.2)); }
@@ -148,6 +170,13 @@ void main() {
     c += vec3(.95, .74, .6) * smoke * exp(-x * x * 2.2) * smoothstep(0., .16, up) * pow(1. - up, 1.3) * smoothstep(.3, .78, f) * .2;
   }
   if (shower > 0.) c += (b * .35 + vec3(.02, .024, .034)) * (drops(p, 5., 90., 11.) * .5 + drops(p + 71., 9., 150., 9.) * .75 + drops(p + 13., 21., 260., 7.5) * .9);
+  if (snow > 0.) {
+    float z = 4. / max(texture(dep, vec2(uv.x, 1. - uv.y)).g, .004);
+    vec3 lit = b * .75 + dec(texture(b3, uv).rgb) * .9 + vec3(.05, .055, .075) * (.35 + .65 * sky);
+    float f = flakes(p, 2.1, z, .5, .0042, .5) + flakes(p, 3.1, z, .42, .004, .35) + flakes(p, 4.6, z, .4, .004, .3) + flakes(p, 6.7, z, .36, .0042, .3) + flakes(p, 9.2, z, .34, .0046, .3) + flakes(p, 12.5, z, .34, .0055, .3) + flakes(p, 19., z, .42, .008, .3) + flakes(p, 30., z, .6, .012, .3);
+    c += lit * snow * .028 * min(z, 20.) / 8.; // the air fills up
+    c = mix(c, lit * 1.5, min(.9, f)); c = mix(c, lit * 1.1, .4 * flakes(p, 1.05, z, .42, .0075, .8));
+  }
   vec2 e = uv - .5; c *= 1. - .42 * dot(e, e) * dot(e, e) * 4.; // a lens lets less through at its corners
   c = tone(c); c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c));
   vec2 g = gl_FragCoord.xy + fract(t) * 61.; float n = hash(g * .7) + hash(g * 1.3 + 9.) + hash(g * .9 + 31.) - 1.5;
@@ -247,7 +276,7 @@ export function createStreetGL(canvas, geo) {
     setSway(src) { sway = texture(0, 0, src); },
     image: (src) => texture(0, 0, src),
     lost: () => gl.isContextLost(),
-    // s: { t, w[10], drops[8][4], rain, shower, smoke, gust, cam[2],
+    // s: { t, w[10], drops[8][4], rain, shower, snow, smoke, gust, night, face[4], cam[2],
     //      move: { rect, mode, amp }, sprites: [{ im, z, box, src }] }
     render(s) {
       gl.disable(gl.BLEND);
@@ -266,6 +295,8 @@ export function createStreetGL(canvas, geo) {
       gl.uniform1f(scene.u('play'), band && (!reel || shown >= 0) ? 1 : 0);
       gl.uniform2fv(scene.u('cam'), s.cam);
       gl.uniform1f(scene.u('gust'), s.gust);
+      gl.uniform1f(scene.u('night'), s.night);
+      gl.uniform4fv(scene.u('face'), s.face);
       gl.uniform1fv(scene.u('w'), s.w);
       gl.uniform1f(scene.u('t'), s.t);
       gl.uniform1f(scene.u('rain'), s.rain);
@@ -306,7 +337,11 @@ export function createStreetGL(canvas, geo) {
       bind(3, far[1].tex, final, 'b3');
       bind(4, halo[1].tex, final, 'hal');
       gl.uniform1f(final.u('t'), s.t % 600);
+      bind(5, depth, final, 'dep');
+      gl.uniform2fv(final.u('cam'), s.cam);
       gl.uniform1f(final.u('shower'), s.shower);
+      gl.uniform1f(final.u('snow'), s.snow);
+      gl.uniform1f(final.u('sky'), s.w[0]);
       gl.uniform1f(final.u('smoke'), s.smoke);
       draw(final, null, FULL, UP);
     },

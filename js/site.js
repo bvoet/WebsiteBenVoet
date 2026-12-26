@@ -7,6 +7,8 @@
 (() => {
   const TOOLS = ['lab', 'songbook', 'tuner', 'fretboard', 'kana', 'tone', 'collection', 'concerts'];
   const KEY = 'benvoet.accent';
+  const LEFT = 'benvoet.left'; // the tool you just left
+  const base = new URL('..', document.currentScript.src);
   const root = document.documentElement;
   const toolOf = (url) => {
     try {
@@ -15,6 +17,9 @@
       return -1;
     }
   };
+  const isHome = (url) => !!url && new URL(url).pathname.replace(/index\.html$/, '') === base.pathname;
+  // The walk out of a shop onto the street, played by js/street.js.
+  const filmOf = (tool) => new URL(`images/street/out-${tool}${matchMedia('(min-width: 1100px)').matches ? '' : '-s'}.mp4?v=20261226u`, base).href;
   const accent = () => getComputedStyle(document.body).getPropertyValue('--accent').trim();
 
   const LINKS = '.site-bar a[href], a.shop';
@@ -35,8 +40,25 @@
     addEventListener('touchstart', ahead, { passive: true });
   }
 
-  addEventListener('pageswap', () => {
+  // On a tool's page: have the way out ready. At once if you came in from the street (you'll go
+  // back that way), else when you point at the home link.
+  const here = toolOf(location.href);
+  if (here >= 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let asked = false;
+    const fetchOut = () => { if (!asked) { asked = true; fetch(filmOf(TOOLS[here])).then((r) => r.blob()).catch(() => { asked = false; }); } };
+    addEventListener('load', () => {
+      const then = () => setTimeout(() => { if (isHome(window.navigation?.activation?.from?.url || document.referrer) && !navigator.connection?.saveData) fetchOut(); }, 1500);
+      if (document.prerendering) document.addEventListener('prerenderingchange', then, { once: true });
+      else then();
+    });
+    for (const type of ['pointerover', 'touchstart']) addEventListener(type, (e) => { if (e.target.closest?.('.site-bar__home')) fetchOut(); }, { passive: true });
+  }
+
+  addEventListener('pageswap', (e) => {
+    if (here >= 0 && e.viewTransition && isHome(e.activation?.entry?.url)) e.viewTransition.types.add('walk-out'); // so what's on this page slides off by itself
     try {
+      if (here >= 0) sessionStorage.setItem(LEFT, TOOLS[here]);
+      else sessionStorage.removeItem(LEFT);
       sessionStorage.setItem(KEY, accent());
     } catch {
       // private mode: the mark just changes colour
@@ -46,11 +68,30 @@
   addEventListener('pagereveal', (e) => {
     const vt = e.viewTransition;
     if (!vt) return;
-    const from = toolOf(window.navigation?.activation?.from?.url || document.referrer);
+    let left = null;
+    try {
+      left = sessionStorage.getItem(LEFT);
+    } catch {
+      // nothing stored
+    }
+    const from = left ? TOOLS.indexOf(left) : toolOf(window.navigation?.activation?.from?.url || document.referrer);
     const to = toolOf(location.href);
     if (from >= 0 && to >= 0 && from !== to) vt.types.add(to > from ? 'slide-next' : 'slide-prev');
     else if (to >= 0 && from < 0) vt.types.add('walk-in');
-    else if (to < 0 && from >= 0) vt.types.add('walk-out');
+    else if (isHome(location.href) && from >= 0) {
+      vt.types.add('walk-out');
+      // The room you're leaving, just as its page had it, before the street's first frame.
+      const tool = TOOLS[from];
+      document.querySelector('.walk')?.remove();
+      const walk = document.createElement('div');
+      walk.className = `walk is-out t-${tool === 'fretboard' ? 'fret' : tool}`;
+      walk.dataset.tool = tool;
+      walk.dataset.film = filmOf(tool);
+      walk.style.setProperty('--floor', 1);
+      (document.body || root).append(walk);
+      document.dispatchEvent(new CustomEvent('walkout', { detail: walk }));
+      setTimeout(() => { if (!walk.querySelector('video')) walk.remove(); }, 6000); // the street's script never came
+    }
     root.classList.add('arrived'); // stays: the page came in as a whole, its parts don't rise as well
 
     let old = null;
