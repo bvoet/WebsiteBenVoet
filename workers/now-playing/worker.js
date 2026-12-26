@@ -16,8 +16,14 @@ const ALLOWED_ORIGINS = [
   'http://127.0.0.1:8000',
 ];
 
-const CACHE_SECONDS = 5; // all visitors share one Spotify lookup per 5 s
-const CACHE_KEY = 'https://now-playing.internal/v1';
+// All visitors share one lookup: every 5 s while something plays, every 15 s when not. Spotify
+// counts requests per app, and answers 429 with a Retry-After when there were too many: until
+// then nobody asks again, and everyone gets the last good answer.
+const PLAYING_MS = 5000;
+const IDLE_MS = 15000;
+const ERROR_MS = 30000;
+const KEEP_SECONDS = 7 * 86400;
+const CACHE_KEY = 'https://now-playing.internal/v2';
 
 let token = null; // { value, exp } — lives as long as the isolate does
 
@@ -31,28 +37,35 @@ export default {
 
     const cache = caches.default;
     const key = new Request(CACHE_KEY);
-    let data = null;
-
     const hit = await cache.match(key);
-    if (hit) {
-      data = await hit.json();
-    } else {
+    let kept = hit ? await hit.json() : null; // { data, next, error }
+
+    if (!kept || Date.now() >= kept.next) {
       try {
-        data = await lookup(env);
+        const fresh = await lookup(env);
+        kept = { data: fresh, next: Date.now() + (fresh.playing ? PLAYING_MS : IDLE_MS) };
       } catch (err) {
-        return json({ error: 'upstream', detail: String(err.message || err).slice(0, 120) }, 502, cors);
+        kept = {
+          data: kept && kept.data,
+          next: Date.now() + (err.wait || ERROR_MS),
+          error: String(err.message || err).slice(0, 120),
+        };
       }
-      const stored = new Response(JSON.stringify(data), {
-        headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_SECONDS}` },
-      });
-      ctx.waitUntil(cache.put(key, stored));
+      ctx.waitUntil(cache.put(key, new Response(JSON.stringify(kept), {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${KEEP_SECONDS}` },
+      })));
     }
+
+    const { data } = kept;
+    if (!data) return json({ error: 'upstream', detail: kept.error }, 502, cors);
 
     // Advance the progress of a playing track by the time it sat in the cache,
     // so the client can use its own clock from here on.
     const now = Date.now();
-    if (data.playing && data.duration) {
-      data.progress = Math.min(data.duration, data.progress + Math.max(0, now - data.at));
+    if (data.playing) {
+      const end = data.at + Math.max(0, data.duration - data.progress);
+      if (kept.error && now > end) Object.assign(data, { playing: false, progress: 0, when: end }); // it must be over by now
+      else data.progress = Math.min(data.duration, data.progress + Math.max(0, now - data.at));
     }
     data.at = now;
     return json(data, 200, cors);
@@ -117,7 +130,11 @@ async function spotify(env, path, retried = false) {
     token = null;
     return spotify(env, path, true);
   }
-  if (!res.ok) throw new Error(`Spotify ${res.status}`);
+  if (!res.ok) {
+    const err = new Error(`Spotify ${res.status}`);
+    err.wait = Number(res.headers.get('Retry-After')) * 1000 || 0;
+    throw err;
+  }
   return res.json();
 }
 

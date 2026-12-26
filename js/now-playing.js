@@ -2,24 +2,14 @@
 // after his name (#np-hole; js/strings.js rolls it along the strings): it spins while the song
 // plays and the ring round it fills as the song goes; the caption under it (#np) links to
 // the song.
-// Primary source: a small Cloudflare Worker (workers/now-playing/) that talks to the
-// Spotify API in near real time. Fallback: Last.fm scrobbles, which lag behind.
-// Neither source needs a secret in this file: the Worker keeps Spotify's, and the
-// Last.fm key is public and read-only.
+// A small Cloudflare Worker (workers/now-playing/) asks Spotify and keeps its secrets; when
+// Spotify doesn't answer it gives the last song it knew.
 
-// Set after deploying the Worker, e.g. 'https://benvoet-now-playing.<name>.workers.dev'.
-// Empty means: Last.fm only.
 const WORKER_URL = 'https://benvoet-now-playing.voetben.workers.dev/';
+const PROFILE = 'https://www.last.fm/user/manassas777'; // where the link goes without a song
 
-const LASTFM_USER = 'manassas777';
-const LASTFM_KEY = '29bc27c17bfcf66a64f5c02cedb17038';
-const LASTFM_API = 'https://ws.audioscrobbler.com/2.0/';
-const PROFILE = `https://www.last.fm/user/${LASTFM_USER}`;
-// Last.fm's grey star placeholder, served when a track has no artwork.
-const NO_ART = '2a96cbd8b46e442fc41c2b86b821562f';
-
-const POLL_SPOTIFY_MS = 10000;
-const POLL_LASTFM_MS = 30000;
+const POLL_MS = 10000;
+const RETRY_MS = 30000;
 const TIMEOUT_MS = 8000;
 
 const root = document.getElementById('np');
@@ -34,7 +24,6 @@ function init(root) {
   const progEl = document.getElementById('np-prog');
 
   let current = null; // last good result, kept through network hiccups
-  let source = WORKER_URL ? 'spotify' : 'lastfm';
   let timer = 0;
   let clock = 0;
   let busy = false;
@@ -44,28 +33,6 @@ function init(root) {
     img.hidden = true;
     hole.classList.remove('has-art');
   });
-
-  async function fetchTrack() {
-    if (WORKER_URL) {
-      try {
-        const np = parseWorker(await getJson(WORKER_URL));
-        source = 'spotify';
-        return np;
-      } catch {
-        // Worker down or Spotify unhappy: fall back to Last.fm below.
-      }
-    }
-    const params = new URLSearchParams({
-      method: 'user.getrecenttracks',
-      user: LASTFM_USER,
-      api_key: LASTFM_KEY,
-      format: 'json',
-      limit: '1',
-    });
-    const np = parseLastfm(await getJson(`${LASTFM_API}?${params}`));
-    source = 'lastfm';
-    return np;
-  }
 
   function render(np, failed) {
     const playing = !!np && np.playing;
@@ -147,18 +114,20 @@ function init(root) {
     if (busy) return;
     busy = true;
     ending = false;
+    let wait = POLL_MS;
     try {
-      const np = await fetchTrack();
+      const np = parseWorker(await getJson(WORKER_URL));
       if (np) np.received = performance.now();
       current = np;
       render(current, false);
     } catch {
+      wait = RETRY_MS;
       render(current, true);
     }
     busy = false;
     startClock();
     // Only poll while the tab is visible.
-    if (!document.hidden) timer = setTimeout(tick, source === 'spotify' ? POLL_SPOTIFY_MS : POLL_LASTFM_MS);
+    if (!document.hidden) timer = setTimeout(tick, wait);
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -206,33 +175,8 @@ function parseWorker(d) {
   };
 }
 
-// Last.fm's recent-tracks response, validated (or null if empty).
-function parseLastfm(data) {
-  if (!data || typeof data !== 'object' || data.error) throw new Error('Bad response');
-  const t = [].concat((data.recenttracks && data.recenttracks.track) || [])[0];
-  if (!t || typeof t !== 'object') return null;
-  const images = Array.isArray(t.image) ? t.image : [];
-  const big = images.find((i) => i && i.size === 'extralarge') || images[images.length - 1];
-  const uts = Number(t.date && t.date.uts);
-  return {
-    name: text(t.name),
-    artist: text(t.artist),
-    album: text(t.album),
-    art: safeArt(text(big)),
-    link: safeLink(t.url),
-    playing: !!(t['@attr'] && t['@attr'].nowplaying === 'true'),
-    paused: false,
-    progress: 0,
-    duration: 0,
-    when: Number.isFinite(uts) && uts > 0 ? uts * 1000 : 0,
-  };
-}
-
 function text(v) {
-  let s = '';
-  if (typeof v === 'string') s = v;
-  else if (v && typeof v['#text'] === 'string') s = v['#text'];
-  return s.trim().slice(0, 200);
+  return typeof v === 'string' ? v.trim().slice(0, 200) : '';
 }
 
 function num(v) {
@@ -241,13 +185,13 @@ function num(v) {
 }
 
 function safeArt(url) {
-  if (typeof url !== 'string' || url.includes(NO_ART)) return '';
-  return /^https:\/\/([\w-]+\.scdn\.co|[\w.-]+\.fastly\.net|[\w.-]+\.last\.fm)\//.test(url) ? url : '';
+  if (typeof url !== 'string') return '';
+  return /^https:\/\/[\w-]+\.scdn\.co\//.test(url) ? url : '';
 }
 
 function safeLink(url) {
   if (typeof url !== 'string') return PROFILE;
-  return /^https:\/\/(open\.spotify\.com|www\.last\.fm)\//.test(url) ? url : PROFILE;
+  return /^https:\/\/open\.spotify\.com\//.test(url) ? url : PROFILE;
 }
 
 function ago(ms) {
