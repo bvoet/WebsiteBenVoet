@@ -9,7 +9,7 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createStreetGL, STILL } from './street-gl.js?v=20261226u';
+import { createStreetGL, STILL } from './street-gl.js?v=20261226v';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -609,14 +609,25 @@ async function start() {
     }
     if (birds) bird(flap === null ? c.f || 0 : 4 + (Math.floor((now * 0.0044 + c.i * 0.3) * 8) % 8), c.x, c.y + (flap === null ? -5.5 : 0), 109, c.look, 1);
   };
+  let shade = null; // the same crows in black, laid over them as it gets dark
   let birds = null; // birds.webp: side on, head turned, calling, facing you; then eight beats of the wing
   const bird = (f, x, y, size, look, a) => {
     const n = birds.naturalHeight;
+    if (!shade) {
+      shade = Object.assign(document.createElement('canvas'), { width: birds.naturalWidth, height: n });
+      const q = shade.getContext('2d');
+      q.drawImage(birds, 0, 0);
+      q.globalCompositeOperation = 'source-in';
+      q.fillStyle = '#05060a';
+      q.fillRect(0, 0, shade.width, n);
+    }
     g.save();
     g.globalAlpha = a;
     g.translate(x, y);
     g.scale(look, 1);
     g.drawImage(birds, f * n, 0, n, n, -size / 2, -size / 2, size, size);
+    g.globalAlpha *= 0.85 * nightAt();
+    g.drawImage(shade, f * n, 0, n, n, -size / 2, -size / 2, size, size);
     g.restore();
   };
   // Going home to roost: a loose string of them, high up, passing in front of the mountain.

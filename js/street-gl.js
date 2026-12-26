@@ -58,12 +58,12 @@ float signs(vec2 p, float b) { // b: how bright it is there, so a dark window ta
   return 1.;
 }
 // Upstairs they go to bed: every window has its own hour, and stays dark after it.
-float home(vec2 p) {
-  float at = 2.;
+float home(vec2 p, float b) {
+  float at = 2., off = .015;
   if (in4(p, vec4(362, 441, 508, 518))) at = .3; else if (in4(p, vec4(1076, 438, 1160, 520))) at = .45; else if (in4(p, vec4(1168, 438, 1242, 520))) at = .7;
   else if (in4(p, vec4(556, 381, 628, 469))) at = .85; else if (in4(p, vec4(974, 381, 1044, 469))) at = .97; // she, and he with his guitar, last
-  else if (in4(p, vec4(352, 100, 455, 300)) || in4(p, vec4(520, 236, 536, 300)) || in4(p, vec4(1076, 128, 1126, 300)) || in4(p, vec4(1140, 28, 1240, 48)) || in4(p, vec4(760, 436, 848, 488))) at = .15 + .8 * hash(floor(p / vec2(25., 44.)) + 11.);
-  return mix(1., .015, smoothstep(at - .02, at + .02, night));
+  else if (in4(p, vec4(352, 100, 455, 300)) || in4(p, vec4(520, 236, 536, 300)) || in4(p, vec4(1076, 128, 1126, 300)) || in4(p, vec4(1140, 28, 1240, 48)) || in4(p, vec4(760, 436, 848, 488))) { at = .15 + .8 * hash(floor(p / vec2(25., 44.)) + 11.); off = min(1., .0009 / max(b, .0001)); } // a wall of small ones: only the glass goes dark
+  return mix(1., off, smoothstep(at - .02, at + .02, night));
 }
 void main() {
   vec2 u = look(uv), px = u * vec2(1600., 900.);
@@ -107,7 +107,7 @@ void main() {
       if (a > .003) { f = filmed(q); c = mix(c, f * f * f * gain, a); }
     }
   }
-  c *= home(px);
+  c *= home(px, max(c.r, max(c.g, c.b)));
   if (gust > 0.) c *= signs(px, max(c.r, c.g) * 16.); // still air: everything lit and at rest
   if (d0 > .02) c = mix(c, vec3(.0016, .0019, .0042) * w[0], 1. - exp(-max(z - 13., 0.) / 260.)); // damp air: what is far off goes blue (the mountain has its own)
   o = vec4(pow(min(c, 1.), vec3(1. / 3.)), 1.); // over 16, as the images are (the sky's is over 1.6)
