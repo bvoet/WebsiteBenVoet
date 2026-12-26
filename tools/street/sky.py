@@ -1,0 +1,18 @@
+"""Blue hour: a photographed dusk sky, graded, with the last of the light low behind the mountain."""
+import bpy, math
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]; S = bpy.context.scene
+F = ['dl/polyhaven/qwantani_dusk_2_puresky.exr', 'EVE', 'dl/polyhaven/qwantani_dusk_2_puresky.exr']
+F[1] = str(next((ROOT / 'dl/ambientcg').rglob('EveningSkyHDRI049B*.exr')).relative_to(ROOT))
+def sky(k=0, rot=0, power=.1, mul=(.42, .7, 1.45), glow=(1., .5, .3), g=.9):
+    w = S.world or bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); N = lambda t: nt.nodes.new('ShaderNode' + t); L = nt.links.new
+    bg = N('Background'); bg.name = 'Background'; bg.inputs[1].default_value = power; out = N('OutputWorld'); L(bg.outputs[0], out.inputs[0]); tc = N('TexCoord'); mp = N('Mapping'); mp.inputs['Rotation'].default_value = (0, 0, math.radians(rot)); L(tc.outputs['Generated'], mp.inputs[0])
+    e = N('TexEnvironment'); e.image = bpy.data.images.load(str(ROOT / F[k]), check_existing=True); L(mp.outputs[0], e.inputs[0]); h = N('Mix'); h.data_type = 'RGBA'; h.blend_type = 'MULTIPLY'; h.inputs[0].default_value = 1; h.inputs[7].default_value = (*mul, 1); L(e.outputs[0], h.inputs[6])
+    s = N('SeparateXYZ'); L(tc.outputs['Generated'], s.inputs[0]); up = N('MapRange'); up.interpolation_type = 'SMOOTHERSTEP'; L(s.outputs['Z'], up.inputs[0]); up.inputs[1].default_value = .1; up.inputs[2].default_value = .62; up.inputs[3].default_value = 1; up.inputs[4].default_value = 0
+    fw = N('MapRange'); L(s.outputs['Y'], fw.inputs[0]); fw.inputs[1].default_value = .2; fw.inputs[2].default_value = .95; m = N('Math'); m.operation = 'MULTIPLY'; L(up.outputs[0], m.inputs[0]); L(fw.outputs[0], m.inputs[1]); m2 = N('Math'); m2.operation = 'MULTIPLY'; m2.inputs[1].default_value = g; L(m.outputs[0], m2.inputs[0])
+    a = N('Mix'); a.data_type = 'RGBA'; a.blend_type = 'ADD'; L(m2.outputs[0], a.inputs[0]); a.clamp_factor = False; L(h.outputs[2], a.inputs[6]); a.inputs[7].default_value = (*glow, 1); # thin cloud, high up, streaked by the wind and still catching some light from below
+    dv = N('VectorMath'); dv.operation = 'DIVIDE'; L(tc.outputs['Generated'], dv.inputs[0]); cz = N('CombineXYZ'); ad = N('Math'); ad.inputs[1].default_value = .12; L(s.outputs['Z'], ad.inputs[0]); [L(ad.outputs[0], cz.inputs[i]) for i in range(3)]; L(cz.outputs[0], dv.inputs[1]); mq = N('Mapping'); mq.inputs['Scale'].default_value = (1., 2.6, 0); mq.inputs['Rotation'].default_value = (0, 0, .35); mq.inputs['Location'].default_value = (3.1, 1.7, 0); L(dv.outputs[0], mq.inputs[0])
+    nz = N('TexNoise'); nz.inputs['Scale'].default_value = 1.1; nz.inputs['Detail'].default_value = 10; nz.inputs['Roughness'].default_value = .6; nz.inputs['Distortion'].default_value = .5; L(mq.outputs[0], nz.inputs['Vector']); d = N('MapRange'); d.interpolation_type = 'SMOOTHSTEP'; L(nz.outputs[0], d.inputs[0]); d.inputs[1].default_value = .47; d.inputs[2].default_value = .78; d.inputs[4].default_value = .75
+    cl = N('Mix'); cl.data_type = 'RGBA'; L(up.outputs[0], cl.inputs[0]); cl.inputs[6].default_value = (.55, .62, 1.05, 1); cl.inputs[7].default_value = (2.1, 1.35, 1.35, 1); o = N('Mix'); o.data_type = 'RGBA'; L(d.outputs[0], o.inputs[0]); L(a.outputs[2], o.inputs[6]); L(cl.outputs[2], o.inputs[7]); L(o.outputs[2], bg.inputs[0]); return bg
+def camera():
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); S.collection.objects.link(cam); S.camera = cam; cam.location = (0, 0, 2.1); cam.rotation_euler = (math.pi / 2, 0, 0); cam.data.lens = 988 / 1600 * 36; cam.data.shift_y = (634.5 - 450) / 1600; cam.data.clip_end = 5000; return cam

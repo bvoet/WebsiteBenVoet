@@ -105,12 +105,12 @@ html:has(> .t-home) { background: #0d0d12; }
 .street__head, .street__hint, .street .sound, .street .np { transition: opacity 0.25s ease-out; }
 .is-entering :is(.street__head, .street__hint, .sound, .np) { opacity: 0; }
 
-/* ── The words in the sky ────────────────────────────────────────────── */
+/* ── The words, like a film's subtitle ───────────────────────────────── */
 
 .street__head {
   position: absolute;
   z-index: 3;
-  top: clamp(16px, 3.2svh, 40px);
+  bottom: 58px;
   left: 50%;
   width: min(100% - 44px, 980px);
   translate: -50% 0;
@@ -118,15 +118,14 @@ html:has(> .t-home) { background: #0d0d12; }
   pointer-events: none;
 }
 
-/* It sits in the gap of sky between the buildings, over the wires. */
 .street__title {
-  max-width: 13em;
+  max-width: 34em;
   margin-inline: auto;
   color: var(--ink);
-  font: 600 clamp(22px, min(2.55vw, 4.4svh), 44px) / 1.14 'Zen Old Mincho', 'Hiragino Mincho ProN', serif;
-  letter-spacing: -0.02em;
+  font: 600 clamp(20px, min(1.75vw, 3.4svh), 34px) / 1.24 'Zen Old Mincho', 'Hiragino Mincho ProN', serif;
+  letter-spacing: -0.01em;
   text-wrap: balance;
-  text-shadow: 0 1px 14px rgb(12 18 40 / 0.75);
+  text-shadow: 0 0 2px rgb(8 9 16), 0 1px 3px rgb(8 9 16 / 0.9), 0 2px 18px rgb(8 9 16 / 0.8);
 }
 
 /* What you can do, on the road at your feet. */
@@ -271,8 +270,9 @@ html:has(> .t-home) { background: #0d0d12; }
 }
 
 @media (max-width: 760px) {
-  .street__title { font-size: clamp(24px, 6.6vw, 30px); max-width: 12em; }
-  .street__hint { bottom: 106px; font-size: 13px; }
+  .street__head { bottom: 96px; }
+  .street__title { font-size: clamp(20px, 5.6vw, 26px); max-width: 15em; }
+  .street__hint { bottom: 62px; font-size: 13px; }
 }
 
 /* A mouse can't swipe: a narrow window with one also shows where along the street you are. */

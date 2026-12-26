@@ -9,7 +9,7 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createStreetGL, STILL } from './street-gl.js?v=20261226p';
+import { createStreetGL, STILL } from './street-gl.js?v=20261226q';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -22,14 +22,14 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 if (street) start();
 
 async function start() {
-  const data = await fetch('images/street/street.json?v=20261226n').then((r) => r.json());
+  const data = await fetch('images/street/street.json?v=20261226q').then((r) => r.json());
   const pan = $('.street__pan', street);
   const world = $('.street__world', street);
   const card = $('#card');
   const inside = $('.street__in', street);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const pic = (name, v = 'n') => `images/street/${name}?v=20261226${v}`;
+  const pic = (name) => `images/street/${name}?v=20261226q`;
 
   // ── Size: the picture covers the screen; on a narrow one you swipe along it ──
   let s = 1;
@@ -122,7 +122,7 @@ async function start() {
     card.classList.toggle('is-on', !!sh);
     wake();
   };
-  const ahead = (sh) => { if (!sh.inside) { sh.inside = new Image(); sh.inside.src = pic(`in-${sh.id}.webp`, 'd'); } };
+  const ahead = (sh) => { if (!sh.inside) { sh.inside = new Image(); sh.inside.src = pic(`in-${sh.id}.webp`); } };
   let touchPick = false;
   for (const sh of shops) {
     const a = sh.el;
@@ -213,9 +213,9 @@ async function start() {
 
   // ── The wires, from pole to pole ──
   let gust = reduce ? 0 : 0.6;
-  const [PL, PR] = [344, 1256];
-  const wires = [[-40, 168, 66, 2], [0, 166, 74, 2.2], [40, 168, 82, 2.4], [-32, 219, 60, 2.7], [0, 217, 68, 3], [32, 219, 76, 3.4]]
-    .map(([dx, y, sag, w], i) => ({ i, x0: PL + dx, x1: PR + dx, y, sag, w, amp: 0, t0: 0, dent: 0, dentX: 0 }));
+  // From insulator to insulator, on the two lower arms of each pole.
+  const wires = [[338, 1256, 133, 62, 1.3], [357, 1238, 135, 72, 1.5], [381, 1219, 133, 84, 1.6], [338, 1256, 185, 66, 1.7], [354, 1242, 187, 76, 1.9], [372, 1228, 185, 90, 2.1]]
+    .map(([x0, x1, y, sag, w], i) => ({ i, x0, x1, y, sag, w, amp: 0, t0: 0, dent: 0, dentX: 0 }));
   const wireY = (wr, x, now) => {
     const t = clamp((x - wr.x0) / (wr.x1 - wr.x0));
     let y = wr.y + wr.sag * 4 * t * (1 - t);
@@ -337,7 +337,7 @@ async function start() {
   };
 
   // ── Physics ──
-  const ROOFS = [[352, 532, 366], [536, 731, 246], [869, 1066, 228], [1064, 1246, 378]];
+  const ROOFS = [[352, 532, 376], [536, 731, 254], [869, 1066, 234], [1064, 1246, 383]];
   const step = (dt, now) => {
     for (const wr of wires) wr.dent = 0;
     if (ball.held) return;
@@ -417,29 +417,35 @@ async function start() {
   const px = (x, y, z) => { const [dx, dy] = shift(z); return [(W / 2 + (x / z) * data.foc + dx) / W, (data.hor - ((y - data.eye) / z) * data.foc + dy) / H]; };
   let who = 0;
   const spawn = () => {
-    who = (who + 1 + Math.floor(Math.random() * 5)) % 6; // never the same one twice running
-    if (shower > 0.2) who |= 1; // the three with an umbrella
+    const free = (shower > 0.2 ? [1, 3, 5] : [0, 1, 2, 3, 4, 5]).filter((k) => k !== who && !people.some((p) => p.who === k)); // rain: the three with an umbrella; nobody is in the street twice
+    if (!free.length) return;
+    who = free[Math.floor(Math.random() * free.length)];
     const dir = Math.random() < 0.5 ? 1 : -1;
     const z = 11.3 + Math.random() * 0.9;
     const end = 5.6;
     people.push({ who, dir, z, x: -dir * end, end, v: (1.05 + Math.random() * 0.5) * (1 + shower * 0.35), ph: Math.random() });
   };
-  const walkers = (t, dt) => {
+  const walkers = (dt) => {
     const out = [];
+    const { cols, rows } = data.people;
     for (const p of people) {
+      const w = data.people.who[p.who];
       p.x += p.dir * p.v * dt;
-      p.ph += (p.v * dt) / 1.32; // a stride
+      p.ph += (p.v * dt) / w.stride; // so the foot on the ground stays where it is
       const f = p.who * 24 + (Math.floor(p.ph * 24) % 24);
-      const [col, row] = [f % 18, Math.floor(f / 18)];
+      const [col, row] = [f % cols, Math.floor(f / cols)];
       const a = clamp((p.end - Math.abs(p.x)) / 0.7);
-      const hw = (192 / 1680) * 6; // the camera of tools/street/scene.py
-      const [x0, y0] = px(p.x + p.dir * 0.07 - hw, 2.12, p.z);
-      const [x1, y1] = px(p.x + p.dir * 0.07 + hw, -0.08, p.z);
-      const ground = px(p.x, 0.02, p.z)[1];
-      const src = [(col + 0.01) / 18, (row + 0.01) / 8, (col + 0.99) / 18, (row + 0.99) / 8];
+      const c = p.x + p.dir * w.dx;
+      const [x0, y0] = px(c - w.w / 2, w.y1, p.z);
+      const [x1, y1] = px(c + w.w / 2, w.y0, p.z);
+      const ground = px(p.x, 0, p.z)[1];
+      const src = [(col + 0.01) / cols, (row + 0.01) / rows, (col + 0.99) / cols, (row + 0.99) / rows];
       if (p.dir < 0) [src[0], src[2]] = [src[2], src[0]];
-      const base = { im: sheet, z: p.z, lit: 1.25 };
-      out.push({ ...base, z: 1, box: [x0, ground + (ground - y0) * 0.9, x1, ground - (y1 - ground)], src, a: a * 0.26, wob: 0.0022 }); // on the wet road
+      const [sx0, sy0] = px(p.x - 0.5, 0, p.z + 0.2);
+      const [sx1, sy1] = px(p.x + 0.5, 0, p.z - 0.24);
+      const base = { im: sheet, z: p.z, lit: 1 };
+      out.push({ ...base, kind: 2, box: [sx0, sy0, sx1, sy1], src: [0, 0, 1, 1], a: a * 0.62 });
+      out.push({ ...base, kind: 1, box: [x0, ground + (ground - y0), x1, ground - (y1 - ground)], src, a });
       out.push({ ...base, box: [x0, y0, x1, y1], src, a });
     }
     for (let k = people.length - 1; k >= 0; k--) if (people[k].x * people[k].dir > people[k].end) people.splice(k, 1);
@@ -452,50 +458,38 @@ async function start() {
     const [y, z] = data.rail;
     return [-1, 0, 1].map((k) => {
       const c = train.x + k * 19.2;
-      return { im: carriage, z, box: [...px(c - 9.6, y + 3.68, z), ...px(c + 9.6, y - 0.07, z)], src: [0, 0, 1, 1], a: 1, lit: 1.1 };
+      return { im: carriage, z, box: [...px(c - 9.6, y + data.train.y1, z), ...px(c + 9.6, y + data.train.y0, z)], src: [0, 0, 1, 1], a: 1, lit: 1 };
     });
   };
 
   // ── The cross street in front of you: a taxi, and somebody cycling home with the leeks ──
-  let paint = null;
+  let cab = null;
   let bikes = null;
   let taxi = null;
   let rider = null;
   let nextTaxi = 7000;
   let nextRider = 14000;
   const beams = new Float32Array(12); // x, z, which way, how bright: headlights, tail lights, the bicycle's lamp
-  const glows = new Float32Array([1, 0.82, 0.52, 1, 0.06, 0.05, 1, 0.86, 0.6].map((v) => v * 0.16));
-  // Its flat sides (tools/street/scene.py: taxi()), in metres from the middle of its near flank.
-  const SHEET = [2436, 406];
-  const sideU = (x) => ((x + 2.4) * 290) / SHEET[0];
-  const noseU = (z) => (1392 + (1.75 - z) * 290) / SHEET[0];
-  const tailU = (z) => (1914 + (z + 0.05) * 290) / SHEET[0];
-  const V = (y) => 1 - ((y - 0.25) * 290) / SHEET[1];
+  const glows = new Float32Array([1, 0.82, 0.52, 1, 0.06, 0.05, 1, 0.86, 0.6].map((v) => v * 0.05));
+  // Twenty true views of it, taken along its way past, each fading into the next (tools/street/cast.py).
   const NEAR = 6.35;
-  const taxiSides = (x) => {
-    const out = [];
-    const wide = 1.7;
-    const paintOf = [sideU(-2.15), V(0.86), sideU(-1.95), V(0.8)];
-    const strip = ([ax, ay], [bx, by], src, lit) => {
-      if (-(by - ay) * (eye[0] - x - ax) + (bx - ax) * (data.eye + eye[1] - ay) <= 0) return; // turned away
-      out.push({ c: [x + ax, ay, NEAR], a: [0, 0, wide], b: [bx - ax, by - ay, 0], src, lit });
-    };
-    strip([-2.32, 0.9], [-1, 1], paintOf, 1.5);
-    strip([-0.42, 1.42], [0.95, 1.42], paintOf, 1.7);
-    strip([1.58, 1.02], [2.3, 0.98], paintOf, 1.5);
-    strip([-1, 1], [-0.42, 1.42], [noseU(0), V(1.0), noseU(wide), V(1.42)], 0.3);
-    strip([0.95, 1.42], [1.58, 1.02], [tailU(0), V(1.42), tailU(wide), V(1.02)], 0.3);
-    const end = (ex, y0, y1, z0, z1, U) => out.push({ c: [x + ex, y0, NEAR + z0], a: [0, 0, z1 - z0], b: [0, y1 - y0, 0], src: [U(z0), V(y0), U(z1), V(y1)] });
-    if (eye[0] < x - 2.32) end(-2.32, 0.26, 0.9, 0, wide, noseU);
-    if (eye[0] > x + 2.31) end(2.31, 0.26, 0.97, 0, wide, tailU);
-    if (eye[0] < x) end(0, 1.45, 1.62, 0.56, 1.14, noseU); else end(0.2, 1.45, 1.62, 0.56, 1.14, tailU);
-    out.push({ c: [x, 1.45, NEAR + 0.56], a: [0.2, 0, 0], b: [0, 0.17, 0], src: [sideU(0), V(1.45), sideU(0.2), V(1.62)] });
-    out.push({ c: [x - 2.4, 0.26, NEAR], a: [4.8, 0, 0], b: [0, 1.18, 0], src: [sideU(-2.4), V(0.26), sideU(2.4), V(1.44)] });
+  const taxiSprites = () => {
+    const c = data.taxi;
+    const k = clamp((c.x0 - taxi.x) / c.step, 0, c.n - 1);
+    const i = Math.min(Math.floor(k), c.n - 2);
+    const at = (f) => [(f % 4 + 0.002) / 4, (Math.floor(f / 4) + 0.004) / 5, (f % 4 + 0.998) / 4, (Math.floor(f / 4) + 0.996) / 5];
+    const m = taxi.x * c.k;
+    const box = [...px(m - c.w / 2, c.y1, c.z), ...px(m + c.w / 2, c.y0, c.z)];
+    const ground = px(0, 0, c.z)[1];
+    const base = { im: cab, z: c.z, lit: 1, hot: 1.6 };
+    const out = [{ ...base, kind: 2, box: [...px(taxi.x - 2.9, 0, c.z + 2), ...px(taxi.x + 2.9, 0, c.z - 0.3)], src: [0, 0, 1, 1], a: 0.9 }];
+    for (const [f, a] of [[i, 1], [i + 1, k - i]]) if (a > 0.01) out.push({ ...base, kind: 1, box: [box[0], ground * 2 - box[1], box[2], ground * 2 - box[3]], src: at(f), a });
+    for (const [f, a] of [[i, 1], [i + 1, k - i]]) if (a > 0.01) out.push({ ...base, box, src: at(f), a });
     return out;
   };
   const traffic = (dt, ms) => {
     beams[3] = beams[7] = beams[11] = 0;
-    if (paint && !taxi && ms > nextTaxi && !rider) taxi = { x: 11.5, wet: 0 };
+    if (cab && !taxi && ms > nextTaxi && !rider) taxi = { x: 11.5, wet: 0 };
     if (taxi) {
       taxi.x -= 6.4 * dt;
       beams.set([taxi.x - 2.2, NEAR + 0.9, -1, 5, taxi.x + 2.2, NEAR + 0.9, 1, 3.4]);
@@ -513,7 +507,14 @@ async function start() {
     beams.set([rider.x + rider.dir * 0.6, z + 0.35, rider.dir, 1.7], 8);
     const src = [(f % 6) / 6 + 0.001, Math.floor(f / 6) / 2 + 0.002, ((f % 6) + 1) / 6 - 0.001, (Math.floor(f / 6) + 1) / 2 - 0.002];
     if (rider.dir < 0) [src[0], src[2]] = [src[2], src[0]];
-    return [{ im: bikes, z, box: [...px(rider.x - 1.06, 2.3, z), ...px(rider.x + 1.06, -0.003, z)], src, a: 1, lit: 1.15 }];
+    const b = data.bike;
+    const box = [...px(rider.x - b.w / 2, b.y1, z), ...px(rider.x + b.w / 2, b.y0, z)];
+    const ground = px(0, 0, z)[1];
+    return [
+      { im: bikes, z, kind: 2, box: [...px(rider.x - 0.95, 0, z + 0.22), ...px(rider.x + 0.95, 0, z - 0.26)], src: [0, 0, 1, 1], a: 0.6 },
+      { im: bikes, z, kind: 1, box: [box[0], ground * 2 - box[1], box[2], ground * 2 - box[3]], src, a: 1, lit: 1 },
+      { im: bikes, z, box, src, a: 1, lit: 1 },
+    ];
   };
 
   // ── Weather: a shower comes over now and then, and the wind with it ──
@@ -557,36 +558,33 @@ async function start() {
         c.to = null;
       }
     }
+    if (birds) bird(flap === null ? (c.turned = Math.random() < 0.004 ? !c.turned : c.turned) ? 1 : 0 : 2 + (Math.floor((now * 0.0065 + c.i * 0.3) * 8) % 8), c.x, c.y + (flap === null ? -10.6 : 0), 110, c.look, 1);
+  };
+  let birds = null; // birds.webp: two ways to sit, eight beats of the wing
+  const bird = (f, x, y, size, look, a) => {
+    const n = birds.naturalHeight;
     g.save();
-    g.translate(c.x, c.y);
-    g.scale(c.look * 1.25, 1.25);
-    g.fillStyle = '#07080c';
-    g.beginPath();
-    if (flap === null) { // sitting: tail down behind, head up
-      g.moveTo(-13, 5); g.quadraticCurveTo(-7, -6, 0, -11.5); g.quadraticCurveTo(1.5, -16.5, 5.4, -16); g.quadraticCurveTo(8, -15.6, 8.4, -13.6); g.lineTo(13, -12); g.lineTo(8, -11.4);
-      g.quadraticCurveTo(8.4, -4, 2, -0.6); g.quadraticCurveTo(-4, 1, -10, 6.4);
-    } else { // flying: the body, and both wings on the beat
-      g.moveTo(-14, -3); g.quadraticCurveTo(-4, -8.5, 6, -7.5); g.quadraticCurveTo(9, -9, 11, -7); g.lineTo(15.4, -5.6); g.lineTo(10.6, -4.6); g.quadraticCurveTo(2, -0.6, -6, -2.4); g.lineTo(-14, 0.4);
-      for (const k of [1, 0.82]) { g.moveTo(5, -6.4); g.quadraticCurveTo(3 * k, -7 - flap * 11, -5 - k * 3, -6 - flap * 19 * k); g.quadraticCurveTo(-5, -7 - flap * 6, -5, -4.4); }
-    }
-    g.fill();
+    g.globalAlpha = a;
+    g.translate(x, y);
+    g.scale(look, 1);
+    g.drawImage(birds, f * n, 0, n, n, -size / 2, -size / 2, size, size);
     g.restore();
   };
-
-  // ── What's drawn over the picture: the dial's needle, the fans, a plane, the crows, the wires, the record ──
-  const FANS = [[688, 335.5, 14, 14, 13.4, 1], [915.5, 317, 14.5, 14.5, 13.4, -1], [154, 217, 15.5, 20, 9.4, 1], [1465.5, 202.5, 16, 21, 9.1, 1]]; // x, y, half width and height, how far, which way round
-  const fans = (now) => {
-    g.fillStyle = 'rgb(150 152 160 / 0.4)';
-    for (const [x, y, rx, ry, z, dir] of FANS) {
-      const [dx, dy] = shift(z);
-      g.save();
-      g.translate(x + dx, y + dy);
-      g.scale(rx, ry);
-      g.rotate(dir * now * 0.0072 + x);
-      for (let k = 0; k < 3; k++) { g.rotate((Math.PI * 2) / 3); g.beginPath(); g.moveTo(0.14, 0); g.quadraticCurveTo(0.5, -0.42, 0.9, -0.2); g.quadraticCurveTo(0.84, 0.24, 0.66, 0.42); g.quadraticCurveTo(0.42, 0.1, 0.14, 0); g.fill(); }
-      g.restore();
+  // Going home to roost: a loose string of them, high up, passing in front of the mountain.
+  const flock = (t) => {
+    const u = ((t + 38) % 58) / 26;
+    if (!birds || u > 1) return;
+    for (let i = 0; i < 9; i++) {
+      const k = ((i * 37) % 11) / 11;
+      const x = 470 + (u * 1.35 - 0.05 - i * 0.033 - k * 0.03) * 640;
+      if (x < 480 || x > 1100) continue;
+      const beat = t * (3.1 + k * 0.5) + i * 0.37;
+      const glide = Math.sin(t * 0.8 + i * 2) > 0.72;
+      bird(2 + (glide ? 3 : Math.floor(beat * 8) % 8), x, 196 - u * 92 + Math.abs(i - 3) * 6 + k * 20 + 3 * Math.sin(t * 0.9 + i), 22 + k * 8, 1, 0.82);
     }
   };
+
+  // ── What's drawn over the picture: the dial's needle, a plane, birds, the crows, the wires, the record ──
   const plane = (t) => { // on its way to Haneda
     const u = (t % 47) / 30;
     if (u > 1) return;
@@ -610,7 +608,7 @@ async function start() {
     const [sx, sy] = shift(8.55);
     const cx = data.dial[0] + sx;
     const cy = data.dial[1] + sy;
-    if (!reduce && lamps) { fans(now); if (gl) plane(t - t00 / 1000); }
+    if (!reduce && lamps && gl) { plane(t - t00 / 1000); flock(t - t00 / 1000); }
     const tuner = shops[0];
     const aim = active === tuner || reduce ? 0 : Math.sin(t * 0.9) * 0.55 * Math.sin(t * 0.37 + 1) + 0.16;
     needle += (aim - needle) * (1 - Math.exp(-dt * 6));
@@ -671,9 +669,13 @@ async function start() {
   // ── The picture ──
   let gl = null;
   const canvas = $('.street__gl', street);
+  // Drawn fine for a wide screen, smaller for the rest (index.html preloads the first by the same rule).
+  const size = matchMedia('(min-width: 1100px)').matches ? '' : '-s';
+  if (!size) canvas.width = Math.min(1920, Math.max(W, Math.round((Math.max(pan.clientWidth / W, pan.clientHeight / H) * W * devicePixelRatio) / 16) * 16)); // as sharp as the window shows it
+  canvas.height = (canvas.width * H) / W;
   try { gl = createStreetGL(canvas, data); } catch (err) { console.warn(err); }
   const plain = () => { gl = null; const im = $('.street__plain', street); im.src = pic('street.webp'); im.hidden = false; canvas.hidden = true; for (const sh of shops) sh.on = 1; };
-  const bitmap = async (name, v) => createImageBitmap(await fetch(pic(name, v)).then((r) => { if (!r.ok) throw new Error(name); return r.blob(); }));
+  const bitmap = async (name) => createImageBitmap(await fetch(pic(name)).then((r) => { if (!r.ok) throw new Error(name); return r.blob(); }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   // What hangs in the wind and who stands about, as a small picture for the shader: how far each
   // bit of it gives (red, for people blue) and, in green, which one it is so they don't move as one.
   const swaying = () => {
@@ -697,8 +699,8 @@ async function start() {
       const [l, u, r, b] = [x0, y0, x1, y1].map((v) => Math.round(v / 4) * 4); // whole pixels: a blended number is somebody else's
       m.fillRect(l, u, r - l, b - u);
     };
-    [[748, 600, 790, 668, 230], [811, 600, 853, 668, 230], [1086, 612, 1246, 676, 130], [1066, 612, 1110, 704, 250], [514, 604, 730, 634, 110]].forEach((q, i) => put(...q, 20 + i * 37));
-    [[564, 650, 611, 715], [633, 656, 684, 712], [441, 650, 487, 715], [930, 648, 1009, 720], [1010, 646, 1085, 720], [768, 650, 802, 752], [803, 656, 830, 752], [1110, 686, 1136, 740], [84, 755, 172, 818], [1462, 762, 1532, 822], [488, 640, 496, 641]].forEach((q, i) => put(...q, 255, 14 + i * 22, true));
+    [[742, 612, 778, 654, 230], [820, 612, 856, 654, 230], [1100, 612, 1244, 672, 130], [1074, 632, 1106, 676, 250], [524, 602, 730, 622, 110], [486, 556, 524, 642, 60]].forEach((q, i) => put(...q, 20 + i * 33));
+    data.stand.forEach((q, i) => put(...q, 255, 14 + i * 15, true));
     return c;
   };
   const w = new Float32Array(10);
@@ -710,24 +712,29 @@ async function start() {
 
   // The lights go on as they arrive: the sky, the street, then shop by shop.
   const load = async () => {
-    const [a, d] = await Promise.all([bitmap('light-0.avif'), bitmap('depth.png')]);
+    const [a, d] = await Promise.all([bitmap(`light-0${size}.avif`), bitmap('depth.png')]);
     gl.setDepth(d);
     gl.setLight(0, a);
     if (!reduce) gl.setSway(swaying());
     sky = 1;
     wake();
-    const light = async (i) => { const im = await bitmap(`light-${i}.avif`); gl?.setLight(i, im); };
+    const light = async (i) => { const im = await bitmap(`light-${i}${size}.avif`); gl?.setLight(i, im); };
     await light(9);
     lamps = 1;
     const order = reduce ? shops : [3, 4, 2, 1, 6, 5, 7, 0].map((k) => shops[k]);
     const t0 = performance.now();
     await Promise.all(order.map(async (sh, k) => { await light(sh.i); sh.at = Math.max(performance.now(), t0 + k * 130); wake(); }));
     if (reduce) return;
-    gl?.setWindows(await bitmap('windows.webp'));
-    sheet = gl?.image(await bitmap('people.webp'));
-    carriage = gl?.image(await bitmap('train.webp'));
-    paint = gl?.image(await bitmap('taxi.webp'));
-    bikes = gl?.image(await bitmap('bike.webp'));
+    // What passes by; one that doesn't come only stays away itself.
+    const extra = (file, use) => bitmap(file).then((im) => { if (gl) use(im); }, (err) => console.warn(err));
+    const im = new Image();
+    im.src = pic('birds.webp');
+    im.decode().then(() => { birds = im; }, () => {});
+    await extra('windows.webp', (b) => gl.setWindows(b));
+    await extra('people.webp', (b) => { sheet = gl.image(b); });
+    await extra('train.webp', (b) => { carriage = gl.image(b); });
+    await extra('taxi.webp', (b) => { cab = gl.image(b); });
+    await extra('bike.webp', (b) => { bikes = gl.image(b); });
   };
   if (gl) load().catch((err) => { console.warn(err); plain(); });
   else plain();
@@ -787,8 +794,8 @@ async function start() {
     if (gl && (now - drawn > (quick ? 12 : 30) || reduce)) {
       const gdt = Math.min(0.08, (now - (glPrev || now)) / 1000);
       drawn = glPrev = now;
-      w[0] += (sky - w[0]) * (reduce ? 1 : 0.09);
-      w[9] += (lamps - w[9]) * (reduce ? 1 : 0.12);
+      w[0] += (sky - w[0]) * (reduce ? 1 : 1 - Math.exp(-gdt * 3));
+      w[9] += (lamps - w[9]) * (reduce ? 1 : 1 - Math.exp(-gdt * 4));
       for (const sh of shops) w[sh.i] = Math.max(0, level(sh, t));
       const m = active || entering;
       if (m && m.mode) { move.rect = m.rect; move.mode = m.mode; }
@@ -798,7 +805,7 @@ async function start() {
       const near = reduce ? [] : traffic(gdt, now - t00);
       gl.render({
         t, w, drops, rain: reduce ? 0 : 1 + shower, shower, smoke: reduce ? 0 : lamps * w[9], gust, cam: [eye[0] * data.foc, eye[1] * data.foc], beams, glows, move,
-        sprites: sheet ? [...trainSprites(gdt), ...walkers(t, gdt), ...near] : [], sides: taxi ? taxiSides(taxi.x) : [], paint,
+        sprites: [...trainSprites(gdt), ...walkers(gdt), ...near, ...(taxi ? taxiSprites() : [])],
       });
     }
     raf = visible && !document.hidden && (!reduce || busy) ? requestAnimationFrame(tick) : 0;

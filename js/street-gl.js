@@ -24,8 +24,11 @@ vec2 look(vec2 p) {
   return p - k * still;
 }`;
 
+// Light is kept as the cube root of itself over 16: a street at night needs its fine steps in the dark.
+const LIGHT = `vec3 enc(vec3 c) { return pow(clamp(c / 16., 0., 1.), vec3(1. / 3.)); } vec3 dec(vec3 v) { return v * v * v * 16.; }`;
+
 const SCENE = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; ${LOOK}
+precision highp float; in vec2 uv; out vec4 o; ${LOOK} ${LIGHT}
 uniform sampler2D l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, sway, win;
 uniform vec4 beam[3]; uniform vec3 glow[3]; uniform float gust;
 uniform float w[10]; uniform float t, rain; uniform vec4 geo; // focal, horizon, eye, 0
@@ -42,15 +45,16 @@ float body(vec2 p, float x, float way, float row, float ph) { // somebody behind
   float f = fract(ph) * 16., k = floor(f); vec2 s = vec2(1. / 16., 1. / 3.);
   return mix(texture(win, (q + vec2(k, row)) * s).r, texture(win, (q + vec2(mod(k + 1., 16.), row)) * s).r, f - k);
 }
-float signs(vec2 p) {
-  if (in4(p, vec4(465, 120, 522, 312))) { float f = (p.y - 121.) / 190., b = fract(t / 9.); return b < .13 ? (sin(t * 15.) > 0. ? 1.5 : .35) : .5 + .95 * smoothstep(.2, 1., .5 + .5 * cos(6.283 * (f * 1.4 - t * .8))); } // pachinko: light runs down it
-  if (in4(p, vec4(560, 176, 696, 236))) { float k = floor((p.x - 562.) / 44.), c = mod(t, 8.); return c < .6 + k * .55 ? .1 : c < 5.8 ? 1.5 : fract(c * 1.4) < .5 ? .1 : 1.6; } // camera: letter by letter, then it blinks
-  if (in4(p, vec4(1270, 50, 1353, 226))) { float k = floor((p.y - 56.) / 41.), c = floor(mod(t * 2.2, 8.)); return c == k || c > 5. ? 1.45 : .62; } // karaoke
-  if (in4(p, vec4(150, 33, 232, 185))) { float b = hash(vec2(floor(t / 4.), 3.)); return b > .55 && fract(t / 4.) < .14 ? .35 + .65 * step(.5, hash(vec2(floor(t * 16.), 7.))) : 1.; } // a tube on its way out
-  if (in4(p, vec4(294, 23, 480, 64)) || in4(p, vec4(1152, 10, 1246, 55))) { float k = floor(p.x / 26.5); return hash(vec2(k, floor(t / 11. + hash(vec2(k, 5.))))) > .4 ? 1.15 : .16; } // offices going home
-  if (in4(p, vec4(977, 379, 1049, 466))) return 1. - .88 * max(body(p, 996., 1., 0., t * .92), body(p, 1031., 1., 1., t * .92)); // dancing over the live house
-  if (in4(p, vec4(554, 378, 628, 469))) { float a = mod(t / 6.5, 2.), way = a > 1. ? -1. : 1.; a = fract(a); return 1. - .85 * body(p, way > 0. ? mix(500., 685., a) : mix(685., 500., a), way, 2., a * 2.03); } // and somebody on the phone, up and down
-  if (in4(p, vec4(1314, 672, 1360, 762)) || in4(p, vec4(239, 672, 288, 762))) return .85 + .5 * smoothstep(.75, 1., sin((p.x * .7 + p.y) * .045 - t * 2.6)); // the drinks machines
+float signs(vec2 p, float b) { // b: how bright it is there, so a dark window takes no wall with it
+  if (in4(p, vec4(458, 108, 522, 302))) { float f = (p.y - 108.) / 194.; return fract(t / 9.) < .13 ? (sin(t * 15.) > 0. ? 1.5 : .35) : .5 + .95 * smoothstep(.2, 1., .5 + .5 * cos(6.283 * (f * 1.4 - t * .8))); } // pachinko: light runs down it
+  if (in4(p, vec4(562, 170, 699, 236))) { float k = floor((p.x - 566.) / 43.), c = mod(t, 8.); return c < .6 + k * .55 || (c > 5.8 && fract(c * 1.4) < .5) ? mix(1., .1, smoothstep(.06, .3, b)) : 1.5; } // camera: letter by letter, then it blinks
+  if (in4(p, vec4(1268, 52, 1352, 230))) { float d = abs(p.y - 52. - 178. * fract(t / 3.4) * 1.5 + 45.) / 34.; return .8 + .55 * exp(-d * d); } // karaoke
+  if (in4(p, vec4(145, 26, 224, 180))) { return hash(vec2(floor(t / 4.), 3.)) > .55 && fract(t / 4.) < .14 ? .35 + .65 * step(.5, hash(vec2(floor(t * 16.), 7.))) : 1.; } // a tube on its way out
+  if (in4(p, vec4(352, 100, 536, 300))) { vec2 k = floor(vec2((p.x - 281.3) / 51.05, p.y / 127.6)); return hash(vec2(k.x + k.y * 7., floor(t / 11. + hash(k + 5.)))) > .4 ? 1. : mix(1., .2, smoothstep(.1, .3, b)); } // offices going home
+  if (in4(p, vec4(1076, 100, 1240, 300)) && p.x < 1184. + step(150., p.y) * 60.) { vec2 k = floor(vec2((p.x - 1076.6) / 50.6, p.y / 122.5)); if (p.x > 1130. && p.x < 1175.) return 1.; return hash(vec2(k.x + k.y * 5., floor(t / 11. + hash(k + 3.)))) > .4 ? 1. : mix(1., .2, smoothstep(.1, .3, b)); }
+  if (in4(p, vec4(977, 380, 1049, 466))) return 1. - .88 * max(body(p, 996., 1., 0., t * .92), body(p, 1031., 1., 1., t * .92)); // dancing over the live house
+  if (in4(p, vec4(555, 380, 628, 468))) { float a = mod(t / 6.5, 2.), way = a > 1. ? -1. : 1.; a = fract(a); return 1. - .85 * body(p, way > 0. ? mix(500., 685., a) : mix(685., 500., a), way, 2., a * 2.03); } // and somebody on the phone, up and down
+  if (in4(p, vec4(1338, 672, 1377, 758))) return .85 + .5 * smoothstep(.75, 1., sin((p.x * .7 + p.y) * .045 - t * 2.6)); // the drinks machine
   return 1.;
 }
 void main() {
@@ -75,74 +79,76 @@ void main() {
   vec3 c = vec3(0.); vec3 s;
   float cloud = 1.;
   if (d0 < .03) { float h = max(.02, (geo.y - px.y) / 900.) + .16; vec2 q = vec2((px.x - 800.) / 900. / h, 1.6 / h) * vec2(.9, 2.2) + vec2(t * .035, 0.); float f = noise(q) * .5 + noise(q * 2.1 + t * .02) * .28 + noise(q * 4.3) * .14; cloud = .72 + 1.15 * smoothstep(.36, .72, f); }
-  s = texture(l0, u).rgb; c += s * s * w[0] * .1 * cloud; s = texture(l1, u).rgb; c += s * s * w[1]; s = texture(l2, u).rgb; c += s * s * w[2];
-  s = texture(l3, u).rgb; c += s * s * w[3]; s = texture(l4, u).rgb; c += s * s * w[4]; s = texture(l5, u).rgb; c += s * s * w[5];
-  s = texture(l6, u).rgb; c += s * s * w[6]; s = texture(l7, u).rgb; c += s * s * w[7]; s = texture(l8, u).rgb; c += s * s * w[8];
-  s = texture(l9, u).rgb; c += s * s * w[9];
-  if (gust > 0.) c *= signs(px); // still air: everything lit and at rest
+  s = texture(l0, u).rgb; c += s * s * s * w[0] * .1 * cloud; s = texture(l1, u).rgb; c += s * s * s * w[1]; s = texture(l2, u).rgb; c += s * s * s * w[2];
+  s = texture(l3, u).rgb; c += s * s * s * w[3]; s = texture(l4, u).rgb; c += s * s * s * w[4]; s = texture(l5, u).rgb; c += s * s * s * w[5];
+  s = texture(l6, u).rgb; c += s * s * s * w[6]; s = texture(l7, u).rgb; c += s * s * s * w[7]; s = texture(l8, u).rgb; c += s * s * s * w[8];
+  s = texture(l9, u).rgb; c += s * s * s * w[9];
+  if (gust > 0.) c *= signs(px, max(c.r, c.g) * 16.); // still air: everything lit and at rest
   if (y < .2 && z < 13.) for (int i = 0; i < 3; i++) if (beam[i].w > 0.) { // lamps going by, on the wet road
-    vec2 g = vec2((px.x - 800.) / geo.x * z, z) - beam[i].xy; float d = g.x * beam[i].z; if (d < 0.) continue;
+    float zg = (geo.z - (y > .07 ? .14 : 0.)) * geo.x / (px.y - geo.y); vec2 g = vec2((px.x - 800.) / geo.x * zg, zg) - beam[i].xy; /* worked out on the ground: the depth image goes in steps */ float d = g.x * beam[i].z; if (d < 0.) continue;
     float k = g.y / (.55 + d * .34); c += glow[i] * beam[i].w * exp(-k * k) * smoothstep(0., .9, d) / (1. + d * d * .16) * smoothstep(.2, .11, y) * (.2 + .6 * noise(g * vec2(3., 9.)) + 1.8 * dot(c, vec3(.3, .5, .2)));
   }
-  o = vec4(sqrt(min(c, 1.)), 1.); // still over 6, square rooted, as the images are (the sky's is over .6)
+  o = vec4(pow(min(c, 1.), vec3(1. / 3.)), 1.); // over 16, as the images are (the sky's is over 1.6)
 }`;
 
+// Somebody passing: kind 0 is themselves, 1 their mirror image in the road (whole where water
+// stands, a smear where it is only wet: blue in the depth image), 2 the shadow at their feet.
 const SPRITE = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; ${LOOK}
-uniform sampler2D im; uniform vec2 size; uniform float z, a, lit, wob, t;
+precision highp float; in vec2 uv; out vec4 o; ${LOOK} ${LIGHT}
+uniform sampler2D im; uniform vec2 size; uniform float z, a, lit, hot, t; uniform int kind;
 void main() {
-  vec2 s = gl_FragCoord.xy / size; s.y = 1. - s.y; vec2 u = uv;
-  if (wob > 0.) u.x += sin(uv.y * 60. + t * 3.) * wob;
-  if (4. / max(texture(dep, look(s)).r, .004) < z - .12) discard;
-  vec4 c = texture(im, u); vec3 l = pow(c.rgb, vec3(2.2)) * lit; o = vec4(sqrt(min(l / 6., 1.)) * c.a * a, c.a * a);
-}`;
-
-// A flat side of something that really turns as it passes: o + p.x * a + p.y * b, in metres.
-const SIDE_V = `#version 300 es
-in vec2 p; out vec2 uv; out vec3 at; uniform vec3 a, b, c; uniform vec4 src, geo; uniform vec2 cam;
-void main() {
-  uv = mix(src.xy, src.zw, p); at = c + a * p.x + b * p.y; float z = at.z; const float still = 1. / ${STILL.toFixed(1)};
-  vec2 q = vec2(at.x * geo.x - cam.x + cam.x * still * z, (at.y - geo.z) * geo.x - cam.y + cam.y * still * z); // over z, below
-  gl_Position = vec4(q.x / 800., q.y / 450. + (1. - geo.y / 450.) * z, 0., z);
-}`;
-const SIDE_F = `#version 300 es
-precision highp float; in vec2 uv; in vec3 at; out vec4 o; uniform sampler2D im; uniform float lit;
-void main() {
-  vec4 c = texture(im, uv); vec3 l = pow(c.rgb, vec3(2.2)); l *= min(l.r, l.g) > .93 ? 7. : l.r > .9 && l.g < .05 ? 4. : lit * (.7 + .5 * smoothstep(-.4, 1., sin(at.x * 2.1 + at.y * 1.3) + .6 * sin(at.x * 4.7 + 1.))); // the shops' light slides over it
-  o = vec4(sqrt(min(l / 6., 1.)) * c.a, c.a);
+  vec2 s = gl_FragCoord.xy / size; s.y = 1. - s.y; vec2 u = uv, at = look(s); vec3 d = texture(dep, at).rgb;
+  if (kind == 2) { vec2 q = uv * 2. - 1.; o = vec4(0., 0., 0., a * exp(-dot(q, q) * 3.2)); return; }
+  float k = a, shade = 1.;
+  if (kind == 0 && 4. / max(d.r, .004) < z - .12) {
+    if (z < 18. || 4. / max(d.g, .004) < z - .12) discard;
+    shade = .1; // the train behind an aerial or the railing: dark against its windows, not lit by the sign it hides
+  }
+  if (kind == 1) {
+    float w = d.b, pool = smoothstep(.4, .85, w), film = clamp(w / .22, 0., 1.);
+    if (w < .01) discard;
+    u.x += (sin(s.y * 900. + t * 2.) + .6 * sin(s.y * 2100. - t * 3.)) * mix(.012, .003, pool);
+    k *= mix(film * .2, .8, pool);
+  }
+  vec4 c = kind == 1 ? textureLod(im, u, 0.) : texture(im, u);
+  c.rgb = pow(c.rgb, vec3(2.2)); c.rgb *= shade * lit * (1. + hot * smoothstep(.9, 1., max(c.r, c.g))); // hot: its lamps
+  o = vec4(enc(c.rgb) * c.a * k, c.a * k);
 }`;
 
 const BLUR = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; uniform sampler2D im; uniform vec2 d; uniform float cut;
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D im; uniform vec2 d; uniform float cut; ${LIGHT}
 void main() {
   vec3 c = vec3(0.); float s = 0.;
-  for (int i = -6; i <= 6; i++) { float g = exp(-float(i * i) / 14.); vec3 v = texture(im, uv + d * float(i)).rgb; if (cut > 0.) { v = v * v * 6.; v = max(v - cut, 0.); v = sqrt(min(v / 6., 1.)); } c += v * g; s += g; }
-  o = vec4(c / s, 1.);
+  for (int i = -6; i <= 6; i++) { float g = exp(-float(i * i) / 14.); c += max(dec(texture(im, uv + d * float(i)).rgb) - cut, 0.) * g; s += g; }
+  o = vec4(enc(c / s), 1.);
 }`;
 
+// From light to picture, as a camera would have it: a little of everything spreads in the lens (b1,
+// b2, b3: ever wider), lamps bleed red into the film around them (hal), the film's own curve, grain.
 const FINAL = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; uniform sampler2D im, b1, b2; uniform float t, shower, smoke;
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D im, b1, b2, b3, hal; uniform float t, shower, smoke; ${LIGHT}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
 float drops(vec2 p, float wide, float tall, float v) { // one sheet of rain
   p.x += p.y * .07; float k = floor(p.x / wide), h = hash(vec2(k, wide)); float y = p.y / tall - t * v * (.85 + .3 * h) + h * 31.; float f = fract(y);
   return step(hash(vec2(k, floor(y))), .5 * shower) * smoothstep(.5, .1, abs(fract(p.x / wide) - .5) * wide * .55) * f * f * step(.35, f);
 }
-vec3 tone(vec3 x) { x *= .82; return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+vec3 film(vec3 v) { return (v * (.22 * v + .03) + .002) / (v * (.22 * v + .30) + .06) - .0333333; }
+vec3 tone(vec3 x) { x = .2 * pow(max(x, 0.) / .2, vec3(1.2)) + .0008; return film(x * 2.64) / film(vec3(13.2)); }
 void main() {
-  vec3 c = texture(im, uv).rgb; c = c * c * 6.;
-  vec3 a = texture(b1, uv).rgb, b = texture(b2, uv).rgb; c += a * a * 6. * .16 + b * b * 6. * .2;
+  vec3 c = dec(texture(im, uv).rgb), b = dec(texture(b2, uv).rgb);
+  c = c * .965 + dec(texture(b1, uv).rgb) * .0175 + b * .0105 + dec(texture(b3, uv).rgb) * .007 + dec(texture(hal, uv).rgb) * vec3(1., .35, .12) * .045;
   vec2 p = vec2(uv.x * 1600., 900. - uv.y * 900.);
   float up = (668. - p.y) / 330.; // smoke off the grills in the alley
   if (smoke > 0. && up > 0. && up < 1.) {
     float x = (p.x - 800. - 46. * up * up + 20. * up * sin(t * .5 + up * 4.)) / (34. + 74. * up);
     vec2 q = vec2(p.x * .02, p.y * .014 + t * .62); float f = noise(q + noise(q * 1.8 + t * .2) * 1.3) * .6 + noise(q * 2.6 + vec2(t * .16, t * .3)) * .28 + noise(q * 6. + vec2(0., t * .7)) * .14;
-    c += vec3(.95, .74, .6) * smoke * exp(-x * x * 2.2) * smoothstep(0., .16, up) * pow(1. - up, 1.3) * smoothstep(.3, .78, f) * .62;
+    c += vec3(.95, .74, .6) * smoke * exp(-x * x * 2.2) * smoothstep(0., .16, up) * pow(1. - up, 1.3) * smoothstep(.3, .78, f) * .2;
   }
-  if (shower > 0.) c += (b * b * 6. * 1.5 + vec3(.05, .06, .085)) * (drops(p, 5., 90., 11.) * .5 + drops(p + 71., 9., 150., 9.) * .75 + drops(p + 13., 21., 260., 7.5) * .9);
+  if (shower > 0.) c += (b * .35 + vec3(.02, .024, .034)) * (drops(p, 5., 90., 11.) * .5 + drops(p + 71., 9., 150., 9.) * .75 + drops(p + 13., 21., 260., 7.5) * .9);
   c = tone(c); c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c));
-  float n = fract(sin(dot(gl_FragCoord.xy + fract(t) * 61., vec2(12.9898, 78.233))) * 43758.5453);
-  o = vec4(c + (n - .5) * .022, 1.);
+  vec2 g = gl_FragCoord.xy + fract(t) * 61.; float n = hash(g * .7) + hash(g * 1.3 + 9.) + hash(g * .9 + 31.) - 1.5;
+  o = vec4(c + n * .024 * clamp(1. - abs(c * 2. - .8) * .5, .3, 1.), 1.);
 }`;
 
 export function createStreetGL(canvas, geo) {
@@ -168,7 +174,6 @@ export function createStreetGL(canvas, geo) {
   };
   const scene = program(SCENE);
   const sprite = program(SPRITE);
-  const side = program(SIDE_F, SIDE_V);
   const blur = program(BLUR);
   const final = program(FINAL);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -176,15 +181,18 @@ export function createStreetGL(canvas, geo) {
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   const texture = (w, h, src = null, near = false) => {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
     else gl.texImage2D(gl.TEXTURE_2D, 0, fine ? gl.RGBA16F : gl.RGBA, w, h, 0, gl.RGBA, fine ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    src?.close?.(); // a bitmap: its copy in memory can go
     return t;
   };
-  const target = (w, h) => {
+  const target = (a, b) => {
+    const [w, h] = [Math.round(a), Math.round(b)];
     const tex = texture(w, h);
     const f = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
@@ -198,6 +206,8 @@ export function createStreetGL(canvas, geo) {
   let win = dark;
   const full = target(W, H);
   const small = [target(W / 4, H / 4), target(W / 4, H / 4)];
+  const halo = [target(W / 4, H / 4), target(W / 4, H / 4)];
+  const far = [target(W / 16, H / 16), target(W / 16, H / 16)];
   const wide = [target(W / 8, H / 8), target(W / 8, H / 8)];
 
   const bind = (unit, tex, prog, name) => {
@@ -230,7 +240,7 @@ export function createStreetGL(canvas, geo) {
     image: (src) => texture(0, 0, src),
     lost: () => gl.isContextLost(),
     // s: { t, w[10], drops[8][4], rain, shower, smoke, gust, cam[2], beams[3][4], glows[3][3],
-    //      move: { rect, mode, amp }, sprites: [{ im, z, box, src, a, lit, wob }], sides: [{ c, a, b, src }], paint }
+    //      move: { rect, mode, amp }, sprites: [{ im, z, box, src, a, lit, kind, hot }] }
     render(s) {
       gl.disable(gl.BLEND);
       gl.useProgram(scene.p);
@@ -261,34 +271,27 @@ export function createStreetGL(canvas, geo) {
         gl.uniform1f(sprite.u('t'), s.t);
         for (const q of s.sprites) {
           bind(0, q.im, sprite, 'im');
-          for (const k of ['z', 'a', 'lit', 'wob']) gl.uniform1f(sprite.u(k), q[k] || 0);
+          for (const k of ['z', 'a', 'lit', 'hot']) gl.uniform1f(sprite.u(k), q[k] || 0);
+          gl.uniform1i(sprite.u('kind'), q.kind || 0);
           draw(sprite, full, q.box, q.src);
         }
         gl.disable(gl.BLEND);
       }
-      if (s.sides.length) {
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        gl.useProgram(side.p);
-        bind(0, s.paint, side, 'im');
-        gl.uniform4f(side.u('geo'), geo.foc, geo.hor, geo.eye, 0);
-        gl.uniform2fv(side.u('cam'), s.cam);
-        for (const q of s.sides) {
-          for (const k of ['a', 'b', 'c']) gl.uniform3fv(side.u(k), q[k]);
-          gl.uniform1f(side.u('lit'), q.lit || 1);
-          draw(side, full, FULL, q.src);
-        }
-        gl.disable(gl.BLEND);
-      }
-      pass(full, small[0], 1.6 / W, 0, 0.75);
-      pass(small[0], small[1], 0, 5 / H);
-      pass(small[1], small[0], 5 / W, 0);
-      pass(small[0], wide[0], 16 / W, 0);
-      pass(wide[0], wide[1], 0, 16 / H);
+      const u = W / 1600; // blurs in pixels of the picture
+      pass(full, halo[0], (1.7 * u) / W, 0, 2.2);
+      pass(halo[0], halo[1], 0, (1.7 * u) / H);
+      pass(full, small[0], (2.7 * u) / W, 0);
+      pass(small[0], small[1], 0, (2.7 * u) / H);
+      pass(small[1], wide[0], (8 * u) / W, 0);
+      pass(wide[0], wide[1], 0, (8 * u) / H);
+      pass(wide[1], far[0], (26 * u) / W, 0);
+      pass(far[0], far[1], 0, (26 * u) / H);
       gl.useProgram(final.p);
       bind(0, full.tex, final, 'im');
-      bind(1, small[0].tex, final, 'b1');
+      bind(1, small[1].tex, final, 'b1');
       bind(2, wide[1].tex, final, 'b2');
+      bind(3, far[1].tex, final, 'b3');
+      bind(4, halo[1].tex, final, 'hal');
       gl.uniform1f(final.u('t'), s.t % 600);
       gl.uniform1f(final.u('shower'), s.shower);
       gl.uniform1f(final.u('smoke'), s.smoke);

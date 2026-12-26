@@ -1,0 +1,261 @@
+"""Everybody who passes by, lit by the street they pass through and cut out. blender -b street.blend -P cast.py -- what index [frames] [spp]
+what: walk 0-5 | bike 0 | crow 0 | train 0. Writes out/<what><i>-<f>.exr and out/<what><i>.json"""
+import sys, json
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bpy
+for o in [o for o in bpy.data.objects if o.type == 'LIGHT' or o.name == 'Cube']: bpy.data.objects.remove(o)  # Blender's own start-up lamp
+SCENE = list(bpy.context.scene.objects)
+from things import *
+A = sys.argv[sys.argv.index('--') + 1:]; WHAT, IDX = A[0], int(A[1]); SPP = int(A[3]) if len(A) > 3 else 96; O = ROOT / 'work/out'
+r = S.render; r.engine = 'CYCLES'; p_ = bpy.context.preferences.addons['cycles'].preferences; p_.compute_device_type = 'OPTIX'; p_.refresh_devices()
+for d in p_.devices: d.use = d.type == 'OPTIX'
+c = S.cycles; c.device = 'GPU'; c.samples = SPP; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_use_gpu = True; c.max_bounces = 6; c.transparent_max_bounces = 16; c.sample_clamp_indirect = 6; c.caustics_reflective = False
+r.use_persistent_data = True; r.use_simplify = True; c.texture_limit_render = '1024'; r.image_settings.media_type = 'IMAGE'; r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '16'; r.image_settings.color_mode = 'RGBA'; r.film_transparent = True
+def window(x, z, w, y0, y1, ppm, cx=None):
+    """The camera of the street, moved sideways to be opposite x; the picture is w by y0..y1 metres at depth z."""
+    cam = S.camera; cx = x if cx is None else cx; cam.location = (cx, 0, 2.1); cam.data.type = 'PERSP'; W_, H_ = round(w * ppm), round((y1 - y0) * ppm); r.resolution_x, r.resolution_y, r.resolution_percentage = W_, H_, 100; r.use_border = False
+    big = max(W_, H_); cam.data.sensor_fit = 'AUTO'; cam.data.sensor_width = 36; cam.data.lens = 36 * z / (big / ppm); cam.data.shift_x = (x - cx) * ppm / big; cam.data.shift_y = ((y0 + y1) / 2 - 2.1) * ppm / big; return W_, H_
+def hide():
+    for o in SCENE:
+        if o.type == 'MESH': o.visible_camera = False
+def dim(k=.16, sky=.55):
+    for m in bpy.data.materials:
+        if m.name.startswith('near') or m.name.startswith('lampc2'):
+            for n in m.node_tree.nodes:
+                if n.name.startswith('GAIN'): n.outputs[0].default_value = k
+    S.world.node_tree.nodes['Background'].inputs[1].default_value *= sky
+def rim(x, y, z, to, e=130, col=(1, .8, .56), size=(2.2, .3)):
+    li = bpy.data.lights.new('rim', 'AREA'); li.energy = e; li.color = col; li.shape = 'RECTANGLE'; li.size, li.size_y = size; lo = bpy.data.objects.new('rim', li); S.collection.objects.link(lo); lo.location = (x, z, y); lo.rotation_euler = (Vector((to[0], to[2], to[1])) - lo.location).to_track_quat('-Z', 'Y').to_euler(); lo.visible_camera = False
+def new(fn, bevel=.004):
+    old = set(S.objects); fn(); flush(bevel); return [o for o in S.objects if o not in old]
+def brolly(col, rad=.5):
+    """An umbrella, its hand at the origin, the shaft going up: eight ribs, the cloth drawn tight between them."""
+    m = cloth(f'brolly{col}', col, .4); n, k = 8, 12; H_ = .82; v = []; f = []
+    for j in range(k + 1):
+        t = j / k
+        for i in range(n * 6):
+            a = 2 * math.pi * i / (n * 6); u = abs((i % 6) / 6 - .5) * 2; rr = rad * math.sin(t * 1.25) / math.sin(1.25) * (1 - .06 * (1 - u * u) * t); y = H_ - .25 * (1 - math.cos(t * 1.25)) / (1 - math.cos(1.25)) + .03 * (1 - u * u) * t; v.append((rr * math.cos(a), y, rr * math.sin(a)))
+    N_ = n * 6; f = [(j * N_ + i, j * N_ + (i + 1) % N_, (j + 1) * N_ + (i + 1) % N_, (j + 1) * N_ + i) for j in range(k) for i in range(N_)]; put(m, v, f)
+    cyl(chrome, (0, -.05, 0), (0, H_ + .05, 0), .005, 8); tube(blackm, [(0, .06, 0), (0, -.1, 0), (.015, -.13, 0), (.04, -.13, 0), (.055, -.1, 0)], .011, 8)
+    for i in range(n): a = 2 * math.pi * i / n; tube(chrome, [(rad * math.sin(t * 1.25) / math.sin(1.25) * math.cos(a), H_ - .004 - .25 * (1 - math.cos(t * 1.25)) / (1 - math.cos(1.25)), rad * math.sin(t * 1.25) / math.sin(1.25) * math.sin(a)) for t in (0, .25, .5, .75, 1)], .0025, 5); cyl(chrome, (0, .42, 0), (rad * .5 * math.cos(a), H_ - .065, rad * .5 * math.sin(a)), .002, 5)
+def case(): box(hidem, -.2, -.41, -.04, .2, -.12, .04); tube(hidem, [(-.06, -.12, 0), (-.055, -.06, 0), (.055, -.06, 0), (.06, -.12, 0)], .009, 8); [box(alu, a - .015, -.17, -.046, a + .015, -.145, -.03) for a in (-.11, .11)]
+def bag(): box(red2, -.14, -.52, -.05, .14, -.28, .05); tube(red2, [(-.08, -.28, 0), (-.05, -.03, 0), (.05, -.03, 0), (.08, -.28, 0)], .007, 8)
+def carrier(): box(white, -.16, -.5, -.06, .16, -.14, .06); tube(white, [(-.06, -.14, 0), (-.03, -.02, 0), (.03, -.02, 0), (.06, -.14, 0)], .004, 6)
+
+if WHAT == 'walk':
+    import person as P
+    from folk import dye
+    hidem = paint('hide', (46, 30, 22), .42, 0, .3, streak=False, bs=60.); red2 = paint('red2', (110, 26, 30), .35, 0, .2, streak=False)
+    CAST = [
+        dict(clip='07_01', look=dict(height=.6, weight=.42, skin='middleage_asian_male', hair='short02', dye=(12, 10, 10), clothes=('toigo_male_suit_3', 'shoes04')), hand=('Right', case)),
+        dict(clip='08_01', look=dict(gender=0., height=.5, weight=.42, skin='young_asian_female', hair='bob01', dye=(15, 11, 10), clothes=('toigo_long_full_skirt', 'toigo_fisherman_sweater', 'culturalibre_heroine_boots_1')), umb=(120, 30, 40), hand=('Left', bag)),
+        dict(clip='35_01', look=dict(height=.55, weight=.45, skin='young_asian_male', hair='short04', dye=(14, 11, 10), clothes=('toigo_wool_pants', 'toigo_fisherman_sweater', 'shoes04')), knit=(196, 186, 160)),
+        dict(clip='16_15', look=dict(height=.55, weight=.55, age=.7, skin='middleage_asian_male', hair='short04', dye=(26, 23, 22), clothes=('male_elegantsuit01', 'shoes04')), umb=(20, 21, 26)),
+        dict(clip='07_12', look=dict(gender=0., height=.48, weight=.4, skin='young_asian_female', hair='long01', dye=(16, 12, 11), clothes=('toigo_female_suit', 'toigo_flats')), hand=('Right', bag)),
+        dict(clip='08_04', look=dict(gender=0., height=.42, weight=.5, age=.75, skin='middleage_asian_female', hair='ponytail01', dye=(30, 26, 24), clothes=('toigo_wool_pants', 'toigo_fisherman_sweater', 'culturalibre_heroine_boots_1')), knit=(178, 120, 62), umb=(40, 74, 110), hand=('Left', carrier))]
+    q = CAST[IDX]; b, rig, parts = P.human(f'w{IDX}', **q['look']); k = P.Walk(q['clip'], 24); cu = P.curl(rig, 55); hold = q.get('hand')
+    if hold: P.calm(k, hold[0], .6)
+    if q.get('umb'): P.calm(k, 'Right', .9)
+    leg = rig.data.bones['LeftUpLeg'].length + rig.data.bones['LeftLeg'].length; stride = k.stride * leg
+    for o in parts:
+        if 'sweater' in o.name and q.get('knit'): dye(o, q['knit'], 7.)
+    for o in parts:
+        if 'short0' in o.name: P.ruffle(o)
+    X, Zw = -2.35, 11.75; items = new(hold[1], .008) if hold else []; um = new(lambda: brolly(q['umb'])) if q.get('umb') else []
+    coat = None
+    if q.get('coat'): coat = P.Coat(rig, next(o for o in parts if 'suit' in o.name))
+    def pose(f):
+        k.onto(rig, f % 24, cu)
+        if um: P.bend(rig, 'RightArm', -16); P.bend(rig, 'RightForeArm', -104)
+    z = []; off = []; shapes = []
+    for f in range(24): pose(f); off.append(rig.location.copy()); rig.location = (0, 0, 0); bpy.context.view_layer.update(); z.append(-P.ground([o for o in parts if 'shoes' in o.name or 'boots' in o.name or 'flats' in o.name]))
+    zs = [sum(z[(f + d) % 24] * w for d, w in ((-1, .25), (0, .5), (1, .25))) for f in range(24)]; pace = stride / 24; feet = []
+    for f in range(-1, 25):
+        pose(f); base = Vector((X + off[f % 24].x, Zw + off[f % 24].y, zs[f % 24])); rig.location = base; bpy.context.view_layer.update()
+        for pb in rig.pose.bones: pb.keyframe_insert('rotation_quaternion', frame=f)
+        rig.keyframe_insert('location', frame=f)
+        for s_, it in ((hold[0] if hold else 'Left', items), ('Right', um)):
+            if not it: continue
+            h = rig.matrix_world @ rig.pose.bones[s_ + 'FingerBase'].tail
+            for o in it: o.rotation_mode = 'XYZ'; o.location = (h.x, h.y, h.z + (.045 if it is items else 0)); o.rotation_euler = ((0, .12 * math.sin(2 * math.pi * f / 24), 0) if it is items else (math.radians(3), math.radians(-11 + 1.5 * math.sin(4 * math.pi * f / 24)), 0)); o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f)
+        if 0 <= f < 24: feet.append([round((rig.matrix_world @ rig.pose.bones[n].head).x - X, 3) for n in ('LeftToeBase', 'RightToeBase')])
+    co = None
+    if coat:
+        for f in range(24): S.frame_set(f); shapes.append(coat.shape())
+        coat.loop(shapes); wool = paint('wool', q['coat'], .9, 0, .15, .0006, 300., False); wool.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = .25; me = bpy.data.meshes.new('coat'); coat.mesh(0, me); me.materials.append(wool); co = bpy.data.objects.new('coat', me); S.collection.objects.link(co); so = co.modifiers.new('s', 'SOLIDIFY'); so.thickness = .005; co.modifiers.new('u', 'SUBSURF').render_levels = 1
+    hide(); dim(); rim(X - .3, 2.95, Zw + 1.5, (X, 1.45, Zw)); r.use_motion_blur = True; r.motion_blur_shutter = .42
+    ppm = 170; w_, y0, y1 = 1.24, -.08, 2.36; dx = .1 if um else .04; size = window(X + dx, Zw, w_, y0, y1, ppm)
+    (O / f'walk{IDX}.json').write_text(json.dumps(dict(stride=round(stride, 4), w=w_, y0=y0, y1=y1, dx=dx, size=size, feet=feet)))
+    movers = [rig, *items, *um]; base = {}
+    for f in range(-1, 25): S.frame_set(f); base[f] = [(o, o.location.copy()) for o in movers]
+    fr = [int(v) for v in A[2].split(',')] if len(A) > 2 and A[2] != '-' else range(24)
+    for f in fr:
+        for d in (-1, 0, 1):
+            for o, l in base[f + d]: o.location = l + Vector((pace * d, 0, 0)); o.keyframe_insert('location', frame=f + d)
+            if co: co.location = base[f + d][0][1] + Vector((pace * d, 0, -base[f + d][0][1].z)); co.keyframe_insert('location', frame=f + d)
+        if co: coat.mesh(f, me)
+        S.frame_set(f); t = time.time(); r.filepath = str(O / f'walk{IDX}-{f:02}.exr'); bpy.ops.render.render(write_still=True); print('SHOT', f, round(time.time() - t, 1), flush=True)
+        for d in (-1, 0, 1):
+            for o, l in base[f + d]: o.location = l; o.keyframe_insert('location', frame=f + d)
+
+if WHAT == 'bike':
+    import person as P
+    b, rig, parts = P.human('rider', gender=0., height=.5, weight=.45, skin='young_asian_female', hair='ponytail01', dye=(15, 11, 10), clothes=('toigo_wool_pants', 'toigo_fisherman_sweater', 'culturalibre_heroine_boots_1')); from folk import dye; [dye(o, (70, 96, 150), 7.) for o in parts if 'sweater' in o.name]; k = P.Walk('16_33', 24, still=True); k.onto(rig, 0, P.curl(rig, 70)); X, Zw = -2.35, 9.4
+    def em(n): o = bpy.data.objects.new(n, None); S.collection.objects.link(o); return o
+    E_ = {n: em(n) for n in ('fl', 'fr', 'hl', 'hr', 'kl', 'kr', 'el', 'er')}; B_ = rig.data.bones
+    for s, n in (('Left', 'l'), ('Right', 'r')):
+        for bone, t, pole in ((s + 'Leg', 'f' + n, 'k' + n), (s + 'ForeArm', 'h' + n, 'e' + n)):
+            i = rig.pose.bones[bone].constraints.new('IK'); i.target = E_[t]; i.chain_count = 2
+    # sitting: the hips over the saddle, leaning a little into the bars
+    P.bend(rig, 'LowerBack', 10); P.bend(rig, 'Spine1', 6); P.bend(rig, 'Neck1', -8)
+    for s in ('Left', 'Right'): P.bend(rig, s + 'UpLeg', -62); P.bend(rig, s + 'Leg', 70); P.bend(rig, s + 'Arm', -48); P.bend(rig, s + 'ForeArm', -22)
+    hip = (rig.matrix_world @ rig.pose.bones['Hips'].head); rig.location += Vector((X + .24, Zw, 1.03)) - hip; hide(); dim(.3, .7); rim(X - .5, 3., Zw + 1.6, (X, 1.3, Zw), 170)
+    size = window(X + .5, Zw, 2.12, -.02, 2.0, 200); (O / 'bike0.json').write_text(json.dumps(dict(w=2.12, y0=-.02, y1=2., size=size))); prev_ = []
+    r.use_motion_blur = False
+    for f in ([int(v) for v in A[2].split(',')] if len(A) > 2 and A[2] != '-' else range(12)):
+        for o in prev_: bpy.data.objects.remove(o)
+        ph = f / 12 * 2 * math.pi
+        def make():
+            with at(T(X, 0, Zw)): bike((30, 74, 62), True, -ph, False)
+            for q in (0, 1): t = -ph + q * math.pi; x, y, s = X + .44 + .165 * math.cos(t), .3 + .165 * math.sin(t), .09 if q else -.09; cyl(chrome, (X + .44, .3, Zw + s * .8), (x, y, Zw + s * .8), .009); box(rubber, x - .045, y - .012, Zw + s - .04, x + .045, y + .012, Zw + s + .04)
+            with at(T(X, 0, Zw)):
+                for i in range(5): tube(paint('leek', (190, 206, 150), .5, 0, .1), [(1.03 + i * .03, .76, -.04 + i * .02), (1.12 + i * .02, 1.05, -.06 + i * .03)], .013, 8); tube(paint('leekg', (60, 112, 50), .5, 0, .1), [(1.12 + i * .02, 1.05, -.06 + i * .03), (1.17 + i * .03, 1.24, -.07 + i * .035)], [.013, .02], 8)
+                box(ply, .95, .75, -.12, 1.16, .92, .1)
+        prev_ = new(make)
+        for q, n in ((1, 'l'), (0, 'r')): t = -ph + q * math.pi; E_['f' + n].location = (X + .44 + .165 * math.cos(t) - .1, Zw + (.09 if q else -.09), .3 + .165 * math.sin(t) + .1); E_['h' + n].location = (X + .66, Zw + (.25 if q else -.25), 1.06)
+        bpy.context.view_layer.update(); r.filepath = str(O / f'bike0-{f:02}.exr'); t = time.time(); bpy.ops.render.render(write_still=True); print('SHOT', f, round(time.time() - t, 1), flush=True)
+
+if WHAT == 'crow':  # jungle crow: 52 cm, heavy bill, steep forehead; two ways of sitting, eight beats of the wing
+    hide(); dim(.5, 1.6); fe = M('feather'); fe.set(Base_Color=srgb(20, 21, 27), Roughness=.42, Sheen_Weight=.3, Normal=fe.bump(fe.noise(1., 5, .7, (90, 260, 260)), .002)); FLAT.add(fe.m); fe = fe.m; X, Y, Zw = 0., 6., 11.6
+    def bird(f):
+        sit = f < 2
+        with at(T(X, Y, Zw) @ (Rt('Z', 38) if sit else Rt('Z', 6))):
+            tube(fe, [(-.17, .0, 0), (-.13, .002, 0), (-.06, .0, 0), (.02, .0, 0), (.09, .012, 0), (.13, .03, 0)], [.012, .035, .06, .068, .055, .044], 18)
+            with at(T(.15, .045, 0) @ Rt('Z', -30 if sit else -4) @ Rt('Y', 34 if f == 1 else 0)):
+                tube(fe, [(-.05, -.02, 0), (-.02, -.002, 0), (.012, .008, 0), (.038, .006, 0), (.05, .002, 0)], [.04, .043, .04, .028, .014], 16); tube(blackg, [(.035, .004, 0), (.06, .004, 0), (.085, -.003, 0), (.1, -.014, 0)], [.018, .014, .009, .002], 10)
+                for s in (-1, 1): cyl(blackg, (.024, .014, s * .03), (.024, .014, s * .033), .004, 8)
+            tw_ = .022 if sit else .05  # the tail, closed or fanned
+            for i in range(7): u = i / 6 - .5; put(fe, [(-.12, .004, u * .03), (-.31, -.012 - abs(u) * .01, u * tw_ * 3 - .013), (-.335, -.014, u * tw_ * 3), (-.31, -.012 - abs(u) * .01, u * tw_ * 3 + .013)], [(0, 1, 2, 3)])
+            if sit:
+                for s in (-1, 1):
+                    for i in range(9): u = i / 8; put(fe, [(.08 - u * .06, .03 - u * .05, s * (.05 + .012 * (1 - u))), (-.02 - u * .1, .02 - u * .03, s * .066), (-.22 - .03 * math.sin(u * 3), -.005 - u * .018, s * .026), (-.05 - u * .08, -.028 - u * .02, s * .064)], [(0, 1, 2, 3)])
+                for s in (-.02, .02): tube(blackg, [(-.01, -.045, s), (-.038, -.097, s), (-.053, -.117, s), (-.034, -.132, s)], .005, 6)
+            else:
+                b_ = (f - 2) / 8 * 2 * math.pi; up = .28 + .85 * math.cos(b_); out = .28 + .85 * math.cos(b_ - .9)
+                for s in (-1, 1):
+                    P0 = Vector((.06, .035, s * .045)); P1 = P0 + Vector((.05, .17 * math.sin(up), s * .17 * math.cos(up))); P2 = P1 + Vector((-.05, .16 * math.sin(out), s * .16 * math.cos(out)))
+                    tube(fe, [tuple(P0), tuple(P1), tuple(P2)], [.02, .014, .006], 8); n = 11
+                    for i in range(n):  # flight feathers: short ones on the arm, long fingers at the hand
+                        u = i / (n - 1); a = P0.lerp(P1, u * 2) if u < .5 else P1.lerp(P2, u * 2 - 1); d = Vector((-1, 0, 0)).lerp((P2 - P1).normalized(), max(0, u - .45) * 1.5).normalized(); L_ = .15 + .11 * max(0, u - .4) * 1.6; w_ = Vector((.55, 0, 0)).lerp((P1 - P0).normalized(), .6).normalized() * .021; e = a + d * L_ + Vector((0, -.014, 0)); put(fe, [tuple(a - w_), tuple(a + d * L_ * .7 - w_), tuple(e), tuple(a + d * L_ * .7 + w_), tuple(a + w_)], [(0, 1, 2, 3, 4)])
+    size = window(X, Zw, 1.28, Y - .64, Y + .64, 200); (O / 'crow0.json').write_text(json.dumps(dict(w=1.28, size=size))); prev_ = []
+    for f in range(10):
+        for o in prev_: bpy.data.objects.remove(o)
+        prev_ = new(lambda: bird(f), .001); r.filepath = str(O / f'crow0-{f:02}.exr'); bpy.ops.render.render(write_still=True); print('SHOT', f, flush=True)
+
+if WHAT == 'train':  # a commuter car in orange, windows lit, straps and heads behind the glass
+    hide(); X, Y, Zw = 0., 8.3, 22.; org = paint('orange', (206, 84, 28), .32, 0, .35, coat=.4); ro = paint('roof', (120, 122, 122), .6, 0, .6); r_ = random.Random(4); bench = cloth('bench', (120, 36, 44), .1); wallp = paint('carwall', (206, 200, 180), .5, 0, .1, streak=False); folk_ = [paint(f'fk{i}', q, .8, 0, 0, streak=False) for i, q in enumerate(((34, 36, 48), (70, 60, 52), (52, 36, 40), (92, 90, 86)))]; skin = paint('fks', (190, 140, 108), .6, 0, 0, streak=False); hair_ = paint('fkh', (16, 14, 14), .6, 0, 0, streak=False)
+    def car():
+        with at(T(X - 9.55, Y, Zw)):
+            L_ = 19.1; D_ = [2.0 + i * 4.75 for i in range(4)]; W_ = []; x = .3
+            for a in D_: W_ += [(x, a - .12)]; x = a + 1.42
+            W_ += [(x, L_ - .3)]; holes = [(a + .12, 1.75, .48, .95) for a in D_] + [(a + .74, 1.75, .48, .95) for a in D_]
+            for a, e in W_: n = max(1, round((e - a) / 1.5)); holes += [(a + (e - a) * i / n + .05, 1.72, (e - a) / n - .1, .98) for i in range(n)]
+            wall(org, 0, L_, .95, 3.1, holes, .06); box(chrome, 0, 1.6, -.012, L_, 1.625, 0); box(ro, 0, 3.1, .0, L_, 3.25, 2.8); box(ro, .1, 3.25, .25, L_ - .1, 3.42, 2.55); box(blackm, 0, .55, .3, L_, .95, 2.5)
+            for a in D_:
+                for q in (0, .66, 1.32): box(blackm, a + q - .01, 1.0, -.006, a + q + .01, 2.95, .02)
+            for h in holes: quad(pane, (h[0], h[1], .03), (h[2], 0, 0), (0, h[3], 0)); [box(alu, *q) for q in ((h[0], h[1], -.01, h[0] + h[2], h[1] + .025, .03), (h[0], h[1] + h[3] - .025, -.01, h[0] + h[2], h[1] + h[3], .03), (h[0], h[1], -.01, h[0] + .025, h[1] + h[3], .03), (h[0] + h[2] - .025, h[1], -.01, h[0] + h[2], h[1] + h[3], .03))]
+            box(wallp, 0, .95, 2.74, L_, 3.1, 2.8); box(wallp, 0, 3.04, .06, L_, 3.1, 2.74); box(lino, 0, .95, .06, L_, 1.0, 2.74)
+            for z in (.9, 1.9): tube(lamp('tubet', (240, 246, 226), 26), [(.3, 2.99, z), (L_ - .3, 2.99, z)], .02, 8)
+            for a, e in W_: box(bench, a, 1.35, .1, e, 1.85, .2); box(bench, a, 1.35, 2.5, e, 1.9, 2.72)
+            for i in range(60): cyl(ivory, (.5 + i * .31, 2.55, .75), (.5 + i * .31, 2.86, .75), .006, 5); ring(ivory, .5 + i * .31, 2.5, .75, .045, .006, 14)
+            for i in range(15):
+                a = r_.uniform(.6, L_ - .6); st = r_.random() < .55; y = 2.42 if st else 2.02; z = r_.uniform(.6, 1.9) if st else .32; m = r_.choice(folk_); tube(m, [(a, y - .85, z), (a, y - .4, z), (a, y - .18, z), (a, y - .13, z)], [.17, .21, .19, .07], 16); tube(skin, [(a, y - .14, z), (a, y + .02, z), (a, y + .1, z)], [.05, .085, .06], 14); tube(hair_, [(a, y - .03, z + .03), (a, y + .06, z + .02), (a, y + .125, z + .02)], [.09, .1, .05], 14)
+            for a in (2.4, 4.6, L_ - 4.6, L_ - 2.4): ring(steel, a, .45, .42, .4, .05, 28); cyl(dark, (a, .45, .4), (a, .45, .5), .38, 28)
+            for a in (1.6, L_ - 5.4): box(dark, a, .3, .5, a + 3.8, .75, .8)
+            for a in (6.5, 8.6, 10.7): box(dark, a, .35, .35, a + 1.6, .9, .9)
+            for a in (1.5, 6.4, 11.3, 16.2): box(ro, a, 3.42, .7, a + 1.5, 3.62, 2.1)
+    new(car, .01); size = window(0, 22, 19.2, Y - .02, Y + 3.7, 88); (O / 'train0.json').write_text(json.dumps(dict(w=19.2, y0=-.02, y1=3.7, size=size))); r.filepath = str(O / 'train0-00.exr'); bpy.ops.render.render(write_still=True); print('SHOT train', flush=True)
+
+if WHAT == 'taxi':  # a saloon of about 1982, driving left; twenty true views of it along its way past the camera
+    hide(); dim(.45, 1.); Zc = 7.2; HW = .845
+    bodyc = paint('taxiy', (226, 158, 22), .22, 0, .18, .0002, 40., False, 1.); stripe = paint('taxir', (150, 24, 26), .25, 0, .15, .0002, 40., False, 1.); inside = paint('taxiin', (58, 54, 50), .8, 0, .1, streak=False); tyre = paint('tyre', (17, 17, 18), .75, 0, .5); seatw = paint('seatw', (206, 202, 192), .8, 0, .1, streak=False); uni = paint('uni', (30, 34, 48), .8, 0, 0, streak=False); skin = paint('tskin', (190, 140, 108), .6, 0, 0, streak=False); hr = paint('thair', (16, 14, 14), .6, 0, 0, streak=False)
+    def curve(p, x):  # through points, smoothly
+        for (a, u), (b, v) in zip(p, p[1:]):
+            if x <= b: t = (x - a) / (b - a); t = t * t * (3 - 2 * t); return u + (v - u) * t
+        return p[-1][1]
+    belt = lambda x: curve([(-2.3, .77), (-2.16, .84), (-1., .95), (1.5, .97), (2.2, .945), (2.3, .9)], x); half = lambda x: curve([(-2.3, .77), (-2.1, .815), (-1.2, HW), (1.3, HW), (2.15, .81), (2.3, .775)], x); low = lambda x: curve([(-2.3, .36), (-2., .25), (2., .25), (2.3, .38)], x)
+    def section(x):
+        b, h, l = belt(x), half(x), low(x); side = [(l, .9), (l + .05, .965), (l + (b - l) * .42, .995), (l + (b - l) * .56, 1.), (l + (b - l) * .62, .985), (l + (b - l) * .9, .955), (b - .012, .925), (b, .88), (b + .012, .6), (b + .016, .2)]
+        r = [(y, h * k) for y, k in side]; return [(x, y, -z) for y, z in r] + [(x, y, z) for y, z in reversed(r)]
+    def body():
+        xs = [-2.33, -2.3, -2.26, -2.16, -2.02, -1.8, -1.5, -1.25, -1., -.7, -.3, 0, .4, .8, 1.2, 1.5, 1.8, 2.02, 2.18, 2.27, 2.3, 2.33]; v = []; n = 20
+        for x in xs: s = section(max(-2.3, min(2.3, x))); k = .985 if abs(x) > 2.31 else 1; v += [(x, .6 + (p[1] - .6) * (k if k == 1 else .93), p[2] * k) for p in s]
+        f = [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(len(xs) - 1) for j in range(n - 1)] + [(i * n + n - 1, i * n, (i + 1) * n, (i + 1) * n + n - 1) for i in range(len(xs) - 1)]
+        for e, d in ((0, 1), ((len(xs) - 1) * n, -1)): f += [tuple((e + j, e + j + 1, e + n - 2 - j, e + n - 1 - j)[::d]) for j in range(n // 2 - 1)]
+        put(bodyc, v, f)
+    WX = (-1.42, 1.28); parts = new(body, .0); shell = parts[0]
+    for md in list(shell.modifiers): shell.modifiers.remove(md)
+    for p in shell.data.polygons: p.use_smooth = True
+    sb = shell.modifiers.new('s', 'SUBSURF'); sb.levels = sb.render_levels = 2; cut_ = []
+    for x in WX:
+        for s in (-1, 1):
+            o = new(lambda: cyl(dark, (x, .31, s * .55), (x, .31, s * 1.0), .365, 40), 0)[0]; o.hide_render = o.hide_viewport = True; b_ = shell.modifiers.new('b', 'BOOLEAN'); b_.object = o; b_.operation = 'DIFFERENCE'; b_.solver = 'EXACT'; cut_.append(o)
+    Y0, Y1 = .955, 1.395; bot = lambda s: [(-1.0, Y0, s * .765), (1.5, Y0 + .01, s * .75)]; top = lambda s: [(-.36, Y1, s * .60), (1.03, Y1, s * .59)]
+    def cabin():
+        gl = glass('carglass', .1); B0, B1 = bot(-1), bot(1); T0, T1 = top(-1), top(1)
+        put(gl, [B0[0], B0[1], T0[1], T0[0]], [(0, 1, 2, 3)]); put(gl, [B1[0], B1[1], T1[1], T1[0]], [(0, 1, 2, 3)]); put(gl, [B0[0], B1[0], T1[0], T0[0]], [(0, 1, 2, 3)]); put(gl, [B0[1], B1[1], T1[1], T0[1]], [(0, 1, 2, 3)])
+        for s in (-1, 1):
+            b, t = bot(s), top(s); L_ = lambda p, q, u: tuple(p[i] + (q[i] - p[i]) * u for i in range(3))
+            tube(bodyc, [b[0], t[0]], .024, 10); tube(bodyc, [b[1], t[1]], .05, 10); tube(bodyc, [(b[0][0], Y0, s * .765), (b[1][0], Y0 + .01, s * .752)], .02, 8); tube(chrome, [(b[0][0], Y0 + .022, s * .774), (b[1][0], Y0 + .03, s * .76)], .006, 6); tube(chrome, [(t[0][0], Y1 - .012, s * .612), (t[1][0], Y1 - .012, s * .602)], .007, 6)
+            for u, r in ((.47, .032), (.93, .03)): tube(bodyc if r > .031 else blackm, [L_(b[0], b[1], u), L_(t[0], t[1], u * .98)], r, 8)
+            for u in (.44, .50): tube(blackm, [L_(b[0], b[1], u), L_(t[0], t[1], u)], .008, 6)
+        n = 14; v = []  # the roof, a little crowned
+        for i in range(n + 1):
+            for j in range(n + 1): u, w = i / n, j / n; x = -.4 + 1.47 * u; z = (-1 + 2 * w) * (.62 - .012 * u); v.append((x, Y1 - .008 + .055 * (1 - (2 * u - 1) ** 4) * (1 - (2 * w - 1) ** 4) ** .7, z))
+        put(bodyc, v, [(i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j) for i in range(n) for j in range(n)])
+        box(inside, -1.05, .5, -.7, 1.45, .56, .7); box(inside, -.95, .8, -.7, -.62, .965, .7)
+        for x, z in ((-.02, -.36), (-.02, .36)): box(seatw, x, .56, z - .25, x + .5, .74, z + .25); box(seatw, x + .42, .7, z - .25, x + .56, 1.17, z + .25); box(seatw, x + .45, 1.19, z - .13, x + .53, 1.33, z + .13)
+        box(seatw, .85, .56, -.66, 1.3, .76, .66); box(seatw, 1.2, .74, -.66, 1.36, 1.2, .66)
+        def rider(x, z, m, cap): tube(m, [(x + .16, .72, z), (x + .14, .95, z), (x + .12, 1.06, z), (x + .1, 1.1, z)], [.17, .2, .17, .07], 18); tube(skin, [(x + .09, 1.08, z), (x + .06, 1.17, z), (x + .055, 1.25, z), (x + .06, 1.3, z)], [.05, .078, .08, .05], 16); tube(hr if not cap else uni, [(x + .1, 1.17, z), (x + .085, 1.26, z), (x + .07, 1.325, z)], [.075, .092, .07], 16); [tube(m, [(x + .12, 1.02, z + s * .19), (x - .02, .86, z + s * .25), (x - .26, .93, z + s * .15)], [.055, .05, .035], 10) for s in (-1, 1)]
+        rider(.08, .36, uni, True); cyl(blackm, (-.24, .93, .36), (-.2, .95, .36), .012); ring(blackm, 0, 0, 0, .001, .001, 4)
+        with at(T(-.2, .95, .36) @ Rt('Z', 25) @ Rt('Y', 90)): ring(blackm, 0, 0, 0, .19, .013, 32)
+        with at(T(.92, 0, 0)): rider(.0, -.34, paint('pass', (64, 52, 46), .8, 0, 0, streak=False), False)
+        box(sheet('taxilamp', (255, 224, 170), 2.4, .5, .5), .2, 1.47, -.3, .3, 1.6, .3); quad(pic('taxi', 2.2), (.196, 1.462, .31), (0, 0, -.62), (0, .16, 0)); box(alu, .18, 1.44, -.32, .34, 1.465, .32); quad(pic('taxi', 2.2), (.12, 1.47, -.302), (.36, 0, 0), (0, .12, 0)); box(putty, .12, 1.465, -.3, .48, 1.6, .3)
+        quad(lamp('kusha', (255, 40, 30), 7.), (-.78, 1.02, -.2), (0, 0, .2), (.04, .05, 0))
+    parts += new(cabin, .006)
+    def trim():
+        hd = lamp('headl', (255, 238, 200), 38.); tl = lamp('taill', (255, 22, 16), 7.); ind = paint('ind', (200, 90, 16), .2, 0, 0, streak=False, coat=1.)
+        for s in (-1, 1):
+            q = lambda x, k=1.: s * (half(x) * k + .004)
+            for y, r, m in ((.52, .011, blackm), (.535, .004, chrome)): tube(m, [(x, y, q(x, 1.0)) for x in (-1.0, -.7, -.3, 0, .4, .84)], r, 6)
+            put(stripe, [(x, low(x) + (belt(x) - low(x)) * k, s * (half(x) * w + .0035)) for x in (-2., -1.6, -1.2, -.8, -.3, .2, .7, 1.2, 1.6, 2.05) for k, w in ((.68, .982), (.86, .962))], [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(9)])
+            for x, y1 in ((-1.0, .93), (.18, .94), (.86, .55)): tube(blackm, [(x, .3, q(x, .972)), (x, .45, q(x, .992)), (x, .62, q(x, .999)), (x, min(y1, .8), q(x, .97)), *([(x, y1, q(x, .935))] if y1 > .8 else [])], .0035, 5)
+            tube(blackm, [(-1., .3, q(-1., .972)), (.84, .3, q(.8, .972))], .0035, 5)
+            for x in (.02, 1.08): box(chrome, x, .81, q(x, .955) - .012, x + .13, .835, q(x, .955) + .012)
+            tube(chrome, [(-1.35, .93, s * .7), (-1.36, 1.0, s * .73)], .009, 6); box(blackm, -1.4, .99, s * .74 - .07, -1.32, 1.08, s * .74 + .07); quad(chrome, (-1.318, .995, s * .74 - .065), (0, 0, .13), (0, .08, 0))
+            quad(pic('firm'), (-.72, .6, -half(-.5) - .006) if s < 0 else (-.22, .6, half(-.5) + .006), (.5 if s < 0 else -.5, 0, 0), (0, .12, 0))
+            for k in (0, 1): box(chrome, -2.355, .575, s * (.42 + k * .19) - .092, -2.3, .725, s * (.42 + k * .19) + .092); box(hd, -2.362, .585, s * (.42 + k * .19) - .08, -2.35, .715, s * (.42 + k * .19) + .08)
+            box(ind, -2.36, .58, s * .745 - .03, -2.2, .72, s * .745 + .03); box(tl, 2.3, .62, s * .58 - .17, 2.345, .78, s * .58 + .17); box(ind, 2.3, .62, s * .355 - .045, 2.343, .78, s * .355 + .045)
+        for k in range(9): box(chrome, -2.35, .585 + k * .016, -.31, -2.335, .592 + k * .016, .31)
+        box(blackm, -2.34, .57, -.32, -2.325, .73, .32)
+        for x, d in ((-2.42, 1), (2.3, -1)): tube(chrome, [(x + d * .02 + (.32 if d > 0 else -.2), .47, -.835), (x + .06, .47, -.79), (x + .05, .47, 0), (x + .06, .47, .79), (x + d * .02 + (.32 if d > 0 else -.2), .47, .835)], .055, 12); box(blackm, x + .02 if d > 0 else x + .08, .445, -.76, x + .03 if d > 0 else x + .115, .485, .76)
+        quad(pic('plate', .25), (-2.44, .36, .165), (0, 0, -.33), (0, .165, 0)); quad(pic('plate', .5), (2.43, .55, -.165), (0, 0, .33), (0, .165, 0)); [tube(blackm, [(-1.02 + .0, .975, z), (-.72, 1.15, z + .28)], .008, 5) for z in (-.5, .1)]; box(inside, -2.1, .28, -.6, 2.1, .4, .6)
+        cyl(steel, (2.1, .27, -.5), (2.4, .27, -.5), .025, 10); tube(chrome, [(-1.05, .97, -.6), (-1.02, 1.75, -.58)], .004, 5)
+    parts += new(trim, .008); wheels = []
+    def wheel():
+        n = 48; tube(tyre, [(0, 0, -.09), (0, 0, -.082), (0, 0, -.05), (0, 0, .05), (0, 0, .082), (0, 0, .09)], [.215, .29, .315, .315, .29, .215], n); 
+        for s in (-1, 1): tube(alu, [(0, 0, s * .078), (0, 0, s * .092), (0, 0, s * .094)], [.21, .2, .185], n); tube(chrome, [(0, 0, s * .07), (0, 0, s * .1), (0, 0, s * .108)], [.12, .1, .03], 32); [cyl(blackm, (.15 * math.cos(k * math.pi / 4), .15 * math.sin(k * math.pi / 4), s * .09), (.15 * math.cos(k * math.pi / 4), .15 * math.sin(k * math.pi / 4), s * .0955), .017, 10) for k in range(8)]
+    root = bpy.data.objects.new('taxi', None); S.collection.objects.link(root)
+    for o in [*parts, *cut_]: o.parent = root
+    for x in WX:
+        for z in (-.70, .70):
+            hub = bpy.data.objects.new('hub', None); S.collection.objects.link(hub); hub.parent = root; hub.location = (x, z, .315); wheels.append(hub)
+            for o in new(wheel, .002): o.parent = hub
+    ppm = 155; w_ = 6.6; pos = [7.6 - .8 * k for k in range(20)]; N0 = Zc - .85; r.use_motion_blur = True; r.motion_blur_shutter = 1.
+    for f in ([int(v) for v in A[2].split(',')] if len(A) > 2 and A[2] != '-' else range(20)):
+        for d in (-1, 1):
+            root.location = (pos[f] - d * .025, Zc, 0); root.keyframe_insert('location', frame=100 + d)
+            for h in wheels: h.rotation_euler = (0, d * .025 / .315 * -1, 0); h.keyframe_insert('rotation_euler', frame=100 + d)
+        S.frame_set(100); size = window(pos[f] * .93, N0, w_, -.12, 1.8, ppm, 0); r.filepath = str(O / f'taxi0-{f:02}.exr'); t = time.time(); bpy.ops.render.render(write_still=True); print('SHOT', f, round(time.time() - t, 1), flush=True)
+    (O / 'taxi0.json').write_text(json.dumps(dict(w=w_, y0=-.12, y1=1.8, z=round(N0, 3), x0=pos[0], step=.8, n=20, k=.93, size=size)))

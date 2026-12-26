@@ -64,9 +64,14 @@ logo, a pixel-art street, a gradient sky.
 
 ## Principles
 
-- **The picture is real light.** The street and the rooms are modelled and path traced by
-  `tools/street/`, never drawn as CSS glows or gradients. The page only turns the lamps up and
-  down. A new shop is built in `scene.py` and rendered.
+- **The picture is real light.** The street and the rooms are modelled and path traced in
+  Blender by `tools/street/` (its README has the steps), never drawn as CSS glows or gradients.
+  The page only turns the lamps up and down. A new shop is built in `street.py` and rendered.
+- **It has to pass for a photograph (Dec 26 2026, Ben: "hyperrealistic", not low poly).** Every
+  surface is a scanned material with dirt on it, things stand a little crooked, and what's in
+  a shop is what would really be there: clocks, patch leads, price cards. Compare anything new
+  with photos of the real thing before it goes in. Mount Fuji stands over the roofs and nothing
+  covers it, so the street's one line sits on the road like a film's subtitle.
 - **A tool page is a shop after closing.** The room is at the top and fades into the ground,
   which is that shop's wall in the dark. Content sits on filled tiles in the shop's wood, cloth
   or metal (`--paper`, `--paper-2`), no borders, no glass except the nav. In exactly one place
@@ -95,8 +100,8 @@ logo, a pixel-art street, a gradient sky.
 - **A page switch is one movement** (Dec 26 2026): the next tool is pushed in over this one, a
   shop door grows evenly until you're inside, and the page is already built when you click.
   Nothing else moves along with it, and the page doesn't make an entrance of its own after it.
-- **People are people**: right proportions, a real gait, clothes that fold, a face. Nobody is
-  built from balls and tubes, and a shadow behind a curtain is the outline of a whole body.
+- **People are people**: scanned bodies (MakeHuman) in real clothes for a December evening,
+  walking the way somebody once walked (motion capture), mostly against the light. And a shadow behind a curtain is the outline of a whole body.
 - **Motion answers the visitor, and the site has more of it since Dec 19 2026 (Ben asked for
   more, and more drastic).** Landing: a shop you point at lights up and
   something of it moves, the wires ring, the record can be thrown, and a click walks you in
