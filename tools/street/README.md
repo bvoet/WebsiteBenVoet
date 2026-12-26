@@ -31,6 +31,8 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | `walk.py -- <shop> 0:54:1 40` | the walk into a shop, 54 frames, about 9 s each; ends on the view the tool page shows |
 | `walkback.py` | after `walkpack.py`: the same films backwards, for walking out (`out-<shop>.mp4`) |
 | `faces_blank.py`, then `clocks.py` | the Tuner's room with clock faces without hands, and where every clock hangs and what time it shows (`clocks.json`, the list `CLOCKS` in `js/room.js`) |
+| `blank.py`, then `python faces.py` | develops that render and keeps only the faces (`tuner-faces.webp`) |
+| `python leds.py` | finds the lamps on Synth Lab's wall (`leds.json`, the list `LEDS` in `js/room.js`; look at `leds.png` and drop what is no lamp) |
 | `walkpack.py -- <shop>` | develops them, cuts `walk-<shop>.mp4` and takes the last frame as the room (`in-<shop>.png`) |
 | `aim.py -- street.json` | where the door is in every walk, for narrow windows |
 | `cast.py -- crow 0 - 48`, `train 0 - 160` | the birds, the train (its walkers, bicycle and taxi aren't used any more) |
