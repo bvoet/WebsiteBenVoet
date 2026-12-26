@@ -20,6 +20,8 @@ def cut(p):
     for _ in range(3):
         s = around(q, 1); n = around(v, 1); f = (v == 0) & (n > 0); q = np.where(f, s / np.maximum(n, 1), q); v = np.maximum(v, f)
     return np.concatenate([q.clip(0, 1) ** (1 / 2.2), al], -1)
+def bare(a):  # the taxi without its aerial, a pale stick once it is blurred: nothing above the bonnet narrower than 11 pixels
+    m = a[..., 3] > .02; e = np.all([np.roll(m, d, 1) for d in range(-5, 6)], 0); o = np.any([np.roll(e, d, 1) for d in range(-5, 6)], 0); h = int(len(a) * .42); a[:h, :, 3] *= o[:h]; return a
 import os
 for what in A:
     if what == 'lights':
@@ -35,7 +37,7 @@ for what in A:
             k += 1
         w = load(str(O / 'wet.exr'))[..., 0]; put(np.stack([4 / np.maximum(z, 4), np.zeros_like(z), w], -1), 'depth.png'); print('LUM', z.min(), np.median(z), w.max())
     if what in ('walk', 'bike', 'crow', 'train', 'taxi'):
-        F = sorted(O.glob(f'{what}[0-9]-*.exr')); I = [cut(p) for p in F]; h, w = I[0].shape[:2]; cols = dict(walk=max(1, 4096 // w), bike=6, crow=10, train=1, taxi=4)[what]; rows = -(-len(I) // cols); s = np.zeros((h * rows, w * cols, 4), np.float32)
+        F = sorted(O.glob(f'{what}[0-9]-*.exr')); I = [cut(p) for p in F]; I = [bare(a) for a in I] if what == 'taxi' else I; h, w = I[0].shape[:2]; cols = dict(walk=max(1, 4096 // w), bike=6, crow=10, train=1, taxi=4)[what]; rows = -(-len(I) // cols); s = np.zeros((h * rows, w * cols, 4), np.float32)
         for n, a in enumerate(I): s[n // cols * h:n // cols * h + h, n % cols * w:n % cols * w + w] = a
         put(s, f'{what}.png'); print('LUM', what, len(I), cols, rows, w, h)
     if what == 'rooms':

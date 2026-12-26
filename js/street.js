@@ -492,7 +492,7 @@ async function start() {
     if (cab && !taxi && ms > nextTaxi && !rider) taxi = { x: 11.5, wet: 0 };
     if (taxi) {
       taxi.x -= 6.4 * dt;
-      beams.set([taxi.x - 2.2, NEAR + 0.9, -1, 5, taxi.x + 2.2, NEAR + 0.9, 1, 3.4]);
+      beams.set([taxi.x - 2.2, NEAR + 0.9, -1, 2.2, taxi.x + 2.2, NEAR + 0.9, 1, 1]);
       taxi.wet -= dt;
       if (taxi.wet < 0) { taxi.wet = 0.16; ripple(taxi.x + 1.5, 8.1 + Math.random() * 0.5, 1.1); }
       if (taxi.x < -12.5) { taxi = null; nextTaxi = ms + 13000 + Math.random() * 12000; }

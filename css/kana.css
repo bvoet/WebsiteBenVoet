@@ -87,7 +87,8 @@ body:not([data-mode='quiz']) .only-quiz {
 .results[hidden] {
   display: none;
 }
-
+
+
 /* Take hold of the kana and it turns (js/kana-turn.js). */
 .card.can-turn { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .card.is-turning { cursor: grabbing; }
@@ -798,3 +799,6 @@ body[data-mode='words'] .typebox__in {
 }
 
 @keyframes seal { from { opacity: 0; scale: 1.7; } }
+
+/* The count and the streak stay readable over the sheets on the wall. */
+.screen__bar > :not(:empty) { padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--ground) 84%, transparent); color: var(--ink); }

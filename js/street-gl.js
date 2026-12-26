@@ -86,7 +86,7 @@ void main() {
   if (gust > 0.) c *= signs(px, max(c.r, c.g) * 16.); // still air: everything lit and at rest
   if (y < .2 && z < 13.) for (int i = 0; i < 3; i++) if (beam[i].w > 0.) { // lamps going by, on the wet road
     float zg = (geo.z - (y > .07 ? .14 : 0.)) * geo.x / (px.y - geo.y); vec2 g = vec2((px.x - 800.) / geo.x * zg, zg) - beam[i].xy; /* worked out on the ground: the depth image goes in steps */ float d = g.x * beam[i].z; if (d < 0.) continue;
-    float k = g.y / (.55 + d * .34); c += glow[i] * beam[i].w * exp(-k * k) * smoothstep(0., .9, d) / (1. + d * d * .16) * smoothstep(.2, .11, y) * (.2 + .6 * noise(g * vec2(3., 9.)) + 1.8 * dot(c, vec3(.3, .5, .2)));
+    float k = g.y / (.55 + d * .34); c += glow[i] * beam[i].w * exp(-k * k) * smoothstep(0., .9, d) / (1. + d * d * .4) * smoothstep(.2, .11, y) * (.2 + .6 * noise(g * vec2(3., 9.)) + 1.8 * dot(c, vec3(.3, .5, .2)));
   }
   o = vec4(pow(min(c, 1.), vec3(1. / 3.)), 1.); // over 16, as the images are (the sky's is over 1.6)
 }`;
