@@ -161,10 +161,8 @@ async function start() {
     card.classList.remove('is-on');
     wake();
     const film = sh.walk;
-    const go = () => { if (entering === sh) location.href = sh.el.href; };
-    if (film.readyState < 3) await Promise.race([new Promise((ok) => film.addEventListener('canplay', ok, { once: true })), new Promise((ok) => setTimeout(ok, 1200))]);
-    if (entering !== sh) return;
-    if (film.readyState < 3) { go(); return; } // a slow line: straight in
+    let gone = false;
+    const go = () => { if (entering === sh && !gone) { gone = true; location.href = sh.el.href; } };
     const w = world.getBoundingClientRect();
     const k = Math.max(innerWidth * 0.4375, 420) / 700; // --shop-h in site.css: how big the page shows the room
     walk.className = `walk t-${sh.id === 'fretboard' ? 'fret' : sh.id}`;
@@ -172,8 +170,13 @@ async function start() {
     reel.append(film);
     walk.replaceChildren(reel);
     document.body.append(walk);
+    walk.style.opacity = 0;
     film.currentTime = 0;
-    film.play().catch(go);
+    // play first, wait after: an iPhone loads nothing of a film until it's told to play
+    const on = await Promise.race([film.play().then(() => true, () => false), new Promise((ok) => setTimeout(ok, 1200, false))]);
+    if (entering !== sh) return;
+    if (!on) { go(); return; } // a slow line: straight in
+    walk.style.opacity = '';
     walk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' });
     const probe = Object.assign(document.createElement('div'), { style: 'position:absolute;overflow:scroll;width:50px;visibility:hidden' });
     document.body.append(probe);

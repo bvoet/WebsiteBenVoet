@@ -582,6 +582,7 @@ body:has(.site-bar .tbar) {
 /* Narrow screens: the bar scrolls with the page; under the mark and the
    menu come the tool's name, large, and its controls. */
 @media (max-width: 760px) {
+  .tbar__label { color: var(--ink); } /* here it lies on the room itself */
   /* It scrolls away here, so nothing passes under it: no material, the title sits on the
      ground like a large title. */
   .site-bar:has(.tbar) {
