@@ -9,7 +9,7 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createStreetGL, STILL } from './street-gl.js?v=20261226k';
+import { createStreetGL, STILL } from './street-gl.js?v=20261226p';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -22,14 +22,14 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 if (street) start();
 
 async function start() {
-  const data = await fetch('images/street/street.json?v=20261226d').then((r) => r.json());
+  const data = await fetch('images/street/street.json?v=20261226n').then((r) => r.json());
   const pan = $('.street__pan', street);
   const world = $('.street__world', street);
   const card = $('#card');
   const inside = $('.street__in', street);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const pic = (name, v = 'd') => `images/street/${name}?v=20261226${v}`;
+  const pic = (name, v = 'n') => `images/street/${name}?v=20261226${v}`;
 
   // ── Size: the picture covers the screen; on a narrow one you swipe along it ──
   let s = 1;
@@ -122,7 +122,7 @@ async function start() {
     card.classList.toggle('is-on', !!sh);
     wake();
   };
-  const ahead = (sh) => { if (!sh.inside) { sh.inside = new Image(); sh.inside.src = pic(`in-${sh.id}.webp`); } };
+  const ahead = (sh) => { if (!sh.inside) { sh.inside = new Image(); sh.inside.src = pic(`in-${sh.id}.webp`, 'd'); } };
   let touchPick = false;
   for (const sh of shops) {
     const a = sh.el;
@@ -417,8 +417,8 @@ async function start() {
   const px = (x, y, z) => { const [dx, dy] = shift(z); return [(W / 2 + (x / z) * data.foc + dx) / W, (data.hor - ((y - data.eye) / z) * data.foc + dy) / H]; };
   let who = 0;
   const spawn = () => {
-    who = (who + 1 + Math.floor(Math.random() * 3)) % 4; // never the same one twice running
-    if (shower > 0.2) who |= 1; // the two with an umbrella
+    who = (who + 1 + Math.floor(Math.random() * 5)) % 6; // never the same one twice running
+    if (shower > 0.2) who |= 1; // the three with an umbrella
     const dir = Math.random() < 0.5 ? 1 : -1;
     const z = 11.3 + Math.random() * 0.9;
     const end = 5.6;
@@ -428,16 +428,18 @@ async function start() {
     const out = [];
     for (const p of people) {
       p.x += p.dir * p.v * dt;
-      p.ph += (p.v * dt) / 1.42; // a stride
-      const f = Math.floor(p.ph * 8) % 8;
+      p.ph += (p.v * dt) / 1.32; // a stride
+      const f = p.who * 24 + (Math.floor(p.ph * 24) % 24);
+      const [col, row] = [f % 18, Math.floor(f / 18)];
       const a = clamp((p.end - Math.abs(p.x)) / 0.7);
-      const hw = (144 / 1400) * 6;
-      const [x0, y0] = px(p.x - hw, 0.02 + 2.24, p.z);
-      const [x1, y1] = px(p.x + hw, 0.02 - 0.02, p.z);
-      const src = [f / 8 + 0.001, p.who / 4 + 0.001, (f + 1) / 8 - 0.001, (p.who + 1) / 4 - 0.001];
+      const hw = (192 / 1680) * 6; // the camera of tools/street/scene.py
+      const [x0, y0] = px(p.x + p.dir * 0.07 - hw, 2.12, p.z);
+      const [x1, y1] = px(p.x + p.dir * 0.07 + hw, -0.08, p.z);
+      const ground = px(p.x, 0.02, p.z)[1];
+      const src = [(col + 0.01) / 18, (row + 0.01) / 8, (col + 0.99) / 18, (row + 0.99) / 8];
       if (p.dir < 0) [src[0], src[2]] = [src[2], src[0]];
       const base = { im: sheet, z: p.z, lit: 1.25 };
-      out.push({ ...base, z: 1, box: [x0, y1 + (y1 - y0) * 0.9, x1, y1 - 0.004], src, a: a * 0.26, wob: 0.0022 }); // on the wet road
+      out.push({ ...base, z: 1, box: [x0, ground + (ground - y0) * 0.9, x1, ground - (y1 - ground)], src, a: a * 0.26, wob: 0.0022 }); // on the wet road
       out.push({ ...base, box: [x0, y0, x1, y1], src, a });
     }
     for (let k = people.length - 1; k >= 0; k--) if (people[k].x * people[k].dir > people[k].end) people.splice(k, 1);
@@ -681,6 +683,10 @@ async function start() {
     m.fillRect(0, 0, c.width, c.height);
     m.scale(0.25, 0.25);
     const put = (x0, y0, x1, y1, most, who, stands) => {
+      if (stands === true) { // soft at the sides too, or their outline tears off
+        for (let x = x0 - 12; x < x1 + 12; x += 4) put(x, y0, x + 4, y1, most * clamp(Math.min(x - x0 + 14, x1 + 10 - x) / 12), who, 1);
+        return;
+      }
       const f = m.createLinearGradient(0, y0, 0, y1);
       const at = (k) => `rgb(${stands ? 0 : most * k} ${who} ${stands ? most * k : 0})`;
       f.addColorStop(0, at(0));
@@ -688,10 +694,11 @@ async function start() {
       if (!stands) f.addColorStop(0.82, at(0.9));
       f.addColorStop(1, at(0));
       m.fillStyle = f;
-      m.fillRect(x0, y0, x1 - x0, y1 - y0);
+      const [l, u, r, b] = [x0, y0, x1, y1].map((v) => Math.round(v / 4) * 4); // whole pixels: a blended number is somebody else's
+      m.fillRect(l, u, r - l, b - u);
     };
     [[748, 600, 790, 668, 230], [811, 600, 853, 668, 230], [1086, 612, 1246, 676, 130], [1066, 612, 1110, 704, 250], [514, 604, 730, 634, 110]].forEach((q, i) => put(...q, 20 + i * 37));
-    [[560, 650, 612, 700], [628, 650, 660, 700], [462, 650, 488, 700], [950, 650, 1048, 705], [1050, 655, 1076, 705], [764, 650, 805, 752], [805, 658, 836, 752], [1110, 686, 1136, 740], [84, 755, 172, 818], [1462, 762, 1532, 822], [488, 640, 496, 641]].forEach((q, i) => put(...q, 255, 14 + i * 22, true));
+    [[564, 650, 611, 715], [633, 656, 684, 712], [441, 650, 487, 715], [930, 648, 1009, 720], [1010, 646, 1085, 720], [768, 650, 802, 752], [803, 656, 830, 752], [1110, 686, 1136, 740], [84, 755, 172, 818], [1462, 762, 1532, 822], [488, 640, 496, 641]].forEach((q, i) => put(...q, 255, 14 + i * 22, true));
     return c;
   };
   const w = new Float32Array(10);
@@ -703,7 +710,7 @@ async function start() {
 
   // The lights go on as they arrive: the sky, the street, then shop by shop.
   const load = async () => {
-    const [a, d] = await Promise.all([bitmap('light-0.avif'), bitmap('depth.png', 'j')]);
+    const [a, d] = await Promise.all([bitmap('light-0.avif'), bitmap('depth.png')]);
     gl.setDepth(d);
     gl.setLight(0, a);
     if (!reduce) gl.setSway(swaying());
@@ -716,6 +723,7 @@ async function start() {
     const t0 = performance.now();
     await Promise.all(order.map(async (sh, k) => { await light(sh.i); sh.at = Math.max(performance.now(), t0 + k * 130); wake(); }));
     if (reduce) return;
+    gl?.setWindows(await bitmap('windows.webp'));
     sheet = gl?.image(await bitmap('people.webp'));
     carriage = gl?.image(await bitmap('train.webp'));
     paint = gl?.image(await bitmap('taxi.webp'));

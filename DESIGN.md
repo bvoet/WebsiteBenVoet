@@ -92,6 +92,11 @@ logo, a pixel-art street, a gradient sky.
   pointer, showers come over, signs run, lanterns and wires give in the wind, crows scatter, a
   taxi and a bicycle pass close by. One big thing at a time in front, small things all over
   behind, each at its own pace. None of it with reduced motion.
+- **A page switch is one movement** (Dec 26 2026): the next tool is pushed in over this one, a
+  shop door grows evenly until you're inside, and the page is already built when you click.
+  Nothing else moves along with it, and the page doesn't make an entrance of its own after it.
+- **People are people**: right proportions, a real gait, clothes that fold, a face. Nobody is
+  built from balls and tubes, and a shadow behind a curtain is the outline of a whole body.
 - **Motion answers the visitor, and the site has more of it since Dec 19 2026 (Ben asked for
   more, and more drastic).** Landing: a shop you point at lights up and
   something of it moves, the wires ring, the record can be thrown, and a click walks you in
@@ -104,9 +109,7 @@ logo, a pixel-art street, a gradient sky.
   album's sleeve (same-page view transition), chord diagrams pop in, the tuner's note jumps when
   it locks in tune, Kana's chart comes in as
   a wave, and on Collection the records fly in from the right on load,
-  the artists' shelves come in as you reach them, the year blocks fall into their piles and the gear rises in. A third round (Dec 20): between two tool pages the old page
-  slides out sideways in the bar's order
-  (`js/site.js`); footer links draw
+  the artists' shelves come in as you reach them, the year blocks fall into their piles and the gear rises in. A third round (Dec 20): footer links draw
   their underline; Synth Lab's knobs turn to a loaded preset, the playing step lifts, the
   display flickers on and Panic shakes; a songbook track title flies into the sheet, chord
   names roll on transpose and segmented controls get a sliding thumb; the tuner's strings
@@ -118,8 +121,7 @@ logo, a pixel-art street, a gradient sky.
   jumps as it's plucked; a stretched wave springs back when you let go. The record covers fly out of
   Collection's flow into one wall sorted by colour, and fold back around the one you pick. Dec 23: a strummed chord diagram's strings swing from the finger to the bridge,
   a bent string springs back, and a well-written kana gets a seal. A fifth
-  round (also Dec 23): one tool's strings become the next one's (the neck, the
-  tuner's strings, the scope's wave, a chord diagram's); Kana's chart bends stroke by stroke into the
+  round (also Dec 23): Kana's chart bends stroke by stroke into the
   other script; a songbook album is a gatefold sleeve that opens in 3D (downwards on a phone)
   and folds shut; Synth Lab's rack is a heavy block that turns a quarter to
   the next synth; Tone Match's cable runs from the guitar through the blocks to the speaker and

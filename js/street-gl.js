@@ -26,7 +26,7 @@ vec2 look(vec2 p) {
 
 const SCENE = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; ${LOOK}
-uniform sampler2D l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, sway;
+uniform sampler2D l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, sway, win;
 uniform vec4 beam[3]; uniform vec3 glow[3]; uniform float gust;
 uniform float w[10]; uniform float t, rain; uniform vec4 geo; // focal, horizon, eye, 0
 uniform vec4 drop[8]; uniform vec4 mv; uniform float amp; uniform int mode;
@@ -37,9 +37,10 @@ vec2 ring(vec2 p, vec2 c, float age, float size) {
 }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
 bool in4(vec2 p, vec4 r) { return p.x > r.x && p.y > r.y && p.x < r.z && p.y < r.w; }
-float body(vec2 p, vec2 at) { // somebody behind a curtain
-  vec2 d = p - at; float h = length(d * vec2(1., .86)) - 7.5, b = length(vec2(d.x, max(0., 22. - d.y))) - 13.; b = d.y > 22. ? abs(d.x) - 13. : b;
-  return smoothstep(2.5, -2.5, min(h, b));
+float body(vec2 p, float x, float way, float row, float ph) { // somebody behind a curtain: 1 m by 1.5 out of windows.webp, 16 frames a row
+  vec2 q = vec2((p.x - x) * way / 70. + .5, (p.y - 378.) / 105.); if (min(q.x, q.y) < .02 || max(q.x, q.y) > .98) return 0.;
+  float f = fract(ph) * 16., k = floor(f); vec2 s = vec2(1. / 16., 1. / 3.);
+  return mix(texture(win, (q + vec2(k, row)) * s).r, texture(win, (q + vec2(mod(k + 1., 16.), row)) * s).r, f - k);
 }
 float signs(vec2 p) {
   if (in4(p, vec4(465, 120, 522, 312))) { float f = (p.y - 121.) / 190., b = fract(t / 9.); return b < .13 ? (sin(t * 15.) > 0. ? 1.5 : .35) : .5 + .95 * smoothstep(.2, 1., .5 + .5 * cos(6.283 * (f * 1.4 - t * .8))); } // pachinko: light runs down it
@@ -47,16 +48,16 @@ float signs(vec2 p) {
   if (in4(p, vec4(1270, 50, 1353, 226))) { float k = floor((p.y - 56.) / 41.), c = floor(mod(t * 2.2, 8.)); return c == k || c > 5. ? 1.45 : .62; } // karaoke
   if (in4(p, vec4(150, 33, 232, 185))) { float b = hash(vec2(floor(t / 4.), 3.)); return b > .55 && fract(t / 4.) < .14 ? .35 + .65 * step(.5, hash(vec2(floor(t * 16.), 7.))) : 1.; } // a tube on its way out
   if (in4(p, vec4(294, 23, 480, 64)) || in4(p, vec4(1152, 10, 1246, 55))) { float k = floor(p.x / 26.5); return hash(vec2(k, floor(t / 11. + hash(vec2(k, 5.))))) > .4 ? 1.15 : .16; } // offices going home
-  if (in4(p, vec4(977, 379, 1049, 466))) { float a = t * 3.1; return 1. - .88 * max(body(p, vec2(997. + 5. * sin(a * .5), 415. - 5. * abs(sin(a)))), body(p, vec2(1028. - 5. * sin(a * .5 + .6), 420. - 5. * abs(sin(a + .5))))); } // dancing over the live house
-  if (in4(p, vec4(554, 378, 628, 469))) { float a = mod(t * .05, 2.); a = a > 1. ? 2. - a : a; return 1. - .85 * body(p, vec2(mix(515., 668., a), 412. + sin(t * 4.) * 1.2)); } // and somebody on the phone, up and down
+  if (in4(p, vec4(977, 379, 1049, 466))) return 1. - .88 * max(body(p, 996., 1., 0., t * .92), body(p, 1031., 1., 1., t * .92)); // dancing over the live house
+  if (in4(p, vec4(554, 378, 628, 469))) { float a = mod(t / 6.5, 2.), way = a > 1. ? -1. : 1.; a = fract(a); return 1. - .85 * body(p, way > 0. ? mix(500., 685., a) : mix(685., 500., a), way, 2., a * 2.03); } // and somebody on the phone, up and down
   if (in4(p, vec4(1314, 672, 1360, 762)) || in4(p, vec4(239, 672, 288, 762))) return .85 + .5 * smoothstep(.75, 1., sin((p.x * .7 + p.y) * .045 - t * 2.6)); // the drinks machines
   return 1.;
 }
 void main() {
   vec2 u = look(uv), px = u * vec2(1600., 900.);
   float d0 = texture(dep, u).r, z = 4. / max(d0, .004);
-  vec4 sw = texture(sway, u); // r: hangs in the wind, g: which one it is, b: somebody standing
-  if (sw.r + sw.b > .01) { float a = sw.g * 40.; u.x += (sw.r * 5.5 * gust * (sin(t * 1.9 + a) + .5 * sin(t * 3.1 + a * 2.)) + sw.b * 2.6 * (sin(t * .8 + a) + .6 * sin(t * 1.37 + a * 3.))) / 1600.; }
+  vec4 sw = texture(sway, u); sw.g = texelFetch(sway, ivec2(clamp(u, 0., .9999) * vec2(textureSize(sway, 0))), 0).g; // r: hangs in the wind, g: which one it is, b: somebody standing
+  if (sw.r + sw.b > .01) { float a = sw.g * 40.; u.x += (sw.r * 5.5 * gust * (sin(t * 1.9 + a) + .5 * sin(t * 3.1 + a * 2.)) + sw.b * 1.8 * (sin(t * .8 + a) + .6 * sin(t * 1.37 + a * 3.))) / 1600.; }
   float y = geo.z - (px.y - geo.y) / geo.x * z;
   if (y < .07 && px.y > geo.y + 60. && z < 14.) { // the wet road
     vec2 g = vec2((px.x - 800.) / geo.x * z, z), n = vec2(0.);
@@ -146,7 +147,7 @@ void main() {
 
 export function createStreetGL(canvas, geo) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
-  if (!gl || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 12) return null;
+  if (!gl || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 13) return null;
   const fine = gl.getExtension('EXT_color_buffer_float'); // else a dark sky shows its steps
   const W = canvas.width;
   const H = canvas.height;
@@ -194,6 +195,7 @@ export function createStreetGL(canvas, geo) {
   const lights = Array(10).fill(dark);
   let depth = dark;
   let sway = dark;
+  let win = dark;
   const full = target(W, H);
   const small = [target(W / 4, H / 4), target(W / 4, H / 4)];
   const wide = [target(W / 8, H / 8), target(W / 8, H / 8)];
@@ -223,6 +225,7 @@ export function createStreetGL(canvas, geo) {
   return {
     setLight(i, src) { lights[i] = texture(0, 0, src); },
     setDepth(src) { depth = texture(0, 0, src, true); },
+    setWindows(src) { win = texture(0, 0, src); },
     setSway(src) { sway = texture(0, 0, src); },
     image: (src) => texture(0, 0, src),
     lost: () => gl.isContextLost(),
@@ -234,6 +237,7 @@ export function createStreetGL(canvas, geo) {
       lights.forEach((tex, i) => bind(i, tex, scene, `l${i}`));
       bind(10, depth, scene, 'dep');
       bind(11, sway, scene, 'sway');
+      bind(12, win, scene, 'win');
       gl.uniform2fv(scene.u('cam'), s.cam);
       gl.uniform1f(scene.u('gust'), s.gust);
       gl.uniform4fv(scene.u('beam'), s.beams);

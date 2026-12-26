@@ -1,5 +1,5 @@
 // A small path tracer for the landing page's street (scene.py writes the scene, render.py runs both).
-// Quads and round cones, textured lights, wet ground, thin glass. Every light belongs to a group
+// Quads and round cones, people (figure.py), textured lights, wet ground, thin glass. Every light belongs to a group
 // (0 the sky, 1-8 the shops, 9 the street) and every group is kept in its own image, so the page
 // can turn a shop's light up and the walls and the wet road around it answer.
 //   g++ -O3 -march=native -ffast-math -std=c++17 trace.cpp -o trace && ./trace scene.txt outdir
@@ -41,7 +41,13 @@ struct Mat { int type = 0; V col{.5f}; F rough = .3f; F emis = 0; int group = 0,
 // type: 0 matt, 1 metal, 2 coated (matt under a clear, maybe wet, skin), 3 thin glass
 struct Quad { V o, u, v, n, du, dv; int m; F area; };
 struct Cone { V a, b; F ra, rb; int m; };
-struct Ref { V lo, hi, c; int id; }; // id >= 0 quad, else ~cone
+struct Ref { V lo, hi, c; int id; }; // id >= 0 quad (from BODY on a body), else ~cone
+// A body: groups of one material, each a soft union of round cones (flattened along n), wrinkled
+// along its cloth and cut off by a plane. Found by walking along the ray by its distance.
+struct Part { V a, b, n; F ra, rb, f; };
+struct Group { int m; F k, amp, fx, fy; V cn; F cc; bool cut = false; vector<Part> p; V lo, hi; };
+struct Body { vector<Group> g; V lo, hi, up; };
+const int BODY = 1 << 28; vector<Body> bodies;
 struct Node { V lo, hi; int l, n; };
 vector<Tex> texs; vector<Mat> mats; vector<Quad> quads; vector<Cone> cones; vector<Ref> refs; vector<Node> nodes;
 vector<int> lights; vector<F> lcdf; vector<F> lpdf;
@@ -80,6 +86,31 @@ static inline bool hitCone(const Cone &c, V ro, V rd, F tmax, F &t) { // after I
   t = INF; if (h1 > 0) t = -m3 - sqrtf(h1); if (h2 > 0) { F s = -m6 - sqrtf(h2); if (s < t) t = s; }
   return t > 1e-4f && t < tmax;
 }
+static inline F sdPart(const Part &c, V p) { // round cone, after Inigo Quilez
+  F sq = 1; if (c.f != 1) { V m = (c.a + c.b) * .5f; F h = dot(p - m, c.n); p = p + c.n * (h / c.f - h); sq = min(1.f, c.f); }
+  V ba = c.b - c.a, pa = p - c.a; F l2 = dot(ba, ba), rr = c.ra - c.rb, a2 = l2 - rr * rr; if (a2 <= 0) return (len(c.ra > c.rb ? pa : p - c.b) - max(c.ra, c.rb)) * sq;
+  F il2 = 1 / l2, y = dot(pa, ba), z = y - l2; V q = pa * l2 - ba * y; F x2 = dot(q, q), y2 = y * y * l2, z2 = z * z * l2, k = (rr > 0 ? 1 : rr < 0 ? -1 : 0) * rr * rr * x2;
+  if ((z > 0 ? 1 : -1) * a2 * z2 > k) return (sqrtf(x2 + z2) * il2 - c.rb) * sq;
+  if ((y > 0 ? 1 : -1) * a2 * y2 < k) return (sqrtf(x2 + y2) * il2 - c.ra) * sq;
+  return ((sqrtf(x2 * a2 * il2) + y * rr) * il2 - c.ra) * sq;
+}
+static F noise(V p);
+static F sdBody(const Body &b, V p, int &gi) {
+  F best = INF; gi = 0;
+  for (int i = 0; i < (int)b.g.size(); i++) { const Group &g = b.g[i];
+    V o = vmax(vmax(g.lo - p, p - g.hi), V(0)); F far = dot(o, o); if (best < INF && best > 0 && far > best * best) continue; if (far > .01f) { F d = sqrtf(far) + .005f; if (d < best) best = d, gi = i; continue; }
+    F d = INF; for (const Part &c : g.p) { F e = sdPart(c, p); if (d == INF) d = e; else { F h = max(g.k - fabsf(d - e), 0.f) / g.k; d = min(d, e) - h * h * g.k * .25f; } }
+    if (g.cut) d = max(d, dot(p, g.cn) - g.cc);
+    if (g.amp > 0 && d < .04f) { V q(p.x * g.fx, p.y * g.fy, p.z * g.fx); F n = noise(q + V(noise(q * .6f + V(9, 2, 5)) * 1.6f)); d += (fabsf(n - .5f) * 2 - .5f) * g.amp; }
+    if (d < best) best = d, gi = i; }
+  return best;
+}
+static bool hitBody(const Body &b, V o, V d, F t0, F tmax, F &t, int &gi) {
+  t = max(t0, 1e-4f);
+  for (int i = 0; i < 110 && t < tmax; i++) { V p = o + d * t; F s = sdBody(b, p, gi); if (s < 2.5e-4f) return true; t += max(s * .62f, 2e-4f); V q = o + d * t; if ((d.x > 0 ? q.x > b.hi.x : q.x < b.lo.x) || (d.y > 0 ? q.y > b.hi.y : q.y < b.lo.y) || (d.z > 0 ? q.z > b.hi.z : q.z < b.lo.z)) return false; }
+  return false;
+}
+static V bodyN(const Body &b, V p) { const F e = 7e-4f; int g; V a(1, -1, -1), c(-1, -1, 1), h(-1, 1, -1), q(1, 1, 1); return norm(a * sdBody(b, p + a * e, g) + c * sdBody(b, p + c * e, g) + h * sdBody(b, p + h * e, g) + q * sdBody(b, p + q * e, g)); }
 static bool cut(const Quad &q, F u, F v) { const Mat &m = mats[q.m]; if (m.tex < 0) return false; V c; F a; texel(m, u, v, c, a); return a < .5f; }
 
 static void build(int ni, int b, int e) {
@@ -106,7 +137,7 @@ static Hit trace(V o, V d, F tmax, bool shadow) {
   Hit h; h.t = tmax; auto iv = [](F a) { return 1 / (fabsf(a) < 1e-9f ? 1e-9f : a); }; V inv(iv(d.x), iv(d.y), iv(d.z)); int st[64], sp = 0; st[sp++] = 0;
   while (sp) {
     const Node &n = nodes[st[--sp]]; if (box(n, o, inv, h.t) == INF) continue;
-    if (n.n) { for (int i = n.l; i < n.l + n.n; i++) { int id = refs[i].id; F t, u = 0, v = 0; if (id >= 0) { if (!hitQuad(quads[id], o, d, h.t, t, u, v)) continue; if (shadow && mats[quads[id].m].type == 3) continue; if (cut(quads[id], u, v)) continue; } else if (!hitCone(cones[~id], o, d, h.t, t)) continue; h.t = t; h.id = id; h.u = u; h.v = v; h.ok = true; if (shadow) return h; } }
+    if (n.n) { for (int i = n.l; i < n.l + n.n; i++) { int id = refs[i].id; F t, u = 0, v = 0; if (id >= BODY) { const Body &b = bodies[id - BODY]; Node bx; bx.lo = b.lo; bx.hi = b.hi; F t0 = box(bx, o, inv, h.t); int gi; if (t0 == INF || !hitBody(b, o, d, t0, h.t, t, gi)) continue; u = gi; } else if (id >= 0) { if (!hitQuad(quads[id], o, d, h.t, t, u, v)) continue; if (shadow && mats[quads[id].m].type == 3) continue; if (cut(quads[id], u, v)) continue; } else if (!hitCone(cones[~id], o, d, h.t, t)) continue; h.t = t; h.id = id; h.u = u; h.v = v; h.ok = true; if (shadow) return h; } }
     else { F a = box(nodes[n.l], o, inv, h.t), b = box(nodes[n.l + 1], o, inv, h.t); if (a < b) { if (b < INF) st[sp++] = n.l + 1; st[sp++] = n.l; } else { if (a < INF) st[sp++] = n.l; if (b < INF) st[sp++] = n.l + 1; } }
   }
   return h;
@@ -140,9 +171,9 @@ static void shade(V o, V d, Rng &r, V *out, V *emi, Aux &ax, F &aw) {
     Hit h = trace(o, d, INF, false);
     if (!h.ok) { V s = sky(d); if (first) { if (!nosky) emi[0] += thr * s; ax.cov -= 1; ax.alb += V(1); ax.n += d * -1.f; ax.z += 200; aw += 1; } else out[0] += thr * s; return; }
     V p = o + d * h.t, n; const Mat *m; V col; F u = h.u, v = h.v;
-    if (h.id >= 0) { const Quad &q = quads[h.id]; m = &mats[q.m]; n = q.n; } else { const Cone &c = cones[~h.id]; m = &mats[c.m]; V ba = c.b - c.a; F y = min(1.f, max(0.f, dot(p - c.a, ba) / max(1e-9f, dot(ba, ba)))); n = norm(p - (c.a + ba * y)); }
+    if (h.id >= BODY) { const Body &b = bodies[h.id - BODY]; m = &mats[b.g[(int)h.u].m]; n = bodyN(b, p); if (dot(n, d) > 0) n = norm(n - d * (dot(n, d) * 1.02f)); } else if (h.id >= 0) { const Quad &q = quads[h.id]; m = &mats[q.m]; n = q.n; } else { const Cone &c = cones[~h.id]; m = &mats[c.m]; V ba = c.b - c.a; F y = min(1.f, max(0.f, dot(p - c.a, ba) / max(1e-9f, dot(ba, ba)))); n = norm(p - (c.a + ba * y)); }
     bool front = dot(n, d) < 0; if (!front) n = n * -1.f;
-    col = m->col; V tc(1); if (m->tex >= 0 && h.id >= 0) { F a; texel(*m, u, v, tc, a); }
+    col = m->col; V tc(1); if (m->tex >= 0 && h.id >= 0 && h.id < BODY) { F a; texel(*m, u, v, tc, a); }
     if (m->emis > 0 && (front || h.id < 0)) {
       V e = col * tc * m->emis;
       if (first) emi[m->group] += thr * e; else if (spec || h.id < 0) { V c = thr * e; F l = lum(c); if (l > 6) c = c * (6 / l); out[m->group] += c; }
@@ -187,7 +218,12 @@ int main(int ac, char **av) {
     else if (k == "tex") { string f; int w, h; s >> w >> h; getline(s, f); f = f.substr(1); Tex t{w, h, vector<uint8_t>(w * h * 4)}; FILE *q = fopen(f.c_str(), "rb"); if (!q || fread(t.d.data(), 1, t.d.size(), q) != t.d.size()) { cerr << "texture " << f << endl; return 1; } fclose(q); texs.push_back(move(t)); }
     else if (k == "mat") { Mat m; s >> m.type >> m.col.x >> m.col.y >> m.col.z >> m.rough >> m.emis >> m.group >> m.tex >> m.noise >> m.nscale; mats.push_back(m); }
     else if (k == "q") { Quad q; s >> q.m >> q.o.x >> q.o.y >> q.o.z >> q.u.x >> q.u.y >> q.u.z >> q.v.x >> q.v.y >> q.v.z; V c = cross(q.u, q.v); q.area = len(c); if (q.area < 1e-9f) continue; q.n = c * (1 / q.area); q.n = q.n * -1.f; V w = c * (1 / dot(c, c)); q.du = cross(q.v, w); q.dv = cross(w, q.u); quads.push_back(q); }
-    else if (k == "c") { Cone c; s >> c.m >> c.a.x >> c.a.y >> c.a.z >> c.ra >> c.b.x >> c.b.y >> c.b.z >> c.rb; cones.push_back(c); } }
+    else if (k == "c") { Cone c; s >> c.m >> c.a.x >> c.a.y >> c.a.z >> c.ra >> c.b.x >> c.b.y >> c.b.z >> c.rb; cones.push_back(c); }
+    else if (k == "b") bodies.push_back({});
+    else if (k == "g") { Group g; int c; s >> g.m >> g.k >> g.amp >> g.fx >> g.fy >> c; if (c) { g.cut = true; s >> g.cn.x >> g.cn.y >> g.cn.z >> g.cc; } g.lo = V(INF); g.hi = V(-INF); bodies.back().g.push_back(g); }
+    else if (k == "p") { Part c; s >> c.a.x >> c.a.y >> c.a.z >> c.ra >> c.b.x >> c.b.y >> c.b.z >> c.rb >> c.n.x >> c.n.y >> c.n.z >> c.f; Group &g = bodies.back().g.back(); F q = max(1.f, c.f) * max(c.ra, c.rb) + .03f; g.lo = vmin(g.lo, vmin(c.a, c.b) - V(q)); g.hi = vmax(g.hi, vmax(c.a, c.b) + V(q)); g.p.push_back(c); } }
+  for (Body &b : bodies) { b.lo = V(INF); b.hi = V(-INF); for (Group &g : b.g) b.lo = vmin(b.lo, g.lo), b.hi = vmax(b.hi, g.hi); }
+  for (int i = 0; i < (int)bodies.size(); i++) refs.push_back({bodies[i].lo, bodies[i].hi, (bodies[i].lo + bodies[i].hi) * .5f, BODY + i});
   if (ac > 3) SPP = atoi(av[3]);
   for (int i = 0; i < (int)quads.size(); i++) { Quad &q = quads[i]; V a = q.o, b = q.o + q.u, c = q.o + q.v, e = b + q.v, lo = vmin(vmin(a, b), vmin(c, e)) - V(1e-4f), hi = vmax(vmax(a, b), vmax(c, e)) + V(1e-4f); refs.push_back({lo, hi, (lo + hi) * .5f, i}); if (mats[q.m].emis > 0) lights.push_back(i); }
   for (int i = 0; i < (int)cones.size(); i++) { Cone &c = cones[i]; V lo = vmin(c.a - V(c.ra), c.b - V(c.rb)), hi = vmax(c.a + V(c.ra), c.b + V(c.rb)); refs.push_back({lo, hi, (lo + hi) * .5f, ~i}); }

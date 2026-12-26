@@ -2,6 +2,8 @@
 import random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
+import figure
+
 F = 'C:/Windows/Fonts/'
 GO, GM = F + 'YuGothB.ttc', F + 'YuGothM.ttc'
 MS = F + 'msgothic.ttc'
@@ -179,10 +181,9 @@ def curtain(w, h, kind, seed):
     if style == 'lace':
         im = Image.blend(im, new(w, h, base, 90).resize(im.size), .6)
     if rnd.random() < .22:  # somebody home
-        d = ImageDraw.Draw(im)
-        x = rnd.uniform(W * .25, W * .7)
-        d.ellipse((x - H * .07, H * .3, x + H * .07, H * .46), fill=(30, 20, 22))
-        d.rounded_rectangle((x - H * .15, H * .46, x + H * .15, H * 1.1), H * .08, fill=(30, 20, 22))
+        look = dict(top=0, legs=0, fem=rnd.random() < .5, style=rnd.choice(['short', 'bob', 'bun']), hem=.84)
+        who = figure.shadow(W, H, look, figure.standing(rnd.choice(['read', 'drink', 'phone'])), rnd.uniform(-.6, .6), 90, rnd.uniform(.28, .68), .62)
+        im.paste((30, 20, 22), (0, 0), who)
     return im.filter(ImageFilter.GaussianBlur(3))
 
 

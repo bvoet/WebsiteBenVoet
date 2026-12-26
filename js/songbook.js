@@ -1311,8 +1311,7 @@ function fingering(name, orig, delta) {
 }
 
 // The song's open strings, or null when its tuning isn't six readable notes.
-// A chord out of the book, large beside its title, to strum. From the landing page the six
-// strings come down into it (js/six.js).
+// A chord out of the book, large beside its title, to strum.
 function drawEmblem({ name, frets }) {
   const box = document.getElementById('book-chord');
   box.innerHTML = diagramSVG(frets);

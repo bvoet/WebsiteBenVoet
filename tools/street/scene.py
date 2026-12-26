@@ -5,6 +5,7 @@ import random
 import sys
 from pathlib import Path
 
+import figure as F
 import textures as T
 
 OUT = Path(sys.argv[1])
@@ -44,6 +45,10 @@ def quad(m, o, u, v):
 
 def cone(m, a, ra, b, rb):
     prims.append((CLUTTER[0], 'c %d ' % m + ' '.join('%.4f' % c for c in (*a, ra, *b, rb))))
+
+
+def put(line):
+    prims.append((CLUTTER[0], line))
 
 
 def clutter(f):
@@ -171,21 +176,19 @@ def pipes(fr, a, y0, y1, n=2):
 
 
 @clutter
-def person(fr, a, d, y=0, coat=(40, 60, 110), legs=(34, 34, 42), hair=(18, 14, 14), turn=0, h=1.68, arms=.2, seated=False):
-    s = h / 1.7
-    mc, ml, mh, ms, mk = (mat(rgb(*coat)), mat(rgb(*legs)), mat(rgb(*hair)), mat(rgb(224, 172, 138)), black)
-    P = lambda x, yy, z=0: (a + (x * math.cos(turn) + z * math.sin(turn)) * s, y + yy * s, d + (z * math.cos(turn) - x * math.sin(turn)) * s)
-    for q in (-1, 1):
-        fr.c(ml, P(.085 * q, .84), .095 * s, P(.1 * q, .46, -.02), .07 * s)
-        fr.c(ml, P(.1 * q, .46, -.02), .068 * s, P(.105 * q, .09), .048 * s)
-        fr.c(mk, P(.105 * q, .05, .03), .048 * s, P(.115 * q, .04, -.13), .04 * s)
-        fr.c(mc, P(.2 * q, 1.36), .062 * s, P(.27 * q, 1.08, -.03), .05 * s)
-        fr.c(mc, P(.27 * q, 1.08, -.03), .048 * s, P((.27 - arms) * q, .93 + arms * .6, -.24), .036 * s)
-        fr.c(ms, P((.27 - arms) * q, .93 + arms * .6, -.25), .037 * s, P((.25 - arms) * q, .92 + arms * .6, -.3), .03 * s)
-        fr.c(mc, P(.06 * q, 1.33), .13 * s, P(.05 * q, .92), .125 * s)
-    fr.c(ms, P(0, 1.4), .05 * s, P(0, 1.5), .05 * s)
-    fr.c(ms, P(0, 1.54, -.015), .088 * s, P(0, 1.6, -.01), .098 * s)
-    fr.c(mh, P(0, 1.6, .03), .103 * s, P(0, 1.64, .012), .1 * s)
+def person(fr, a, d, y=0, coat=(40, 60, 110), legs=(34, 34, 42), hair=(18, 14, 14), turn=0, h=1.68, pose='hang', **look):
+    """Somebody standing on a frontage, facing the street until turned."""
+    s, c, q = h / 1.7, math.cos(turn), math.sin(turn)
+    at_ = lambda x, z: (-x * q - z * c, -x * c + z * q)  # they look along -d
+
+    def T(x, yy, z):
+        u, v = at_(x, z)
+        return fr.p(a + u * s, y + yy * s, d + v * s)
+
+    def D(n):
+        u, v = at_(n[0], n[2])
+        return fr.v(u, n[1], v)
+    F.body(put, lambda col, n: mat(rgb(*col), 0, noise=n, ns=14), T, D, dict(top=coat, legs=legs, hair=hair, **look), F.standing(pose, look.get('side', 1)), s)
 
 
 def shopfront(fr, w, hh, depth, g, col, power, back, side_l=None, side_r=None, floor=None, stall=.0, door=None, panes=3, ceil=None):
@@ -370,7 +373,7 @@ for k in range(9):  # watches, and tuning forks standing up
     a = .4 + k * .13
     t.c(mat(rgb(220, 180, 90), 1, .2), (a, .98, .7), .028, (a, 1.0, .7), .028)
     if k % 2: t.c(alu, (a, .97, .85), .008, (a, 1.06, .85), .008); t.c(alu, (a - .018, 1.06, .85), .007, (a - .018, 1.18, .85), .007); t.c(alu, (a + .018, 1.06, .85), .007, (a + .018, 1.18, .85), .007)
-person(t, 1.1, 1.45, .06, (226, 222, 214), (60, 56, 60), (150, 146, 144), turn=2.6)
+person(t, 1.1, 1.45, .06, (226, 222, 214), (60, 56, 60), (150, 146, 144), turn=2.6, pose='browse', glasses=True, hem=.62)
 lightbox(t, T.sign(tw - .1, .62, (24, 96, 60), (250, 244, 224), '調律と時計', 'TUNER', border=(250, 244, 224)), .05, 2.62, -.2, tw - .1, .62, .2, 1, 1.5)
 # its dial, out over the street where you can read it (the page draws the needle)
 dg = tex(T.dial())
@@ -396,7 +399,7 @@ lab.box(steel, .3, .06, .5, 2.3, .74, 1.0)
 for k, y in enumerate((.7, 1.02, 1.34)):  # a rack of keyboards leaning back
     kb = mat((1, 1, 1), 2, .3, tex=tex(T.keyboard(1.0, .34, k)))
     quad(kb, lab.p(2.05, y, .5 + k * .1), lab.v(1.05, 0, 0), lab.v(0, .2, .28))
-person(lab, 1.7, 1.7, .06, (210, 90, 50), (40, 44, 70), turn=2.4)
+person(lab, 1.7, 1.7, .06, (210, 90, 50), (40, 44, 70), turn=2.4, pose='browse', style='fringe')
 lightbox(lab, T.neon(lw - .1, .66, 'シンセ研究所', (90, 255, 220), 'SYNTH LAB', (255, 120, 60)), .05, 2.62, -.18, lw - .1, .66, .18, 2, 2.4)
 
 
@@ -429,7 +432,7 @@ for a, y, w, h, cab, sd in ((.3, .06, .95, .85, True, 1), (.3, .91, .95, .5, Fal
     dd = .5 if a < 1 or a > 2 else .9
     tone.box(black, a, y, dd, a + w, y + h, dd + .4)
     tone.face(mat((1, 1, 1), 2, .6, tex=tex(T.amp(w, h, cab, sd))), a, y, dd - .004, w, h)
-person(tone, 1.62, 1.75, .06, (60, 90, 70), (30, 30, 36), turn=-2.5)
+person(tone, 1.62, 1.75, .06, (60, 90, 70), (30, 30, 36), turn=-2.5, pose='browse')
 lightbox(tone, S(nw - .1, .66, (18, 15, 16), (250, 204, 70), 'アンプ商会', 'TONE MATCH', border=(250, 204, 70), tubes=False), .05, 2.62, -.18, nw - .1, .66, .18, 7, 3.0)
 fret, fw = at(RR, nw), 2.7
 group_wall(fret, fw, 13, 3, concrete2, T.tiles(fw, 10.25, (120, 52, 44), (52, 34, 32), .2, .06, 16, stagger=True), wn=1, balcony=.3)
@@ -441,7 +444,7 @@ for k, (c, kd) in enumerate(gs):
         fret.face(mat((1, 1, 1), 2, .15, tex=im), .22 + k * .6, 1.05 + (k % 2) * .1, .45 + (k % 2) * .5, .44, 1.22)
     else:
         fret.face(mat((1, 1, 1), 2, .15, tex=im), .4 + (k - 4) * .7, .12, 1.6, .42, 1.16)
-person(fret, 1.75, 1.2, .06, (44, 60, 120), (70, 60, 60), turn=-2.4)
+person(fret, 1.75, 1.2, .06, (44, 60, 120), (70, 60, 60), turn=-2.4, pose='pocket', style='fringe')
 lightbox(fret, S(fw - .1, .62, (250, 244, 230), (196, 34, 38), 'ギター', 'FRETBOARD', sub_col=(30, 28, 32)), .05, 2.62, -.2, fw - .1, .62, .2, 8, 1.3)
 stack(tone, nw - .3, 3.5, .46, .98, [
     (S(.98, 1.7, (206, 34, 38), (255, 246, 226), 'アンプ', None, True), 1.7, 7, 1.4),
@@ -474,7 +477,7 @@ window(sb, .35, 3.75, 2.1, 1.05, 3, 1.1, True)
 for k in range(12):
     sb.box(wood, .3 + k * .2, 3.7, -.12, .33 + k * .2, 4.85, -.09)
 kawara(sb, -.1, sw + .1, 5.35, .7, .7, 1.0)
-person(sb, 1.5, 1.5, .06, (120, 40, 40), (50, 46, 44), (200, 196, 190), turn=2.3)
+person(sb, 1.5, 1.5, .06, (120, 40, 40), (50, 46, 44), (176, 170, 164), turn=1.7, pose='read', hold='book', glasses=True)
 
 # Collection: the record shop, bins out on the pavement
 co, cw = at(A, 2.85), 2.75
@@ -488,8 +491,8 @@ awning(co, .02, cw - .02, 2.78, (206, 40, 40), (240, 234, 220))
 lightbox(co, S(cw - .12, .66, (22, 66, 150), (255, 252, 244), 'レコード', 'COLLECTION', border=(255, 252, 244), sub_col=(255, 214, 80)), .06, 2.95, -.2, cw - .12, .66, .2, 4, 1.7)
 for r in range(1):
     window(co, .3, 4.45, 1.0, 1.25, lit=True); window(co, 1.5, 4.45, 1.0, 1.25, lit=False); ac(co, 1.9, 5.95)
-person(co, .95, -1.0, .1, (190, 150, 60), (40, 50, 90), turn=math.pi + .1)
-person(co, 1.35, 1.2, .06, (50, 50, 60), (90, 70, 50), turn=-2.2)
+person(co, .95, -1.0, .1, (190, 150, 60), (52, 64, 104), turn=math.pi + .35, pose='pocket', style='fringe', shoes=(226, 222, 212))
+person(co, 1.35, 1.2, .06, (84, 92, 116), (110, 86, 62), turn=-1.5, pose='read', hold='record', fem=True, style='bob', h=1.6)
 lightbox(co, S(1.9, .55, (250, 246, 236), (200, 30, 40), '中古盤', '2F', tubes=True), .12, 6.3, -.1, 1.6, .55, .1, 9, .9)
 
 # the alley: lanterns, little bars, light at the end
@@ -519,8 +522,8 @@ STREET.box(concrete2, -1.4, 4.0, Z - .02, 1.4, 4.62, Z + .3, 'd')
 lightbox(STREET, S(1.86, .6, (176, 24, 32), (255, 240, 210), 'ゆうやけ横丁', None, border=(255, 214, 90)), -.93, 3.2, Z - .1, 1.86, .6, .12, 9, 1.5)
 for k in range(10):
     STREET.box(mat(rgb(*R.choice([(236, 120, 160), (240, 190, 60), (90, 170, 110)]))), -.95 + k * .2, 3.86, Z - .12, -.85 + k * .2, 3.96, Z - .06)
-person(STREET, -.25, Z + 3.2, 0, (40, 42, 54), (30, 30, 36), turn=math.pi)
-person(STREET, .3, Z + 3.4, 0, (150, 50, 50), (40, 36, 44), turn=math.pi, h=1.58)
+person(STREET, -.27, Z + 3.2, 0, (52, 56, 74), (44, 46, 58), turn=math.pi - .25, hem=.8, shirt=(230, 228, 222))
+person(STREET, .28, Z + 3.35, 0, (170, 62, 56), (52, 46, 58), turn=math.pi + .45, h=1.58, fem=True, style='long', skirt=.5, hem=.7, heels=True, side=-1)
 STREET.face(mat(rgb(255, 176, 110), emis=.5, group=9), -1.0, 0, Z + AL, 2, 3.4)
 
 # Concerts: the live house, stairs down to the room
@@ -533,8 +536,12 @@ lightbox(cc, T.neon(kw - .12, .86, 'ライブハウス', (255, 86, 150), 'CONCER
 NEON = (at(A, 7.6).o[0] + .06, 2.68, FRONT - .22, kw - .12, .86)
 window(cc, .25, 4.5, 1.0, 1.2, lit=False); window(cc, 1.5, 4.5, 1.0, 1.2, lit=True); ac(cc, .3, 6.2)
 lightbox(cc, S(.42, 1.1, (26, 22, 30), (255, 220, 90), '本日満員', None, True, tubes=False), .1, .35, -.75, .42, 1.1, .12, 5, 2.2)
-for k, (c, tn) in enumerate((((30, 30, 36), 0), ((170, 40, 50), .5), ((60, 80, 60), -.4), ((90, 80, 120), .2))):
-    person(cc, 2.6 - k * .42, -.45 - (k % 2) * .12, .1, c, (36, 40, 66), R.choice([(18, 14, 14), (60, 34, 20)]), turn=1.4 + tn, h=1.6 + .05 * (k % 3))
+for a_, d_, h_, tn, who in (  # waiting for the doors, in two pairs
+        (2.62, -.42, 1.72, 1.15, dict(coat=(44, 44, 52), legs=(64, 74, 108), pose='pocket', style='fringe', shoes=(226, 222, 212))),
+        (2.02, -.5, 1.6, -1.35, dict(coat=(178, 52, 58), legs=(40, 40, 50), pose='drink', hold='glass', fem=True, style='bob', skirt=.6, hose=(40, 36, 44), heels=True, side=-1)),
+        (1.5, -.42, 1.7, 1.3, dict(coat=(92, 108, 84), legs=(58, 54, 56), pose='hang', hair=(62, 38, 24), scarf=(210, 190, 150))),
+        (1.0, -.56, 1.63, -1.0, dict(coat=(112, 100, 148), legs=(70, 82, 116), pose='pocket', fem=True, style='long', side=-1))):
+    person(cc, a_, d_, .1, turn=tn, h=h_, **who)
 
 # Kana: the calligraphy school, plaster, timber, tiles
 kn, qw = at(A, 10.35), 2.85
@@ -558,7 +565,7 @@ for k in (0, 1):  # paper windows upstairs
 kawara(kn, -.1, qw + .1, 5.15, .7, .7, 1.0)
 lantern(kn, .22, 1.62, -.5, .19, .5, (255, 60, 30), 6, 2.2, '習字')
 kn.box(wood, .9, .06, 1.2, 2.2, .42, 1.8)
-person(kn, 1.5, 2.0, -.35, (70, 40, 70), (40, 36, 44), turn=2.8, h=1.5)
+person(kn, 1.5, 2.0, -.35, (92, 60, 96), (40, 36, 44), turn=.3, h=1.5, pose='count', fem=True, style='bun')
 for k in range(4):
     plant(kn, 2.0 + k * .24, -.35 - .1 * (k % 2), .35 + .25 * (k % 3), .1, R.choice([(150, 78, 52), (60, 90, 140), (200, 196, 186)]))
 
@@ -713,93 +720,100 @@ def carriage():
         cone(dark, f.p(w, .48, .3), .43, f.p(w, .48, .5), .43)
     f.box(dark, 6, .3, .2, 13, .9, 1.5)
     for k in range(23):  # people going home
-        a = .7 + k * .79 + R.uniform(-.2, .2)
-        c = mat(rgb(*R.choice([(60, 60, 80), (120, 60, 56), (80, 90, 70), (150, 140, 120), (40, 40, 50)])))
-        up = R.random() < .4
-        h = 2.36 if up else 2.02
-        cone(mat(rgb(214, 166, 134)), f.p(a, h - .04, .8), .1, f.p(a, h + .02, .8), .1)
-        cone(mat(rgb(22, 18, 20)), f.p(a, h + .03, .82), .115, f.p(a, h + .05, .82), .11)
-        cone(c, f.p(a, h - .32, .8), .19, f.p(a, h - .9, .8), .22)
+        a, up, fem = .7 + k * .79 + R.uniform(-.2, .2), R.random() < .4, R.random() < .45
+        c = R.choice([(72, 74, 100), (140, 72, 66), (92, 104, 82), (166, 154, 130), (54, 56, 70)])
+        look = dict(fem=fem, top=c, legs=(44, 44, 54), hair=R.choice([(24, 18, 18), (40, 26, 20), (120, 116, 112)]), style=R.choice(['bob', 'long', 'bun']) if fem else R.choice(['short', 'fringe', 'short', 'cap']), cap=(70, 66, 60))
+        if not fem and R.random() < .5:
+            look.update(shirt=(232, 230, 224), tie=(130, 40, 44), glasses=True)
+        t = R.uniform(-.7, .7) + (math.pi if up and R.random() < .5 else 0)
+        # sitting along the far side, or on their feet with a hand up to a strap
+        pose = F.standing(R.choice(['read', 'phone', 'hang'])) if up else F.sitting(((.24, -.36), (.27, -.34)))
+        y0, z0 = (.98, .75) if up else (.62, .85)
+        co_, si_ = math.cos(t), math.sin(t)
+        F.body(put, cloth, lambda x, y, z: f.p(a + (x * si_ + z * co_) * .95, y0 + y * .95, z0 - (x * co_ - z * si_) * .95 * (1 if up else .3)), lambda n: f.v(n[0] * si_ + n[2] * co_, n[1], -(n[0] * co_ - n[2] * si_)), look, pose, .95)
 
 
-PEOPLE = [((70, 84, 128), (52, 52, 64), (16, 12, 14), 1.7, 'bag'), ((196, 170, 130), (70, 50, 44), (24, 16, 16), 1.6, 'umbrella'),
-          ((150, 40, 46), (40, 48, 80), (14, 12, 14), 1.68, 'none'), ((92, 88, 92), (56, 54, 62), (70, 66, 66), 1.72, 'umbrella')]
+def cloth(c, noise):
+    return mat(rgb(*c), 0, noise=noise, ns=14)
 
 
-def walker(coat, legs, hair, h, extra, ph):
+NAVY, SAND, CHAR = (44, 52, 82), (206, 180, 138), (62, 62, 70)
+PEOPLE = [
+    dict(top=(58, 64, 88), legs=(52, 57, 78), hem=.8, shirt=(236, 236, 232), cuff=(236, 236, 232), tie=(150, 34, 40), glasses=True, h=1.72, bag='case'),
+    dict(fem=True, top=SAND, legs=(120, 62, 58), skirt=.5, hem=.56, belt=(172, 146, 106), style='long', hair=(34, 22, 20), shoes=(90, 48, 36), heels=True, h=1.6, bag='umbrella', um=(222, 230, 234)),
+    dict(top=(150, 48, 46), legs=(70, 84, 120), hem=.86, style='fringe', hair=(26, 18, 18), shoes=(222, 218, 208), scarf=(222, 206, 170), h=1.7, bag=None),
+    dict(top=(78, 80, 74), legs=(66, 60, 58), hem=.62, shirt=(220, 214, 200), tie=(70, 90, 70), style='cap', cap=(96, 84, 70), hair=(120, 116, 112), h=1.68, bag='umbrella', um=(168, 40, 46)),
+    dict(fem=True, top=(196, 84, 60), legs=(66, 70, 96), skirt=.62, hem=.86, hose=(40, 38, 46), style='bob', hair=(22, 16, 18), shoes=(40, 28, 28), strap=(120, 76, 48), h=1.62, bag=None),
+    dict(fem=True, top=(74, 104, 112), legs=(54, 50, 60), hem=.7, style='bun', hair=(30, 22, 20), shoes=(60, 40, 34), scarf=(214, 170, 80), h=1.63, bag='umbrella', um=(226, 176, 64)),
+]
+
+
+def umbrella(top, col, r=.47, tilt=.03):
+    """Eight panels on their ribs."""
+    m, rib = mat(rgb(*col), 0, noise=.05, ns=8), mat(rgb(*(int(c * .72) for c in col)))
+    drop = .3
+    y = lambda f: top[1] - drop * f ** 1.9
+    pt = lambda t, f, k=1: (top[0] + math.cos(t) * r * f * k - tilt * f, y(f), top[2] + math.sin(t) * r * f * k)
+    for i in range(8):
+        t0, t1 = i * math.pi / 4, (i + 1) * math.pi / 4
+        for j in range(6):
+            f0, f1 = j / 6, (j + 1) / 6
+            cone(rib, pt(t0, f0), .0045, pt(t0, f1), .0045)
+            for q in range(18):  # the cloth hangs in a little between two ribs
+                t = t0 + (t1 - t0) * (q + .5) / 18
+                sag = lambda f: 1 - .085 * f * math.sin(math.pi * (q + .5) / 18)
+                w0, w1 = .012 + .012 * f0, .012 + .012 * f1
+                cone(m, pt(t, f0, sag(f0)), w0, pt(t, f1, sag(f1)), w1)
+    cone(rib, top, .008, (top[0], top[1] + .06, top[2]), .005)
+
+
+def walker(look, ph):
     """One frame of somebody walking to the right."""
-    s = h / 1.7
-    mc, ml, mh, ms, mk = mat(rgb(*coat)), mat(rgb(*legs)), mat(rgb(*hair)), mat(rgb(224, 172, 138)), mat(rgb(20, 18, 20))
-    P = lambda x, y, z=0: (x * s, y * s + .02, z * s)
-    bob = .018 * math.cos(ph * 4 * math.pi)
-    for q, z in ((0, -.08), (.5, .08)):
-        a = 2 * math.pi * (ph + q)
-        th = .42 * math.sin(a)                      # thigh swings
-        kn = max(0, math.cos(a)) * .85 + .08         # knee bends as the leg comes through
-        hip = (0, .88 + bob)
-        k = (hip[0] + .42 * math.sin(th), hip[1] - .42 * math.cos(th))
-        an = (k[0] + .42 * math.sin(th - kn), k[1] - .42 * math.cos(th - kn))
-        ft = th - kn * .5
-        cone(ml, P(*hip, z), .095 * s, P(*k, z), .066 * s); cone(ml, P(*k, z), .066 * s, P(*an, z), .044 * s)
-        cone(mk, P(an[0], an[1] - .03, z), .042 * s, P(an[0] + .15 * math.cos(ft), an[1] - .04 + .12 * math.sin(max(-.5, ft)), z), .032 * s)
-        sw = -.45 * math.sin(a)                     # arms go the other way
-        sh, zz = (0.0, 1.36 + bob), z * 2.5
-        up = extra == 'umbrella' and z < 0
-        el = (.1, 1.12 + bob) if up else (sh[0] + .28 * math.sin(sw), sh[1] - .28 * math.cos(sw))
-        ha = (.24, 1.22 + bob) if up else (el[0] + .25 * math.sin(sw + .35), el[1] - .25 * math.cos(sw + .35))
-        cone(mc, P(*sh, zz), .062 * s, P(*el, zz), .048 * s); cone(mc, P(*el, zz), .046 * s, P(*ha, zz), .034 * s)
-        cone(ms, P(*ha, zz), .034 * s, P(ha[0] + .03, ha[1] - .03, zz), .032 * s)
-        if up:
-            u = (.22, 1.22 + bob)
-            cone(mk, P(*u, zz), .009, P(u[0] - .03, 1.98 + bob, zz), .009)
-            um = mat(rgb(206, 220, 228) if coat[0] > 100 else rgb(150, 40, 44))
-            for r in range(40):
-                t = 2 * math.pi * r / 40
-                c0 = (u[0] - .03, 1.96 + bob, zz)
-                for j in range(4):
-                    f0, f1 = j / 4, (j + 1) / 4
-                    y = lambda f: 1.96 + bob - .26 * f * f
-                    cone(um, P(c0[0] + math.cos(t) * .44 * f0, y(f0), zz + math.sin(t) * .44 * f0), 0.022 + .026 * f0, P(c0[0] + math.cos(t) * .44 * f1, y(f1), zz + math.sin(t) * .44 * f1), .022 + .026 * f1)
-        elif extra == 'bag' and z > 0:
-            Fr((0, 0), (1, 0), (0, 1)).box(mat(rgb(112, 66, 40), 2, .35), ha[0] - .19, ha[1] - .34, zz - .045, ha[0] + .19, ha[1] - .06, zz + .045)
-    cone(mc, P(.0, .9 + bob), .125 * s, P(.02, 1.34 + bob), .135 * s)
-    cone(mc, P(-.02, .8 + bob), .13 * s, P(0, 1.0 + bob), .125 * s)
-    cone(ms, P(.02, 1.4 + bob), .05, P(.03, 1.5 + bob), .05)
-    cone(ms, P(.045, 1.54 + bob), .082 * s, P(.035, 1.6 + bob), .095 * s)
-    cone(mh, P(-.0, 1.59 + bob), .1 * s, P(.01, 1.645 + bob), .097 * s)
+    s = look['h'] / 1.7
+    T, D = lambda x, y, z: (x * s, y * s + .02, -z * s), lambda n: (n[0], n[1], -n[2])
+    pose = F.walking(ph)
+    bag = look['bag']
+    if bag == 'umbrella':  # the far hand holds it up
+        pose['arms'][0] = ((0, 0), F.ik((0, 0), (.2, -.17), .28, .25, -1), (.2, -.17))
+    hands = F.body(put, cloth, T, D, look, pose, s)
+    if bag == 'umbrella':
+        (hx, hy, _), z = hands[0]
+        a, b = T(hx + .015, hy - .1, z), T(hx - .01, hy + .74, z)
+        cone(mat(rgb(40, 36, 38)), a, .008, b, .006)
+        umbrella(b, look['um'])
+    if bag == 'case':
+        (hx, hy, _), z = hands[1]
+        f = Fr((0, 0), (1, 0), (0, 1))
+        x, y, zz = T(hx, hy, z)
+        leather, brass = mat(rgb(116, 68, 42), 2, .35, noise=.2, ns=8), mat(rgb(220, 180, 90), 1, .25)
+        f.box(leather, x - .2, y - .33, zz - .045, x + .2, y - .05, zz + .045)
+        f.box(mat(rgb(84, 48, 30), 2, .35), x - .202, y - .14, zz - .048, x + .202, y - .125, zz + .048)
+        cone(leather, (x - .05, y - .05, zz), .009, (x - .045, y - .012, zz), .009); cone(leather, (x + .05, y - .05, zz), .009, (x + .045, y - .012, zz), .009); cone(leather, (x - .045, y - .012, zz), .009, (x + .045, y - .012, zz), .009)
+        for q in (-.12, .12):
+            f.box(brass, x + q - .012, y - .15, zz - .052, x + q + .012, y - .115, zz + .052)
 
 
 def cyclist(ph):
     """One frame of somebody riding to the right on a shopping bike, umbrella up."""
     f = Fr((0, 0), (1, 0), (0, 1))
     bike(f, 0, 0, (190, 60, 50), spin=-ph * math.pi / 7 * 5)
-    coat, legs, hair, skin, blk = mat(rgb(86, 138, 176)), mat(rgb(48, 46, 62)), mat(rgb(20, 14, 14)), mat(rgb(224, 172, 138)), mat(rgb(20, 18, 20))
-    hip, sh = (.27, 1.02), (.4, 1.48)
+    blk = mat(rgb(20, 18, 20))
+    hip, legs = .98, []
     for q, z in ((.5, .1), (0, -.1)):
         t = -2 * math.pi * (ph + q)
         ft = (.4 + .16 * math.cos(t), .3 + .16 * math.sin(t))
         cone(alu, (.4, .3, z * .5), .014, (*ft, z * .5), .014)
-        cone(blk, (ft[0] - .06, ft[1] + .035, z), .036, (ft[0] + .1, ft[1] + .03, z), .03)
-        an = (ft[0] - .03, ft[1] + .07)
-        dx, dy = an[0] - hip[0], an[1] - hip[1]
-        d = min(.879, math.hypot(dx, dy)); h = math.sqrt(.44 ** 2 - (d / 2) ** 2)
-        kn = (hip[0] + dx / 2 - dy / d * h, hip[1] + dy / 2 + dx / d * h)  # the knee points forward
-        cone(legs, (*hip, z), .09, (*kn, z), .064); cone(legs, (*kn, z), .064, (*an, z), .042)
-    cone(coat, (hip[0], hip[1] - .02, 0), .135, (*sh, 0), .125)
-    cone(coat, (hip[0] - .04, hip[1] - .1, 0), .12, (hip[0] + .1, hip[1] - .02, 0), .13)
-    cone(coat, (.41, 1.46, .16), .055, (.52, 1.2, .2), .045); cone(coat, (.52, 1.2, .2), .045, (.72, 1.06, .2), .034); cone(skin, (.74, 1.05, .2), .034, (.77, 1.04, .2), .03)
-    cone(coat, (.41, 1.46, -.16), .055, (.52, 1.24, -.19), .045); cone(coat, (.52, 1.24, -.19), .045, (.64, 1.38, -.17), .034); cone(skin, (.65, 1.4, -.17), .034, (.65, 1.43, -.17), .03)
-    cone(skin, (.42, 1.55, 0), .05, (.45, 1.64, 0), .05); cone(skin, (.475, 1.68, 0), .08, (.465, 1.74, 0), .092)
-    cone(hair, (.425, 1.72, 0), .1, (.435, 1.78, 0), .097); cone(hair, (.4, 1.7, 0), .085, (.37, 1.58, 0), .06)
-    top = (.6, 2.2, -.1)
-    cone(blk, (.655, 1.38, -.17), .009, top, .009)
-    um = mat(rgb(226, 232, 236))
-    for r in range(48):
-        t = 2 * math.pi * r / 48
-        for j in range(4):
-            a, b = j / 4, (j + 1) / 4
-            at_ = lambda k: (top[0] + math.cos(t) * .52 * k - .03 * k, top[1] - .28 * k * k, top[2] + math.sin(t) * .52 * k)
-            cone(um, at_(a), .022 + .024 * a, at_(b), .022 + .024 * b)
+        cone(blk, (ft[0] - .04, ft[1], z), .013, (ft[0] + .05, ft[1], z), .013)
+        an = (ft[0] - .05 - .27, ft[1] + .095)
+        legs.append([(0, hip), F.ik((0, hip), an, F.THIGH, F.SHIN, 1), an, -.12 + .2 * math.sin(t)])
+    arms = [((0, 0), F.ik((0, 0), h, .28, .25, -1), h) for h in ((.24, -.14), (.3, -.41))]
+    look = dict(fem=True, top=(92, 146, 184), legs=(58, 56, 80), hem=.95, style='bob', hair=(24, 17, 17), shoes=(214, 208, 196), scarf=(196, 66, 58))
+    T, D = lambda x, y, z: (x + .27, y, -z), lambda n: (n[0], n[1], -n[2])
+    hands = F.body(put, cloth, T, D, look, dict(hip=hip, legs=legs, arms=arms, lean=.15, twist=0, nod=.01))
+    (hx, hy, _), z = hands[0]
+    a, b = T(hx + .015, hy - .1, z), T(hx - .02, hy + .72, z)
+    cone(blk, a, .008, b, .006)
+    umbrella(b, (226, 232, 236), .5)
     cone(mat(rgb(236, 232, 214)), (1.12, .8, 0), .035, (1.2, 1.12, .03), .03)  # leeks in the basket
     for k in range(5):
         cone(mat(rgb(70, 130, 60)), (1.2, 1.1, .03), .016, (1.2 + .05 * k, 1.34 - .02 * k, .03 * (k - 2)), .012)
@@ -854,12 +868,19 @@ def taxi():
         for z in (.12, 1.4):
             cone(mat(rgb(16, 16, 18)), (x, .32, z), .3, (x, .32, z + .15), .3); cone(chrome, (x, .32, z - .06), .13, (x, .32, z - .02), .13)
     lace = mat(rgb(236, 236, 230))  # white covers on the seats, a driver in a cap, somebody in the back
-    for x in (.16, 1.12):
-        for z in ((.45, 1.25) if x < 1 else (.35, .85, 1.35)):
-            cone(lace, (x, .9, z), .16, (x + .06, 1.2, z), .13)
-    for x, z, c in ((-.08, 1.25, (44, 50, 80)), (.92, .5, (120, 60, 60))):
-        cone(mat(rgb(*c)), (x, .8, z), .2, (x, 1.06, z), .15); cone(mat(rgb(224, 172, 138)), (x - .03, 1.2, z), .085, (x - .02, 1.25, z), .09); cone(mat(rgb(22, 18, 20)), (x + .01, 1.26, z), .1, (x + .01, 1.29, z), .095)
-    cone(blk, (-.18, 1.29, 1.25), .05, (-.05, 1.31, 1.25), .1)
+    for x, zs, half in ((.27, (.45, 1.25), .14), (1.27, (.85,), .52)):  # backs, leaning a little, and headrests in front
+        for z in zs:
+            put('b')
+            put(f'g {lace} .05 .004 9 9 0')
+            put('p ' + ' '.join('%.4f' % v for v in (x - .04, .78, z - half, .13, x - .04, .78, z + half, .13, 1, 0, 0, .5)))
+            put('p ' + ' '.join('%.4f' % v for v in (x, .99, z - half, .12, x, .99, z + half, .12, 1, 0, 0, .45)))
+            if x < 1:
+                put('p ' + ' '.join('%.4f' % v for v in (x + .03, 1.17, z - .07, .06, x + .03, 1.17, z + .07, .06, 1, 0, 0, .6)))
+    def rider(x, y, z, look, hands):
+        k_ = .86
+        F.body(put, cloth, lambda a, b, c: (x - a * k_, y + (b - .885) * k_, z + c * k_), lambda n: (-n[0], n[1], n[2]), look, F.sitting(hands), k_)
+    rider(.0, .66, 1.25, dict(top=(54, 60, 92), legs=(40, 42, 54), shirt=(236, 236, 232), tie=(30, 34, 60), style='cap', cap=(40, 44, 66), hair=(60, 56, 54), cuff=(240, 240, 236)), ((.44, -.12), (.44, -.12)))
+    rider(.98, .64, .55, dict(fem=True, top=(150, 74, 70), legs=(60, 50, 60), style='bob', scarf=(220, 204, 170)), ((.22, -.42), (.26, -.4)))
     for a in range(12):
         t0, t1 = a * math.pi / 6, (a + 1) * math.pi / 6
         cone(blk, (-.45, 1.0 + .17 * math.sin(t0), 1.25 + .17 * math.cos(t0)), .014, (-.45, 1.0 + .17 * math.sin(t1), 1.25 + .17 * math.cos(t1)), .014)
@@ -915,19 +936,29 @@ if __name__ == '__main__':
     head = [texs[k] for k in sorted(texs)] + ['mat ' + ' '.join(str(c) for c in k) for k, _ in ms]
     for n, cam in cams.items():
         (OUT / f'{n}.txt').write_text('\n'.join(['cam ' + ' '.join(map(str, cam))] + head + [p for c, p in prims if n == 'street' or not c]))
-    # people for the pavement: two steps of eight frames, seen from the side
+    # shadows behind the curtains upstairs: two dancing, one walking up and down with a phone
+    sheet = T.Image.new('L', (128 * 16, 192 * 3))
+    A, B = dict(top=0, legs=0, style='short'), dict(top=0, legs=0, fem=True, style='long')
+    for f in range(16):
+        ph = f / 16
+        talk = F.walking(ph)
+        talk['arms'][1] = ((0, 0), F.ik((0, 0), (.08, .13), .28, .25, -1), (.08, .13))
+        for row, (look, pose, turn) in enumerate(((A, F.dancing(ph), 1.05), (B, F.dancing(ph + .12, 1), math.pi - 1.1), (dict(A, hem=.84), talk, .45))):
+            sheet.paste(F.shadow(256, 384, look, pose, turn, 256, .5, .5).filter(T.ImageFilter.MaxFilter(13)).filter(T.ImageFilter.MinFilter(11)).filter(T.ImageFilter.GaussianBlur(5)).resize((128, 192)), (f * 128, row * 192))
+    sheet.save(OUT / 'windows.png')
+    # people for the pavement: two steps in 24 frames, seen from the side
     n0 = len(prims)
-    for who, (coat, legs, hair, hh, extra) in enumerate(PEOPLE):
-        for f in range(8):
+    for who, look in enumerate(PEOPLE):
+        for f in range(24):
             del prims[n0:]
-            walker(coat, legs, hair, hh, extra, f / 8)
+            walker(look, f / 24)
             for q in ('1.1 -.2 2.6  0 0 -2  0 3 0', '3 0 -.5  0 0 -2  0 3 0'):
                 prims.append((0, 'q %d ' % mat(rgb(255, 178, 104), emis=3.2, group=9) + q))
             for q in ('-1.1 -.2 .6  0 0 2  0 3 0', '-3 0 -2.5  0 0 2  0 3 0'):
                 prims.append((0, 'q %d ' % mat(rgb(255, 120, 120), emis=1.6, group=9) + q))
             prims.append((0, 'q %d -2 3.2 -3  4 0 0  0 0 4' % mat(rgb(130, 170, 255), emis=1.2, group=9)))
             ms = sorted(mats.items(), key=lambda kv: kv[1])
-            (OUT / f'walk-{who}-{f}.txt').write_text('\n'.join([f'cam 144 264 160 .07 1.02 -12 1400 .5 0 0 -1.35'] + [texs[k] for k in sorted(texs)][:1] + ['mat ' + ' '.join(str(c) if k_ != 7 else '-1' for k_, c in enumerate(k)) for k, _ in ms] + [p for _, p in prims[n0:]]))
+            (OUT / f'walk-{who}-{f}.txt').write_text('\n'.join([f'cam 192 308 160 .07 1.02 -12 1680 .5 0 0 -1.35'] + [texs[k] for k in sorted(texs)][:1] + ['mat ' + ' '.join(str(c) if k_ != 7 else '-1' for k_, c in enumerate(k)) for k, _ in ms] + [p for _, p in prims[n0:]]))
     # one carriage, seen square on from far away
     del prims[n0:]
     carriage()

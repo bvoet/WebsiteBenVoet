@@ -57,11 +57,11 @@ if want('taxi'):  # its side, nose and tail next to each other
         sheet.paste(cut_out(f'taxi-{n}', 260), (x, 0))
     sheet.save(DEST / 'taxi.webp', quality=86, method=6)
 if want('people'):
-    sheet = Image.new('RGBA', (144 * 8, 264 * 4))
-    for w in range(4):
-        for f in range(8):
-            sheet.paste(cut_out(f'walk-{w}-{f}', 160), (f * 144, w * 264))
-    sheet.save(DEST / 'people.webp', quality=86, method=6)
+    sheet = Image.new('RGBA', (192 * 18, 308 * 8))  # six people, 24 frames each, one after the other
+    for n in range(6 * 24):
+        sheet.paste(cut_out(f'walk-{n // 24}-{n % 24}', 100), (n % 18 * 192, n // 18 * 308))
+    sheet.save(DEST / 'people.webp', quality=84, method=6)
+    Image.open(WORK / 'windows.png').save(DEST / 'windows.webp', quality=80, method=6)  # and shadows upstairs
 if want('train'):
     cut_out('train', 200).save(DEST / 'train.webp', quality=86, method=6)
 if want('street'):
