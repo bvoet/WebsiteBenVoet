@@ -27,9 +27,12 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | `street.py -- 0` | `work/street.blend`: everything but the people |
 | `shoot.py -- groups 128 160` | one picture per lamp group (0 sky, 1 to 8 the shops, 9 the street) |
 | `shoot.py -- depth 1 100`, `-- wet 16 100` | how far away everything is, and what is wet |
-| `shoot.py -- rooms 128 100` | the inside of every shop (cameras in `rooms.json`) |
+| `ENDS=1 OUT=walkset.blend street.py -- 0`, then `OUT=walk.blend play.py -- customer,reader,queue0,queue1,queue2,queue3,teacher,watchmaker,engineer,seller,buyer,tea,player` | the street with its ends built shut and doors that slide |
+| `walk.py -- <shop> 0:54:1 40` | the walk into a shop, 54 frames, about 9 s each; ends on the view the tool page shows |
+| `walkpack.py -- <shop>` | develops them, cuts `walk-<shop>.mp4` and takes the last frame as the room (`in-<shop>.png`) |
+| `aim.py -- street.json` | where the door is in every walk, for narrow windows |
 | `cast.py -- crow 0 - 48`, `train 0 - 160` | the birds, the train (its walkers, bicycle and taxi aren't used any more) |
-| `pack1.py -- lights check depth crow train rooms` | PNGs and sheets in `work/out/png` |
+| `pack1.py -- lights check depth crow train` | PNGs and sheets in `work/out/png` |
 | `play.py -- -` (on `street.blend`) | `work/play.blend`: everybody, 576 frames that come round; or only the names you give, in `play_test.blend` |
 | `roll.py -- set` (on `play.blend`), then `-- film 0 576 48` | the empty street and the film, as EXR; about 11 s a frame, goes on where it stopped |
 | `reel.py -- pack 0 576`, then `-- cut cast.mp4 1600 HIGH 0 576` | the frames matched to the light images, with who is where under them, and the video (`cast-s.mp4` at 1200) |

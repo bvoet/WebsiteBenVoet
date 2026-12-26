@@ -1,6 +1,6 @@
 """The play: everybody in the street, put on the set and given something to do for one 24-second round that ends where it began.
 blender -b street.blend -P play.py -- [names]  ->  work/play.blend. Change a path, a time or a gesture here, then roll.py films it."""
-import sys, math, time
+import os, sys, math, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy
@@ -109,6 +109,14 @@ def idler(name, frame, x, y, z, turn, pose, moves, look, dyes=None, loose='Right
     for f in range(0, N + 1, 12): u = f / N; q = 2 * math.pi * (sway[1] * u + sway[2]); rig.rotation_euler = tuple(math.radians(sway[0] * w) for w in (math.sin(q), .5 * math.sin(q * 2 + 1), 0)); rig.keyframe_insert('rotation_euler', frame=f)
     print('SOMEONE', name, 'stands', flush=True)
 
+def tell(fn):   # whose things these are, so walk.py can clear the way
+    def go(name, *a, **k):
+        old = set(S.objects); fn(name, *a, **k)
+        for o in S.objects:
+            if o not in old: o['who'] = name
+    return go
+idler = tell(idler)
+
 FT = Fr((-6.6, 14), (1, 0)); LT = Fr((-6.6, 7.6), (0, 1)); LL = Fr((-9.9, 14), (1, 0)); RT = Fr((6.6, 14), (1, 0)); RF = Fr((6.6, 10.3), (0, -1))
 asian = dict(skin='young_asian_male', **BL); she = dict(gender=0., skin='young_asian_female', **BL); SKIRT = ('toigo_long_full_skirt', 'toigo_fisherman_sweater', 'toigo_flats')
 
@@ -179,4 +187,4 @@ if want('bike'):
 
 for o in S.objects:
     if o not in SET and o.type == 'MESH': o.pass_index = 1; o['play'] = 1
-S.frame_set(0); bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / ('work/play_test.blend' if ONLY else 'work/play.blend')), compress=False); lap('saved')
+S.frame_set(0); bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'work' / os.environ.get('OUT', 'play_test.blend' if ONLY else 'play.blend')), compress=False); lap('saved')

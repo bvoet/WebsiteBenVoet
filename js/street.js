@@ -22,11 +22,11 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 if (street) start();
 
 async function start() {
-  const data = await fetch('images/street/street.json?v=20261226r').then((r) => r.json());
+  const data = await fetch('images/street/street.json?v=20261226s').then((r) => r.json());
   const pan = $('.street__pan', street);
   const world = $('.street__world', street);
   const card = $('#card');
-  const inside = $('.street__in', street);
+  const walk = document.createElement('div');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const pic = (name) => `images/street/${name}?v=20261226r`;
@@ -122,7 +122,12 @@ async function start() {
     card.classList.toggle('is-on', !!sh);
     wake();
   };
-  const ahead = (sh) => { if (!sh.inside) { sh.inside = new Image(); sh.inside.src = `images/street/in-${sh.id}.webp?v=20261226q`; } }; // the version site.css asks for, so the page has it already
+  const ahead = (sh) => {
+    if (sh.walk) return;
+    sh.walk = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: pic(`walk-${sh.id}${matchMedia('(min-width: 1100px)').matches ? '' : '-s'}.mp4`) });
+    sh.walk.load();
+    new Image().src = `images/street/in-${sh.id}.webp?v=20261226s`; // as site.css asks for it, so the page has it already
+  };
   let touchPick = false;
   for (const sh of shops) {
     const a = sh.el;
@@ -145,41 +150,65 @@ async function start() {
 
   // ── Going in: you walk to the door, and its room opens up around you ──
   let entering = null;
-  const enter = (sh) => {
+  // Going in is one shot by the street's own camera (images/street/walk-<shop>.mp4): it leaves
+  // from the picture as it stands here, the door slides open, and it stops on the very view the
+  // tool's page has at its top. That page then only has to come up over it (css/site.css, walk-in).
+  const enter = async (sh) => {
     if (entering) return;
     ahead(sh);
     entering = sh;
     street.classList.add('is-entering');
     card.classList.remove('is-on');
-    const f = pan.getBoundingClientRect();
-    const w = world.getBoundingClientRect();
-    const cx = (clamp(sh.x0, view.x0, view.x1) + clamp(sh.x1, view.x0, view.x1)) / 2;
-    const cy = sh.y0 + (sh.y1 - sh.y0) * 0.6;
-    const k = clamp(f.width / ((sh.x1 - sh.x0) * s), 3, 6);
-    world.style.transformOrigin = `${cx * s}px ${cy * s}px`;
-    const dx = f.left + f.width / 2 - (w.left + cx * s);
-    const dy = f.top + f.height * 0.52 - (w.top + cy * s);
-    const o = { duration: 860, easing: 'linear', fill: 'forwards' };
-    // Walking at an even pace makes things grow by the same factor every moment; you only start
-    // gently. You don't slow down: the room takes over while you're still moving.
-    const frames = Array.from({ length: 37 }, (_, n) => {
-      const u = n / 36;
-      const z = k ** (u < 0.4 ? u * u / 0.64 : (u - 0.2) / 0.8);
-      const f = (1 - 1 / z) / (1 - 1 / k);
-      return { transform: `translate(${dx * f}px, ${dy * f}px) scale(${z})` };
-    });
-    world.animate(frames, o);
-    inside.src = sh.inside.src;
-    inside.animate([{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)', offset: 0.5 }, { opacity: 1, transform: 'scale(1.07)', offset: 0.86 }, { opacity: 1, transform: 'scale(1.1)' }], o);
     wake();
-    const go = () => { location.href = sh.el.href; };
-    setTimeout(go, 830);
+    const film = sh.walk;
+    const go = () => { if (entering === sh) location.href = sh.el.href; };
+    if (film.readyState < 3) await Promise.race([new Promise((ok) => film.addEventListener('canplay', ok, { once: true })), new Promise((ok) => setTimeout(ok, 1200))]);
+    if (entering !== sh) return;
+    if (film.readyState < 3) { go(); return; } // a slow line: straight in
+    const w = world.getBoundingClientRect();
+    const k = Math.max(innerWidth * 0.4375, 420) / 700; // --shop-h in site.css: how big the page shows the room
+    walk.className = `walk t-${sh.id === 'fretboard' ? 'fret' : sh.id}`;
+    const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
+    reel.append(film);
+    walk.replaceChildren(reel);
+    document.body.append(walk);
+    film.currentTime = 0;
+    film.play().catch(go);
+    walk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' });
+    const probe = Object.assign(document.createElement('div'), { style: 'position:absolute;overflow:scroll;width:50px;visibility:hidden' });
+    document.body.append(probe);
+    const mid = (innerWidth - (probe.offsetWidth - probe.clientWidth)) / 2; // the page's own middle: it has a scrollbar, the street hasn't
+    probe.remove();
+    const place = () => { // on the film's own clock, so a stutter never pulls the two apart
+      if (entering !== sh) return;
+      const u = Math.min(1, film.currentTime / (film.duration - 1 / 30));
+      const v = Math.max(0, u - 0.25) / 0.75; // full size for the first steps
+      const e = v * v * (3 - 2 * v);
+      const z0 = w.width / W;
+      const z = z0 + (k - z0) * e;
+      let x = w.left + (mid - (W * k) / 2 - w.left) * e;
+      if (innerWidth < w.width * 0.8) { // a narrow window looks where the door is
+        const at = data.aim[sh.id];
+        const i = Math.min(at.length - 2, Math.floor(u * (at.length - 1)));
+        const door = Math.min(0, Math.max(innerWidth - W * z, mid - (at[i] + (at[i + 1] - at[i]) * (u * (at.length - 1) - i)) * z));
+        const b = Math.min(1, u * 3);
+        x = w.left + (door - w.left) * b * b * (3 - 2 * b);
+      }
+      reel.style.transform = `translate(${x}px, ${w.top * (1 - e)}px) scale(${z})`;
+      if (innerHeight > H * k) walk.style.setProperty('--foot', Math.min(1, e * 6)); // a tall window sees under the film
+      walk.style.setProperty('--floor', Math.max(0, u - 0.6) / 0.4);
+      requestAnimationFrame(place);
+    };
+    place();
+    film.addEventListener('ended', go, { once: true });
+    setTimeout(go, 2600); // whatever the player does
   };
   addEventListener('pageshow', (e) => { // Back brings you out on the street again
     if (!e.persisted) return;
     entering = null;
     street.classList.remove('is-entering');
-    for (const el of [world, inside]) el.getAnimations().forEach((a) => a.cancel());
+    walk.getAnimations().forEach((a) => a.cancel());
+    walk.remove();
     show(null);
     wake();
   });

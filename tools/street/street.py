@@ -1,5 +1,5 @@
 """The whole street. blender -b -P street.py -- [people 0/1]  ->  work/street.blend"""
-import sys
+import os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from things import *
@@ -48,7 +48,7 @@ def pil(m, w, H=2.8, e=.1): box(m, 0, 0, 0, e, H, .4); box(m, w - e, 0, 0, w, H,
 tw = 2.7
 with at(LT), G(1):
     pil(tile, tw); upper(tw, 2.8, 12.4, tile, [(.35, 4.3, 1.1, 1.3, 'curtain', 'green'), (.35, 7.2, 1.1, 1.3, 'glow', 'warm'), (.35, 10., 1.1, 1.3, 'dark')]); balcony(.35, 7.2, 1.1, 4)
-    room(tw, 2.6, 2.55, lino, pale, pale); front(tw, 2.5, 3, 2, .42)
+    room(tw, 2.6, 2.55, lino, pale, pale); front(tw, 2.5, 3, 2, .42, tag='tuner')
     for a, z in ((.7, .8), (1.9, .8), (.7, 1.9), (1.9, 1.9)): fixture(a, z, 2.46, 1., TWB())
     signbox(pic('s-tuner', 3.6, 2), .62, 2.62, tw - .68, .52, -.24, -.02, putty)
     r = random.Random(2); spots = [(.38, 2.05, .15), (.78, 1.98, .19), (1.2, 2.08, .14), (1.58, 1.98, .17), (2.0, 2.06, .19), (2.4, 2., .14), (.36, 1.58, .17), (.1, 1.8, .09), (.58, 1.75, .08), (1.02, 1.79, .1), (1.42, 1.76, .09), (1.83, 1.78, .1), (2.28, 1.76, .1), (2.45, 1.5, .12), (.3, 1.2, .13), (.66, 1.18, .11), (1.02, 1.24, .13), (1.44, 1.2, .12), (1.85, 1.22, .13), (2.24, 1.24, .1), (.82, 1.5, .15), (1.24, 1.62, .18), (1.66, 1.52, .15), (2.06, 1.56, .17)]
@@ -78,7 +78,7 @@ with at(LT): stack(1.9, 3.4, .1, .8, [('t1', .56, 2.6, 9), ('t2', 1.9, 2.3, 9), 
 lw = 3.3
 with at(LL), G(2):
     pil(tilew, lw); upper(lw, 2.8, 9.4, tilew, [(1.0, 4.3, 1.3, 1.25, 'blind'), (1.0, 7., 1.3, 1.25, 'dark'), (2.45, 4.3, .6, 1.25, 'dark')])
-    room(lw, 2.8, 2.55, lino, cream, paint('labwall', (120, 128, 128), .6, 0, .2, streak=False)); front(lw, 2.5, 4, 2, 0)
+    room(lw, 2.8, 2.55, lino, cream, paint('labwall', (120, 128, 128), .6, 0, .2, streak=False)); front(lw, 2.5, 4, 2, 0, tag='lab')
     for a, z in ((.8, .7), (2.4, .7), (.8, 1.9), (2.4, 1.9)): fixture(a, z, 2.46, 1.2)
     box(blackm, 1., 2.62, -.2, lw - .02, 3.14, -.02); quad(pic('s-lab', 8.), (1.03, 2.65, -.206), (lw - 1.08, 0, 0), (0, .46, 0)); [cyl(steel, (a, 3.12, -.1), (a, 3.6, 0), .01, 6) for a in (1.3, 2.9)]
     modular(.25, 1.05, 2.6, 1.7, .95, 3); modular(2.05, 1.05, 2.6, 1.05, .95, 8)
@@ -103,7 +103,7 @@ with at(LT): stack(2.58, 3.5, .46, .98, [('l1', 1.7, 2.4, 2), ('l2', .62, 2.4, 9
 # ════ Tone Match ════
 with at(RT), G(7):
     pil(tileg, lw); upper(lw, 2.8, 10.6, tileg, [(.35, 4.3, .7, 1.25, 'dark'), (1.3, 4.3, 1.2, 1.25, 'curtain', 'warm'), (.9, 7.1, 1.4, 1.25, 'blind')])
-    room(lw, 2.8, 2.55, lino, panelw, panelw); front(lw, 2.5, 4, 1, 0, blackm)
+    room(lw, 2.8, 2.55, lino, panelw, panelw); front(lw, 2.5, 4, 1, 0, blackm, tag='tone')
     for a, z in ((.8, .7), (2.4, .7), (.8, 1.9), (2.4, 1.9)): fixture(a, z, 2.46, 1., TWB())
     signbox(pic('s-tone', 4.4, 2), .04, 2.62, 2.26, .5, -.26, -.02, blackm)
     r = random.Random(11)
@@ -124,7 +124,7 @@ with at(RF): stack(.12, 3.5, .46, .98, [('n1', 1.7, 2.6, 7), ('n2', .62, 2.4, 9)
 # ════ Fretboard: guitars ════
 with at(RF), G(8):
     pil(brickr, tw); upper(tw, 2.8, 13., brickr, [(.95, 4.2, 1.2, 1.4, 'curtain', 'pink'), (.95, 7.1, 1.2, 1.4, 'dark'), (.95, 10., 1.2, 1.4, 'glow', 'warm')]); balcony(.95, 7.1, 1.2, 8)
-    room(tw, 2.6, 2.55, panelw, slat, slat); front(tw, 2.5, 3, 0, 0)
+    room(tw, 2.6, 2.55, panelw, slat, slat); front(tw, 2.5, 3, 0, 0, tag='fretboard')
     for a, z in ((.7, .8), (1.9, .8), (.7, 1.9), (1.9, 1.9)): fixture(a, z, 2.46, 1., TWB())
     signbox(pic('s-fret', 3.4, 2), .06, 2.62, tw - .68, .52, -.24, -.02, putty)
     SB, HB = ((214, 140, 50), (60, 22, 14)), ((196, 70, 40), (70, 16, 14))
@@ -185,8 +185,9 @@ with at(FT @ T(2.85)), G(4):
     for a in (.1, cw - .15): box(alu, a, .1, -.02, a + .05, 2.46, .06)
     box(alu, .1, 2.4, .03, cw - .1, 2.46, .16); box(alu, .1, .1, .03, cw - .1, .115, .16); dw = (cw - .3) / 3
     for k, (a, z) in enumerate(((.15, .11), (.15 + dw * .12, .06), (.15 + dw * 2, .06))):
-        for p, q, r_, t in ((a, .115, a + .05, 2.4), (a + dw - .05, .115, a + dw, 2.4), (a, .115, a + dw, .26), (a, 2.34, a + dw, 2.4)): box(alu, p, q, z, r_, t, z + .035)
-        quad(pane, (a + .05, .26, z + .017), (dw - .1, 0, 0), (0, 2.08, 0)); box(blackm, a + dw - .04, 1., z - .012, a + dw - .015, 1.22, z)
+        with let(cl=f'collection{k}'):
+            for p, q, r_, t in ((a, .115, a + .05, 2.4), (a + dw - .05, .115, a + dw, 2.4), (a, .115, a + dw, .26), (a, 2.34, a + dw, 2.4)): box(alu, p, q, z, r_, t, z + .035)
+            quad(pane, (a + .05, .26, z + .017), (dw - .1, 0, 0), (0, 2.08, 0)); box(blackm, a + dw - .04, 1., z - .012, a + dw - .015, 1.22, z)
     g = .15 + dw * 2
     for i, (a, y, s) in enumerate(((.12, 1.72, .3), (.45, 1.75, .28), (.13, 1.3, .27))): quad(posters[i], (g + a, y - .1, .055), (s, .004 * i, 0), (0, s * 1.41, 0))
     quad(posters[4], (.3, 1.62, .05), (.34, 0, 0), (0, .48, 0)); quad(cards[4], (.72, 1.86, .05), (.2, .01, 0), (0, .14, 0))
@@ -256,14 +257,16 @@ with at(FT @ T(10.35)), G(6):
         box(walnut, a, .58, z, a + .9, .61, z + .4); [box(walnut, a + p, .3, z + q, a + p + .04, .58, z + q + .04) for p in (.02, .84) for q in (.02, .34)]; quad(pic(f'shodo{int(z * 4 + a * 3) % 12}', rough=.9), (a + .3, .612, z + .02), (.26, 0, 0), (0, .0005, .36)); box(blackg, a + .66, .61, z + .1, a + .8, .635, z + .28); cyl(ply, (a + .62, .625, z + .05), (a + .64, .625, z + .3), .006, 8)
     for k in (0, 2):
         a = .13 + k * .87
-        for p, q, r_, t in ((a, .12, a + .05, 2.32), (a + .8, .12, a + .85, 2.32), (a, .12, a + .85, .42), (a, 2.26, a + .85, 2.32)): box(beam, p, q, .04, r_, t, .075)
-        for j in range(1, 4): box(beam, a + j * .21, .42, .05, a + j * .21 + .012, 2.26, .066)
-        quad(pane, (a + .05, .42, .057), (.75, 0, 0), (0, 1.84, 0))
+        with let(cl=f'kana{k}'):
+            for p, q, r_, t in ((a, .12, a + .05, 2.32), (a + .8, .12, a + .85, 2.32), (a, .12, a + .85, .42), (a, 2.26, a + .85, 2.32)): box(beam, p, q, .04, r_, t, .075)
+            for j in range(1, 4): box(beam, a + j * .21, .42, .05, a + j * .21 + .012, 2.26, .066)
+            quad(pane, (a + .05, .42, .057), (.75, 0, 0), (0, 1.84, 0))
     for k in range(4):  # the noren
         nm = pic(f'noren{k}', rough=.95); x0 = .42 + k * .51; v, uv = [], []
         for i in range(25):
             for j in range(9): u, w_ = i / 24, j / 8; v.append((x0 + .02 + .455 * u + .018 * math.sin(k * 3 + w_ * 2) * w_, 2.38 - (.72 + .012 * math.sin(u * 5 + k)) * w_ - .012 * math.sin(math.pi * ((u * 3) % 1)) * (1 - w_), -.12 + (.045 * math.sin(u * 9 + k * 2.3) + .02 * math.sin(u * 17 + k)) * w_ - .03 * w_)); uv.append((u, 1 - w_))
-        fs = [(i * 9 + j, i * 9 + j + 1, i * 9 + j + 10, i * 9 + j + 9) for i in range(24) for j in range(8)]; put(nm, v, fs, [[uv[q] for q in f] for f in fs])
+        fs = [(i * 9 + j, i * 9 + j + 1, i * 9 + j + 10, i * 9 + j + 9) for i in range(24) for j in range(8)]
+        with let(cl=f'noren{k}'): put(nm, v, fs, [[uv[q] for q in f] for f in fs])
     cyl(ply, (.3, 2.39, -.12), (2.55, 2.39, -.12), .014, 10); kawara(0, sw + .05, 2.52, 2.92, 0, .82); kawara(-.05, sw + .1, 5.3, 6., -1., .7); signbox(pic('s-kana', 1.7, 1), .62, 2.98, 1.6, .54, -.16, -.03, beam, .03)
 
 def chochin(x, y, z, r=.155, h=.46, col=(255, 84, 30), e=2.6):
@@ -338,6 +341,14 @@ for s in (-1, 1):
     for i in range(24): x = s * (5.6 + i * .6); box(dirtyc, min(x, x + s * .597), -.1, 10.2, max(x, x + s * .597), .1 + R.uniform(-.004, .004), 10.35)
     box(pave, s * 5.6, -.1, -3, s * 6.62, .1, 10.2); 
 box(pave, -20, -.1, 12.65, 20, .1, 14.05); office(-17., 14.2, 7., 11, 21); office(10., 14.2, 7., 12.5, 22)
+if os.environ.get('ENDS'):   # the walks look down the cross street, which the picture never does: there it ends in more town
+    for f_, k in ((Fr((-18.6, 3), (0, 1)), 23), (Fr((18.6, 18), (0, -1)), 24)):
+        with at(f_):
+            office(0, 0, 7.4, 13., k); office(7.6, .3, 7.4, 9.5, k + 2, m=far1)
+            with at(T(9.6 if k == 23 else 4.6, .1, -.85)): vend(k % 2)
+    for s in (-1, 1): box(far1, s * 16.8, -.1, 14.4, s * 19.2, 9., 14.8)
+    for x, k in ((-17.5, 27), (10.2, 28)):
+        with at(Fr((x + 7.3, 10.2), (-1, 0))): office(0, 0, 7.3, 10., k, m=far2)
 line = M('line'); w_ = line.ramp(line.math('ADD', line.noise(26., 5, .7), line.math('MULTIPLY', line.noise(2.), .5)), .8, .95)
 def worn(m, w): tr = m.n('BsdfTransparent'); mx = m.n('MixShader'); m.set(Base_Color=m.dirt(srgb(150, 146, 134), .6, streak=False), Roughness=.45); m.l(w, mx.inputs[0]); m.l(m.b.outputs[0], mx.inputs[1]); m.l(tr.outputs[0], mx.inputs[2]); m.l(mx.outputs[0], m.out.inputs[0]); FLAT.add(m.m); return m.m
 line = worn(line, w_); quad(line, (-4.95, .003, 9.85), (9.9, 0, 0), (0, 0, .28)); [quad(line, (s * 4.95 - .07, .003, -3), (.14, 0, 0), (0, 0, 13.0)) for s in (-1, 1)]
@@ -413,4 +424,4 @@ if PEOPLE:
 lap('built'); flush(); lap('meshes')
 from sky import sky, camera
 sky(0, 0, .15, mul=(.5, .72, 1.32), glow=(1., .56, .4), g=2.1); camera()
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'work/street.blend'), compress=False); lap('saved'); print('OBJECTS', len(S.objects))
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'work' / os.environ.get('OUT', 'street.blend')), compress=False); lap('saved'); print('OBJECTS', len(S.objects))

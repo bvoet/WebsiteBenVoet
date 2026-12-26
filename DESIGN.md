@@ -98,7 +98,9 @@ logo, a pixel-art street, a gradient sky.
   people and a bicycle cross in front of the shops. One big thing at a time in front, small things all over
   behind, each at its own pace. None of it with reduced motion.
 - **A page switch is one movement** (Dec 26 2026): the next tool is pushed in over this one, a
-  shop door grows evenly until you're inside, and the page is already built when you click.
+  way into a shop is one shot by the street's camera, through the opening door to the room the
+  tool page has at its top; that room never moves or fades when the page takes over, only the
+  page's content slides up in front of it. The page is already built when you click.
   Nothing else moves along with it, and the page doesn't make an entrance of its own after it.
 - **People are people**: scanned bodies (MakeHuman) in real clothes for a December evening,
   walking the way somebody once walked (motion capture), mostly against the light. They are

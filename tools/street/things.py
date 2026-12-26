@@ -226,17 +226,18 @@ def balcony(x, y, w, seed=0):
         put(m, v, [(i * 7 + j, i * 7 + j + 1, i * 7 + j + 8, i * 7 + j + 7) for i in range(q) for j in range(6)]); a += ww + r.uniform(.03, .1)
 def ac(x, y): prop('exterior_aircon_unit', 'exterior_aircon_unit', (x, y + .02, -.24)); [box(steel, x + a - .02, y - .32, -.45, x + a + .02, y - .28, 0) for a in (-.28, .28)]; tube(putty, [(x + .36, y - .1, -.1), (x + .42, y - .3, -.05), (x + .42, y - 2.4, -.04)], .024, 8)
 
-def front(w, H, n, door=None, stall=0., m=None, y=.1, mid=None, x=.1):
-    """The glass front of a shop: posts, rails, panes; the door's pane pushed open."""
+def front(w, H, n, door=None, stall=0., m=None, y=.1, mid=None, x=.1, tag=None):
+    """The glass front of a shop: posts, rails, panes; the door's pane pushed open. With a tag every pane is a thing of its own (cl: tag and number), so walk.py can slide it."""
     m = m or alu; pw = (w - 2 * x) / n; box(m, x, H - .06, .02, w - x, H, .14); box(m, x, y, .02, w - x, y + .015, .14)
     if stall: box(tile if m is alu else beam, x, y, 0, w - x, y + stall, .12)
     for k in range(n):
         a = x + k * pw; z = .05 if k % 2 else .095
         if k == door: a -= pw * .78; z = .05 if (k - 1) % 2 == 0 else .095
         b = y + stall
-        for p, q, r_, t in ((a, b, a + .045, H - .05), (a + pw - .045, b, a + pw, H - .05), (a, b, a + pw, b + (.12 if not stall else .05)), (a, H - .11, a + pw, H - .05)): box(m, p, q, z, r_, t, z + .033)
-        if mid: box(m, a, mid, z, a + pw, mid + .035, z + .033)
-        quad(pane, (a + .04, b + .05, z + .016), (pw - .08, 0, 0), (0, H - b - .15, 0))
+        with let(cl=f'{tag}{k}' if tag else CUR['cl']):
+            for p, q, r_, t in ((a, b, a + .045, H - .05), (a + pw - .045, b, a + pw, H - .05), (a, b, a + pw, b + (.12 if not stall else .05)), (a, H - .11, a + pw, H - .05)): box(m, p, q, z, r_, t, z + .033)
+            if mid: box(m, a, mid, z, a + pw, mid + .035, z + .033)
+            quad(pane, (a + .04, b + .05, z + .016), (pw - .08, 0, 0), (0, H - b - .15, 0))
 def room(w, d, H, floor, wl, back=None, ceil=None):
     box(floor, .05, .06, .02, w - .05, .1, d); box(ceil or cream, 0, H, .02, w, H + .06, d); box(back or wl, 0, .1, d, w, H, d + .1); box(wl, 0, .1, .02, .05, H, d); box(wl, w - .05, .1, .02, w, H, d)
 def bracket(x, y, z, w): [box(steel, x + a, y, z, x + a + .03, y + .05, z + .3) for a in (.12, w - .15)]
