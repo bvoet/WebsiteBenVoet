@@ -321,10 +321,10 @@ html:has(> .t-home) { background: #0d0d12; }
 }
 
 @media (max-width: 760px) {
-  .street__head { bottom: 108px; }
+  .street__head { bottom: 118px; }
   .np { max-width: calc(100% - 80px); }
   .street__title { font-size: clamp(20px, 5.6vw, 26px); max-width: 15em; }
-  .street__hint { bottom: 76px; font-size: 13px; }
+  .street__hint { bottom: 86px; font-size: 13px; }
 }
 
 /* A mouse can't swipe: a narrow window with one also shows where along the street you are. */
