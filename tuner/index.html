@@ -12,10 +12,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261227c" />
+  <link rel="stylesheet" href="../css/site.css?v=20261228a" />
   <script src="../js/site.js?v=20261227b"></script>
   <link rel="stylesheet" href="../css/tools.css?v=20261226c" />
-  <link rel="stylesheet" href="../css/tuner.css?v=20261227b" />
+  <link rel="stylesheet" href="../css/tuner.css?v=20261227z" />
 </head>
 <body class="t-tuner">
   <header class="site-bar">
@@ -47,50 +47,47 @@
     </nav>
   </header>
 
-  <!-- Loose sand that jumps into a figure when a string sounds (js/tuner-sand.js) -->
-  <canvas class="sand" id="sand" aria-hidden="true"></canvas>
-
-  <main class="tuner">
-    <div class="screen" id="screen">
-      <div class="dial">
-      <svg class="meter" viewBox="0 0 300 168" aria-hidden="true">
-        <g id="ticks"></g>
-        <path class="meter__zone" d="" id="zone" />
-        <line class="meter__needle" id="needle" x1="150" y1="158" x2="150" y2="34" />
-        <circle class="meter__hub" cx="150" cy="158" r="5" />
-        <image class="meter__cap" href="../images/things/hub.webp?v=1" x="126" y="134" width="48" height="48" />
-      </svg>
-      <svg class="peg" id="peg" viewBox="0 0 300 168" role="slider" tabindex="0" aria-label="Tuning peg" aria-valuemin="-720" aria-valuemax="720" aria-valuenow="0" hidden>
-        <g class="peg__turn">
-          <path d="M150 54C176 54 196 47 211 53C231 61 231 107 211 115C196 121 176 114 150 114S104 121 89 115C69 107 69 61 89 53C104 47 124 54 150 54Z" />
-          <circle cx="150" cy="84" r="13" />
-          <path class="peg__slot" d="M141 84H159" />
-          <image href="../images/things/peg.webp?v=1" x="78" y="44" width="144" height="80" />
-        </g>
-      </svg>
-      </div>
-      <div class="readout">
-        <span class="flag flag--flat" id="flag-flat" aria-hidden="true">♭</span>
-        <div class="readout__note" aria-live="off"><span id="note">♮</span><sub id="oct"></sub></div>
-        <span class="flag flag--sharp" id="flag-sharp" aria-hidden="true">♯</span>
-        <span class="flag flag--ok" id="flag-ok" aria-hidden="true"></span>
-      </div>
-      <div class="readout__row">
-        <span id="cents">&nbsp;</span>
-        <span id="freq">&nbsp;</span>
+  <!-- The wall with the clocks and the sounding box under it, rendered (tools/street/stage_tuner.py); the camera turns to it (js/turn.js) -->
+  <main class="stage tuner" id="stage">
+    <div class="stage__layer">
+      <svg class="clocks" id="clocks" viewBox="0 0 2200 880" aria-hidden="true"></svg>
+      <div class="screen" id="screen">
+        <svg class="meter" viewBox="0 0 400 400" aria-hidden="true">
+          <g id="ticks"></g>
+          <path class="meter__zone" d="" id="zone" />
+          <path class="meter__needle" id="needle" d="M197 232L198.6 48L200 42L201.4 48L203 232Z" />
+          <circle class="meter__hub" cx="200" cy="200" r="9" />
+        </svg>
+        <div class="readout">
+          <span class="flag flag--flat" id="flag-flat" aria-hidden="true">♭</span>
+          <div class="readout__note" aria-live="off"><span id="note">♮</span><sub id="oct"></sub></div>
+          <span class="flag flag--sharp" id="flag-sharp" aria-hidden="true">♯</span>
+          <span class="flag flag--ok" id="flag-ok" aria-hidden="true"></span>
+        </div>
+        <div class="readout__row">
+          <span id="cents">&nbsp;</span>
+          <span id="freq">&nbsp;</span>
+        </div>
+        <svg class="peg" id="peg" viewBox="0 0 300 168" role="slider" tabindex="0" aria-label="Tuning peg" aria-valuemin="-720" aria-valuemax="720" aria-valuenow="0" hidden>
+          <g class="peg__turn">
+            <path d="M150 54C176 54 196 47 211 53C231 61 231 107 211 115C196 121 176 114 150 114S104 121 89 115C69 107 69 61 89 53C104 47 124 54 150 54Z" />
+            <image href="../images/things/peg.webp?v=1" x="78" y="44" width="144" height="80" />
+          </g>
+        </svg>
       </div>
       <p class="screen__hint" id="hint" role="status">Start the tuner and play a string</p>
+      <!-- Dust on the sounding board that jumps into a figure when a string sounds (js/tuner-sand.js) -->
+      <canvas class="sand" id="sand" aria-hidden="true"></canvas>
+      <div class="strings" id="strings" role="group" aria-label="Strings: tap for a reference tone"></div>
+      <div class="flood" aria-hidden="true"></div>
     </div>
-
-    <div class="strings" id="strings" role="group" aria-label="Strings: tap for a reference tone"></div>
-
-    <div class="power-row">
+    <div class="stage__foot power-row">
       <button type="button" class="power-btn" id="power" aria-pressed="false">
         <span id="power-text">Start tuner</span>
       </button>
       <button type="button" class="power-btn power-btn--second" id="ear" aria-pressed="false">Tune by ear</button>
+      <p class="status" id="status" hidden></p>
     </div>
-    <p class="status" id="status" hidden></p>
   </main>
 
   <footer class="tnotes">
@@ -112,6 +109,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/tuner.js?v=20261227a"></script>
+  <script type="module" src="../js/tuner.js?v=20261228a"></script>
 </body>
 </html>

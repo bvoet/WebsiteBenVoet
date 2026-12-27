@@ -1,666 +1,137 @@
-/* Tuner: one instrument on black. A wide needle arc, the note large under
-   it, the six strings as a row of keys, one button to start listening. */
+/* Tuner: the instrument is part of the shop. A big blank clock on the wall is the dial, six strings
+   run over a sounding box on the bench under it. The wall, the clocks and the box are one render
+   (tools/street/stage_tuner.py); everything here lies on it in its millimetres, times --s. */
 
-.tuner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: clamp(20px, 4vh, 48px) 22px 0;
-  text-align: center;
-}
-
-.screen {
-  width: 100%;
-  color: var(--ink);
-}
+.stage__layer { --mm: calc(var(--s) * 1px); color: #2a1d13; }
 
 /* Listening dot beside the title. */
-.tbar__title .led {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--paper-3);
-  transition: background-color 0.3s var(--ease);
-}
+.tbar__title .led { width: 8px; height: 8px; border-radius: 50%; background: var(--paper-3); transition: background-color 0.3s var(--ease); }
+.tbar__title .led.is-on { background: var(--accent); }
 
-.tbar__title .led.is-on {
-  background: var(--accent);
-}
+.a4 { min-width: 78px; color: var(--ink); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: center; }
 
-.a4 {
-  min-width: 78px;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
+.toggle { min-height: 32px; padding: 0 14px; border: 0; border-radius: 980px; background: var(--paper); color: var(--muted); font: 500 13px var(--font); cursor: pointer; transition: background-color 0.2s var(--ease), color 0.2s var(--ease); }
+.toggle[aria-pressed='true'] { background: var(--thumb); color: #fff; }
+.toggle[hidden] { display: none; }
 
-.toggle {
-  min-height: 32px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 980px;
-  background: var(--paper);
-  color: var(--muted);
-  font: 500 13px var(--font);
-  cursor: pointer;
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
-}
+/* ── The other clocks (js/clock-wall.js) ── */
+.clocks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.clock { stroke: #2b2013; fill: #2b2013; filter: drop-shadow(3px 5px 2px rgb(50 25 5 / 0.35)); }
+.clock.is-dark { stroke: #d8c793; fill: #d8c793; }
+.clock .clock__s { stroke: #b0402a; }
+.clock > g { transition: transform 0.16s cubic-bezier(0.3, 2.4, 0.5, 1); }
 
-.toggle[aria-pressed='true'] {
-  background: var(--thumb);
-  color: #fff;
-}
+/* ── The dial: the big clock, its face printed with a scale ── */
+.screen { position: absolute; left: calc(900 * var(--mm)); top: calc(38 * var(--mm)); width: calc(400 * var(--mm)); height: calc(400 * var(--mm)); }
+.meter { position: absolute; inset: 0; width: 100%; height: 100%; }
+.meter > * { transition: opacity 0.25s var(--ease), stroke 0.2s var(--ease), fill 0.2s var(--ease); }
+.meter__tick { stroke: #5a4632; stroke-width: 1.6; }
+.meter__tick.is-major { stroke: #1d140d; stroke-width: 4; }
+.meter__num { fill: #2a1d13; font: 600 17px var(--font); }
+.meter text:nth-of-type(3) { display: none; } /* the needle stands on the zero */
+.meter__zone { fill: none; stroke: #1d8a4d; stroke-width: 13; opacity: 0.85; }
+.meter__needle { fill: #17100b; filter: drop-shadow(4px 7px 2px rgb(60 35 10 / 0.4)); transform-box: view-box; transform-origin: 200px 200px; } /* CX, CY in js/tuner.js */
+.meter__hub { fill: #17100b; stroke: #b98a43; stroke-width: 2.5; }
+.screen:has(.flag--ok.is-on) .meter__needle { fill: #0d7a3f; }
 
-.toggle[hidden] {
-  display: none;
-}
-
-/* The plate with the sand (js/tuner-sand.js): the first screen, behind everything on it. */
-.sand {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100svh;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(transparent 200px, #000 440px);
-  mask-image: linear-gradient(transparent 200px, #000 440px); /* none on the shop's picture */
-}
-
-/* The small type stays readable where a line of sand runs under it: the line stops for it. */
-.meter__num {
-  text-shadow: 0 0 3px var(--ground), 0 0 6px var(--ground), 0 0 10px var(--ground);
-}
-
-.readout__row,
-.screen__hint {
-  width: fit-content;
-  margin-inline: auto;
-  background: var(--ground);
-  box-shadow: 0 0 5px 5px var(--ground);
-}
-
-/* ── Meter ─────────────────────────────────────────────────────────── */
-
-.dial {
-  position: relative;
-  width: min(100%, 52vh, 560px);
-  margin: 0 auto;
-}
-
-.meter {
-  display: block;
-  width: 100%;
-  overflow: visible;
-}
-
-/* ── By ear ────────────────────────────────────────────────────────────
-   The dial makes way for the peg you turn, and comes back with the answer (js/tuner-ear.js). */
-
-.peg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  cursor: grab;
-  touch-action: none;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s var(--ease);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.peg[hidden] { display: none; }
-
-.is-ear .peg {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.peg:active { cursor: grabbing; }
-
-.peg:focus { outline: none; }
-
-.peg__turn {
-  fill: var(--ink);
-  transform-box: view-box;
-  transform-origin: 150px 84px;
-}
-
-.peg__turn circle {
-  fill: var(--accent);
-}
-
-.peg .peg__slot {
-  stroke: #000;
-  stroke-width: 3;
-}
-
-.peg:focus-visible .peg__turn path:first-child {
-  stroke: var(--blue);
-  stroke-width: 3;
-}
-
-.meter > * { transition: opacity 0.25s var(--ease), stroke 0.2s var(--ease); }
-
-.is-ear .meter > * { opacity: 0; }
-
-.meter__tick {
-  stroke: var(--paper-3);
-  stroke-width: 1.2;
-  stroke-linecap: round;
-}
-
-.meter__tick.is-major {
-  stroke: var(--faint);
-  stroke-width: 1.6;
-}
-
-.meter__num {
-  fill: var(--faint);
-  font-family: var(--font);
-  font-size: 10px;
-  font-weight: 500;
-}
-
-.meter__zone {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 4;
-  stroke-linecap: round;
-  opacity: 0.5;
-}
-
-.meter__needle {
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  transition: stroke 0.2s var(--ease);
-  /* The pivot (CX, CY in js/tuner.js), for the needle's transform and the sweep's rotate. */
-  transform-box: view-box;
-  transform-origin: 150px 158px;
-}
-
-/* On load the needle swings across the scale and settles on zero, like a meter powering
-   up. The rotate property stacks with the transform js/tuner.js sets. */
+/* When you get there the needle swings across the scale and settles on zero. */
 @media (prefers-reduced-motion: no-preference) {
-  .meter__needle {
-    animation: needle-sweep 1.5s cubic-bezier(0.45, 0, 0.2, 1) 0.45s backwards;
-  }
+  .is-landed .meter__needle { animation: needle-sweep 1.5s cubic-bezier(0.45, 0, 0.2, 1) backwards; }
 }
-
 @keyframes needle-sweep {
-  0% { rotate: -62deg; }
-  45% { rotate: 62deg; }
-  72% { rotate: -14deg; }
-  88% { rotate: 5deg; }
+  0% { rotate: 0deg; }
+  30% { rotate: 118deg; }
+  62% { rotate: -40deg; }
+  84% { rotate: 9deg; }
   100% { rotate: 0deg; }
 }
 
-.screen:not(.is-live) .meter__needle {
-  stroke: var(--paper-4);
-}
-
-.screen:has(.flag--ok.is-on) .meter__needle {
-  stroke: var(--accent);
-}
-
-.meter__hub {
-  fill: var(--ground);
-  stroke: var(--ink);
-  stroke-width: 2;
-}
-
-.screen:not(.is-live) .meter__hub {
-  stroke: var(--paper-4);
-}
-
-/* ── Note and readings ─────────────────────────────────────────────── */
-
-.readout {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: clamp(16px, 4vw, 40px);
-  margin-top: clamp(4px, 1.5vh, 16px);
-}
-
-.readout__note {
-  min-width: 2ch;
-  color: var(--ink);
-  font-size: clamp(88px, 17vh, 168px);
-  font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-  transition: color 0.2s var(--ease);
-}
-
-.readout__note sub {
-  margin-left: 0.04em;
-  color: var(--muted);
-  font-size: 0.3em;
-  font-weight: 600;
-  letter-spacing: 0;
-  vertical-align: baseline;
-}
-
-.screen:not(.is-live) .readout__note {
-  color: var(--paper-3);
-}
-
-/* Nothing heard yet: a natural sign between the flat and the sharp, at their size. */
-.screen.is-idle #note {
-  color: var(--paper-2);
-  font-size: clamp(36px, 6vh, 56px);
-  font-weight: 600;
-  position: relative;
-  top: -0.3em; /* level with the ♭ and ♯ */
-  vertical-align: middle;
-}
-
-.screen:not(.is-live) .readout__note sub {
-  color: var(--paper-3);
-}
-
-.screen.is-live:has(.flag--ok.is-on) .readout__note {
-  color: var(--accent);
-}
-
-/* Flat and sharp sit either side of the note and light when you're off. */
-.flag {
-  color: var(--paper-2);
-  font-size: clamp(36px, 6vh, 56px);
-  font-weight: 600;
-  line-height: 1;
-  transition: color 0.15s var(--ease), transform 0.2s var(--ease);
-}
-
-.flag--flat {
-  justify-self: end;
-}
-
-.flag--sharp {
-  justify-self: start;
-}
-
-.flag.is-on {
-  color: var(--bad);
-}
-
-.flag--flat.is-on {
-  transform: translateX(-4px);
-}
-
-.flag--sharp.is-on {
-  transform: translateX(4px);
-}
-
-.flag--ok {
-  display: none;
-}
-
-.readout__row {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-}
-
-.readout__row #cents {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.screen__hint {
-  min-height: 1.4em;
-  margin: 6px auto 0;
-  color: var(--muted);
-  font-size: 17px;
-  letter-spacing: -0.01em;
-}
-
-/* ── Strings: a row of keys, low E on the left ─────────────────────── */
-
-.strings {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
-  margin-top: clamp(20px, 4vh, 40px);
-}
-
-.strings[hidden] {
-  display: none;
-}
-
-.string {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 104px;
-  padding: 8px 4px 40px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 16px;
-  background: var(--paper-1);
-  color: var(--ink);
-  cursor: pointer;
-  transition: transform 0.12s var(--ease), background-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .string:hover {
-    background: var(--paper);
-  }
-}
-
-.string:active {
-  transform: scale(0.96);
-}
-
-.string__no {
-  order: 2;
-  color: var(--faint);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.string__note {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.string__note sub {
-  color: var(--faint);
-  font-size: 0.5em;
-  font-weight: 500;
-  vertical-align: baseline;
-}
-
-/* A tuned string gets a small check mark in the accent. */
-.string__check {
-  position: absolute;
-  top: 8px;
-  right: 9px;
-  width: 9px;
-  height: 5px;
-  border: solid transparent;
-  border-width: 0 0 2px 2px;
-  transform: rotate(-45deg);
-}
-
-.string.is-tuned .string__check {
-  border-color: var(--accent);
-}
-
-/* The string itself, as thick as its gauge (--gauge) and swinging as it rings (js/tuner.js). */
-.string__wire {
-  position: absolute;
-  bottom: 23px; /* room below for a slack one */
-  left: 0;
-  width: 100%;
-  height: 14px;
-  overflow: visible;
-  fill: none;
-  stroke: #8e8e93;
-  stroke-width: var(--gauge);
-  transition: stroke 0.4s var(--ease);
-}
-
-.string__wire path {
-  vector-effect: non-scaling-stroke;
-}
-
-.string.is-ringing .string__wire {
-  stroke: var(--accent);
-  transition-duration: 0.05s;
-}
-
-.string.is-locked .string__wire {
-  stroke: currentColor;
-}
-
-.string.is-target {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-
-.string.is-locked {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.string.is-locked .string__no,
-.string.is-locked .string__note sub {
-  color: inherit;
-  opacity: 0.65;
-}
-
-.string.is-locked.is-tuned .string__check {
-  border-color: var(--on-accent);
-}
-
-/* ── Start ─────────────────────────────────────────────────────────── */
-
-.power-row {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin-top: clamp(20px, 3.5vh, 36px);
-}
-
-.tuner .power-btn {
-  justify-content: center;
-  min-width: 140px;
-  padding-inline: 24px;
-}
-
-.power-btn--second {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.power-btn[aria-pressed='true'] {
-  background: var(--paper-2);
-  color: var(--ink);
-}
-
-.status {
-  max-width: 52ch;
-  margin: 16px 0 0;
-  color: var(--bad);
-  font-size: 15px;
-}
-
-/* A phone on its side: the dial beside the note, so the peg, the strings and Check all fit. */
-@media (max-height: 480px) and (min-width: 600px) {
-  .tuner { padding-top: 12px; }
-
-  .screen {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-  }
-
-  .dial {
-    grid-row: 1 / 4;
-    width: min(100%, 75vh);
-  }
-
-  .readout__row,
-  .screen__hint { margin-top: 0; }
-
-  .strings,
-  .power-row { margin-top: 12px; }
-}
-
-@media (max-width: 600px) {
-  .strings {
-    gap: 6px;
-  }
-
-  .string {
-    min-height: 76px;
-    border-radius: 14px;
-  }
-
-  .string__note {
-    font-size: 20px;
-  }
-
-  .power-row { align-self: stretch; }
-
-  .tuner .power-btn {
-    flex: 1;
-    min-width: 0;
-    padding-inline: 12px;
-  }
-}
-
-/* The needle stands on the zero; its number would sit under it. */
-.meter text:nth-of-type(3) {
-  display: none;
-}
+.readout { position: absolute; left: 0; right: 0; top: calc(219 * var(--mm)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(10 * var(--mm)); padding: 0 calc(84 * var(--mm)); }
+.readout__note { min-width: 1.2ch; font-size: calc(94 * var(--mm)); font-weight: 700; line-height: 0.95; letter-spacing: -0.04em; text-align: center; white-space: nowrap; transition: color 0.2s var(--ease); }
+.readout__note sub { margin-left: 0.04em; color: #6b5744; font-size: 0.3em; font-weight: 600; letter-spacing: 0; vertical-align: baseline; }
+.screen:not(.is-live) .readout__note { color: #a08c70; }
+.screen.is-idle #note { font-size: 0.5em; font-weight: 600; vertical-align: middle; } /* nothing heard yet: a natural sign at the size of the ♭ and ♯ */
+.screen.is-live:has(.flag--ok.is-on) .readout__note { color: #0d7a3f; }
+.flag { color: #cdbd9c; font-size: calc(40 * var(--mm)); font-weight: 600; line-height: 1; transition: color 0.15s var(--ease), transform 0.2s var(--ease); }
+.flag--flat { justify-self: end; }
+.flag--sharp { justify-self: start; }
+.flag.is-on { color: #bd3422; }
+.flag--flat.is-on { transform: translateX(-4px); }
+.flag--sharp.is-on { transform: translateX(4px); }
+.flag--ok { display: none; }
+.readout__row { position: absolute; left: 0; right: 0; top: calc(312 * var(--mm)); display: flex; justify-content: center; gap: 0.7em; color: #6b5744; font-size: max(13px, calc(17 * var(--mm))); font-weight: 500; font-variant-numeric: tabular-nums; }
+.readout__row #cents { color: #2a1d13; font-weight: 700; }
 
 /* Out of tune, the mark pulses; faster the further out (--rate from js/tuner.js). */
 @media (prefers-reduced-motion: no-preference) {
-  .flag--flat.is-on, .flag--sharp.is-on {
-    animation: flag-pulse var(--rate, 1s) ease-in-out infinite;
-  }
+  .flag--flat.is-on, .flag--sharp.is-on { animation: flag-pulse var(--rate, 1s) ease-in-out infinite; }
+}
+@keyframes flag-pulse { 50% { opacity: 0.45; scale: 0.88; } }
+
+/* What to do, on a card pinned up under the dial. */
+.screen__hint { position: absolute; left: 50%; top: calc(439 * var(--mm)); height: calc(31 * var(--mm)); width: max-content; margin: 0; padding: 0 0.9em; transform: translateX(-50%); display: flex; align-items: center; background: linear-gradient(#f6ecd2, #eaddbd); color: #2a1d13; border-radius: 1px; box-shadow: 0 1px 1px rgb(60 30 5 / 0.5), 0 5px 9px -2px rgb(60 30 5 / 0.5); font-size: clamp(13px, calc(16 * var(--mm)), 19px); font-weight: 500; letter-spacing: -0.01em; }
+
+/* ── By ear: the needle makes way for a peg you turn (js/tuner-ear.js) ── */
+.peg { position: absolute; left: calc(56 * var(--mm)); top: calc(60 * var(--mm)); width: calc(288 * var(--mm)); height: calc(161 * var(--mm)); overflow: visible; cursor: grab; touch-action: none; transform: translateY(12%) scale(0); pointer-events: none; transition: transform 0.35s var(--ease); -webkit-tap-highlight-color: transparent; }
+.peg[hidden] { display: none; }
+.is-ear .peg { transform: none; pointer-events: auto; }
+@starting-style { .is-ear .peg { transform: translateY(12%) scale(0); } }
+.peg:active { cursor: grabbing; }
+.peg:focus { outline: none; }
+.peg__turn { transform-box: view-box; transform-origin: 150px 84px; filter: drop-shadow(0 5px 4px rgb(50 25 5 / 0.45)); }
+.peg__turn path { fill: transparent; }
+.peg:focus-visible .peg__turn path { stroke: #0b57d0; stroke-width: 3; }
+.is-ear .meter > :not(#ticks) { opacity: 0; } /* they say how far off you are: not before Check */
+.is-ear #ticks { opacity: 0.25; }
+
+/* ── The strings ── */
+.sand { position: absolute; left: calc(364 * var(--mm)); top: calc(491 * var(--mm)); width: calc(1472 * var(--mm)); height: calc(286 * var(--mm)); opacity: 0.75; pointer-events: none; }
+.strings { position: absolute; left: calc(270 * var(--mm)); top: calc(490 * var(--mm)); width: calc(1660 * var(--mm)); }
+.strings[hidden] { display: none; }
+.string { --metal: #dcd8cd; position: relative; display: block; width: 100%; height: calc(48 * var(--mm)); padding: 0; border: 0; background: none; color: #2a1d13; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.string:nth-child(-n + 3) { --metal: #c08d4c; } /* wound in bronze */
+.string__tag { position: absolute; top: 50%; left: max(calc(112 * var(--mm)), calc(830 * var(--mm) - 50vw + 14px)); z-index: 1; display: flex; align-items: baseline; gap: 0.35em; min-width: 3.1em; padding: 0.3em 0.55em 0.32em; transform: translateY(-50%); border-radius: 1px; background: linear-gradient(#f6ecd2, #e7d9b6); box-shadow: 0 1px 1px rgb(40 15 0 / 0.55), 0 6px 8px -2px rgb(40 15 0 / 0.6); font-size: clamp(16px, calc(19 * var(--mm)), 24px); font-weight: 700; line-height: 1; transition: transform 0.18s var(--ease), background-color 0.2s, color 0.2s; }
+.string__tag sub { color: #7b6547; font-size: 0.62em; font-weight: 600; vertical-align: baseline; }
+.string__no { order: 2; margin-left: auto; color: #8d7656; font-size: 0.6em; font-weight: 500; }
+.string__check { position: absolute; top: -0.35em; right: -0.35em; width: 1.05em; height: 1.05em; border-radius: 50%; background: #17784a; transform: scale(0); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.string__check::after { content: ''; position: absolute; left: 0.27em; top: 0.3em; width: 0.48em; height: 0.24em; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.string.is-tuned .string__check { transform: none; }
+.string__wire { position: absolute; top: 50%; left: calc(88 * var(--mm)); width: calc(1484 * var(--mm)); height: 14px; margin-top: -7px; overflow: visible; fill: none; stroke: var(--metal); stroke-width: var(--gauge); filter: drop-shadow(0 calc(9 * var(--mm)) 2px rgb(40 14 0 / 0.55)); transition: stroke 0.3s var(--ease); pointer-events: none; }
+.string__wire path { vector-effect: non-scaling-stroke; }
+.string.is-ringing .string__wire { stroke: #fff6dc; transition-duration: 0.05s; }
+.string.is-target .string__tag { transform: translateY(-50%) scale(1.14); background: #fffaf0; }
+.string.is-locked .string__tag { background: var(--sign); color: #fff; }
+.string.is-locked :is(.string__no, sub) { color: rgb(255 255 255 / 0.75); }
+.string:active .string__tag { transform: translateY(-50%) scale(0.95); }
+.string:focus-visible { outline: none; }
+.string:focus-visible .string__tag { outline: 3px solid #0b57d0; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .string:hover .string__wire { stroke: #fff6dc; }
+  .string:hover:not(.is-target, :active) .string__tag { transform: translateY(-50%) scale(1.07); }
 }
 
-@keyframes flag-pulse {
-  50% { opacity: 0.45; scale: 0.88; }
+/* ── On the bench ── */
+.power-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; min-height: calc(80px * var(--s)); padding: 0 16px 8px; pointer-events: none; }
+.power-row > * { pointer-events: auto; }
+.tuner .power-btn { justify-content: center; min-width: 150px; padding-inline: 24px; box-shadow: 0 1px 2px rgb(20 8 0 / 0.6), 0 8px 16px -4px rgb(20 8 0 / 0.65); }
+.power-btn--second { background: #f1e6ca; color: #2a1d13; }
+.power-btn[aria-pressed='true'] { background: #2a1d13; color: #f7eedd; }
+.status { flex-basis: 100%; max-width: 60ch; margin: 0; padding: 8px 14px; border-radius: 10px; background: #2a1510; color: #ffb4a3; font-size: 15px; text-align: center; }
+.status[hidden] { display: none; }
+/* ── In tune: a green light from the needle's hub over the whole wall, so you see it from across the room ── */
+.flood { position: absolute; inset: 0; z-index: 2; background: #35d077; mix-blend-mode: multiply; clip-path: circle(0 at 50% calc(238 * var(--mm))); transition: clip-path 0.5s cubic-bezier(0.23, 1, 0.32, 1); pointer-events: none; }
+.is-in-tune .flood { clip-path: circle(130% at 50% calc(238 * var(--mm))); transition-duration: 0.9s; }
+/* What was green on the face goes dark: it's all green now. */
+.is-in-tune .screen :is(.readout__note, .meter__needle, .meter__zone) { color: #0c3a22 !important; fill: #0c3a22; }
+.is-in-tune .meter__zone { fill: none !important; stroke: #0c3a22; }
+@media (prefers-reduced-motion: reduce) { .flood { transition: none; } }
+
+@media (max-width: 600px) {
+  .power-row { align-items: end; }
+  /* The bar in three rows: the dial comes sooner. */
+  .t-tuner .tbar { gap: 8px 12px; }
+  .t-tuner .tbar__group:has(#tuning) { flex: 1 1 0; min-width: 0; }
+  .t-tuner .tbar__group:has(#tuning) .tbar__label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .t-tuner #tuning { width: 100%; min-width: 0; }
+  .tuner .power-btn { flex: 1; min-width: 0; padding-inline: 12px; }
 }
-
-/* ── In tune: the page turns green ───────────────────────────────────
-   The accent spreads from the needle's hub (--hub, from js/tuner.js) once a string has been
-   held in tune, and drains back into it when it drifts or fades. On it everything is black. */
-
-body { isolation: isolate; } /* keeps the green over the body's black and under everything else */
-
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: var(--accent);
-  clip-path: circle(0 at var(--hub, 50% 40%));
-  transition: clip-path 0.5s cubic-bezier(0.23, 1, 0.32, 1);
-  pointer-events: none;
-}
-
-.is-in-tune::before {
-  clip-path: circle(150vmax at var(--hub, 50% 40%));
-  transition-duration: 0.9s;
-}
-
-.is-in-tune > :not(.site-bar) {
-  --ink: #000;
-  --muted: #000;
-  --faint: #000;
-  --line: rgb(0 0 0 / 0.3);
-  --blue: #000;
-  color: #000;
-}
-
-/* What the accent marked on black (note, needle, zone) is black on it. */
-.is-in-tune .screen { --accent: #000; }
-
-.is-in-tune :is(.readout__row, .screen__hint, .meter__num) { --ground: var(--c); } /* what keeps the sand off them */
-
-.is-in-tune .meter__tick { stroke: rgb(0 0 0 / 0.45); }
-.is-in-tune .meter__zone { opacity: 1; }
-.is-in-tune .meter__hub { fill: var(--c); }
-.is-in-tune .flag { color: rgb(0 0 0 / 0.25); }
-
-.is-in-tune .meter__tick.is-major { stroke: #000; }
-
-.is-in-tune .string {
-  background: rgb(0 0 0 / 0.12);
-  box-shadow: none;
-}
-
-.is-in-tune .string__wire { stroke: #000; }
-.is-in-tune .string.is-tuned .string__check { border-color: #000; }
-
-/* The string you're on turns over: green on black. */
-.is-in-tune .string.is-target {
-  background: #000;
-  color: var(--accent);
-}
-
-.is-in-tune .string.is-target :is(.string__no, .string__note sub) { color: inherit; }
-.is-in-tune .string.is-target .string__wire { stroke: currentColor; }
-.is-in-tune .string.is-target .string__check { border-color: currentColor; }
-
-.is-in-tune .power-btn {
-  background: #000;
-  color: #fff;
-}
-
-/* On a phone the bar has no material of its own, so it lies on the green too. */
-@media (max-width: 760px) {
-  .is-in-tune .site-bar :is(.site-bar__home, .tbar__title, .tbar__label, .a4, .site-bar__menu) { color: #000; }
-  .is-in-tune .site-bar__home { --mark: #000; }
-  .is-in-tune .tbar__title .led { background: #000; }
-  .is-in-tune .toggle[aria-pressed='false'] { color: #fff; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body::before {
-    clip-path: none;
-    opacity: 0;
-    transition: opacity 0.25s ease;
-  }
-
-  .is-in-tune::before { opacity: 1; }
-}
-
-/* ── A real meter ──────────────────────────────────────────────────────
-   Black bakelite with a lit paper scale, rendered straight from the front (tools/street/onbench.py);
-   the scale's ink, the needle and its shadow are still the drawing over it. */
-.dial { width: min(calc(100% - 34px), 48vh, 520px); padding-block: 14px 22px; }
-.dial::before, .dial::after { content: ''; position: absolute; z-index: -1; pointer-events: none; transition: opacity 0.25s var(--ease); }
-.dial::before { inset: -5.5% -11.5% -7%; background: url('../images/things/vu.webp?v=2') 50% 50% / 100% 100%; }
-.dial::after { inset: 2% -1.5% 4.5%; z-index: 1; background: url('../images/things/vu-glass.webp?v=1') 50% 50% / 100% 100%; mix-blend-mode: screen; }
-.is-ear .dial::before, .is-ear .dial::after { opacity: 0; }
-.dial .meter__tick { stroke: #4a3a2a; }
-.dial .meter__tick.is-major { stroke: #1d140d; stroke-width: 2; }
-.dial .meter__num { fill: #2a1d13; font-weight: 600; text-shadow: none; }
-.dial .meter__zone { stroke: #1d8a4d; stroke-width: 6; stroke-linecap: butt; opacity: 0.9; }
-.dial .meter__needle, .screen:not(.is-live) .dial .meter__needle { stroke: #17100b; stroke-width: 1.7; filter: drop-shadow(3px 5px 1.5px rgb(60 35 10 / 0.45)); }
-.screen:has(.flag--ok.is-on) .dial .meter__needle { stroke: #0d7a3f; }
-.meter__cap { transform-box: fill-box; }
-.meter .meter__hub { opacity: 0; }
-.peg__turn > :not(image) { opacity: 0; }
-.peg:focus-visible .peg__turn path:first-child { fill: none; opacity: 1; }
-
-/* The six strings run over six pieces of rosewood. */
-.string { border-radius: 3px; background: linear-gradient(rgb(255 240 220 / 0.08), transparent 12px), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; box-shadow: inset 0 1px 0 rgb(255 235 205 / 0.22), inset 0 -2px 3px rgb(0 0 0 / 0.7), 0 10px 16px -5px rgb(0 0 0 / 0.75), 0 1px 2px #000; text-shadow: 0 1px 2px #000; }
-.string:nth-child(2) { --n: 1; } .string:nth-child(3) { --n: 2; } .string:nth-child(4) { --n: 3; } .string:nth-child(5) { --n: 4; } .string:nth-child(6) { --n: 5; }
-.string__wire { stroke: #d8cbb2; filter: drop-shadow(0 5px 2px rgb(0 0 0 / 0.7)); }
-.string.is-target { box-shadow: inset 0 0 0 2px var(--ink), 0 10px 16px -5px rgb(0 0 0 / 0.75); }
-.string.is-locked { background: linear-gradient(color-mix(in srgb, var(--accent) 82%, transparent) 0 0), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; text-shadow: none; }
-@media (hover: hover) and (pointer: fine) { .string:not(.is-locked):hover { background: linear-gradient(rgb(255 240 220 / 0.12) 0 0), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; } }
-.is-in-tune .string:not(.is-target) { background: linear-gradient(rgb(255 240 220 / 0.08), transparent 12px), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; color: var(--c-lit, #f7eedd); --ink: #f7eedd; --faint: #cbbfa9; }
-.is-in-tune .string:not(.is-target) .string__wire { stroke: #d8cbb2; }
-.is-in-tune .string.is-tuned:not(.is-target) .string__check { border-color: #f7eedd; }
-@media (max-height: 480px) and (min-width: 600px) { .dial { width: min(calc(100% - 34px), 58vh); } }
-/* In tune: that string stays a piece of the neck, darker, with the green on it. */
-.is-in-tune .string.is-target { background: linear-gradient(rgb(0 0 0 / 0.62) 0 0), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; }
-.is-ear .meter__zone { opacity: 0; } /* it says how far off you are: not before Check */

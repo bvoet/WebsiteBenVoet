@@ -824,8 +824,18 @@ body.t-songbook.is-insert .roomfx.is-live { display: none; }
 /* The camera's turn inside a shop (js/turn.js): its film under what the page draws itself, and the
    room's own shade over both while you're there. */
 .turn__film { position: absolute; z-index: 0; left: 0; top: 0; width: 1600px; height: 700px; transform-origin: 0 0; pointer-events: none; }
-.is-turning::after { content: ''; position: absolute; inset: 0; z-index: 8; background: var(--shade); opacity: var(--seen, 1); pointer-events: none; }
+.is-filming::after { content: ''; position: absolute; inset: 0; z-index: 8; background: var(--shade); opacity: var(--seen, 1); pointer-events: none; }
 html body.is-at-stage main { view-transition-name: none !important; }
+.is-at-stage .roomfx { display: none; }
+html body.is-at-stage[class] { background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) var(--veil, 46%), transparent) 460px) 50% var(--shop-h) / 100% 100% no-repeat, var(--bench) 50% var(--shop-h) / max(100vw, 1400px) auto, var(--ground); }
+body:has(> .stage) .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
+.stage { position: relative; height: var(--shop-h); margin-top: calc(-1 * var(--up, var(--bar-space))); overflow: hidden; overflow: clip; display: flex; flex-direction: column; }
+.stage.is-landed { height: var(--hgt); }
+.stage__layer { position: absolute; top: 0; left: 50%; width: calc(var(--w) * var(--s) * 1px); height: calc(var(--h) * var(--s) * 1px); margin-left: calc(var(--w) * var(--s) * -0.5px); transform-origin: 0 0; visibility: hidden; }
+.is-landed > .stage__layer { visibility: visible; background: var(--plate) 0 0 / 100% 100%; }
+.is-landed > .stage__layer::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.55), transparent calc(90px * var(--s))), linear-gradient(transparent 86%, color-mix(in srgb, var(--ground) 70%, transparent)); pointer-events: none; } /* under the bar and at the foot it goes down into the page */
+.stage__foot { position: sticky; bottom: 0; z-index: 9; margin-top: auto; /* a window too low for the stage still has it */ visibility: hidden; transform: translateY(110%); transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.45s; }
+:is(.is-landed, .is-looking) > .stage__foot { visibility: visible; transform: none; transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
 html:active-view-transition-type(walk-off)::view-transition-old(root) { animation: 0.45s cubic-bezier(0.32, 0.72, 0, 1) both page-over-out; z-index: 1; } /* you left without the camera turning back (the back button) */
 /* Collection's room stays bright: the camera turns from it to the shelf (css/record-shelf.css). */
 html body.t-collection, .walk.t-collection {

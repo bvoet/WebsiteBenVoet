@@ -205,7 +205,7 @@ export function clockRoom() {
     if (busy) wake();
     else { clearTimeout(timer); timer = setTimeout(wake, 40); }
   };
-  const wake = () => { if (!raf && g && !document.hidden) raf = requestAnimationFrame(draw); };
+  const wake = () => { if (!raf && g && !document.hidden && !document.body.classList.contains('is-at-stage')) raf = requestAnimationFrame(draw); };
   document.addEventListener('visibilitychange', wake);
   Promise.all([picture('in-tuner.webp?v=20261226s'), picture('tuner-faces.webp?v=20261226u')]).then(([room, f]) => {
     faces = f;

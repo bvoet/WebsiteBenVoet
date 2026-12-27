@@ -81,9 +81,8 @@ export function createSand(canvas) {
 
   function draw(now) {
     g.clearRect(0, 0, W, H);
-    const dark = document.body.classList.contains('is-in-tune');
     for (let s = 0; s < 3; s++) {
-      g.fillStyle = dark ? `rgb(0 0 0 / ${SHADES[s]})` : `rgb(226 208 176 / ${SHADES[s]})`;
+      g.fillStyle = `rgb(255 236 200 / ${SHADES[s]})`;
       for (let i = s; i < grains.length; i += 3) {
         const p = grains[i];
         const u = p.up ? Math.min(1, (now - p.t0) / p.T) : 1;

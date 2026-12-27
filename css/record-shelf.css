@@ -5,11 +5,9 @@
 body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .shelf { position: relative; height: var(--shop-h); margin-top: calc(-1 * var(--up, var(--bar-space))); overflow: hidden; }
 .shelf.is-landed { height: var(--hgt); background: #140c07; }
-.is-at-stage .roomfx { display: none; }
-html body.t-collection.is-at-stage { background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) var(--veil, 46%), transparent) 460px) 50% var(--shop-h) / 100% 100% no-repeat, var(--bench) 50% var(--shop-h) / max(100vw, 1400px) auto, var(--ground); }
 .shelf__view { position: absolute; inset: 0; z-index: 2; visibility: hidden; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .is-landed .shelf__view { visibility: visible; }
-.is-turning :is(.shelf__view, .shelf__bay) { overflow: visible; }
+.is-filming :is(.shelf__view, .shelf__bay) { overflow: visible; }
 .shelf__view::-webkit-scrollbar { display: none; }
 .is-open .shelf__view { overflow: hidden; }
 .shelf__bay { position: relative; width: var(--bay); height: 100%; overflow: clip; }

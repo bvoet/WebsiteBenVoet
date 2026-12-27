@@ -4,8 +4,10 @@
 import { SHARP, TUNINGS, STANDARD, parseTuning, tuningLabel, pitchClass, mtof, ftom, octaveOf } from './music.js';
 import { detectPitch } from './pitch.js?v=20261216a';
 import { startRound } from './tuner-ear.js?v=20261224a';
-import { createSand } from './tuner-sand.js?v=20261227b';
-import { clockRoom } from './room.js?v=20261226u';
+import { createSand } from './tuner-sand.js?v=20261227c';
+import { clockRoom } from './room.js?v=20261227a';
+import { clockWall } from './clock-wall.js?v=20261227a';
+import { createStage } from './turn.js?v=20261228b';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -56,9 +58,9 @@ function saveSettings() {
 
 // ─── Meter drawing ───────────────────────────────────────────────────────
 
-const CX = 150;
-const CY = 158;
-const SWEEP = 62; // degrees either side for ±50 cents
+const CX = 200;
+const CY = 200;
+const SWEEP = 118; // degrees either side for ±50 cents
 
 const angleFor = (cents) => (Math.max(-50, Math.min(50, cents)) / 50) * SWEEP;
 function polar(deg, r) {
@@ -70,19 +72,19 @@ function drawScale() {
   let s = '';
   for (let c = -50; c <= 50; c += 5) {
     const major = c % 25 === 0;
-    const [x1, y1] = polar(angleFor(c), major ? 112 : 120);
-    const [x2, y2] = polar(angleFor(c), 130);
+    const [x1, y1] = polar(angleFor(c), major ? 144 : 151);
+    const [x2, y2] = polar(angleFor(c), 162);
     s += `<line class="meter__tick${major ? ' is-major' : ''}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
     if (major) {
-      const [tx, ty] = polar(angleFor(c), 99);
+      const [tx, ty] = polar(angleFor(c), 126);
       const label = c === 0 ? '0' : c > 0 ? `+${c}` : `−${-c}`;
-      s += `<text class="meter__num" x="${tx.toFixed(1)}" y="${(ty + 5).toFixed(1)}" text-anchor="middle">${label}</text>`;
+      s += `<text class="meter__num" x="${tx.toFixed(1)}" y="${(ty + 6).toFixed(1)}" text-anchor="middle">${label}</text>`;
     }
   }
   els.ticks.innerHTML = s;
-  const [ax, ay] = polar(angleFor(-IN_TUNE * 1.6), 136);
-  const [bx, by] = polar(angleFor(IN_TUNE * 1.6), 136);
-  els.zone.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} A136 136 0 0 1 ${bx.toFixed(1)} ${by.toFixed(1)}`);
+  const [ax, ay] = polar(angleFor(-IN_TUNE), 156);
+  const [bx, by] = polar(angleFor(IN_TUNE), 156);
+  els.zone.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} A156 156 0 0 1 ${bx.toFixed(1)} ${by.toFixed(1)}`);
 }
 
 let needleCents = 0;
@@ -128,8 +130,8 @@ function buildStrings() {
     b.className = 'string';
     b.dataset.i = String(i);
     const oct = octaveOf(state.tuning.midi[i]);
-    b.innerHTML = `<span class="string__no">${6 - i}</span><span class="string__note">${name}<sub>${oct}</sub></span><span class="string__check" aria-hidden="true"></span><svg class="string__wire" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7H100" /></svg>`;
-    b.style.setProperty('--gauge', `${(3 - i * 0.4).toFixed(1)}px`);
+    b.innerHTML = `<span class="string__tag"><span class="string__no">${6 - i}</span><span class="string__note">${name}<sub>${oct}</sub></span><span class="string__check" aria-hidden="true"></span></span><svg class="string__wire" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7H100" /></svg>`;
+    b.style.setProperty('--gauge', `${(4.2 - i * 0.5).toFixed(1)}px`);
     b.setAttribute('aria-label', `String ${6 - i}, ${name}${oct}: play reference tone`);
     els.strings.appendChild(b);
   });
@@ -173,7 +175,8 @@ function setSlack(was) { // the pitches before, or nothing: straight to rest
 
 // The sand on the page behind it all jumps into that string's figure (js/tuner-sand.js).
 const sand = createSand($('sand'));
-const clocks = clockRoom(); // on the wall (js/room.js)
+clockRoom(); // in the room you come in on (js/room.js)
+const clocks = clockWall($('clocks'), 1100, 800); // round the dial
 
 function ring(i) {
   sand.strike(i);
@@ -281,17 +284,12 @@ function render() {
   renderStrings();
 }
 
-// Held in tune, the whole page turns green from the needle's hub, so you can see it from
+// Held in tune, a green light spreads over the wall from the needle's hub, so you can see it from
 // across the room (css/tuner.css).
 function flood(on) {
   if (on === document.body.classList.contains('is-in-tune')) return;
   if (!on) clocks.agree(); // as the green drains, so you see them do it
-  if (on) {
-    const hub = els.screen.querySelector('.meter__hub').getBoundingClientRect();
-    document.body.style.setProperty('--hub', `${Math.round(hub.left + hub.width / 2)}px ${Math.round(hub.top + hub.height / 2)}px`);
-  }
   document.body.classList.toggle('is-in-tune', on);
-  sand.redraw();
 }
 
 function setFlags(cents) {
@@ -347,9 +345,8 @@ function setPower(on) {
   els.ear.setAttribute('aria-pressed', 'false');
   // Starting up, the string buttons light in order, low E to high e.
   if (on && els.power.getAttribute('aria-pressed') !== 'true' && !reduceMotion) {
-    const acc = getComputedStyle(document.body).getPropertyValue('--accent').trim();
     [...els.strings.children].forEach((b, k) => b.animate(
-      [{ backgroundColor: acc, color: '#000', transform: 'translateY(-4px)' }, {}],
+      [{ filter: 'brightness(1.9)' }, {}],
       { duration: 520, delay: k * 70, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
     ));
   }
@@ -668,8 +665,21 @@ renderA4();
 render();
 animateNeedle();
 
+// The camera turns from the room to the wall on the left (js/turn.js, tools/street/stage_tuner.py).
+const stage = createStage($('stage'), {
+  shop: 'tuner',
+  cam: { from: { x: -7, z: 9.35, h: 1.6, yaw: 90, f: 900, shift: -98 / 1600 }, to: { x: -7.72, z: 9.31, h: 1.32, yaw: 180, f: 2560 / 2.2, shift: -0.09 / 2.2 }, d: 1.6 },
+  geo: { w: 2200, y0: -80, y1: 800, cy: 450 },
+  under: 36,
+  fit: (w, h) => Math.min(w / 412, Math.max(h < 440 || matchMedia('(pointer: fine)').matches ? 0.62 : 0.78, h / 846)),
+  straight: () => new URLSearchParams(location.search).has('tuning'), // from a song: straight to work
+  landed: () => clocks.start(),
+  leaving: async () => { stopEar(); if (running()) stop(); },
+});
+
 // Test hook: feed a known tone through the same analyser path.
 window.tunerLab = {
+  stage,
   testTone(freq, { type = 'sawtooth', second = 0 } = {}) {
     ensureCtx();
     stopEar();
