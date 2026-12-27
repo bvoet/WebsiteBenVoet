@@ -9,11 +9,11 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { comingIn, landed, OUT, take, uncover } from './through.js?v=20261229b';
-import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261229b';
+import { comingIn, landed, OUT, take, uncover } from './through.js?v=20261229d';
+import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261229d';
 import { createStreetGL, STILL } from './street-gl.js?v=20261228i';
 import { createCat, LEDGE } from './street-cat.js?v=20261227a';
-import { createWalkers, walkCamera } from './street-walkers.js?v=20261229b';
+import { createWalkers, walkCamera } from './street-walkers.js?v=20261229d';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -26,7 +26,7 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 if (street) start();
 
 async function start() {
-  const data = await fetch('images/street/street.json?v=20261229a').then((r) => r.json());
+  const data = await fetch('images/street/street.json?v=20261229d').then((r) => r.json());
   const pan = $('.street__pan', street);
   const world = $('.street__world', street);
   const card = $('#card');
@@ -228,11 +228,12 @@ async function start() {
     const film = sh.walk;
     const people = company(sh.id);
     let gone = false;
+    let turning = false; // the page in the frame goes on from here
     const go = () => { if (entering === sh && !gone) { gone = true; comingIn(sh.id); location.href = sh.el.href; } };
     // Through the door: the page waiting there turns on at once, and becomes the real one when it stands still.
     const on_ = () => {
       if (entering !== sh || gone) return;
-      gone = true;
+      gone = turning = true;
       const { el } = room;
       const there = () => {
         if (entering !== sh) return;
@@ -271,12 +272,14 @@ async function start() {
       at(u);
       people?.draw(u);
       if (film.currentTime > film.duration - 0.07 && room?.sh === sh && room.ready) on_(); // its film needs a moment to start
-      if (u === 1 && gone && room) { room.el.classList.add('is-on'); walk.remove(); up = true; return; }
+      if (u === 1 && turning) { room.el.classList.add('is-on'); walk.remove(); up = true; return; }
       requestAnimationFrame(place);
     };
     place();
-    film.addEventListener('ended', go, { once: true });
-    setTimeout(go, 2300); // whatever the player does
+    // Not ready at the door: it still gets there sooner than a page that starts from nothing.
+    const late = () => { if (room?.sh !== sh) go(); else setTimeout(go, 2500); };
+    film.addEventListener('ended', late, { once: true });
+    setTimeout(late, 2300); // whatever the player does
   };
   // Coming out again: the same shot turned round (out-<shop>.mp4). js/site.js has put the room over
   // the street before its first frame, as the page you leave had it. A click or a key skips it.
