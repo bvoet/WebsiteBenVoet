@@ -630,3 +630,37 @@ body::before {
 
   .is-in-tune::before { opacity: 1; }
 }
+
+/* ── A real meter ──────────────────────────────────────────────────────
+   Black bakelite with a lit paper scale, rendered straight from the front (tools/street/onbench.py);
+   the scale's ink, the needle and its shadow are still the drawing over it. */
+.dial { width: min(calc(100% - 34px), 48vh, 520px); padding-block: 14px 22px; }
+.dial::before, .dial::after { content: ''; position: absolute; z-index: -1; pointer-events: none; transition: opacity 0.25s var(--ease); }
+.dial::before { inset: -5.5% -11.5% -7%; background: url('../images/things/vu.webp?v=2') 50% 50% / 100% 100%; }
+.dial::after { inset: 2% -1.5% 4.5%; z-index: 1; background: url('../images/things/vu-glass.webp?v=1') 50% 50% / 100% 100%; mix-blend-mode: screen; }
+.is-ear .dial::before, .is-ear .dial::after { opacity: 0; }
+.dial .meter__tick { stroke: #4a3a2a; }
+.dial .meter__tick.is-major { stroke: #1d140d; stroke-width: 2; }
+.dial .meter__num { fill: #2a1d13; font-weight: 600; text-shadow: none; }
+.dial .meter__zone { stroke: #1d8a4d; stroke-width: 6; stroke-linecap: butt; opacity: 0.9; }
+.dial .meter__needle, .screen:not(.is-live) .dial .meter__needle { stroke: #17100b; stroke-width: 1.7; filter: drop-shadow(3px 5px 1.5px rgb(60 35 10 / 0.45)); }
+.screen:has(.flag--ok.is-on) .dial .meter__needle { stroke: #0d7a3f; }
+.meter__cap { transform-box: fill-box; }
+.meter .meter__hub { opacity: 0; }
+.peg__turn > :not(image) { opacity: 0; }
+.peg:focus-visible .peg__turn path:first-child { fill: none; opacity: 1; }
+
+/* The six strings run over six pieces of rosewood. */
+.string { border-radius: 3px; background: linear-gradient(rgb(255 240 220 / 0.08), transparent 12px), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; box-shadow: inset 0 1px 0 rgb(255 235 205 / 0.22), inset 0 -2px 3px rgb(0 0 0 / 0.7), 0 10px 16px -5px rgb(0 0 0 / 0.75), 0 1px 2px #000; text-shadow: 0 1px 2px #000; }
+.string:nth-child(2) { --n: 1; } .string:nth-child(3) { --n: 2; } .string:nth-child(4) { --n: 3; } .string:nth-child(5) { --n: 4; } .string:nth-child(6) { --n: 5; }
+.string__wire { stroke: #d8cbb2; filter: drop-shadow(0 5px 2px rgb(0 0 0 / 0.7)); }
+.string.is-target { box-shadow: inset 0 0 0 2px var(--ink), 0 10px 16px -5px rgb(0 0 0 / 0.75); }
+.string.is-locked { background: linear-gradient(color-mix(in srgb, var(--accent) 82%, transparent) 0 0), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; text-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .string:not(.is-locked):hover { background: linear-gradient(rgb(255 240 220 / 0.12) 0 0), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; } }
+.is-in-tune .string:not(.is-target) { background: linear-gradient(rgb(255 240 220 / 0.08), transparent 12px), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; color: var(--c-lit, #f7eedd); --ink: #f7eedd; --faint: #cbbfa9; }
+.is-in-tune .string:not(.is-target) .string__wire { stroke: #d8cbb2; }
+.is-in-tune .string.is-tuned:not(.is-target) .string__check { border-color: #f7eedd; }
+@media (max-height: 480px) and (min-width: 600px) { .dial { width: min(calc(100% - 34px), 75vh); } }
+/* In tune: that string stays a piece of the neck, darker, with the green on it. */
+.is-in-tune .string.is-target { background: linear-gradient(rgb(0 0 0 / 0.62) 0 0), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; }
+.is-ear .meter__zone { opacity: 0; } /* it says how far off you are: not before Check */

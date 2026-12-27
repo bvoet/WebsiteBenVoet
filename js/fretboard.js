@@ -230,7 +230,7 @@ function buildNeck() {
   for (let s = 0; s < 6; s++) {
     const line = v ? s : 5 - s; // flat: high e on top, like tab; upright: low E left, like a chord box
     html += `<div class="neck__open" style="${openAt(line)}">${t.names[s]}</div>`;
-    html += `<div class="neck__string" style="${stringAt(line)};--gauge:${(0.8 + s * 0.28).toFixed(2)}px" aria-hidden="true"></div>`;
+    html += `<div class="neck__string${s < 3 ? ' is-wound' : ''}" style="${stringAt(line)};--gauge:${(3.6 - s * 0.46).toFixed(2)}px" aria-hidden="true"></div>`;
     for (let f = 0; f <= FRETS; f++) {
       const midi = t.midi[s] + f;
       html += `<button type="button" class="spot${f === 0 ? ' spot--open' : ''}" style="${at(line, f)}" data-s="${s}" data-f="${f}" data-midi="${midi}"><span class="spot__dot"></span></button>`;

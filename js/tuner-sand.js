@@ -50,7 +50,7 @@ export function createSand(canvas) {
     for (const p of grains) { p.x *= w / W; p.y *= h / H; p.up = 0; }
     grains = Array.from({ length: n }, (_, i) => grains[i] || {
       x: Math.random() * w, y: Math.random() * h, x0: 0, y0: 0, x1: 0, y1: 0, t0: 0, up: 0, T: HOP,
-      size: 0.9 + Math.random() * 0.8,
+      size: 0.6 + Math.random() ** 5 * 1.5, // most of it dust, a few coarse grains
     });
     W = w;
     H = h;
@@ -83,7 +83,7 @@ export function createSand(canvas) {
     g.clearRect(0, 0, W, H);
     const dark = document.body.classList.contains('is-in-tune');
     for (let s = 0; s < 3; s++) {
-      g.fillStyle = dark ? `rgb(0 0 0 / ${SHADES[s]})` : `rgb(245 245 247 / ${SHADES[s]})`;
+      g.fillStyle = dark ? `rgb(0 0 0 / ${SHADES[s]})` : `rgb(226 208 176 / ${SHADES[s]})`;
       for (let i = s; i < grains.length; i += 3) {
         const p = grains[i];
         const u = p.up ? Math.min(1, (now - p.t0) / p.T) : 1;

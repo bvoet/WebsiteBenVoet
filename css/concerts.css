@@ -262,3 +262,15 @@ html:has(.night[open]) .site-bar { view-transition-name: none; } /* or it flies 
 @media (prefers-reduced-motion: reduce) {
   .ticket__stub { transition: none; }
 }
+
+/* ── Real card ─────────────────────────────────────────────────────────
+   The ticket's colour is printed on scanned-looking stock (tools/street/onbench.py). The shadow is
+   on the ticket, because each half's own would be cut off by its perforation. */
+.ticket { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)) drop-shadow(3px 12px 10px rgb(0 0 0 / 0.5)); }
+.ticket__body, .ticket__stub { background: linear-gradient(115deg, rgb(255 244 224 / 0.2), transparent 45%, rgb(30 0 30 / 0.18)), url('../images/things/bench-card.webp?v=1') calc(var(--at, 0) * 1px) 0 / 700px auto, var(--tk); background-blend-mode: normal, multiply; }
+.ticket__stub { --at: 370; }
+.ticket__body { border-radius: 4px 0 0 4px; }
+.ticket__stub { border-radius: 0 4px 4px 0; }
+.year__tickets > li:nth-child(3n + 2) > .ticket { rotate: -0.7deg; }
+.year__tickets > li:nth-child(4n + 3) > .ticket { rotate: 0.6deg; }
+.night { background: #170d1a; }

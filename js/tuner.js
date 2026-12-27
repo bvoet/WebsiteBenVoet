@@ -4,7 +4,7 @@
 import { SHARP, TUNINGS, STANDARD, parseTuning, tuningLabel, pitchClass, mtof, ftom, octaveOf } from './music.js';
 import { detectPitch } from './pitch.js?v=20261216a';
 import { startRound } from './tuner-ear.js?v=20261224a';
-import { createSand } from './tuner-sand.js?v=20261227a';
+import { createSand } from './tuner-sand.js?v=20261227b';
 import { clockRoom } from './room.js?v=20261226u';
 
 const $ = (id) => document.getElementById(id);

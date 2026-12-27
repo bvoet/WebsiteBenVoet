@@ -1453,3 +1453,29 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .mstep.is-playing, .dcell.is-playing { translate: none; }
 }
+
+/* ── Real knobs, faders and keys ───────────────────────────────────────
+   Rendered under one lamp (tools/street/onbench.py). A knob's picture stands still, with its light;
+   only the white line on it turns. */
+.knob::before { content: ''; position: absolute; inset: -17.1%; background: url('../images/things/knob.webp?v=1') 50% 50% / 100% 100%; pointer-events: none; }
+.ctl--lg .knob::before { background-image: url('../images/things/knob-hot.webp?v=1'); }
+.knob__body, .knob__cap, .ctl--lg .knob__cap { background: none; }
+.knob__cap { inset: 0; }
+.knob__cap::after, .ctl--lg .knob__cap::after { top: 3%; height: 43%; width: 2.5px; background: linear-gradient(#fff, #e9e4d8); box-shadow: 0 0 1.5px rgb(0 0 0 / 0.9); }
+.fader__slot { width: 5px; margin-left: -2.5px; background: #05090a; box-shadow: inset 1px 1px 2px #000, 1px 1px 0 rgb(255 255 255 / 0.12); }
+.fader__thumb { left: -4px; right: -4px; height: 40px; margin-bottom: -11px; border-radius: 0; background: url('../images/things/fader.webp?v=1') 50% 50% / auto 100% no-repeat; box-shadow: none; }
+.fader__thumb::after { content: none; }
+.ctl--wheel .fader__thumb { height: var(--thumb-h); margin-bottom: 0; background-size: 100% 100%; }
+.ctl--wheel .fader__thumb::after { content: ''; }
+.key--white { border: 0; border-radius: 0 0 4px 4px; background: url('../images/things/key-w.webp?v=1') 50% 50% / 100% 100%; box-shadow: inset 1.5px 0 1px rgb(255 255 255 / 0.65), inset -1.5px 0 1.5px rgb(60 48 34 / 0.55), inset 0 -5px 4px -2px rgb(90 74 52 / 0.55), inset 0 16px 14px -10px rgb(0 0 0 / 0.6), 1px 0 0 #0a0a0a; }
+.key--white.is-down { background: url('../images/things/key-w.webp?v=1') 50% 50% / 100% 100%; filter: brightness(0.86); box-shadow: inset 5px 0 6px -3px rgb(0 0 0 / 0.55), inset -5px 0 6px -3px rgb(0 0 0 / 0.55), inset 0 26px 20px -10px rgb(0 0 0 / 0.75), 1px 0 0 #0a0a0a; }
+.key--black, .key--black.is-down { border-radius: 0; background: url('../images/things/key-b.webp?v=1') 50% 0 / 138% 101%; box-shadow: none; }
+.key--black { filter: drop-shadow(4px 5px 3px rgb(0 0 0 / 0.55)); }
+.key--black.is-down { filter: brightness(0.75) drop-shadow(1px 2px 1px rgb(0 0 0 / 0.6)); }
+.key__label { color: #6d6458; }
+
+/* A module is a plate of brushed metal, screwed down at its corners. */
+.module, .kbd-area { border: 0 solid; border-radius: 3px; border-image: url('../images/things/plate-lab.webp?v=1') 75 fill / 30px / 10px; background: none; }
+@media (min-width: 701px) { .module { padding: 18px 20px; } }
+.panel { gap: 6px; }
+.lcd { border-radius: 5px; box-shadow: inset 0 0 0 2px #04080a, inset 0 10px 22px rgb(0 0 0 / 0.8), 0 1px 0 1px rgb(255 255 255 / 0.13), 0 14px 30px -8px rgb(0 0 0 / 0.7); }

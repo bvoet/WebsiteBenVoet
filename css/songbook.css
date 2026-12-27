@@ -1719,3 +1719,16 @@ a.fact--link {
 
 /* Links on the white sheet: the accent, dark enough to read there. */
 [data-theme='light'] .sheet { --blue: color-mix(in oklab, var(--accent) 50%, #000); }
+
+/* ── Real sleeves on a shelf ───────────────────────────────────────────
+   One rendered sleeve (tools/street/onbench.py) lies over every cover as light: the ring the record
+   wears into it, scuffed edges, the lamp on the laminate. */
+.album-cover { border-radius: 2px; box-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 0 12px 14px -4px rgb(0 0 0 / 0.75), 5px 6px 12px -2px rgb(0 0 0 / 0.5); }
+.album-cover::after { content: ''; position: absolute; inset: 0; background: url('../images/things/sleeve.webp?v=1') 50% 50% / cover; mix-blend-mode: hard-light; pointer-events: none; }
+.album-cover-fallback::before { border-radius: 0; }
+.cover-grid { gap: 38px 0; }
+.cover-card { padding: 0 10px; }
+.cover-info { position: relative; margin-top: 0; padding-top: 30px; }
+.cover-info::before { content: ''; position: absolute; inset: -4px -10.5px auto; height: 26px; background: url('../images/things/ledge.webp?v=1') calc(var(--i, 0) * 11.111%) 0 / 1000% 100%; /* one plank: every card shows the next stretch of it */ filter: drop-shadow(0 9px 8px rgb(0 0 0 / 0.6)); }
+.cover-card:nth-child(3n + 2) .cover-info::before { background-position-x: 20%; }
+.cover-card:nth-child(3n) .cover-info::before { background-position-x: 80%; }
