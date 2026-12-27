@@ -143,6 +143,22 @@ async function start() {
       document.body.append(el);
     }, wait);
   };
+  // The shops' pages, styles and modules (300 KB in all) are in the browser's cache before you point at one: a
+  // first visit would otherwise wait for each module to name the next.
+  const warm = async () => {
+    const had = new Set();
+    const get = async (url) => {
+      if (had.has(url) || new URL(url).origin !== location.origin) return;
+      had.add(url);
+      const text = await fetch(url, { priority: 'low' }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+      const page = !/\.(js|css)\b/.test(url);
+      if (/\.css\b/.test(url)) return;
+      const found = text.matchAll(page ? /(?:href|src)="([^"]+\.(?:css|js)\b[^"]*)"/g : /^\s*(?:import|export)?[^'"\n]*?(?:from |import )'(\.[^']+\.js\b[^']*)'/gm);
+      await Promise.all([...found].map((m) => get(new URL(m[1], url).href)));
+    };
+    for (const sh of shops) if (sh !== fuji) await get(sh.el.href);
+  };
+  if (!reduce && !navigator.connection?.saveData) setTimeout(() => (window.requestIdleCallback || setTimeout)(warm), 1200);
   const ahead = (sh) => {
     inside(sh, sh === entering ? 0 : 140);
     if (sh.walk) return;
