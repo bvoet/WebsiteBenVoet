@@ -19,11 +19,11 @@ enc = lambda c: (np.clip(c, 0, 16) / 16) ** (1 / 3)
 half = lambda a: a[: a.shape[0] // 2 * 2, : a.shape[1] // 2 * 2].reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2).mean((1, 3))
 step = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 if A[0] == 'pack':
-    F0, F1, TAG = int(A[1]), int(A[2]), A[3] if len(A) > 3 else 'f'; C = O / 'match.npz'
+    F0, F1, TAG = int(A[1]), int(A[2]), A[3] if len(A) > 3 else 'f'; C = O / ('matchm.npz' if TAG == 'm' else 'match.npz')   # the morning has its own light
     if not C.exists():   # what the ten light images add up to, against the film's own empty street: they are to agree
         mix = 0
-        for g in range(10): b = oiio.ImageBuf(str(O / f'g{g}.exr')); b = oiio.ImageBufAlgo.resize(b, roi=oiio.ROI(0, 1600, 0, 900, 0, 1, 0, 3)); mix = mix + np.maximum(b.get_pixels(oiio.FLOAT)[370:900, :, :3], 0)
-        v0 = np.maximum(chan(O / 'v0.exr')[0], 0); k = np.clip((blur(mix, 5) + 1e-3) / (blur(v0, 5) + 1e-3), .5, 2); print('LUM match', k.mean(), k.min(), k.max()); np.savez(C, k=k, v0=v0)
+        for g in ['state-morning'] if TAG == 'm' else [f'g{g}' for g in range(10)]: b = oiio.ImageBuf(str(O / f'{g}.exr')); b = oiio.ImageBufAlgo.resize(b, roi=oiio.ROI(0, 1600, 0, 900, 0, 1, 0, 3)); mix = mix + np.maximum(b.get_pixels(oiio.FLOAT)[370:900, :, :3], 0)
+        v0 = np.maximum(chan(O / ('v0m.exr' if TAG == 'm' else 'v0.exr'))[0], 0); k = np.clip((blur(mix, 5) + 1e-3) / (blur(v0, 5) + 1e-3), .5, 2); print('LUM match', k.mean(), k.min(), k.max()); np.savez(C, k=k, v0=v0)
     C = np.load(C); k, v0 = C['k'], C['v0']; e0 = enc(v0); base = enc(v0 * k)
     for f in range(F0, F1):
         p = O / 'roll' / f'{TAG}-{f:04}.exr'; q = T / f'{TAG}-{f:04}.png'

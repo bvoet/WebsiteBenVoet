@@ -9,7 +9,9 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createStreetGL, STILL } from './street-gl.js?v=20261226v';
+import { createStreetGL, STILL } from './street-gl.js?v=20261226w';
+import { createCat, LEDGE } from './street-cat.js?v=20261226w';
+import { createWalkers } from './street-walkers.js?v=20261226w';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -29,6 +31,8 @@ async function start() {
   const walk = document.createElement('div');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  // Drawn fine for a wide screen, smaller for the rest (index.html preloads the first by the same rule).
+  const size = matchMedia('(min-width: 1100px)').matches ? '' : '-s';
   const pic = (name) => `images/street/${name}?v=20261226r`;
 
   // ── Size: the picture covers the screen; on a narrow one you swipe along it ──
@@ -94,7 +98,7 @@ async function start() {
     el.style.clipPath = `polygon(${q.map(([x, y]) => `${((x - x0) / (x1 - x0)) * 100}% ${((y - y0) / (y1 - y0)) * 100}%`).join(',')})`;
     const m = data.move[id];
     const rect = m ? [Math.min(m[0], m[2]), Math.min(m[1], m[3]), Math.max(m[0], m[2]), Math.max(m[1], m[3])] : [0, 0, 1, 1];
-    return { id, i: i + 1, el, x0, x1, y0, y1, rect, mode: MODE[id] || 0, up: 0, on: reduce ? 1 : 0, at: Infinity };
+    return { id, i: i + 1, el, x0, x1, y0, y1, rect, mode: MODE[id] || 0, up: 0, on: reduce ? 1 : 0, at: Infinity, roll: 0, late: 0 };
   });
 
   let active = null;
@@ -124,8 +128,9 @@ async function start() {
   };
   const ahead = (sh) => {
     if (sh.walk) return;
-    sh.walk = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: pic(`walk-${sh.id}${matchMedia('(min-width: 1100px)').matches ? '' : '-s'}.mp4`) });
+    sh.walk = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: pic(`walk-${morn > 0.5 ? 'dawn-' : ''}${sh.id}${size}.mp4`) });
     sh.walk.load();
+    if (sh === fuji) return;
     new Image().src = `images/street/in-${sh.id}.webp?v=20261226s`; // as site.css asks for it, so the page has it already
   };
   let touchPick = false;
@@ -144,8 +149,18 @@ async function start() {
       enter(sh);
     });
   }
+  // Up to the roofs: point at the mountain and it says so, click and the camera climbs past the
+  // signs to where somebody is playing (walk-roof.mp4, then roof.mp4 round and round).
+  const fuji = { id: 'roof', i: -1, el: $('#roof'), x0: 690, x1: 990, y0: 330, y1: 400, mode: 0, up: 0, on: 1, at: Infinity, roll: 0, late: 0 };
+  if (reduce) fuji.el.hidden = true;
+  fuji.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(fuji); });
+  fuji.el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leave = setTimeout(show, 90, null); });
+  fuji.el.addEventListener('focus', () => { if (fuji.el.matches(':focus-visible')) show(fuji); });
+  fuji.el.addEventListener('blur', () => { leave = setTimeout(show, 90, null); });
+  fuji.el.addEventListener('pointerdown', (e) => { touchPick = e.pointerType !== 'mouse'; });
+  fuji.el.addEventListener('click', () => { if (touchPick && active !== fuji) { touchPick = false; show(fuji); } else climb(); });
   document.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' && active && !e.target.closest('.shop')) show(null);
+    if (e.pointerType !== 'mouse' && active && !e.target.closest('.shop, .fuji')) show(null);
   });
 
   // ── Going in: you walk to the door, and its room opens up around you ──
@@ -182,6 +197,11 @@ async function start() {
       box.style.setProperty('--night', nightAt() * (1 - Math.min(1, u * 1.8))); // it was filmed at blue hour
     };
   };
+  // Whoever is out in the street goes on walking meanwhile (js/street-walkers.js).
+  const company = (id) => {
+    if (!gl || !reel.src || reel.paused) return null;
+    try { return createWalkers(id, reel, data.film); } catch (err) { console.warn(err); return null; }
+  };
   const enter = async (sh) => {
     if (entering) return;
     out?.();
@@ -192,25 +212,34 @@ async function start() {
     card.classList.remove('is-on');
     wake();
     const film = sh.walk;
+    const people = company(sh.id);
     let gone = false;
     const go = () => { if (entering === sh && !gone) { gone = true; location.href = sh.el.href; } };
     walk.className = `walk ${skin(sh.id)}`;
     const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
-    reel.append(film);
+    reel.append(film, ...(people ? [people.canvas] : []));
     walk.replaceChildren(reel);
     document.body.append(walk);
     walk.style.opacity = 0;
     film.currentTime = 0;
     // play first, wait after: an iPhone loads nothing of a film until it's told to play
     const on = await Promise.race([film.play().then(() => true, () => false), new Promise((ok) => setTimeout(ok, 1200, false))]);
+    if (sh.roll > 0) { // its shutter has to be up first
+      film.pause();
+      while (entering === sh && sh.roll > 0 && !document.hidden) await new Promise((ok) => setTimeout(ok, 30));
+      film.currentTime = 0;
+      if (on) film.play().catch(() => go());
+    }
     if (entering !== sh) return;
     if (!on) { go(); return; } // a slow line: straight in
     walk.style.opacity = '';
     walk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' });
     const at = way(sh.id, walk, reel);
     const place = () => { // on the film's own clock, so a stutter never pulls the two apart
-      if (entering !== sh) return;
-      at(Math.min(1, film.currentTime / (film.duration - 1 / 30)));
+      if (entering !== sh) { people?.end(); return; }
+      const u = Math.min(1, film.currentTime / (film.duration - 1 / 30));
+      at(u);
+      people?.draw(u);
       requestAnimationFrame(place);
     };
     place();
@@ -229,6 +258,7 @@ async function start() {
     const film = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: box.dataset.film });
     const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
     reel.style.opacity = 0;
+    let people = null; // the street's film may still be on its way
     reel.append(film);
     box.append(reel);
     const finish = (ms = 260) => {
@@ -260,13 +290,102 @@ async function start() {
     film.play().catch(() => finish());
     reel.style.opacity = '';
     const place = () => {
-      if (done) return;
+      if (done) { people?.end(); return; }
       const u = 1 - Math.min(1, film.currentTime / (film.duration - 1 / 30));
       at(u);
+      if (!people && (people = company(sh.id))) reel.append(people.canvas);
+      people?.draw(u);
       if (u <= 0.001 && (!gl || shops.every((q) => q.on >= 1) || performance.now() - t0 > 5000)) finish();
       requestAnimationFrame(place);
     };
     place();
+  };
+  let up = false; // on the roof, where nobody sees the street
+  const climb = async () => {
+    if (entering || out) return;
+    ahead(fuji);
+    power(true);
+    entering = fuji;
+    street.classList.add('is-entering');
+    card.classList.remove('is-on');
+    const tag = size;
+    const film = (name, loop) => Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', loop, width: W, height: H, src: pic(`${name}${tag}.mp4`) });
+    const box = Object.assign(document.createElement('div'), { className: 'walk is-roof' });
+    const frame = Object.assign(document.createElement('div'), { className: 'walk__reel' });
+    const rise = fuji.walk;
+    const top = film('roof', true);
+    const fall = film('out-roof', false);
+    const back = Object.assign(document.createElement('button'), { className: 'down', type: 'button', textContent: 'Back down' });
+    const people = company('roof');
+    frame.append(rise, ...(people ? [people.canvas] : []));
+    box.append(frame, back);
+    document.body.append(box);
+    box.style.opacity = 0;
+    box.style.setProperty('--night', nightAt());
+    const w0 = world.getBoundingClientRect();
+    const at = (u) => { // a narrow window looks at whoever plays
+      const e = u * u * (3 - 2 * u);
+      const to = innerWidth < w0.width * 0.8 ? clamp(innerWidth / 2 - 640 * s, innerWidth - W * s, 0) : w0.left;
+      frame.style.transform = `translate(${w0.left + (to - w0.left) * e}px, ${w0.top}px) scale(${s})`;
+    };
+    at(0);
+    const end = (ms = 220) => {
+      up = false;
+      entering = null;
+      people?.end();
+      clearInterval(tune);
+      street.classList.remove('is-entering');
+      fuji.walk = null;
+      wake();
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).finished.then(() => box.remove(), () => box.remove());
+      fuji.el.focus({ preventScroll: true });
+    };
+    let tune = 0;
+    rise.currentTime = 0;
+    const on = await Promise.race([rise.play().then(() => true, () => false), new Promise((ok) => setTimeout(ok, 1500, false))]);
+    if (!on) { box.remove(); end(0); return; } // a slow line: you stay where you are
+    box.style.opacity = '';
+    box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    let going = 'up';
+    const step = () => {
+      if (!box.isConnected || going === 'top') return;
+      const f = going === 'up' ? rise : fall;
+      const u = Math.min(1, f.currentTime / (f.duration - 1 / 30)) || 0;
+      at(going === 'up' ? u : 1 - u);
+      people?.draw(going === 'up' ? u : 1 - u);
+      requestAnimationFrame(step);
+    };
+    step();
+    const cross = (el, ms) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms });
+    rise.addEventListener('ended', () => {
+      if (going !== 'up') return;
+      going = 'top';
+      up = true;
+      top.play().then(() => { frame.append(top); cross(top, 160); }, () => {});
+      back.classList.add('is-on');
+      back.focus({ preventScroll: true });
+      const line = [5, 2, 1, 0, 3, 1, 4, 2, 0, 1, 3, 2]; // what he plays, if the sound is on
+      let n = 0;
+      tune = setInterval(() => { if (!document.hidden) play(line[n++ % line.length], 0.3); }, 340);
+    }, { once: true });
+    const down = async () => {
+      if (going === 'down') return;
+      going = 'down';
+      up = false;
+      wake();
+      clearInterval(tune);
+      back.classList.remove('is-on');
+      removeEventListener('keydown', key);
+      if (!(await fall.play().then(() => true, () => false))) { end(); return; }
+      frame.append(fall, ...(people ? [people.canvas] : []));
+      cross(fall, 220);
+      step();
+      fall.addEventListener('ended', () => end(), { once: true });
+      setTimeout(() => { if (box.isConnected && entering === fuji) end(); }, 4500);
+    };
+    const key = (e) => { if (e.key === 'Escape') { if (going === 'top') down(); else if (going === 'up') { going = 'down'; removeEventListener('keydown', key); end(); } } };
+    addEventListener('keydown', key);
+    box.addEventListener('click', () => { if (going === 'top') down(); });
   };
   document.addEventListener('walkout', (e) => leaveShop(e.detail));
   addEventListener('pageshow', (e) => { // Back brings you out on the street again
@@ -348,9 +467,11 @@ async function start() {
   };
   const over = (p) => Math.hypot(p.x - ball.x, p.y - ball.y) <= R + 12;
   let grabbed = false;
+  const { cat, ...puss } = createCat();
   world.addEventListener('pointerdown', (e) => {
     if (e.button || reduce || entering) return;
     const p = toArt(e);
+    if (!over(p) && puss.hit(p)) { puss.shoo(p.x, performance.now()); grabbed = true; setTimeout(() => { grabbed = false; }, 700); return; }
     if (!over(p)) { splash(p, 1); return; }
     e.preventDefault();
     grabbed = true;
@@ -381,9 +502,11 @@ async function start() {
     }
     if (e.pointerType === 'mouse' && last) { p.t = e.timeStamp; strike1(p); strum(last, p); if (Math.hypot(p.x - last.x, p.y - last.y) > 3) splash(p, 0.55); }
     last = p;
-    world.style.cursor = over(p) && !reduce ? 'grab' : '';
+    const on = !reduce && e.pointerType === 'mouse' && puss.hit(p);
+    puss.near(on);
+    world.style.cursor = reduce ? '' : over(p) ? 'grab' : on ? 'pointer' : '';
   });
-  world.addEventListener('pointerleave', () => { last = null; });
+  world.addEventListener('pointerleave', () => { last = null; puss.near(false); });
   const letGo = (e) => {
     const h = ball.held;
     if (!h || e.pointerId !== h.id) return;
@@ -538,6 +661,29 @@ async function start() {
   const hour = () => { if (forced !== null) return forced; const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
   function nightAt() { const h = hour(); return h > 12 ? clamp((h - 19.5) / 4) : 1 - clamp((h - 5) / 2); }
 
+  // Closing time: one by one the shutters come down, and stay down till the morning. The club is
+  // open all night. Point at a shop and its shutter goes up for you.
+  const CLOSES = { kana: 22.25, songbook: 22.4, tuner: 22.55, tone: 22.7, lab: 22.85, collection: 23, fretboard: 23.15 };
+  const closed = (sh) => { const h = hour(); const at = CLOSES[sh.id]; return !!at && (h >= at || h < 6.4 + (at - 22.25) * 0.5); };
+  const roller = (sh, now, dt) => {
+    const to = canShut && closed(sh) && active !== sh && entering !== sh && now > sh.late ? 1 : 0;
+    if (active === sh || entering === sh) sh.late = now + 900;
+    if (sh.roll === to) return false;
+    sh.roll = reduce ? to : clamp(sh.roll + (to ? dt / 1.9 : -dt / 0.55));
+    return true;
+  };
+  // Every shutter in the picture: left, right, 4 / how far off it is at both, its top and its foot at both.
+  const GATES = [['tuner', [-6.63, 7.7], [-6.63, 10.2], 2.4], ['lab', [-9.8, 13.97], [-6.7, 13.97], 2.42], ['songbook', [-6.48, 13.91], [-3.87, 13.91], 2.3], ['collection', [-3.65, 13.95], [-1.1, 13.95], 2.4], ['kana', [3.87, 13.83], [6.47, 13.83], 2.3], ['tone', [6.7, 13.97], [9.8, 13.97], 2.42], ['fretboard', [6.63, 10.2], [6.63, 7.7], 2.4]];
+  const gates = GATES.flatMap(([, a, b, top]) => {
+    const at = ([x, z], y) => [W / 2 + (x / z) * data.foc, data.hor - ((y - data.eye) / z) * data.foc];
+    return [[at(a, 0)[0], at(b, 0)[0], 4 / a[1], 4 / b[1]], [at(a, top)[1], at(b, top)[1], at(a, 0.1)[1], at(b, 0.1)[1]]];
+  });
+  const rolls = new Float32Array(7);
+  let canShut = false; // the picture of them is here
+  // Morning: from seven to ten the sun is on it, and somebody sweeps the pavement.
+  const mornAt = () => { const h = hour(); return h < 8.5 ? clamp((h - 6.6) / 0.4) : 1 - clamp((h - 10) / 0.4); };
+  let canDawn = false;
+
   // ── The mains: a wire hit too hard takes the whole street with it, and it comes back shop by shop ──
   let lampsAt = 0;
   let nextCut = 0;
@@ -545,7 +691,7 @@ async function start() {
   function power(on, wr = null, x = 0) {
     const now = performance.now();
     if (on) { if (now < lampsAt + 4500) { lampsAt = 0; for (const sh of shops) if (sh.at > now - 700 && sh.at < Infinity) { sh.at = 0; sh.on = 1; } } return; }
-    if (reduce || entering || out || !gl || now < nextCut || shops.some((sh) => sh.on < 1)) return;
+    if (reduce || entering || out || !gl || morn > 0.5 || now < nextCut || shops.some((sh) => sh.on < 1)) return;
     nextCut = now + 30000;
     lampsAt = now + 1500;
     w[9] = 0;
@@ -561,10 +707,25 @@ async function start() {
   let shower = 0;
   let wet = false;
   let nextWeather = 10000;
+  // A shower comes with a film of its own (cast-rain.mp4): the same people, who put up an umbrella
+  // or run for it. Both films begin and end alike, so it can only start where the round closes.
+  let lie = 0; // how much snow lies
+  let due = 0; // waiting for the round to close since then
   const weather = (t, dt, ms) => {
-    if (ms > nextWeather) { if (!wet) cold = coming === 'snow' || (coming !== 'rain' && winter && Math.random() < 0.6); coming = ''; wet = !wet; nextWeather = ms + (wet ? 22000 : 26000) + Math.random() * 12000; }
+    if (morn > 0.5 && !wet) nextWeather = ms + 15000; // clear mornings
+    if (ms > nextWeather && !due) {
+      if (!wet) cold = coming === 'snow' || (coming !== 'rain' && winter && Math.random() < 0.6);
+      coming = '';
+      const film = !wet && !cold && reels.dry && reels.rain !== false && morn < 0.5;
+      if (film) { due = ms; reelOf('rain'); }
+      else { wet = !wet; if (wet && cold) state('lying'); }
+      nextWeather = ms + (wet ? 22000 : 26000) + Math.random() * 12000;
+    }
+    if (due && (ms - due > 30000 || reels.rain === false)) { due = 0; wet = true; nextWeather = ms + 22000; } // the film didn't come: a shower without umbrellas
+    if (reel === reels.rain) { wet = reel.currentTime > 0.4 && reel.currentTime < 19.5; if (!wet) nextWeather = ms + 26000 + Math.random() * 12000; }
     shower += clamp((wet && !cold ? 1 : 0) - shower, -dt / 4, dt / 4);
     snow += clamp((wet && cold ? 1 : 0) - snow, -dt / 7, dt / 7);
+    lie = clamp(lie + (wet && cold && has.lying ? dt / 16 : shower > 0.3 ? -dt / 6 : -dt / 40));
     gust = 0.62 + 0.3 * Math.sin(t * 0.41) * Math.sin(t * 0.17 + 1) + shower * 0.6;
   };
 
@@ -719,6 +880,7 @@ async function start() {
     }
 
     if (!reduce && lamps) for (const c of crows) crow(c, now);
+    if (!reduce && lamps && !entering) puss.draw(g, now, shift(LEDGE.z), wet || shower > 0.2, nightAt());
     if (sparks.length) {
       g.save();
       g.globalCompositeOperation = 'lighter';
@@ -772,8 +934,6 @@ async function start() {
   // ── The picture ──
   let gl = null;
   const canvas = $('.street__gl', street);
-  // Drawn fine for a wide screen, smaller for the rest (index.html preloads the first by the same rule).
-  const size = matchMedia('(min-width: 1100px)').matches ? '' : '-s';
   if (!size) canvas.width = Math.min(1920, Math.max(W, Math.round((Math.max(pan.clientWidth / W, pan.clientHeight / H) * W * devicePixelRatio) / 16) * 16)); // as sharp as the window shows it
   canvas.height = (canvas.width * H) / W;
   try { gl = createStreetGL(canvas, data); } catch (err) { console.warn(err); }
@@ -800,7 +960,56 @@ async function start() {
     [[742, 612, 778, 654, 230], [820, 612, 856, 654, 230], [1100, 612, 1244, 672, 130], [1074, 632, 1106, 676, 250], [524, 602, 730, 622, 110], [486, 556, 524, 642, 60]].forEach((q, i) => put(...q, 20 + i * 33));
     return c;
   };
-  const reel = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto' });
+  // The films of everybody on the street: dry (the usual one), rain, dawn. `reel` is the one that runs.
+  const reels = {};
+  const FILMS = { dry: 'cast', rain: 'cast-rain', dawn: 'cast-dawn' };
+  let reel = document.createElement('video');
+  const reelOf = async (name) => {
+    if (reels[name] !== undefined) return;
+    reels[name] = null;
+    const blob = await fetch(pic(`${FILMS[name]}${size}.mp4`)).then((r) => (r.ok ? r.blob() : null), () => null);
+    if (!blob) { reels[name] = false; return; }
+    const v = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'auto' });
+    v.src = URL.createObjectURL(blob); // whole, so the round closes without asking the server again
+    const next = () => { if (v === reel) fresh = true; v.requestVideoFrameCallback?.(next); };
+    next();
+    reels[name] = v;
+  };
+  const roll = async (name) => { // that film from its first frame, once it's there
+    const v = reels[name];
+    if (!v || v === reel || v.starting) return !!v;
+    v.starting = true;
+    v.currentTime = 0;
+    const ok = await v.play().then(() => true, () => false);
+    v.starting = false;
+    if (!ok || !gl) return false;
+    const was = reel;
+    reel = v;
+    gl.setFilm(v, data.film);
+    was.pause();
+    seen = 0;
+    return true;
+  };
+  let seen = 0; // where it was a moment ago: less than that now, and the round has closed
+  const round = () => {
+    const at = reel.currentTime;
+    const closed_ = at < seen - 5;
+    seen = at;
+    if (!closed_) return;
+    if (reel === reels.rain) roll('dry');
+    else if (due && reels.rain && reel === reels.dry) { due = 0; wet = false; cold = false; roll('rain'); }
+  };
+  // What else the street can look like, fetched when it's time for it.
+  const has = {};
+  const state = async (name, rows) => {
+    if (has[name] !== undefined || !gl) return;
+    has[name] = false;
+    try { gl?.setState(name, await bitmap(`${name}${size}.avif`), rows); has[name] = true; } catch (err) { console.warn(err); }
+    if (name === 'shut') canShut = has.shut;
+    if (name === 'dawn') canDawn = has.dawn;
+    wake();
+  };
+  let morn = 0;
   let fresh = false; // a new frame of the film to show
   const w = new Float32Array(10);
   const t00 = performance.now();
@@ -814,6 +1023,8 @@ async function start() {
     const [a, d] = await Promise.all([bitmap(`light-0${size}.avif`), bitmap('depth.png')]);
     gl.setDepth(d);
     gl.setLight(0, a);
+    if (mornAt() > 0) state('dawn');
+    if (shops.some(closed)) state('shut', gates);
     if (!reduce) gl.setSway(swaying());
     sky = 1;
     wake();
@@ -824,19 +1035,17 @@ async function start() {
     const t0 = performance.now();
     await Promise.all(order.map(async (sh, k) => { await light(sh.i); sh.at = out ? 0 : Math.max(performance.now(), t0 + k * 130); wake(); }));
     const still = () => bitmap('cast.webp').then((b) => gl?.setFilm(b, data.film), (err) => console.warn(err));
-    if (reduce) { await still(); wake(); return; }
+    if (reduce) { if (mornAt() < 0.5) await still(); wake(); return; }
     // Everybody on the street: twenty-four seconds that end where they began. A browser that won't
     // play it by itself (a phone saving power) gets one frame of it.
-    const film = await fetch(pic(size ? 'cast-s.mp4' : 'cast.mp4')).then((r) => (r.ok ? r.blob() : null), () => null);
-    if (!film) { await still(); return; }
-    reel.src = URL.createObjectURL(film); // whole, so the round closes without asking the server again
-    const next = () => { fresh = true; reel.requestVideoFrameCallback?.(next); };
-    next();
-    reel.play().then(() => gl?.setFilm(reel, data.film), still);
+    const first = mornAt() > 0.5 ? 'dawn' : 'dry';
+    await reelOf(first);
+    if (!(await roll(first))) { if (first === 'dry') await still(); return; }
     // What passes by; one that doesn't come only stays away itself.
     const extra = (file, use) => bitmap(file).then((im) => { if (gl) use(im); }, (err) => console.warn(err));
     const im = new Image();
     im.src = pic('birds.webp');
+    puss.load(pic('cat.webp'));
     im.decode().then(() => { birds = im; }, () => {});
     await extra('train.webp', (b) => { carriage = gl.image(b); });
   };
@@ -855,7 +1064,7 @@ async function start() {
     }
     if (sh.id === 'tone') v *= 1 + sh.up * 0.4 * Math.abs(Math.sin(t * 6.6)) ** 9;
     if (sh.id === 'lab') v *= 1 + sh.up * 0.18 * Math.sin(t * 9);
-    return v * sh.on;
+    return v * sh.on * (1 - 0.97 * sh.roll);
   };
 
   let raf = 0;
@@ -873,8 +1082,9 @@ async function start() {
     const t = clock(now);
     let busy = false;
     for (const sh of shops) {
+      if (roller(sh, now, dt)) busy = true;
       if (now > sh.at) sh.on = reduce ? 1 : strike((now - sh.at) / 620);
-      const aim = entering ? (entering === sh ? 1.5 : -0.5) : active === sh ? 1 : active ? -0.16 : 0;
+      const aim = entering === fuji || active === fuji ? 0 : entering ? (entering === sh ? 1.5 : -0.5) : active === sh ? 1 : active ? -0.16 : 0;
       sh.up += (aim - sh.up) * (reduce ? 1 : 1 - Math.exp(-dt * 8));
       if (Math.abs(aim - sh.up) > 0.004) busy = true;
     }
@@ -883,6 +1093,7 @@ async function start() {
       const narrow = street.classList.contains('is-narrow');
       const to = [(narrow ? ((view.x0 + view.x1) / W - 1) * 0.3 : aim[0]) + 0.05 * Math.sin(t * 0.3), aim[1] + 0.025 * Math.sin(t * 0.23 + 1)];
       for (const k of [0, 1]) eye[k] += ((entering || out ? 0 : to[k]) - eye[k]) * (1 - Math.exp(-dt * 3.2));
+      round();
       weather(t, dt, now - t00);
     }
     step(dt, now);
@@ -900,6 +1111,13 @@ async function start() {
       drawn = glPrev = now;
       fresh = false;
       const night = nightAt();
+      const dawn = mornAt();
+      if (dawn > 0) state('dawn');
+      if (canShut || shops.some(closed)) state('shut', gates);
+      morn = canDawn ? dawn : 0;
+      fuji.el.hidden = reduce || morn > 0.5; // it was filmed at dusk
+      if (!reduce && lamps && dawn > 0.5 !== (reel === reels.dawn)) { const n = dawn > 0.5 ? 'dawn' : 'dry'; if (reels[n]) roll(n); else if (reel.src) reelOf(n); }
+      GATES.forEach(([id], i) => { rolls[i] = shops[ORDER.indexOf(id)].roll; });
       w[0] += (sky * (1 - 0.86 * night) - w[0]) * (reduce ? 1 : 1 - Math.exp(-gdt * 3));
       if (now < lampsAt + 700) w[9] = now < lampsAt ? 0 : strike((now - lampsAt) / 620);
       else w[9] += (lamps - w[9]) * (reduce ? 1 : 1 - Math.exp(-gdt * 4));
@@ -909,11 +1127,11 @@ async function start() {
       move.amp = reduce ? 0 : move.amp + ((m?.mode ? 1 : 0) - move.amp) * 0.16;
       if (carriage && !train && now - t00 > nextTrain) { const dir = Math.random() < 0.5 ? 1 : -1; train = { dir, x: -64 * dir }; nextTrain = now - t00 + 22000 + Math.random() * 14000; }
       gl.render({
-        t, w, drops, rain: reduce ? 0 : 1 + shower, shower, snow: reduce ? 0 : snow, night, face: [data.dial[0], data.dial[1], data.dial[2], iris()], smoke: reduce ? 0 : lamps * w[9], gust, cam: [eye[0] * data.foc, eye[1] * data.foc], move,
+        t, w, drops, rain: reduce ? 0 : 1 + shower, shower, snow: reduce ? 0 : snow, settled: lie, morn, roll: rolls, night, face: [data.dial[0], data.dial[1], data.dial[2], iris()], smoke: reduce ? 0 : lamps * w[9] * (1 - morn), gust, cam: [eye[0] * data.foc, eye[1] * data.foc], move,
         sprites: trainSprites(gdt),
       });
     }
-    raf = visible && !document.hidden && (!reduce || busy) ? requestAnimationFrame(tick) : 0;
+    raf = visible && !up && !document.hidden && (!reduce || busy) ? requestAnimationFrame(tick) : 0;
   };
   const wake = () => { if (!raf) { prev = 0; raf = requestAnimationFrame(tick); } };
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }).observe(street);
@@ -924,7 +1142,7 @@ async function start() {
   fit();
   wake();
 
-  window.streetLab = { ball, home, wires, reel, shops, enter, crows, eye, train: () => { nextTrain = 0; }, rain: () => { coming = 'rain'; wet = false; nextWeather = 0; }, snow: () => { coming = 'snow'; wet = false; nextWeather = 0; }, hour: (h) => { forced = h; wake(); }, cut: () => { nextCut = 0; power(false, wires[1], 800); }, get slow() { return slow; }, get shower() { return shower; }, get gl() { return !!gl; }, get active() { return active?.id || null; } }; // for checks
+  window.streetLab = { ball, home, wires, get reel() { return reel; }, shops, enter, climb, crows, cat, puss, eye, train: () => { nextTrain = 0; }, rain: () => { coming = 'rain'; wet = false; nextWeather = 0; }, snow: () => { coming = 'snow'; wet = false; nextWeather = 0; }, reels, lie: (v) => { state('lying'); lie = v; }, hour: (h) => { forced = h; wake(); }, cut: () => { nextCut = 0; power(false, wires[1], 800); }, get slow() { return slow; }, get shower() { return shower; }, get gl() { return !!gl; }, get active() { return active?.id || null; } }; // for checks
 
   const back = $('.walk.is-out');
   if (back) leaveShop(back);

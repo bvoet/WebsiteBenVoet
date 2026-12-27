@@ -751,11 +751,46 @@ html body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana,
 
 /* What moves or lights up in the room (js/room.js), exactly over its picture. The lamps shine
    through the dark over it; the clocks hang in it, so they get that dark over them again. */
-body:is(.t-tuner, .t-lab, .t-fret) { isolation: isolate; }
+body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana, .t-tone, .t-fret) { isolation: isolate; }
 .roomfx { position: absolute; inset: 0 0 auto; z-index: -2; height: var(--shop-h); overflow: hidden; pointer-events: none; }
 .roomfx canvas { position: absolute; left: 50%; top: 0; height: 100%; translate: -50% 0; }
 .roomfx.is-shaded::after { content: ''; position: absolute; inset: 0 0 -2px; background: var(--shade); }
+/* The room itself, moving (js/shop-life.js): the picture again with the light's film over it. */
+.roomfx.is-live { z-index: -3; isolation: isolate; background: var(--shop) 50% 0 / auto var(--shop-h) no-repeat; }
+.roomfx video { position: absolute; left: 50%; top: 0; width: auto; height: 100%; aspect-ratio: 16 / 7; translate: -50% 0; object-fit: fill; mix-blend-mode: hard-light; }
+.roomfx video.is-picture { mix-blend-mode: normal; }
+body.t-songbook.is-insert .roomfx.is-live { display: none; }
 @media print { .roomfx { display: none; } }
+
+/* The way into a shop (js/street.js), or from one to the next (js/shop-life.js): the camera's film over the whole window, under the bar. Its floor goes
+   down into the dark the tool's page is made of. */
+.walk {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: var(--ground);
+  pointer-events: none;
+}
+
+.walk__reel { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
+.walk__reel :is(video, .walk__people) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+.walk__reel::after {
+  content: '';
+  position: absolute;
+  inset: 60% 0 -2px;
+  background: linear-gradient(transparent, var(--ground) 92%);
+  opacity: var(--foot, 0);
+}
+
+.walk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--shade) 50% 0 / 100% calc(var(--shop-h) + 2px) no-repeat, linear-gradient(var(--ground), var(--ground)) 50% var(--shop-h) no-repeat; /* the page's own */
+  opacity: var(--floor, 0);
+}
 
 .site-bar:has(:is(.tbar__title, .nav__title)) { margin-bottom: var(--shop-w); }
 .t-tuner { --fade: max(52%, 290px); } /* the dial and the big kana need a quiet wall */

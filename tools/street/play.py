@@ -14,7 +14,7 @@ from folk import dye, POSE, straight, still
 A = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; ONLY = A[0].split(',') if A and A[0] != '-' else None
 FPS, N, C = 24, 576, 26   # frames a second, frames in the round, frames in one stride
 S.render.fps = FPS; S.frame_start, S.frame_end = 0, N - 1
-want = lambda n: not ONLY or n in ONLY
+want = lambda n: (not ONLY or n in ONLY) and not (MORN and n in ('queue0', 'queue1', 'queue2', 'queue3', 'tea', 'player'))
 def new(fn, bevel=.004):
     old = set(S.objects); fn(); flush(bevel); return [o for o in S.objects if o not in old]
 BL = dict(dye=(14, 11, 10)); D_ = lambda *k: {q: (c, f) for q, c, f in k}
@@ -54,6 +54,23 @@ def along(pl, s):
     o, L = pl; i = min(max(bisect.bisect(L, s) - 1, 0), len(o) - 2); j, h = max(0, i - 12), min(len(o) - 1, i + 12); d = o[h] - o[j]; return o[i].lerp(o[i + 1], min(1, max(0, (s - L[i]) / max(1e-6, L[i + 1] - L[i])))), math.atan2(d.y, d.x)
 STEP = lambda z: .1 * min(1, max(0, (z - 12.44) / .1)) * (1 if z < 14 else 1) - .04 * min(1, max(0, (z - 14.0) / .2))   # the kerb, and the alley a little lower
 
+# ── a shower: the same round, but it rains from its first second to frame 480 (RAIN=1). It starts and ends as the dry one, so the page can go from one to the other there ──
+MORN = bool(os.environ.get('MORN'))   # seven o'clock: nobody queues, two shopkeepers sweep their pavement
+RAIN = bool(os.environ.get('RAIN')); UMB = dict(out=('Right', (150, 60, 34)), late=('Left', (196, 176, 90)), him=('Left', (24, 28, 44)), her=('Right', (96, 120, 84))); OPEN = dict(out=(34, 492), late=(22, 500), him=(40, 486), her=(40, 505), case=(20, 470), queue0=(26, 494), queue2=(38, 508))
+smooth_ = lambda x: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, x)))
+def wet(name, f): a, b = OPEN[name]; f = f % N; return smooth_((f - a) / 20) * smooth_((b - f) / 20)
+def fold(objs, frames, name):
+    '''up comes the arm, then the umbrella opens'''
+    for o in objs:
+        old = None
+        for f in frames:
+            w = wet(name, f); q = .1 + .9 * smooth_((w - .45) / .5); o.scale = (q, q, 1); o.keyframe_insert('scale', frame=f); h = w < .03
+            if h != old: o['shut'] = 1; old = h
+def drop(o, names):
+    for l in o.animation_data.action.layers:
+        for st in l.strips:
+            for b in st.channelbags:
+                for c in [c for c in b.fcurves if any(n in c.data_path for n in names)]: b.fcurves.remove(c)
 def walker(name, clip, pts, start, look, hand=None, umb=None, dyes=None, pace=1., soft=.5):
     """pts in metres (x, z). start: the frame at which they set out; out of sight they are not there."""
     if not want(name): return
@@ -63,6 +80,8 @@ def walker(name, clip, pts, start, look, hand=None, umb=None, dyes=None, pace=1.
     leg = rig.data.bones['LeftUpLeg'].length + rig.data.bones['LeftLeg'].length; stride = k.stride * leg * pace; v = stride / C
     items = new(hand[1], .008) if hand else []; um = new(lambda: brolly(umb)) if umb else []
     for it in items + um: it.parent = rig; it.rotation_mode = 'XYZ'
+    side = (UMB[name][0] if name in UMB else 'Right') if RAIN and (name in UMB or name == 'case') else None; um2 = new(lambda: brolly(UMB[name][1])) if side and name in UMB else []; dry, up = [], []
+    for it in um2: it.parent = rig; it.rotation_mode = 'XYZ'
     show([o for o in parts if o not in shoes], False); off, z, last = [], [], {}
     for i in range(25):
         k.onto(rig, i % 24, cu)
@@ -71,6 +90,11 @@ def walker(name, clip, pts, start, look, hand=None, umb=None, dyes=None, pace=1.
         for s_, it in ((hand[0] if hand else 'Left', items), ('Right', um)):
             h = rig.pose.bones[s_ + 'FingerBase'].tail
             for o in it: o.location = (h.x, h.y, h.z + (.045 if it is items else 0)); o.rotation_euler = (0, .12 * math.sin(2 * math.pi * i / 24), 0) if it is items else (math.radians(3), math.radians(-11 + 1.5 * math.sin(4 * math.pi * i / 24)), 0); o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f)
+        if side:   # the arm as it swings, and as it holds something up
+            AR = [side + 'Arm', side + 'ForeArm']; take = lambda: ([rig.pose.bones[b].rotation_quaternion.copy() for b in AR], rig.pose.bones[side + 'FingerBase'].tail.copy()); dry.append(take())
+            if um2: P.bend(rig, side + 'Arm', -16); P.bend(rig, side + 'ForeArm', -104)
+            else: P.bend(rig, side + 'Arm', -128); P.bend(rig, side + 'ForeArm', -62)
+            up.append(take())
     cyc(rig); [(cyc(o, ''), lin(o)) for o in items + um]; show(parts, True)
     zs = [sum(z[(i + d) % 24] * w for d, w in ((-1, .25), (0, .5), (1, .25))) for i in range(24)]; at_ = lambda a, u: a[int(u) % 24] * (1 - u % 1) + a[(int(u) + 1) % 24] * (u % 1)
     pl = path(pts, soft); T_ = pl[1][-1] / v; rig.rotation_mode = 'XYZ'; every = [*parts, *items, *um]; prev = None; assert T_ < N - 2, (name, 'too long', T_)
@@ -78,8 +102,26 @@ def walker(name, clip, pts, start, look, hand=None, umb=None, dyes=None, pace=1.
         t = (f - start) % N; on = t < T_; g = min(t, T_) * v; p, a = along(pl, g); u = (f / C * 24) % 24; o = Matrix.Rotation(a, 3, 'Z') @ at_(off[:24], u)
         if prev is not None: a = prev + (a - prev + math.pi) % (2 * math.pi) - math.pi
         prev = a if on else None; rig.location = (p.x + o.x, p.y + o.y, at_(zs, u) + STEP(p.y)); rig.rotation_euler = (0, 0, a); rig.keyframe_insert('location', frame=f); rig.keyframe_insert('rotation_euler', frame=f)
+    if side:
+        drop(rig, [f'"{b}"' for b in AR]); prevq = {}; its = um2 or items
+        if not um2: [drop(o, ('location', 'rotation_euler')) for o in its]
+        for f in range(-1, N + 1):
+            if (f - start) % N >= T_ + 2 and (f + 1 - start) % N >= 2: continue
+            u = (f / C * 24) % 24; i, j, x = int(u) % 24, (int(u) + 1) % 24, u % 1; w = wet(name, f)
+            for n_, b in enumerate(AR):
+                a, e = (src[i][0][n_].slerp(src[j][0][n_] if src[i][0][n_].dot(src[j][0][n_]) > 0 else -src[j][0][n_], x) for src in (dry, up)); e = e if a.dot(e) > 0 else -e; q = a.slerp(e, w)
+                if b in prevq and prevq[b].dot(q) < 0: q.negate()
+                prevq[b] = q; pb = rig.pose.bones[b]; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f)
+            # the hand goes round the elbow, not straight up: a little outwards halfway
+            h0, h1 = (src[i][1].lerp(src[j][1], x) for src in (dry, up)); h = h0.lerp(h1, w); h.x += .16 * math.sin(math.pi * w)
+            for o in its:
+                if um2: o.location = h; o.rotation_euler = (math.radians(3), math.radians(-11 + 60 * (1 - w)), 0)
+                else: o.location = (h.x, h.y - .06 * w, h.z + .045 + .05 * w); o.rotation_euler = (math.radians(97) * w, .12 * math.sin(2 * math.pi * u / 24) * (1 - w), 0)   # flat over his head
+                o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f)
+        if um2: fold(um2, range(-1, N + 1), name)
+        every += um2
     for o in every:
-        w = [(f, not ((f - start) % N < T_)) for f in range(-1, N + 1)]; old = None
+        w = [(f, not ((f - start) % N < T_) or bool(o.get('shut')) and wet(name, f) < .03) for f in range(-1, N + 1)]; old = None
         for f, h in w:
             if h != old: o.hide_render = h; o.keyframe_insert('hide_render', frame=f); old = h
     lin(rig); print('SOMEONE', name, 'walks', round(pl[1][-1], 1), 'm at', round(v * FPS, 2), 'm/s for', round(T_ / FPS, 1), 's', flush=True)
@@ -94,6 +136,8 @@ YAW, ROLL = (0, 0, 1), (1, 0, 0)
 def idler(name, frame, x, y, z, turn, pose, moves, look, dyes=None, loose='Right', sway=(1.1, 3, 0.), prop_=None, step=3):
     """turn 0 looks away into the building, 180 out at the street. sway: degrees, times a round, phase."""
     if not want(name): return
+    hold = {'queue0': ('Right', (30, 34, 52)), 'queue2': ('Left', (120, 34, 40))}.get(name) if RAIN else None
+    if hold: a_, b_ = (OPEN[name][i] / N for i in (0, 1)); q_ = lambda u: wet(name, u * N); moves = [m for m in moves if not m(.4)[0].startswith(hold[0])] + [lambda u: (hold[0] + 'Arm', -14 * q_(u), (0, 1, 0)), lambda u: (hold[0] + 'ForeArm', -98 * q_(u), (0, 1, 0))]
     rig, parts = dress(name, look, dyes); k = still('16_33'); cu = P.curl(rig, 34); base = POSE[pose] if isinstance(pose, str) else pose
     k.onto(rig, 0, cu); [P.bend(rig, b, d, *a) for b, d, *a in base]; straight(rig, loose); PB = rig.pose.bones; rest = {b.name: b.rotation_quaternion.copy() for b in PB}
     loc_ = {b.name: ((b.parent.bone.matrix_local.to_quaternion().inverted() if b.parent else Quaternion()) @ b.bone.matrix_local.to_quaternion()) for b in PB}
@@ -103,7 +147,17 @@ def idler(name, frame, x, y, z, turn, pose, moves, look, dyes=None, loose='Right
         for b, d, ax in [('Spine1', .7 * math.sin(2 * math.pi * 7 * u), (0, 1, 0)), *(m(u) for m in moves)]:
             if abs(d) > .02: w = turned(PB[b]); PB[b].rotation_quaternion = PB[b].rotation_quaternion @ (w.inverted() @ Quaternion(ax, math.radians(d)) @ w)
     bpy.context.view_layer.update(); g = P.ground(parts); loc = rig.location.copy(); e = empty('at-' + name, SW @ frame @ SW @ Matrix.Translation((x, z, y - g)) @ Matrix.Rotation(math.radians(90 + turn), 4, 'Z')); show(parts, False); last = {}
-    for f in range(0, N + 1, step): strike((f % N) / N); key_bones(rig, f, last)
+    hu = new(lambda: brolly(hold[1])) if hold else []; br = new(broom) if name.startswith('sweeper') else []
+    for o in hu + br: o.parent = rig; o.rotation_mode = 'QUATERNION' if br else 'XYZ'
+    for f in range(0, N + 1, step):
+        strike((f % N) / N); key_bones(rig, f, last)
+        if br:   # it goes through both hands, down to the ground
+            bpy.context.view_layer.update(); p, q = (rig.pose.bones[k_ + 'FingerBase'].tail.copy() for k_ in ('Left', 'Right')); a_ = 2 * math.pi * ((11 if name[-1] == '0' else 13) * f / N); lo_ = Vector((p.x + .3 + .05 * math.cos(a_), (p.y + q.y) / 2 + .3 * math.sin(a_), g - rig.location.z)); d = ((p + q) / 2 - lo_).normalized(); t_ = 0
+            for o in br: o.location = lo_ - d * t_; o.rotation_quaternion = d.to_track_quat('Z', 'Y'); o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_quaternion', frame=f)
+        if hu:
+            bpy.context.view_layer.update(); h = rig.pose.bones[hold[0] + 'FingerBase'].tail; w = wet(name, f)
+            for o in hu: o.location = h; o.rotation_euler = (math.radians(4), math.radians(-6 + 50 * (1 - w)), 0); o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f); o.hide_render = w < .03; o.keyframe_insert('hide_render', frame=f)
+    if hu: fold(hu, range(0, N + 1), name)
     show(parts, True); rig.location = loc; rig.parent = e; rig.rotation_mode = 'XYZ'; its = new(prop_) if prop_ else []
     for o in its: o.parent = e; o.matrix_parent_inverse = e.matrix_world.inverted()
     for f in range(0, N + 1, 12): u = f / N; q = 2 * math.pi * (sway[1] * u + sway[2]); rig.rotation_euler = tuple(math.radians(sway[0] * w) for w in (math.sin(q), .5 * math.sin(q * 2 + 1), 0)); rig.keyframe_insert('rotation_euler', frame=f)
@@ -145,6 +199,12 @@ idler('watchmaker', LT, 2.12, .1, .85, 62, 'work', [busy('RightForeArm', 7, 31, 
 idler('engineer', LL, 1.9, .1, 1.95, 15, 'work', [busy('RightForeArm', 12, 19, ((.05, .3), (.7, .95))), busy('LeftForeArm', 10, 23, ((.3, .7),), ph=.3), ev('RightArm', -34, ((.42, .6),)), osc('Head', 7, 12), osc('Spine1', 3, 12, .1)], dict(asian, hair='short03', clothes=('male_casualsuit04', 'shoes01')))
 idler('seller', RT, 1.6, .1, 1.2, 60, 'work', [ev('Head', 30, ((.2, .4), (.7, .85)), YAW), busy('RightForeArm', 11, 14, ((.0, .2), (.42, .68))), ev('LowerBack', -11, ((.2, .4), (.7, .85)))], dict(skin='middleage_asian_male', hair='short02', dye=(14, 11, 10), clothes=('male_casualsuit01', 'shoes02')))
 idler('buyer', RF, .42, .1, .85, 24, 'reach', [busy('RightForeArm', 14, 9, ((.05, .4), (.6, .9))), ev('RightArm', 46, ((.42, .58),)), ev('Head', 24, ((.1, .3), (.62, .8)), YAW), osc('Head', 4, 5)], dict(asian, hair='short03', clothes=('male_casualsuit05', 'shoes01')), D_(('suit', (84, 80, 74), 1.)))
+
+if MORN:
+    sweep = lambda n, ph: [osc('LowerBack', 15, n, ph, YAW), osc('RightArm', 9, n, ph + .05, ROLL), osc('LeftArm', 9, n, ph + .05, ROLL), osc('Spine1', 5, n, ph, YAW), ev('LowerBack', -13, ((.44, .54),), r=.02), ev('Head', -16, ((.45, .53),)), ev('Head', 26, ((.46, .52),), YAW)]
+    SW_ = [('LowerBack', 15), ('Spine1', 6), ('Head', 12), ('RightArm', -30), ('RightForeArm', -62), ('RightForeArm', 24, YAW), ('LeftArm', -34), ('LeftForeArm', -14), ('LeftForeArm', -16, YAW)]
+    idler('sweeper0', FT @ T(2.85), 1.36, .1, -.95, 150, SW_, sweep(11, 0.), dict(skin='old_asian_male', hair='short04', dye=(90, 88, 84), age=.85, clothes=('male_casualsuit03', 'shoes02')))
+    idler('sweeper1', FT @ T(10.35), 1.2, .1, -.85, 200, SW_, sweep(13, .3), dict(gender=0., age=.7, skin='middleage_asian_female', hair='ponytail01', dye=(20, 15, 13), clothes=('toigo_female_suit', 'toigo_flats')))
 
 # ── upstairs, between the bulb and the curtain ──
 sip = ((.06, .15), (.3, .4), (.58, .66), (.84, .93))

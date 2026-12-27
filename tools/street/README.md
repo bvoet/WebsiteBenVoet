@@ -40,6 +40,15 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | `play.py -- -` (on `street.blend`) | `work/play.blend`: everybody, 576 frames that come round; or only the names you give, in `play_test.blend` |
 | `roll.py -- set` (on `play.blend`), then `-- film 0 576 48` | the empty street and the film, as EXR; about 11 s a frame, goes on where it stopped |
 | `reel.py -- pack 0 576`, then `-- cut cast.mp4 1600 HIGH 0 576` | the frames matched to the light images, with who is where under them, and the video (`cast-s.mp4` at 1200) |
+| `states.py -- snow\|shut\|morning 256 100`, then `statepack.py` | the street under snow, with its shutters down and in the morning (`lying`, `shut`, `dawn` through `publish.py <repo> states`); with `SAVE=x.blend` it saves the scene instead |
+| `roll.py -- set 0 1 256 100 1 m`, `film 0 576 40 100 1 m` (on the morning's `play.blend`) | the morning's film (tag `m`, `cast-dawn.mp4`); the tag `r` is the one with umbrellas (`play.py` with its rain, `cast-rain.mp4`). `reel.py` takes the same tag last. The `set` has to keep the sun, or a line shows across the street |
+| `seam.py -- work/out/roll/a.exr work/out/roll/b.exr` | do two films show the same people in that frame |
+| `TO=walkm walk.py -- <shop> 0:54:1 32 100` (on the morning's `walk.blend`), `lifepack.py -- dawn <shops>` | the morning's walks in and out |
+| `rooms.py -- <shop> 48 50 0:120:1`, `lifepack.py -- rooms <shops>` | five seconds of a room; `TO=` another folder, `R=` the number after `room` to pack from |
+| `door.py -- <a>-<b> 0:54:1 40`, `lifepack.py -- doors <a>-<b>` | out of one shop and into the next, both ways |
+| `roof.py -- up 0:84:1 48 100`, `stay 0:192:1 40 100`, `lifepack.py -- roof up\|stay` | the climb to the roofs and what goes on up there |
+| `record.py -- 0:130:1 96 100` (on `walk.blend`), `lifepack.py -- record -` | the shopkeeper who puts a record on, and where the sleeve's corners are (`corners.json`) |
+| `cast.py -- cat 0 41 128`, `catpack.py` | the cat, 41 frames in a row |
 | `look.py -- out.png 1.2 a.exr b.exr` | develops a few frames to look at |
 
 `street.blend` has to be the same for the light images and the film, and `v0.exr` (the empty

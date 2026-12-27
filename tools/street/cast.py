@@ -12,6 +12,7 @@ r = S.render; r.engine = 'CYCLES'; p_ = bpy.context.preferences.addons['cycles']
 for d in p_.devices: d.use = d.type == 'OPTIX'
 c = S.cycles; c.device = 'GPU'; c.samples = SPP; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_use_gpu = True; c.max_bounces = 6; c.transparent_max_bounces = 16; c.sample_clamp_indirect = 6; c.caustics_reflective = False
 r.use_persistent_data = True; r.use_simplify = True; c.texture_limit_render = '1024'; r.image_settings.media_type = 'IMAGE'; r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '16'; r.image_settings.color_mode = 'RGBA'; r.film_transparent = True
+if __import__('os').environ.get('CPU'): c.device = 'CPU'; c.denoising_use_gpu = False; r.threads_mode = 'FIXED'; r.threads = 5
 def window(x, z, w, y0, y1, ppm, cx=None):
     """The camera of the street, moved sideways to be opposite x; the picture is w by y0..y1 metres at depth z."""
     cam = S.camera; cx = x if cx is None else cx; cam.location = (cx, 0, 2.1); cam.data.type = 'PERSP'; W_, H_ = round(w * ppm), round((y1 - y0) * ppm); r.resolution_x, r.resolution_y, r.resolution_percentage = W_, H_, 100; r.use_border = False
@@ -113,13 +114,13 @@ if WHAT == 'bike':
         for q, n in ((1, 'l'), (0, 'r')): t = -ph + q * math.pi; E_['f' + n].location = (X + .44 + .165 * math.cos(t) - .1, Zw + (.09 if q else -.09), .3 + .165 * math.sin(t) + .1); E_['h' + n].location = (X + .66, Zw + (.25 if q else -.25), 1.06)
         bpy.context.view_layer.update(); r.filepath = str(O / f'bike0-{f:02}.exr'); t = time.time(); bpy.ops.render.render(write_still=True); print('SHOT', f, round(time.time() - t, 1), flush=True)
 
+def loft(m, q, n=20):  # (x, y, z, radius) run through by a smooth curve
+    q = [q[0], *q, q[-1]]; p, r = [], []
+    for i in range(1, len(q) - 2):
+        for k in range(5): t = k / 5; w = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(q[i - 1], q[i], q[i + 1], q[i + 2])]; p.append(tuple(w[:3])); r.append(max(.0015, w[3]))
+    p.append(q[-1][:3]); r.append(q[-1][3]); tube(m, p, r, n)
 if WHAT == 'crow':  # jungle crow: 55 cm, heavy bill, steep forehead. Four ways of sitting (side on, head turned, calling, facing you), eight beats of the wing
     hide(); dim(.5, 1.2); fe = M('feather'); fe.set(Base_Color=srgb(17, 17, 23), Roughness=.38, Normal=fe.bump(fe.noise(1., 5, .7, (90, 260, 260)), .0012)); FLAT.add(fe.m); fe = fe.m; X, Y, Zw = 0., 6., 11.6
-    def loft(m, q, n=20):  # (x, y, z, radius) run through by a smooth curve
-        q = [q[0], *q, q[-1]]; p, r = [], []
-        for i in range(1, len(q) - 2):
-            for k in range(5): t = k / 5; w = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(q[i - 1], q[i], q[i + 1], q[i + 2])]; p.append(tuple(w[:3])); r.append(max(.0015, w[3]))
-        p.append(q[-1][:3]); r.append(q[-1][3]); tube(m, p, r, n)
     def head(caw=0):  # from the neck, at the origin, looking along x
         loft(fe, [(-.03, -.045, 0, .05), (-.008, -.012, 0, .044), (.012, .02, 0, .0405), (.034, .031, 0, .037), (.056, .029, 0, .03), (.07, .022, 0, .02)]); loft(blackg, [(.05, .026, 0, .0165), (.08, .026, 0, .0145), (.112, .019, 0, .01), (.135, .006, 0, .003)], 12)
         with at(T(.055, .016, 0) @ Rt('Z', -22 * caw)): loft(blackg, [(0, 0, 0, .011), (.035, .001, 0, .008), (.068, .0, 0, .002)], 10)
@@ -150,6 +151,56 @@ if WHAT == 'crow':  # jungle crow: 55 cm, heavy bill, steep forehead. Four ways 
     for f in range(12):
         for o in prev_: bpy.data.objects.remove(o)
         prev_ = new(lambda: bird(f), .0006); r.filepath = str(O / f'crow0-{f:02}.exr'); bpy.ops.render.render(write_still=True); print('SHOT', f, flush=True)
+
+if WHAT == 'cat':  # a calico on top of the record shop's sign. 0-11 walks, 12-15 sits down, 16-21 sits and its tail swings, 22-24 turns to you, 25 blinks, 26-31 washes, 32-39 runs, 40 startled
+    hide(); dim(.5, 1.2); K = 1.28; X, Y, Zw = -2.4, 3.655, 13.84
+    def fur(n, rgb): m = M(n); m.set(Base_Color=srgb(*rgb), Roughness=.85, Sheen_Weight=.5); return m.m
+    W0, G0, B0, PK = fur('furw', (226, 218, 204)), fur('furg', (196, 110, 46)), fur('furb', (26, 23, 24)), fur('furp', (196, 128, 120)); eye = M('cateye'); eye.set(Base_Color=srgb(190, 170, 60), Roughness=.08, Emission_Color=srgb(200, 190, 80), Emission_Strength=.5); eye = eye.m
+    loft_ = loft
+    def loft(m, q, n=20, fat=1.): loft_(m, [(a, b, z_, r_ * fat) for a, b, z_, r_ in q], n)
+    mix = lambda a, b, t: tuple(p + (q - p) * t for p, q in zip(a, b)); wave = lambda t: math.sin(2 * math.pi * t)
+    def knee(a, b, l1, l2, way):   # two bones between a and b, the joint to one side
+        dx, dy = b[0] - a[0], b[1] - a[1]; d = min(math.hypot(dx, dy), (l1 + l2) * .999) or 1e-4; u = (l1 * l1 - l2 * l2 + d * d) / (2 * d); h = math.sqrt(max(0, l1 * l1 - u * u)) * way; e = math.hypot(dx, dy) or 1e-4; return (a[0] + dx / e * u - dy / e * h, a[1] + dy / e * u + dx / e * h)
+    def cat(p):
+        P_, C_ = p['hip'], p['chest']; mid = mix(P_, C_, .5); arch = p.get('arch', 0)
+        loft(W0, [(P_[0] - .045, P_[1] + .0, 0, .03), (P_[0] - .01, P_[1], 0, .058), (mid[0], mid[1] - .006 + arch, 0, .062), (C_[0], C_[1] - .004, 0, .06), (C_[0] + .045, C_[1] + .012, 0, .048)], 24, 1.2)
+        loft(G0, [(P_[0] - .04, P_[1] + .012, -.004, .028), (P_[0] - .005, P_[1] + .013, -.006, .05), (mid[0] - .03, mid[1] + .012 + arch, -.006, .05), (mid[0] - .0, mid[1] + .022 + arch, -.004, .036)], 24, 1.2); loft(B0, [(mid[0] + .02, mid[1] + .026 + arch, -.003, .032), (C_[0] - .02, C_[1] + .015, -.007, .048), (C_[0] + .025, C_[1] + .022, -.004, .034)], 24, 1.2)
+        for i, s in enumerate((-1, 1)):
+            f = p['front'][i]; a = (C_[0] + .012, C_[1] - .02); fy = f[1] + .012; e = knee(a, (f[0] - .008, fy + .02), .095, .1, -1 if f[0] > a[0] - .2 else 1); loft(W0, [(a[0], a[1] + .01, s * .03, .034), (*e, s * .036, .0185), (f[0] - .008, fy + .02, s * .034, .0135), (f[0] + .016, fy, s * .034, .0145), (f[0] + .028, fy - .001, s * .034, .009)], 14, 1.22)
+            f = p['back'][i]; a = (P_[0] + .0, P_[1] - .005); fl = p.get('flat', 0); ho = (f[0] - .045 - .02 * fl, f[1] + .07 * (1 - fl) + .016); k = knee(a, ho, .1, .1, 1); m = G0 if s < 0 else W0
+            loft(m, [(a[0] - .005, a[1] + .01, s * .024, .045), (mix(a, k, .55)[0], mix(a, k, .55)[1], s * .042, .042 + .012 * fl), (*k, s * .044, .026 + .01 * fl), (*ho, s * .038, .0135)], 16, 1.2); loft(W0, [(*ho, s * .038, .0135), (f[0] - .004, f[1] + .013, s * .038, .0135), (f[0] + .026, f[1] + .011, s * .038, .01)], 14, 1.2)
+        loft(B0, [(*q, r_) for q, r_ in zip(p['tail'], (.02, .02, .021, .021, .019, .006))], 16, 1.15)
+        h = p['head']; nb = (C_[0] + .02, C_[1] + .02); loft(W0, [(*nb, 0, .05), (*mix(nb, h, .6), 0, .04), (h[0] - .008, h[1] - .006, 0, .036)], 18, 1.32)
+        with at(T(h[0], h[1], 0) @ Rt('Y', p.get('yaw', 0)) @ Rt('Z', p.get('pitch', 0)) @ Matrix.Scale(1.22, 4)):
+            loft(W0, [(-.036, .004, 0, .022), (-.018, .008, 0, .04), (.006, .006, 0, .043), (.026, .0, 0, .034), (.042, -.009, 0, .0205), (.052, -.012, 0, .009)]); loft(G0, [(-.03, .014, -.014, .02), (-.01, .02, -.017, .029), (.014, .017, -.017, .022)], 14); loft(B0, [(-.03, .014, .014, .02), (-.01, .02, .017, .029), (.012, .018, .017, .02)], 14); cyl(PK, (.056, -.007, -.004), (.056, -.007, .004), .0045, 8)
+            for s in (-1, 1):
+                m = G0 if s < 0 else B0; b0 = Vector((-.006, .036, s * .023)); tip = Vector((-.004 + p.get('ear', 0) * -.02, .086 - abs(p.get('ear', 0)) * .02, s * .036)); put(m, [tuple(b0 + Vector(q)) for q in ((.013, .0, -s * .019), (.004, -.008, s * .021), (-.012, .0, 0))] + [tuple(tip)], [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)]); put(PK, [tuple(b0 + Vector(q)) for q in ((.0125, .003, -s * .009), (.007, .0, s * .012))] + [tuple(tip * .8 + b0 * .2 + Vector((.004, 0, 0)))], [(0, 1, 2)])
+                e = Vector((.0415, .0125, s * .0185))
+                if p.get('shut'): tube(B0, [tuple(e + Vector((.004, 0, -.007))), tuple(e + Vector((.006, -.002, 0))), tuple(e + Vector((.004, 0, .007)))], .0014, 6)
+                else: cyl(eye, tuple(e - Vector((.014, 0, 0))), tuple(e + Vector((.0035, 0, s * .001))), .0085, 16); box(blackg, e.x + .003, e.y - .006, e.z - .0016, e.x + .0042, e.y + .006, e.z + .0016)
+    up_ = lambda sw=0.: [(-.185, .21, 0), (-.225, .235, 0), (-.262, .27, .006), (-.285, .315, .012 + sw * .5), (-.292, .36, .012 + sw), (-.275, .395, .01 + sw)]
+    hang = lambda a: [(-.125, .045, -.02), (-.165, .022, -.05), (-.178, -.02, -.078), (-.178 + .02 * a, -.075, -.082), (-.178 + .055 * a, -.125, -.082), (-.17 + .1 * a, -.165, -.082)]
+    def step_(t, st, duty, lift): t %= 1; return ((.5 - t / duty) * st, 0) if t < duty else ((-.5 + (t - duty) / (1 - duty)) * st, lift * math.sin(math.pi * (t - duty) / (1 - duty)))
+    def walk(t):
+        q = lambda x, ph, l: (lambda s: (x + s[0], s[1]))(step_(t + ph, .2, .64, l)); return dict(hip=(-.13, .213 + .004 * wave(2 * t)), chest=(.11, .215 + .004 * wave(2 * t + .3)), head=(.205, .272 + .005 * wave(2 * t + .1)), pitch=-6, front=[q(.115, .25, .035), q(.115, .75, .035)], back=[q(-.12, 0, .028), q(-.12, .5, .028)], tail=up_(.025 * wave(t)))
+    SIT = dict(hip=(-.085, .07), chest=(.032, .19), head=(.062, .292), pitch=-4, front=[(.075, 0), (.065, 0)], back=[(.03, 0), (.025, 0)], tail=hang(0), flat=1.)
+    def sit(a=0., **k): return dict(SIT, tail=hang(a), **k)
+    def run(t):
+        q = lambda x, ph: (lambda s: (x + s[0], s[1]))(step_(t + ph, .34, .4, .075)); g = wave(t + .1); return dict(hip=(-.13 + .035 * g, .195 + .018 * wave(t + .2)), chest=(.115 - .03 * g, .2 - .02 * wave(t + .2)), arch=.022 * max(0, g), head=(.22 - .03 * g, .24 - .015 * wave(t + .2)), pitch=-2, ear=.6, front=[q(.13, .5), q(.13, .62)], back=[q(-.13, 0), q(-.13, .1)], tail=[(-.18 + .035 * g, .205, 0), (-.23, .215 + .01 * g, 0), (-.28, .225, 0), (-.33, .23 - .015 * g, 0), (-.375, .235 - .02 * g, 0), (-.415, .245 - .02 * g, 0)])
+    def between(a, b, t):
+        o = {}
+        for k in set(a) | set(b):
+            u, v = a.get(k, 0), b.get(k, 0); o[k] = [mix(i, j, t) for i, j in zip(u, v)] if isinstance(u or v, list) else mix(u, v, t) if isinstance(u or v, tuple) else u + (v - u) * t
+        return o
+    STAND = dict(walk(.12), front=[(.12, 0), (.1, 0)], back=[(-.12, 0), (-.135, 0)]); L_ = [walk(i / 12) for i in range(12)] + [between(STAND, SIT, t) for t in (.15, .42, .7, .92)] + [sit(wave(i / 6)) for i in range(6)] + [sit(0, yaw=26), sit(0, yaw=58), sit(0, yaw=82), sit(0, yaw=82, shut=1)]
+    L_ += [sit(.1, yaw=38, **{}) | dict(pitch=-30 - 9 * wave(i / 6), head=(.075, .278 - .006 * wave(i / 6)), front=[(.112 + .006 * wave(i / 6), .222 + .02 * wave(i / 6)), (.065, 0)], shut=1) for i in range(6)] + [run(i / 8) for i in range(8)] + [dict(STAND, hip=(-.12, .19), chest=(.1, .175), arch=.03, head=(.185, .215), yaw=60, ear=.8, tail=up_(0))]
+    size = window(X, Zw, 1.1, Y - .34, Y + .76, 240); prev_ = []; pick = [int(v) for v in A[4].split(',')] if len(A) > 4 else range(len(L_))
+    rim(X + .4, Y + 1.3, Zw + .5, (X, Y + .2, Zw), 26, (.62, .72, 1), (.8, .8)); rim(X - .2, Y - .3, Zw - 1.1, (X, Y + .2, Zw), 9, (1, .78, .56), (1.4, .3))
+    def there(i):
+        with at(T(X, Y, Zw) @ Matrix.Scale(K, 4)): cat(L_[i])
+    for f in pick:
+        for o in prev_: bpy.data.objects.remove(o)
+        prev_ = new(lambda: there(f), .0004); r.filepath = str(O / f'cat0-{f:02}.exr'); bpy.ops.render.render(write_still=True); print('SHOT', f, flush=True)
 
 if WHAT == 'train':  # a commuter car in orange, windows lit, straps and heads behind the glass
     hide(); X, Y, Zw = 0., 8.3, 22.; org = paint('orange', (206, 84, 28), .32, 0, .35, coat=.4); ro = paint('roof', (120, 122, 122), .6, 0, .6); r_ = random.Random(4); bench = cloth('bench', (120, 36, 44), .1); wallp = paint('carwall', (206, 200, 180), .5, 0, .1, streak=False); folk_ = [paint(f'fk{i}', q, .8, 0, 0, streak=False) for i, q in enumerate(((34, 36, 48), (70, 60, 52), (52, 36, 40), (92, 90, 86)))]; skin = paint('fks', (190, 140, 108), .6, 0, 0, streak=False); hair_ = paint('fkh', (16, 14, 14), .6, 0, 0, streak=False)

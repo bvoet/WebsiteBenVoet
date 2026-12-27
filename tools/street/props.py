@@ -14,3 +14,9 @@ def brolly(col, rad=.5):
 def case(): box(hidem, -.2, -.41, -.04, .2, -.12, .04); tube(hidem, [(-.06, -.12, 0), (-.055, -.06, 0), (.055, -.06, 0), (.06, -.12, 0)], .009, 8); [box(alu, a - .015, -.17, -.046, a + .015, -.145, -.03) for a in (-.11, .11)]
 def bag(): box(red2, -.14, -.52, -.05, .14, -.28, .05); tube(red2, [(-.08, -.28, 0), (-.05, -.03, 0), (.05, -.03, 0), (.08, -.28, 0)], .007, 8)
 def carrier(): box(white, -.16, -.5, -.06, .16, -.14, .06); tube(white, [(-.06, -.14, 0), (-.03, -.02, 0), (.03, -.02, 0), (.06, -.14, 0)], .004, 6)
+
+def broom():
+    """A bamboo broom: the handle up from the origin, the twigs tied on below it."""
+    r_ = random.Random(3); tw = paint('twigs', (120, 92, 54), .9, 0, .4, streak=False); cyl(ply, (0, .3, 0), (0, 1.55, 0), .013, 10)
+    for i in range(90): a, q = r_.uniform(0, 2 * math.pi), r_.random() ** .5; tube(tw, [(math.cos(a) * .018 * q, .42, math.sin(a) * .018 * q), (math.cos(a) * .05 * q, .2, math.sin(a) * .035 * q), (math.cos(a) * .15 * q, r_.uniform(0, .03), math.sin(a) * .07 * q)], .0028, 4)
+    for y in (.33, .38): ring(blackm, 0, y, 0, .024, .004, 16, 'y')

@@ -16,6 +16,7 @@ import { gearArt } from './gear-art.js?v=20261226a';
 import { apart, takeApart } from './gear-apart.js?v=20261226a';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
 import { createGlobe, globeSpots } from './record-globe.js?v=20261228a';
+import { recordDeck } from './record-deck.js?v=20261226a';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -2203,6 +2204,7 @@ function fillRecordSheet(r) {
 
   $('sheet-body').replaceChildren(
     el('div', { class: 'rec' }, el('div', { class: 'rec__art' }, vinyl, sleeve), meta),
+    ...(r.format === 'cd' ? [] : [recordDeck(id ? COVER(id, 500) : '')].filter(Boolean)),
     el('div', { class: 'rec__more' }, discography(r)));
 }
 

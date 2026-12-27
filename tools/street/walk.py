@@ -3,7 +3,7 @@ blender -b walk.blend -P walk.py -- shop|- frames(from:to:step) [spp] [pct] [cpu
 import bpy, sys, math, time, numpy as np
 from pathlib import Path
 from mathutils import Matrix
-ROOT = Path(__file__).resolve().parents[1]; O = ROOT / 'work/out/walk'; O.mkdir(parents=True, exist_ok=True); S = bpy.context.scene
+ROOT = Path(__file__).resolve().parents[1]; O = ROOT / 'work/out' / __import__('os').environ.get('TO', 'walk'); O.mkdir(parents=True, exist_ok=True); S = bpy.context.scene
 A = sys.argv[sys.argv.index('--') + 1:]; WHO = A[0]; SPP = int(A[2]) if len(A) > 2 else 40; PCT = int(A[3]) if len(A) > 3 else 100; CPU = 'cpu' in A
 FPS, N = 30, 54
 F0, F1, ST = (int(v) for v in A[1].split(':'))

@@ -6,6 +6,8 @@
 // top: puddles that ripple, a piece of a shop that moves, the train (behind whatever stands nearer), and bloom.
 // The depth image also lets the camera move (LOOK): whatever stands nearer slides further. The
 // rest of what never stands still is in here too: signs, windows, cloud, wind, rain and smoke.
+// Three more pictures of the same street change what it looks like (`setState`): how much brighter
+// everything gets once snow lies on it, the shutters down, and the street on a sunny morning.
 
 const VERT = `#version 300 es
 in vec2 p; out vec2 uv; uniform vec4 box; uniform vec4 src;
@@ -30,7 +32,8 @@ const LIGHT = `vec3 enc(vec3 c) { return pow(clamp(c / 16., 0., 1.), vec3(1. / 3
 
 const SCENE = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; ${LOOK} ${LIGHT}
-uniform sampler2D l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, sway, film;
+uniform sampler2D l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, sway, film, lying, shut, dawn;
+uniform float settled, morn; uniform vec4 gate[14]; uniform float roll[7]; // how much snow lies there; is it morning; every shutter's opening (left, right, 4 / its depth at both; top and bottom at both) and how far down it is
 uniform vec4 band; uniform float play; // the film: from which row of the picture to which, and how much of its height that is; is there one
 uniform float gust, night; uniform vec4 face; // the hour, and the round dial while it is a clock: where, how big, how far open
 uniform float w[10]; uniform float t, rain; uniform vec4 geo; // focal, horizon, eye, 0
@@ -58,6 +61,18 @@ float signs(vec2 p, float b) { // b: how bright it is there, so a dark window ta
   return 1.;
 }
 // Upstairs they go to bed: every window has its own hour, and stays dark after it.
+// How a shutter covers this: x and y of what to show of it in the picture (z: how much, w: 4 / its depth).
+vec4 rolled(vec2 p, float d) {
+  if (p.y < 575. || p.y > 895.) return vec4(0.);
+  for (int i = 0; i < 7; i++) {
+    vec4 a = gate[i * 2], b = gate[i * 2 + 1]; float f = (p.x - a.x) / (a.y - a.x); if (roll[i] <= 0. || f < 0. || f > 1.) continue;
+    float top = mix(b.x, b.y, f), h = mix(b.z, b.w, f) - top, v = (p.y - top) / h; if (v < -.1 || v > 1.01) continue;
+    float at = mix(a.z, a.w, f); if (d > at + .006 || v < 0.) return vec4(p, smoothstep(0., .5, roll[i]), at); // what stands in front of it, and the box it rolls out of
+    if (v > roll[i]) return vec4(0.);
+    return vec4(p.x, p.y + (1. - roll[i]) * h, 1., at);
+  }
+  return vec4(0.);
+}
 float home(vec2 p, float b) {
   float at = 2., off = .015;
   if (in4(p, vec4(362, 441, 508, 518))) at = .3; else if (in4(p, vec4(1076, 438, 1160, 520))) at = .45; else if (in4(p, vec4(1168, 438, 1242, 520))) at = .7;
@@ -76,8 +91,8 @@ void main() {
   if (y < .07 && px.y > geo.y + 60. && z < 14.) { // the wet road
     vec2 g = vec2((px.x - 800.) / geo.x * z, z), n = vec2(0.);
     for (int i = 0; i < 8; i++) if (drop[i].w > 0.) n += ring(g, drop[i].xy, t - drop[i].z, 1.15) * drop[i].w;
-    if (rain > 0.) { vec2 c = floor(g * 1.7); for (int k = 0; k < 2; k++) { vec2 q = c + float(k) * 17.; float h = hash(q), a = fract(t * .42 + h); vec2 at = (c + .25 + .5 * vec2(hash(q + 3.), hash(q + 9.))) / 1.7; if (hash(q + floor(t * .42 + h)) > .7 - .65 * (rain - 1.)) n += ring(g, at, a * 1.6, .34) * .45; } }
-    u += n * vec2(.0052, .0105) * (9. / z);
+    if (rain > 0. && settled < .9) { vec2 c = floor(g * 1.7); for (int k = 0; k < 2; k++) { vec2 q = c + float(k) * 17.; float h = hash(q), a = fract(t * .42 + h); vec2 at = (c + .25 + .5 * vec2(hash(q + 3.), hash(q + 9.))) / 1.7; if (hash(q + floor(t * .42 + h)) > .7 - .65 * (rain - 1.)) n += ring(g, at, a * 1.6, .34) * .45; } }
+    u += n * vec2(.0052, .0105) * (9. / z) * (1. - .8 * settled);
   }
   if (amp > .001 && mode > 0) { // the part of a shop that moves when you point at it
     vec2 q = (px - mv.xy) / (mv.zw - mv.xy); vec2 m = smoothstep(vec2(-.04), vec2(.04), q) * smoothstep(vec2(1.04), vec2(.96), q); float k = m.x * m.y * amp;
@@ -93,30 +108,47 @@ void main() {
   s = texture(l3, u).rgb; c += s * s * s * w[3]; s = texture(l4, u).rgb; c += s * s * s * w[4]; s = texture(l5, u).rgb; c += s * s * s * w[5];
   s = texture(l6, u).rgb; c += s * s * s * w[6]; s = texture(l7, u).rgb; c += s * s * s * w[7]; s = texture(l8, u).rgb; c += s * s * s * w[8];
   s = texture(l9, u).rgb; c += s * s * s * w[9];
+  if (morn > 0.) { // the sun does it all, but for a shop you point at
+    s = texture(dawn, u).rgb; vec3 m = s * s * s; s = texture(l1, u).rgb; m += s * s * s * max(w[1] - 1., 0.); s = texture(l2, u).rgb; m += s * s * s * max(w[2] - 1., 0.); s = texture(l3, u).rgb; m += s * s * s * max(w[3] - 1., 0.); s = texture(l4, u).rgb; m += s * s * s * max(w[4] - 1., 0.);
+    s = texture(l5, u).rgb; m += s * s * s * max(w[5] - 1., 0.); s = texture(l6, u).rgb; m += s * s * s * max(w[6] - 1., 0.); s = texture(l7, u).rgb; m += s * s * s * max(w[7] - 1., 0.); s = texture(l8, u).rgb; m += s * s * s * max(w[8] - 1., 0.);
+    c = mix(c, m, morn);
+  }
+  vec4 down = rolled(px, d0);
+  if (down.z > 0.) {
+    // Behind it the lamps are out: the club, the sky and the street light it, by as much as they are on.
+    vec3 a = textureLod(l0, u, 5.).rgb, b = textureLod(l5, u, 5.).rgb, e = textureLod(l9, u, 5.).rgb; a = a * a * a * .1; b = b * b * b; e = e * e * e;
+    s = texture(shut, down.xy / vec2(1600., 900.)).rgb; c = mix(c, s * s * s * (a * w[0] + b * w[5] + e * w[9] + 1e-5) / (a + b + e + 1e-5) * 1.7, down.z);
+  }
+  vec3 white = vec3(1.);
+  if (settled > 0.) { // it comes to lie in patches, and melts in patches
+    float n = noise(px * .06) * .5 + noise(px * .19) * .3 + noise(px * .5) * .2;
+    white = exp2((texture(lying, u).rgb * 7. - 2.) * smoothstep(n * .62, n * .62 + .38, settled)); white = mix(white, vec3(1.), down.z); c *= white;
+  }
   if (play > 0.) {
     // Somebody in front of this: found at their own depth, as they stand in front of what lies behind them.
     vec2 k = cam * vec2(1., -1.) / vec2(1600., 900.), q = uv; float near = 0.;
     if (abs(cam.x) + abs(cam.y) < .5) near = grey(uv, 1.) * .25; else for (int i = 0; i < 3; i++) { near = grey(q, 1.) * .25; q = uv + k * (near - 1. / ${STILL.toFixed(1)}); }
     float a = smoothstep(.5, .85, grey(q, 0.)); if (texture(dep, look(uv)).g * .25 > near + .008) a = 0.;
+    if (down.z > .5 && near * 4. < down.w - .001) a = 0.; // inside, behind the shutter
     float under = grey(u, 0.), m = smoothstep(0., .42, under) * (1. - smoothstep(.55, .9, under));
     if (max(a, m) > .003) {
       // A shop that is turned up lights them too: by as much as it lights what is round them.
-      vec3 now = vec3(1e-4), was = vec3(1e-4), v; for (int i = 0; i < 10; i++) { v = i == 0 ? textureLod(l0, u, 5.).rgb : i == 1 ? textureLod(l1, u, 5.).rgb : i == 2 ? textureLod(l2, u, 5.).rgb : i == 3 ? textureLod(l3, u, 5.).rgb : i == 4 ? textureLod(l4, u, 5.).rgb : i == 5 ? textureLod(l5, u, 5.).rgb : i == 6 ? textureLod(l6, u, 5.).rgb : i == 7 ? textureLod(l7, u, 5.).rgb : i == 8 ? textureLod(l8, u, 5.).rgb : textureLod(l9, u, 5.).rgb; v = v * v * v * (i == 0 ? .1 : 1.); was += v; now += v * w[i]; }
+      vec3 now = vec3(1e-4), was = vec3(1e-4), v; if (morn > .5) { v = textureLod(dawn, u, 5.).rgb; now += v * v * v; was = now; } for (int i = 0; i < 10; i++) { v = i == 0 ? textureLod(l0, u, 5.).rgb : i == 1 ? textureLod(l1, u, 5.).rgb : i == 2 ? textureLod(l2, u, 5.).rgb : i == 3 ? textureLod(l3, u, 5.).rgb : i == 4 ? textureLod(l4, u, 5.).rgb : i == 5 ? textureLod(l5, u, 5.).rgb : i == 6 ? textureLod(l6, u, 5.).rgb : i == 7 ? textureLod(l7, u, 5.).rgb : i == 8 ? textureLod(l8, u, 5.).rgb : textureLod(l9, u, 5.).rgb; v = v * v * v * (i == 0 ? .1 : 1.); if (morn > .5) now += i == 0 || i == 9 ? vec3(0.) : v * max(w[i] - 1., 0.); else { was += v; now += v * w[i]; } }
       vec3 gain = now / was, f;
-      if (m > .003) { f = filmed(u); c = mix(c, f * f * f * gain, m); }
+      if (m > .003) { f = filmed(u); c = mix(c, f * f * f * gain * white, m * (1. - down.z)); }
       if (a > .003) { f = filmed(q); c = mix(c, f * f * f * gain, a); }
     }
   }
   c *= home(px, max(c.r, max(c.g, c.b)));
-  if (gust > 0.) c *= signs(px, max(c.r, c.g) * 16.); // still air: everything lit and at rest
-  if (d0 > .02) c = mix(c, vec3(.0016, .0019, .0042) * w[0], 1. - exp(-max(z - 13., 0.) / 260.)); // damp air: what is far off goes blue (the mountain has its own)
+  if (gust > 0. && morn < .5) c *= signs(px, max(c.r, c.g) * 16.); // still air: everything lit and at rest
+  if (d0 > .02) c = mix(c, vec3(.0016, .0019, .0042) * w[0], (1. - morn) * (1. - exp(-max(z - 13., 0.) / 260.))); // damp air: what is far off goes blue (the mountain has its own)
   o = vec4(pow(min(c, 1.), vec3(1. / 3.)), 1.); // over 16, as the images are (the sky's is over 1.6)
 }`;
 
 // The train.
 const SPRITE = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; ${LOOK} ${LIGHT}
-uniform sampler2D im; uniform vec2 size; uniform float z;
+uniform sampler2D im; uniform vec2 size; uniform float z, lift;
 void main() {
   vec2 s = gl_FragCoord.xy / size; s.y = 1. - s.y; vec2 at = look(s); vec3 d = texture(dep, at).rgb;
   float shade = 1.;
@@ -125,7 +157,7 @@ void main() {
     shade = .1; // the train behind an aerial or the railing: dark against its windows, not lit by the sign it hides
   }
   vec4 c = texture(im, uv);
-  o = vec4(enc(pow(c.rgb, vec3(2.2)) * shade) * c.a, c.a);
+  o = vec4(enc(pow(c.rgb, vec3(2.2)) * shade * lift) * c.a, c.a);
 }`;
 
 const BLUR = `#version 300 es
@@ -185,7 +217,7 @@ void main() {
 
 export function createStreetGL(canvas, geo) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
-  if (!gl || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 13) return null;
+  if (!gl || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 16) return null;
   const fine = gl.getExtension('EXT_color_buffer_float'); // else a dark sky shows its steps
   const W = canvas.width;
   const H = canvas.height;
@@ -236,6 +268,8 @@ export function createStreetGL(canvas, geo) {
   const lights = Array(10).fill(dark);
   let depth = dark;
   let sway = dark;
+  const states = { lying: dark, shut: dark, dawn: dark };
+  const gates = new Float32Array(56);
   let film = dark;
   let band = null;
   let reel = null;
@@ -272,11 +306,13 @@ export function createStreetGL(canvas, geo) {
     setLight(i, src) { lights[i] = texture(0, 0, src, false, true); },
     setDepth(src) { depth = texture(0, 0, src, true); },
     // The film, or one frame of it to stand still: a video to look at again on every render.
-    setFilm(src, rows) { band = rows; reel = src instanceof HTMLVideoElement ? src : null; film = reel ? texture(1, 1) : texture(0, 0, src); shown = -1; },
+    setFilm(src, rows) { band = rows; const was = reel; reel = src instanceof HTMLVideoElement ? src : null; if (!reel || !was) film = reel ? texture(1, 1) : texture(0, 0, src); shown = reel && !was ? -1 : -2; }, // from one film to the next the last frame stays
+    // What the street can look like: `lying` (snow), `shut` (with its openings, 14 rows of 4) or `dawn`.
+    setState(name, src, rows) { states[name] = texture(0, 0, src, false, name === 'dawn'); if (rows) gates.set(rows.flat()); },
     setSway(src) { sway = texture(0, 0, src); },
     image: (src) => texture(0, 0, src),
     lost: () => gl.isContextLost(),
-    // s: { t, w[10], drops[8][4], rain, shower, snow, smoke, gust, night, face[4], cam[2],
+    // s: { t, w[10], drops[8][4], rain, shower, snow, settled, morn, roll[7], smoke, gust, night, face[4], cam[2],
     //      move: { rect, mode, amp }, sprites: [{ im, z, box, src }] }
     render(s) {
       gl.disable(gl.BLEND);
@@ -291,8 +327,13 @@ export function createStreetGL(canvas, geo) {
       bind(10, depth, scene, 'dep');
       bind(11, sway, scene, 'sway');
       bind(12, film, scene, 'film');
+      Object.keys(states).forEach((k, i) => bind(13 + i, states[k], scene, k));
+      gl.uniform1f(scene.u('settled'), s.settled);
+      gl.uniform1f(scene.u('morn'), s.morn);
+      gl.uniform4fv(scene.u('gate'), gates);
+      gl.uniform1fv(scene.u('roll'), s.roll);
       gl.uniform4fv(scene.u('band'), band || [0, 1, 1, 0]);
-      gl.uniform1f(scene.u('play'), band && (!reel || shown >= 0) ? 1 : 0);
+      gl.uniform1f(scene.u('play'), band && (!reel || shown !== -1) ? 1 : 0);
       gl.uniform2fv(scene.u('cam'), s.cam);
       gl.uniform1f(scene.u('gust'), s.gust);
       gl.uniform1f(scene.u('night'), s.night);
@@ -314,6 +355,7 @@ export function createStreetGL(canvas, geo) {
         gl.uniform2f(sprite.u('size'), W, H);
         gl.uniform2fv(sprite.u('cam'), s.cam);
         gl.uniform1f(sprite.u('t'), s.t);
+        gl.uniform1f(sprite.u('lift'), 1 + 2.4 * s.morn);
         for (const q of s.sprites) {
           bind(0, q.im, sprite, 'im');
           gl.uniform1f(sprite.u('z'), q.z);

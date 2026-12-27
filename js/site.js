@@ -19,7 +19,8 @@
   };
   const isHome = (url) => !!url && new URL(url).pathname.replace(/index\.html$/, '') === base.pathname;
   // The walk out of a shop onto the street, played by js/street.js.
-  const filmOf = (tool) => new URL(`images/street/out-${tool}${matchMedia('(min-width: 1100px)').matches ? '' : '-s'}.mp4?v=20261226u`, base).href;
+  const day = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 6.8 && h < 10.2 ? 'dawn-' : ''; }; // as js/street.js has it: a morning in the street
+  const filmOf = (tool) => new URL(`images/street/out-${day()}${tool}${matchMedia('(min-width: 1100px)').matches ? '' : '-s'}.mp4?v=20261226u`, base).href;
   const accent = () => getComputedStyle(document.body).getPropertyValue('--accent').trim();
 
   const LINKS = '.site-bar a[href], a.shop';
@@ -54,6 +55,12 @@
     for (const type of ['pointerover', 'touchstart']) addEventListener(type, (e) => { if (e.target.closest?.('.site-bar__home')) fetchOut(); }, { passive: true });
   }
 
+  // The room behind the tool, and the way to the shop next door.
+  if (here >= 0) {
+    const life = () => import(new URL('js/shop-life.js?v=20261226w', base).href).catch(() => {});
+    addEventListener('load', () => { if (document.prerendering) document.addEventListener('prerenderingchange', life, { once: true }); else life(); });
+  }
+
   addEventListener('pageswap', (e) => {
     if (here >= 0 && e.viewTransition && isHome(e.activation?.entry?.url)) e.viewTransition.types.add('walk-out'); // so what's on this page slides off by itself
     try {
@@ -76,7 +83,15 @@
     }
     const from = left ? TOOLS.indexOf(left) : toolOf(window.navigation?.activation?.from?.url || document.referrer);
     const to = toolOf(location.href);
-    if (from >= 0 && to >= 0 && from !== to) vt.types.add(to > from ? 'slide-next' : 'slide-prev');
+    let door = null; // you came in from the shop next door (js/shop-life.js)
+    try {
+      door = sessionStorage.getItem('benvoet.door');
+      sessionStorage.removeItem('benvoet.door');
+    } catch {
+      // nothing stored
+    }
+    if (door && door === TOOLS[to]) vt.types.add('walk-in');
+    else if (from >= 0 && to >= 0 && from !== to) vt.types.add(to > from ? 'slide-next' : 'slide-prev');
     else if (to >= 0 && from < 0) vt.types.add('walk-in');
     else if (isHome(location.href) && from >= 0) {
       vt.types.add('walk-out');

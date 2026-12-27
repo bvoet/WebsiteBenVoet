@@ -116,8 +116,9 @@ logo, a pixel-art street, a gradient sky.
   from the outline: a guitar, a cup of tea.
 - **Motion answers the visitor, and the site has more of it since Dec 19 2026 (Ben asked for
   more, and more drastic).** Landing: a shop you point at lights up and
-  something of it moves, the wires ring, the record can be thrown, and a click walks you in
-  through the door. Tool pages:
+  something of it moves, the wires ring, the record can be thrown, a cat looks up from a sign,
+  Fuji takes you up to the roofs, and a click walks you in through the door while everybody
+  walks on. The street has a morning, a closing time, umbrellas and snow that stays. Tool pages:
   the title and instrument rise in on load, the notes come in on scroll (`site.css`), the
   tuner's needle swings across on load, fretboard notes pop in from the nut, songbook covers
   rise in a wave, Synth Lab's modules cascade in on load

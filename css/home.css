@@ -68,30 +68,10 @@ html:has(> .t-home) { background: #0d0d12; }
   pointer-events: none;
 }
 
-/* The way into a shop: the camera's film over the whole window, under the bar. Its floor goes
-   down into the dark the tool's page is made of. */
-.walk {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  overflow: hidden;
-  background: var(--ground);
-  pointer-events: none;
-}
+/* The walk into a shop is .walk in css/site.css, as it's also the way from one shop to the next. */
 
 /* Coming out: the room as its page had it, until the film runs. */
 .walk.is-out { background: var(--shop) 50% 0 / auto var(--shop-h) no-repeat var(--ground); pointer-events: auto; }
-
-.walk__reel { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
-.walk__reel video { display: block; width: 100%; height: 100%; }
-
-.walk__reel::after {
-  content: '';
-  position: absolute;
-  inset: 60% 0 -2px;
-  background: linear-gradient(transparent, var(--ground) 92%);
-  opacity: var(--foot, 0);
-}
 
 /* Filmed at blue hour; later in the evening the sky over it is as dark as the street's. */
 .walk__reel::before {
@@ -104,13 +84,47 @@ html:has(> .t-home) { background: #0d0d12; }
   opacity: var(--night, 0);
 }
 
-.walk::after {
-  content: '';
+/* Up on the roofs (roof() in js/street.js): the same film over the window, with no floor to go
+   down into, and a way back. */
+.fuji {
   position: absolute;
-  inset: 0;
-  background: var(--shade) 50% 0 / 100% calc(var(--shop-h) + 2px) no-repeat, linear-gradient(var(--ground), var(--ground)) 50% var(--shop-h) no-repeat; /* the page's own */
-  opacity: var(--floor, 0);
+  left: calc(690px * var(--s));
+  top: calc(118px * var(--s));
+  width: calc(300px * var(--s));
+  height: calc(118px * var(--s));
+  padding: 0;
+  border: 0;
+  background: none;
+  clip-path: polygon(0 100%, 36% 8%, 52% 0, 64% 8%, 100% 100%);
+  cursor: pointer;
+  outline: none; /* focus opens its card */
+  -webkit-tap-highlight-color: transparent;
 }
+.street.is-holding .fuji { pointer-events: none; }
+
+.walk.is-roof { background: #0d0f1d; pointer-events: auto; }
+.walk.is-roof::after { content: none; }
+.walk.is-roof .walk__reel::before { background: linear-gradient(#24242f 36%, #cfccd4 58%); opacity: var(--night, 0); }
+.walk.is-roof .walk__reel::after { opacity: 0; }
+.down {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(12 12 18 / 0.72);
+  color: var(--ink);
+  font: 500 15px/1.2 inherit;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+.down.is-on { opacity: 1; }
+.down:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ── The shops: links cut to the shape of their fronts ───────────────── */
 

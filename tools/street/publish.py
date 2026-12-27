@@ -30,3 +30,8 @@ if 'film' in W:   # the round, a smaller one for small windows, and one frame of
 if 'walks' in W:   # the ways into the shops, and the rooms they end in
     for p in [*D.glob('walk-*.mp4'), *D.glob('out-*.mp4')]:
         if 'rough' not in p.name: shutil.copy(p, T / p.name)
+if 'states' in W:   # snow lying, the shutters down, a morning
+    def st(n):
+        im = Image.open(P / f'{n}.png').convert('RGB')
+        for z, tag in ((None, ''), ((1600, 900), '-s')): (im if not z else im.resize(z, Image.LANCZOS)).save(T / f'{n}{tag}.avif', quality=dict(lying=66, shut=74, dawn=80)[n], subsampling='4:4:4', speed=5)
+    with ThreadPoolExecutor(3) as e: list(e.map(st, [n for n in ('lying', 'shut', 'dawn') if (P / f'{n}.png').exists()]))
