@@ -56,6 +56,7 @@ const ahead = (e) => {
   films.set(link[1], film);
   film.load();
 };
+for (const a of document.querySelectorAll('.site-bar a[href]')) if (nextDoor(toolOf(a.href))) a.dataset.door = '';
 let leaving = false;
 const skin = (id) => `t-${id === 'fretboard' ? 'fret' : id}`;
 async function through(to, href) {
@@ -86,9 +87,7 @@ async function through(to, href) {
     location.href = href;
   };
   document.body.append(box);
-  const far = document.body.classList.contains('is-at-shelf'); // Collection: you stand at the shelf, not where the film begins
-  box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: far ? 460 : 180, easing: far ? 'ease-in-out' : 'ease-out' });
-  await new Promise((ok) => setTimeout(ok, far ? 400 : 120));
+  // It begins on the very room you're in; where the camera had turned to a stage it's back by now (js/turn.js).
   if (!(await film.play().then(() => true, () => false))) { go(); return; }
   const step = () => {
     if (!box.isConnected) return;

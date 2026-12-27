@@ -5,19 +5,18 @@
 body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .shelf { position: relative; height: var(--shop-h); margin-top: calc(-1 * var(--up, var(--bar-space))); overflow: hidden; }
 .shelf.is-landed { height: var(--hgt); background: #140c07; }
-.is-at-shelf .roomfx { display: none; }
-html body.t-collection.is-at-shelf { background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) var(--veil, 46%), transparent) 460px) 50% var(--shop-h) / 100% 100% no-repeat, var(--bench) 50% var(--shop-h) / max(100vw, 1400px) auto, var(--ground); }
-.shelf__film { position: absolute; z-index: 1; left: 0; top: 0; width: 1600px; height: 700px; transform-origin: 0 0; pointer-events: none; }
-.shelf.is-landed .shelf__film { z-index: 0; }
-.shelf.is-turning::after { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--shade); opacity: var(--seen, 1); pointer-events: none; }
+.is-at-stage .roomfx { display: none; }
+html body.t-collection.is-at-stage { background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) var(--veil, 46%), transparent) 460px) 50% var(--shop-h) / 100% 100% no-repeat, var(--bench) 50% var(--shop-h) / max(100vw, 1400px) auto, var(--ground); }
 .shelf__view { position: absolute; inset: 0; z-index: 2; visibility: hidden; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .is-landed .shelf__view { visibility: visible; }
+.is-turning :is(.shelf__view, .shelf__bay) { overflow: visible; }
 .shelf__view::-webkit-scrollbar { display: none; }
 .is-open .shelf__view { overflow: hidden; }
 .shelf__bay { position: relative; width: var(--bay); height: 100%; overflow: clip; }
-.shelf__stage { position: absolute; top: 0; left: 50%; width: calc(2200px * var(--s)); height: calc(880px * var(--s)); margin-left: calc(-1100px * var(--s)); perspective: calc(2000px * var(--s)); perspective-origin: 50% calc(450px * var(--s)); background: url('../images/shelf/plate.webp?v=3') 0 0 / 100% 100%; }
+.shelf__stage { position: absolute; top: 0; left: 50%; width: calc(2200px * var(--s)); height: calc(880px * var(--s)); margin-left: calc(-1100px * var(--s)); perspective: calc(2000px * var(--s)); perspective-origin: 50% calc(450px * var(--s)); background: 0 0 / 100% 100%; transform-origin: 0 0; }
+.is-landed .shelf__stage { background-image: url('../images/shelf/plate.webp?v=3'); }
 /* Under the bar and at the foot it goes down into the page. */
-.shelf__stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.62), transparent calc(74px * var(--s))), linear-gradient(90deg, rgb(12 6 3 / 0.42), transparent 21%, transparent 79%, rgb(12 6 3 / 0.5)); }
+.is-landed .shelf__stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.62), transparent calc(74px * var(--s))), linear-gradient(90deg, rgb(12 6 3 / 0.42), transparent 21%, transparent 79%, rgb(12 6 3 / 0.5)); }
 
 .shelf__dark { position: absolute; background: linear-gradient(#070402, #0d0704 60%, #120a05); box-shadow: 6px 0 16px 4px rgb(8 4 2 / 0.7); }
 
@@ -91,8 +90,8 @@ html body.t-collection.is-at-shelf { background: linear-gradient(var(--ground), 
 .shelf__facts dt { color: #cdbfa5; }
 
 /* What the shelf is, on the wood under it. */
-.shelf__panel { position: absolute; inset: auto 0 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: calc(92px * var(--s, 1)); padding: 22px max(22px, 50% - 604px * var(--s, 1)) 8px; background: linear-gradient(transparent, rgb(14 8 4 / 0.72) 45%, var(--ground)); color: #f6eedd; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0s 0.4s; }
-.is-landed:not(.is-open) .shelf__panel { opacity: 1; visibility: visible; transition: opacity 0.4s; }
+.shelf__panel { position: absolute; inset: auto 0 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: calc(92px * var(--s, 1)); padding: 22px max(22px, 50% - 604px * var(--s, 1)) 8px; background: linear-gradient(transparent, rgb(14 8 4 / 0.72) 45%, var(--ground)); color: #f6eedd; visibility: hidden; transform: translateY(100%); transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.45s; }
+.is-landed:not(.is-open) .shelf__panel { transform: none; visibility: visible; transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
 .shelf__title { flex: 1 1 0; min-width: 0; }
 .shelf__title h1 { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 .shelf__title p { color: #dccfb6; font-size: 15px; line-height: 1.35; }

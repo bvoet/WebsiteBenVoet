@@ -57,13 +57,15 @@
 
   // The room behind the tool, and the way to the shop next door.
   if (here >= 0) {
-    const life = () => import(new URL('js/shop-life.js?v=20261227a', base).href).catch(() => {});
+    const life = () => import(new URL('js/shop-life.js?v=20261227b', base).href).catch(() => {});
     addEventListener('load', () => { if (document.prerendering) document.addEventListener('prerenderingchange', life, { once: true }); else life(); });
   }
 
   addEventListener('pageswap', (e) => {
+    const off = document.body.matches('.is-at-stage:not(.is-in-room)');
     if (here >= 0 && e.viewTransition && isHome(e.activation?.entry?.url)) e.viewTransition.types.add('walk-out'); // so what's on this page slides off by itself
     try {
+      if (off) sessionStorage.setItem('benvoet.off', '1');
       if (here >= 0) sessionStorage.setItem(LEFT, TOOLS[here]);
       else sessionStorage.removeItem(LEFT);
       sessionStorage.setItem(KEY, accent());
@@ -83,6 +85,12 @@
     }
     const from = left ? TOOLS.indexOf(left) : toolOf(window.navigation?.activation?.from?.url || document.referrer);
     const to = toolOf(location.href);
+    try {
+      if (sessionStorage.getItem('benvoet.off') && isHome(location.href)) vt.types.add('walk-off');
+      sessionStorage.removeItem('benvoet.off');
+    } catch {
+      // nothing stored
+    }
     let door = null; // you came in from the shop next door (js/shop-life.js)
     try {
       door = sessionStorage.getItem('benvoet.door');

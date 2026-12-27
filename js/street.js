@@ -284,7 +284,7 @@ async function start() {
     if (!on) { finish(); return; } // it isn't here yet: you're simply outside
     film.pause();
     film.currentTime = 0;
-    await new Promise((ok) => setTimeout(ok, Math.max(0, 170 - (performance.now() - t0)))); // what was on the page goes first
+    await new Promise((ok) => setTimeout(ok, Math.max(0, 400 - (performance.now() - t0)))); // what was on the page goes first
     if (done) return;
     film.playbackRate = 1.3;
     film.play().catch(() => finish());

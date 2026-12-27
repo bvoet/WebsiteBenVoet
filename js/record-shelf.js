@@ -6,13 +6,12 @@
 // js/collection.js says what stands where and what is told about it.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
+import { clamp, createTurn, mix } from './turn.js?v=20261227a';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const base = new URL('../images/shelf/', import.meta.url);
 const V = '?v=3';
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
-const mix = (a, b, t) => a + (b - a) * t;
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const px = (mm) => `calc(${mm}px * var(--s))`;
 
@@ -93,7 +92,7 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
   let page = 0; // more than a bay holds: the next bay
   let items = []; // the ones in this bay: { key, r, node, row, x, y, t, face }
   let marked = null; // ids the search found
-  let landed = false;
+  let turn = null; // the camera (js/turn.js)
   let named = true;
   const kept = new Map(); // key → item, across layouts
   const cards = new Map(); // album → its spine's colour
@@ -125,7 +124,7 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
     root.style.setProperty('--s', s);
     root.style.setProperty('--hgt', `${Math.ceil((geo.y1 - geo.y0) * s)}px`);
     root.style.setProperty('--bay', `${Math.max(width, 1252 * s)}px`);
-    root.style.setProperty('--up', `${landed ? rise() : barHeight()}px`);
+    root.style.setProperty('--up', `${turn?.there ? rise() : barHeight()}px`);
     names();
     if (open) { open.goal = null; paint(open.p); }
   }
@@ -180,7 +179,7 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
     const next = here.map((e, i) => ({ ...e, ...spots[i], face: false }));
     const fronts = faces.map((r, k) => ({ r, row: k, x: geo.face, y: geo.rows[k].y, t: 5, face: true }));
     const was = new Map(items.map((it) => [it.key, { x: it.x, y: it.y }]));
-    const glide = move && landed && !reduce && !open;
+    const glide = move && turn?.there && !reduce && !open;
     items = [...next, ...fronts].map((e) => {
       const key = keyOf(e) + (e.face ? ' front' : '');
       let it = kept.get(key);
@@ -415,7 +414,7 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
 
   /** Takes a record out, wherever it stands; the one in your hands goes back first. */
   function show(id) {
-    if (!landed) land(false);
+    if (!turn.there) turn.land();
     if (open) {
       if (open.it.r.id === id) run(1);
       else { open.next = id; run(0); }
@@ -432,69 +431,26 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
   }
   const close = () => { if (open) { open.next = null; run(0); } };
 
-  // ── The camera turns from the room to the shelf ──
-  let film = null;
-  const H = 700; // the film's rows
-  async function arrive() {
-    const straight = reduce || navigator.connection?.saveData || location.hash.length > 1;
-    if (document.prerendering) await new Promise((ok) => document.addEventListener('prerenderingchange', ok, { once: true }));
-    if (straight || scrollY > 40) { land(false); return; }
-    const small = root.clientWidth * devicePixelRatio < 1300 ? '-s' : '';
-    film = Object.assign(el('video', 'shelf__film'), { muted: true, playsInline: true, preload: 'auto', src: new URL(`turn${small}.mp4${V}`, base).href });
-    const can = new Promise((ok) => { film.addEventListener('canplaythrough', () => ok(true), { once: true }); film.addEventListener('error', () => ok(false), { once: true }); });
-    film.load();
-    await sleep(700); // you've just come in
-    if (!(await Promise.race([can, sleep(2500)])) || landed || scrollY > 40) { land(false); return; }
-    size(); // built ahead, the page didn't know its window yet
-    const from = root.clientHeight;
-    root.append(film);
-    const skip = () => land(true);
-    const how = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
-    for (const t of how) addEventListener(t, skip, { passive: true });
-    const frame = () => {
-      if (landed) return;
-      const u = clamp(film.currentTime / (film.duration - 1 / 30), 0, 1);
-      const e = u * u * u * (u * (6 * u - 15) + 10); // the camera's own pace (tools/street/aisle.py)
-      const k = mix(from / H, geo.w * s / 1600, e);
-      film.style.transform = `translate(${root.clientWidth / 2 - 800 * k}px, ${-41.25 * s * e}px) scale(${k})`;
-      root.style.height = `${mix(from, (geo.y1 - geo.y0) * s, e)}px`;
-      root.style.setProperty('--seen', 1 - e);
-      root.style.setProperty('--up', `${mix(barHeight(), rise(), e)}px`);
-      if (film.ended) skip(); else requestAnimationFrame(frame);
-    };
-    frame();
-    root.classList.add('is-turning');
-    document.body.classList.add('is-at-shelf'); // the room behind it can rest
-    if (!(await film.play().then(() => true, () => false))) skip();
-    setTimeout(skip, 4000);
-    landing.then(() => { for (const t of how) removeEventListener(t, skip); });
-  }
-
-  let arrived;
-  const landing = new Promise((ok) => { arrived = ok; });
-  function land(turned) {
-    if (landed || !geo) return;
-    landed = true;
-    root.style.height = '';
-    root.classList.add('is-landed');
-    root.classList.remove('is-turning');
-    document.body.classList.add('is-at-shelf');
+  // ── The camera turns from the room to the shelf, and back when you leave ──
+  function landed(turned) {
     size();
     names();
-    if (!reduce) bay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease' });
-    const old = film;
-    setTimeout(() => old?.remove(), 280);
     // On a phone you land in the middle of the bay and go to where it starts.
     if (view.scrollWidth > view.clientWidth && turned) {
       view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
       setTimeout(() => { if (!open) view.scrollTo({ left: 0, behavior: 'smooth' }); }, 350);
     }
-    if (items.length) slideIn();
-    arrived();
+  }
+  /** What's in your hands goes back first, and a phone goes back to the middle. */
+  async function leaving() {
+    point(null);
+    close();
+    if (view.scrollWidth > view.clientWidth) view.scrollTo({ left: (view.scrollWidth - view.clientWidth) / 2, behavior: 'smooth' });
+    for (let k = 0; k < 45 && (open?.p > 0.1 || k < (view.scrollWidth > view.clientWidth ? 20 : 0)); k++) await sleep(20);
   }
   function slideIn() {
     if (reduce) return;
-    items.forEach((it, i) => it.node.animate([{ transform: `translateZ(${260 * s}px)`, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'none', opacity: 1 }],
+    items.forEach((it, i) => it.node.animate([{ transform: `translateZ(${420 * s}px)` }, { transform: 'none' }],
       { duration: 620, delay: 60 + i * 5, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' }));
     // The dark behind them comes along with them.
     stage.querySelectorAll('.shelf__dark').forEach((n) => {
@@ -541,15 +497,23 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
     it.node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (it.node.matches(':focus-visible')) point(it);
   }
-  addEventListener('resize', () => { if (landed) size(); });
+  addEventListener('resize', () => { if (geo) size(); });
 
   const ready = (async () => {
     [geo] = await Promise.all([
       fetch(new URL(`shelf.json${V}`, base)).then((r) => { if (!r.ok) throw new Error('shelf'); return r.json(); }),
       document.fonts.load('700 20px Archivo').catch(() => {}), document.fonts.load('700 20px "Source Serif 4"').catch(() => {}),
     ]);
+    turn = createTurn(root, {
+      cam: { from: { x: -2.375, z: 14.4, h: 1.6, yaw: 0, f: 900, shift: (700 * 0.52 - 448) / 1600 }, to: { x: -1.36, z: 14.692, h: 1.435, yaw: 90, f: 3200 / 2.2, shift: 0.01 / 2.2 }, d: 2 },
+      geo: { w: geo.w, y0: geo.y0, y1: geo.y1, cy: 315 },
+      layer: stage, film: (name) => new URL(`${name}.mp4${V}`, base).href,
+      scale: () => s, bar: barHeight, rise, landed, leaving,
+      straight: () => location.hash.length > 1,
+      still: () => Object.assign(new Image(), { src: new URL(`plate.webp${V}`, base).href }).decode(),
+    });
     size();
-    arrive();
+    turn.arrive();
   })();
 
   return {
@@ -564,7 +528,7 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
       root.classList.toggle('has-gaps', entries.some((e) => !e.r));
       lay();
       if (first && !open) view.scrollTo({ left: 0, behavior: reduce ? 'auto' : 'smooth' });
-      if (empty && landed) slideIn();
+      if (empty && turn?.there) slideIn(); // late: else they stand there as the camera turns
     },
     mark,
     show,
@@ -577,7 +541,8 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
     refresh(r) { if (open?.it.r.id === r.id) { open.it.r = r; facts.replaceChildren(...factsOf(r)); } },
     get open() { return open && open.to ? open.it.r : null; },
     get items() { return items; },
-    get landed() { return landed; },
+    get landed() { return !!turn?.there; },
+    get turn() { return turn; },
     get state() { return open; },
     at(p) { cancelAnimationFrame(open.id); open.id = 1; open.p = p; paint(p); },
   };

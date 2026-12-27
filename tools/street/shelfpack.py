@@ -13,14 +13,16 @@ if 'stills' in WANT:
     for n in ('white', 'black'): webp(develop(load(str(W / f'out/aisle/{n}.exr')), EXPO, 1936)[y0:y1, x0:x1], n, 78)
     f = load(str(W / 'out/shelf/front.png')); a = np.argwhere(f[..., 3] > .5); (u0, v0), (u1, v1) = a.min(0) + 2, a.max(0) - 1; b = oiio.ImageBufAlgo.resize(oiio.ImageBuf(np.ascontiguousarray(f[u0:u1, v0:v1, :3])), roi=oiio.ROI(0, 900, 0, 900, 0, 1, 0, 3)); webp(np.clip(b.get_pixels(oiio.FLOAT), 0, 1), 'front', 74)
     j.update(d=2000, blank=[j['inx'], 687]); json.dump(j, open(T / 'shelf.json', 'w'), separators=(',', ':'))
-if 'film' in WANT:
+if 'film' in WANT or 'back' in WANT:
     S = bpy.context.scene; r = S.render; Q = W / 'out/aisle/png'; Q.mkdir(exist_ok=True)
     for f in range(N):
         q, x = Q / f'{f:02}.png', W / f'out/aisle/f-{f:02}.exr'
         if not q.exists() or q.stat().st_mtime < x.stat().st_mtime: save(develop(load(str(W / f'out/aisle/f-{f:02}.exr')), EXPO, 900), str(Q / f'{f:02}.png'))
     S.view_settings.view_transform = 'Standard'; S.view_settings.look = 'None'
-    for w, tag in ((1600, ''), (1120, '-s')):
-        E = S.sequence_editor_create(); st = E.strips.new_image('a', str(Q / '00.png'), 1, 1); [st.elements.append(f'{f:02}.png') for f in range(1, N)]; st.frame_final_duration = N
-        S.frame_start, S.frame_end = 1, N; r.fps = 30; r.resolution_x, r.resolution_y, r.resolution_percentage = w, w * 7 // 16, 100; st.transform.scale_x = st.transform.scale_y = w / 1600
-        r.image_settings.media_type = 'VIDEO'; r.ffmpeg.format = 'MPEG4'; r.ffmpeg.codec = 'H264'; r.ffmpeg.constant_rate_factor = 'HIGH'; r.ffmpeg.ffmpeg_preset = 'BEST'; r.ffmpeg.gopsize = 24; r.ffmpeg.audio_codec = 'NONE'; r.filepath = str(T / f'turn{tag}.mp4'); r.use_file_extension = False
-        bpy.ops.render.render(animation=True); S.sequence_editor_clear(); print('SHOT turn', w, (T / f'turn{tag}.mp4').stat().st_size // 1024, 'KB')
+    for name, order in (('turn', range(N)), ('back', range(N - 1, -1, -1))):   # there, and back again when you leave
+        if name not in WANT and 'film' not in WANT: continue
+        for w, tag in ((1600, ''), (1120, '-s')):
+            F = [f'{f:02}.png' for f in order]; E = S.sequence_editor_create(); st = E.strips.new_image('a', str(Q / F[0]), 1, 1); [st.elements.append(f) for f in F[1:]]; st.frame_final_duration = N
+            S.frame_start, S.frame_end = 1, N; r.fps = 30; r.resolution_x, r.resolution_y, r.resolution_percentage = w, w * 7 // 16, 100; st.transform.scale_x = st.transform.scale_y = w / 1600
+            r.image_settings.media_type = 'VIDEO'; r.ffmpeg.format = 'MPEG4'; r.ffmpeg.codec = 'H264'; r.ffmpeg.constant_rate_factor = 'HIGH'; r.ffmpeg.ffmpeg_preset = 'BEST'; r.ffmpeg.gopsize = 24; r.ffmpeg.audio_codec = 'NONE'; r.filepath = str(T / f'{name}{tag}.mp4'); r.use_file_extension = False
+            bpy.ops.render.render(animation=True); S.sequence_editor_clear(); print('SHOT', name, w, (T / f'{name}{tag}.mp4').stat().st_size // 1024, 'KB', flush=True)
