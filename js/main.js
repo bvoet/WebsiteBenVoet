@@ -7,8 +7,8 @@ import { WaveEditor } from './ui/wave-editor.js';
 import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
 import { Scope } from './ui/scope.js?v=20261226a';
 import { stretchable } from './ui/stretch.js?v=20261224a';
-import { turn } from './ui/turn.js?v=20261225a';
-import { labRoom } from './room.js?v=20261226u';
+import { along } from './ui/along.js?v=20261228a';
+import { createStage } from './turn.js?v=20261228e';
 import { midiSupported, connectMidi } from './ui/midi.js';
 import { connectGuitar, listInputs, openInput } from './ui/guitar.js?v=20261220a';
 import { SequencerPanel } from './ui/sequencer.js';
@@ -53,6 +53,7 @@ for (const def of INSTRUMENTS) {
 }
 
 let cur = null; // current instrument state
+let stage = null; // the camera (js/turn.js)
 
 /** The instrument's engine object, attached to the audio graph if possible. */
 function getSynth(id, attach = true) {
@@ -85,7 +86,6 @@ function buildPanel() {
   for (const sec of [...def.LAYOUT, ...FX_LAYOUT]) {
     const el = document.createElement('section');
     el.className = `module${sec.wide ? ' module--wide' : ''}`;
-    el.style.setProperty('--i', panel.childElementCount); // the cascade (css/synthlab.css)
     el.setAttribute('aria-label', sec.title);
     const h = document.createElement('h2');
     h.className = 'module__title';
@@ -140,7 +140,10 @@ function switchInstrument(id, { keepHash = false } = {}) {
   }
   const order = [...instruments.keys()];
   const dir = order.indexOf(id) < order.indexOf(cur?.def.id) ? -1 : 1;
+  const walk = cur && stage?.there ? along($('#rig'), dir) : null;
   cur = next;
+  $('#rig').dataset.synth = id;
+  stage?.dress();
   saveLastInstrument(id);
 
   for (const b of tabs.children) {
@@ -159,10 +162,11 @@ function switchInstrument(id, { keepHash = false } = {}) {
   renderPresetList();
   renderPresetName();
   piano.setLabels(cur.def.drums ? (n) => cur.def.KIT[n % 12].short : null);
-  turn($('#panel'), $('#seq'), dir, () => {
-    buildPanel();
-    seq.setInstrument(cur.def);
-  });
+  buildPanel();
+  seq.setInstrument(cur.def);
+  if (stage) stage.lay();
+  walk?.();
+  setTimeout(() => stage?.prepare('room'), 1500);
   renderStatus();
   if (!keepHash && location.hash) history.replaceState(null, '', location.pathname + location.search);
   flash(`${cur.def.model} ${cur.def.name}`.toUpperCase());
@@ -453,7 +457,6 @@ const seq = new SequencerPanel($('#seq'), {
 // ─── Scope ────────────────────────────────────────────────────────────────
 
 const scope = new Scope($('#scope'));
-labRoom(engine); // the lamps on the modular wall behind it all
 
 // Grab the wave on the display and stretch it: wider is lower. It bends what's sounding, or
 // plays the last note again while you hold it.
@@ -899,3 +902,22 @@ window.synthLab = {
     return vocIn ? (vocIn.test ? 'test' : vocIn.label || vocIn.deviceId) : 'talker';
   },
 };
+
+// ─── The room ─────────────────────────────────────────────────────────────
+// The camera looks down from where you came in at the synth in front of you, .7 mm to a pixel of it.
+
+stage = createStage($('#stage'), {
+  shop: () => `lab-${cur.def.id}`,
+  from: { x: -8.25, z: 14.4, h: 1.6, yaw: 0, f: 900, shift: (700 * 0.47 - 448) / 1600 },
+  places: {
+    synth: {
+      cam: { x: -9.345, z: 14.95, h: 0.84 + 1.2, yaw: 0, pitch: -90, f: (1600 * 1.2) / 1.092, shift: 0.061125 / 1.092 }, d: 1.2,
+      geo: { w: 1092, y0: 300 - 40000, y1: 300, cy: 0, mid: 61.125 },
+      fit: (w) => (w < 1240 ? 1 / 0.7 : 0),
+      tall: () => Math.max($('#rig').getBoundingClientRect().height, innerHeight - 52),
+    },
+  },
+  straight: () => location.hash.length > 1, // a shared patch: straight to it
+  landed: () => { scope.resize?.(); revealRange(); },
+});
+new ResizeObserver(() => { if (stage.there) stage.lay(); }).observe($('#seq'));

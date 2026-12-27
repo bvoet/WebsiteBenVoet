@@ -4,43 +4,21 @@
 // so a next root, picked halfway, takes over from where they are.
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const SVG = 'http://www.w3.org/2000/svg';
 
-/** `frets` is the last fret; `noteAt(s, f)` gives { label, root } for a note of the scale, past
- *  the ends of the neck too, or null. */
-export function createSlide(neck, { frets, noteAt }) {
-  let now = null; // { q, v, dots, ghosts, strings, at, ... } while it slides
+/**
+ * frets: the last fret. place(s, f): where that is, `a` millimetres from the nut and `at` in the neck's
+ * box, in between frets and past the ends as well. draw(s, d): string s pulled aside by d(a), null for
+ * straight. end: where the drawn strings end. noteAt(s, f): { label, root } of a note, or null.
+ */
+export function createSlide(neck, { frets, noteAt, place, draw, end: far, scale }) {
+  let now = null; // { q, v, dots, ghosts, strings, up } while it slides
   let raf = 0;
   let last = 0;
 
-  // The middle of a fret along the neck, in between and past the ends as well.
-  const along = (f) => {
-    const { at } = now;
-    const i = clamp(Math.floor(f), 0, frets - 1);
-    return at[i] + (at[i + 1] - at[i]) * (f - i);
-  };
-
   function set(q, v) {
-    const up = neck.classList.contains('is-vertical');
-    const mid = (el) => (up ? el.offsetTop + el.offsetHeight / 2 : el.offsetLeft + el.offsetWidth / 2);
     const spots = [...neck.querySelectorAll('.spot')];
-    const at = spots.filter((b) => b.dataset.s === '0').map(mid);
-    const lanes = [];
-    for (let s = 0; s < 6; s++) {
-      const b = spots.find((x) => x.dataset.s === String(s));
-      lanes.push(up ? b.offsetLeft + b.offsetWidth / 2 : b.offsetTop + b.offsetHeight / 2);
-    }
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'neck__bend');
-    const strings = [...neck.querySelectorAll('.neck__string')].map((el, s) => {
-      const path = document.createElementNS(SVG, 'path');
-      path.setAttribute('stroke-width', el.style.getPropertyValue('--gauge'));
-      svg.append(path);
-      const a = up ? el.offsetTop : el.offsetLeft;
-      return { path, a, z: a + (up ? el.offsetHeight : el.offsetWidth), x: up ? el.offsetLeft + el.offsetWidth / 2 : el.offsetTop + el.offsetHeight / 2, d: now?.strings[s].d || 0, v: now?.strings[s].v || 0 };
-    });
-    if (now) for (const el of [now.svg, ...now.ghosts.map((n) => n.el)]) el.remove();
-    neck.append(svg);
+    const strings = Array.from({ length: 6 }, (_, s) => ({ d: now?.strings[s].d || 0, v: now?.strings[s].v || 0 }));
+    if (now) for (const { el } of now.ghosts) el.remove();
     // Notes that slide off one end, or come in from there, have no spot of their own.
     const ghosts = [];
     for (let k = 1; k <= Math.ceil(Math.abs(q)); k++) {
@@ -58,42 +36,31 @@ export function createSlide(neck, { frets, noteAt }) {
     }
     const dots = spots.filter((b) => b.classList.contains('is-in')).map((b) => ({ el: b.firstElementChild, s: Number(b.dataset.s), f: Number(b.dataset.f) }));
     for (const b of spots) if (!b.classList.contains('is-in')) b.firstElementChild.removeAttribute('style');
-    now = { q, v, up, at, lanes, svg, strings, ghosts, dots };
+    now = { q, v, up: neck.classList.contains('is-vertical'), strings, ghosts, dots };
     neck.classList.add('is-sliding');
   }
 
-  // How far string s is pulled aside at x along the neck.
-  const aside = (s, x) => {
-    const o = now.strings[s];
-    return o.d * Math.sin(Math.PI * clamp((x - o.a) / (o.z - o.a), 0, 1));
-  };
+  // How far string s is pulled aside there, in millimetres.
+  const aside = (s, a) => now.strings[s].d * Math.sin(Math.PI * clamp(a / far, 0, 1));
 
-  function draw() {
-    const { up, q, lanes } = now;
-    const place = (el, s, f, own) => {
-      const x = along(f + q);
-      const y = aside(s, x);
-      const [a, b] = own ? [x - along(f), y] : [x, lanes[s] + y];
-      el.style.translate = up ? `${b.toFixed(2)}px ${a.toFixed(2)}px` : `${a.toFixed(2)}px ${b.toFixed(2)}px`;
-      el.style.opacity = clamp(1 - Math.max(-(f + q), f + q - frets) * 1.4, 0, 1);
+  function show() {
+    const { up, q } = now;
+    const k = scale();
+    const put = (el, s, f, own) => {
+      const to = place(s, f + q);
+      const from = own ? place(s, f).at : [0, 0];
+      const y = aside(s, to.a);
+      el.style.translate = `${((to.at[0] - from[0] + (up ? y : 0)) * k).toFixed(2)}px ${((to.at[1] - from[1] + (up ? 0 : y)) * k).toFixed(2)}px`;
+      el.style.scale = clamp(1 - Math.max(-(f + q), f + q - frets) * 1.4, 0, 1); // off the end of the neck it shrinks to nothing
     };
-    for (const n of now.dots) place(n.el, n.s, n.f, true);
-    for (const n of now.ghosts) place(n.el, n.s, n.f, false);
-    for (const [s, o] of now.strings.entries()) {
-      let d = '';
-      for (let i = 0; i <= 24; i++) {
-        const x = o.a + ((o.z - o.a) * i) / 24;
-        const y = o.x + aside(s, x);
-        d += `${i ? 'L' : 'M'}${up ? `${y.toFixed(2)} ${x.toFixed(1)}` : `${x.toFixed(1)} ${y.toFixed(2)}`}`;
-      }
-      o.path.setAttribute('d', d);
-    }
+    for (const n of now.dots) put(n.el, n.s, n.f, true);
+    for (const n of now.ghosts) put(n.el, n.s, n.f, false);
+    for (let s = 0; s < 6; s++) draw(s, (a) => aside(s, a));
   }
 
   function step(t) {
     const dt = Math.min(0.05, (t - last) / 1000);
     last = t;
-    const lane = Math.abs(now.lanes[1] - now.lanes[0]);
     let busy = false;
     for (let left = dt; left > 0; left -= 1 / 240) {
       const h = Math.min(left, 1 / 240);
@@ -101,16 +68,16 @@ export function createSlide(neck, { frets, noteAt }) {
       now.q += now.v * h;
       now.strings.forEach((o, s) => {
         const w = 2 * Math.PI * (5.2 + s * 0.45); // the thin ones swing faster
-        o.v += (-w * w * o.d - 5.5 * o.v + now.v * lane * 42) * h;
+        o.v += (-w * w * o.d - 5.5 * o.v + now.v * 7.5 * 42) * h;
         o.d += o.v * h;
       });
     }
     for (const o of now.strings) {
-      o.d = clamp(o.d, -lane * 0.42, lane * 0.42);
-      if (Math.abs(o.d) > 0.25 || Math.abs(o.v) > 6) busy = true;
+      o.d = clamp(o.d, -3.2, 3.2);
+      if (Math.abs(o.d) > 0.05 || Math.abs(o.v) > 1.2) busy = true;
     }
     if (!busy && Math.abs(now.q) < 0.005 && Math.abs(now.v) < 0.05) { end(); return; }
-    draw();
+    show();
     raf = requestAnimationFrame(step);
   }
 
@@ -118,10 +85,10 @@ export function createSlide(neck, { frets, noteAt }) {
   function end() {
     if (!now) return;
     cancelAnimationFrame(raf);
-    for (const { el } of now.dots) { el.style.translate = ''; el.style.opacity = ''; }
+    for (const { el } of now.dots) { el.style.translate = ''; el.style.scale = ''; }
     for (const { el } of now.ghosts) el.remove();
-    now.svg.remove();
     now = null;
+    for (let s = 0; s < 6; s++) draw(s, null);
     neck.classList.remove('is-sliding');
   }
 
@@ -134,7 +101,7 @@ export function createSlide(neck, { frets, noteAt }) {
       const v = now?.v || 0;
       cancelAnimationFrame(raf);
       set(q, v);
-      draw();
+      show();
       last = performance.now();
       raf = requestAnimationFrame(step);
     },

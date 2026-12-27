@@ -1,534 +1,121 @@
-/* Fretboard: the neck runs wide across the page; the scale or chord's
-   name sits large above it with its notes, and play controls on the right. */
+/* Fretboard: the neck of the guitar on the bench. The guitar, the bench and the sheet of paper are
+   one render (tools/street/stage_fretboard.py); the strings, the notes and the words lie on it in
+   its millimetres, times --s. */
 
-.fb {
-  padding: clamp(24px, 5vh, 56px) max(22px, calc(50vw - 640px)) 0;
-}
+.stage__layer, .bench { --mm: calc(var(--s, 3.4) * 1px); }
 
-/* ── Head: name, notes, play ───────────────────────────────────────── */
+.is-landed > .stage__layer::before { background: linear-gradient(rgb(12 6 3 / 0.3), transparent calc(30 * var(--mm))); } /* the paper stays paper */
 
-.fb__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 20px 32px;
-  margin-bottom: clamp(24px, 4vh, 40px);
-}
-
-.fb__name {
-  margin: 0;
-  color: var(--ink);
-  font-size: clamp(36px, 5vw, 64px);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-
-.fb__notes {
-  margin-top: 14px;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.fb__notes td {
-  min-width: 44px;
-  padding: 0 12px 0 0;
-  line-height: 1.25;
-}
-
-#row-notes td {
-  color: var(--ink);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-#row-notes td.is-root {
-  color: var(--accent);
-}
-
-#row-ivs td {
-  color: var(--faint);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.fb__side {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.fb__play {
-  min-height: 40px;
-  padding: 0 20px 0 16px;
-  gap: 9px;
-  font-size: 15px;
-  white-space: nowrap;
-}
-
-.fb__play-icon {
-  width: 11px;
-  height: 13px;
-  fill: currentColor;
-}
-
-/* ── Neck ──────────────────────────────────────────────────────────── */
-
-.neck-scroll {
-  margin: 0 -8px;
-  padding: 8px 8px 12px;
-}
-
-.neck {
-  display: grid;
-  grid-template-rows: repeat(6, clamp(38px, 5.6vh, 52px)) 32px;
-}
-
-/* The board: one flat dark plane, rounded at the body end. */
-.neck__board {
-  grid-row: 1 / 7;
-  grid-column: 3 / -1;
-  border-radius: 0 18px 18px 0;
-  background: var(--paper-1);
-}
-
-.neck__nut {
-  grid-row: 1 / 7;
-  grid-column: 2;
-  border-right: 6px solid #d1d1d6;
-  border-radius: 0 2px 2px 0;
-}
-
-.neck__fret {
-  grid-row: 1 / 7;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: calc(clamp(38px, 5.6vh, 52px) * 2 - 12px);
-  border-right: 2px solid var(--paper-4);
-}
-
-.neck__fret:last-of-type {
-  border-right-color: transparent;
-}
-
-.neck__fret i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--paper-2);
-}
-
-.neck__string {
-  grid-column: 2 / -1;
-  align-self: center;
-  height: var(--gauge);
-  background: #8e8e93;
-  pointer-events: none;
-}
-
-/* Phones: the neck stands up, nut on top and low E on the left, like a
-   chord box, so every fret fits without scrolling. js/fretboard.js places
-   the cells; these turn the lines. */
-.neck.is-vertical {
-  grid-template-rows: none;
-  max-width: 420px;
-  margin: 0 auto;
-}
-
-.neck.is-vertical .neck__board {
-  grid-row: 3 / -1;
-  grid-column: 2 / -1;
-  border-radius: 0 0 18px 18px;
-}
-
-.neck.is-vertical .neck__nut {
-  grid-row: 2;
-  grid-column: 2 / -1;
-  border-right: 0;
-  border-bottom: 6px solid #d1d1d6;
-  border-radius: 0 0 2px 2px;
-}
-
-.neck.is-vertical .neck__fret {
-  grid-row: auto;
-  grid-column: 2 / -1;
-  flex-direction: row;
-  justify-content: space-evenly;
-  gap: 0;
-  border-right: 0;
-  border-bottom: 2px solid var(--paper-4);
-}
-
-.neck.is-vertical .neck__fret:last-of-type {
-  border-bottom-color: transparent;
-}
-
-.neck.is-vertical .neck__string {
-  grid-row: 2 / -1;
-  grid-column: auto;
-  align-self: stretch;
-  justify-self: center;
-  width: var(--gauge);
-  height: auto;
-}
-
-.neck.is-vertical .neck__num {
-  padding: 0 10px 0 0;
-  align-self: center;
-  text-align: right;
-}
-
-.neck__open {
-  grid-column: 1;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.neck__num {
-  grid-row: 7;
-  padding-top: 10px;
-  color: var(--paper-4);
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.neck__num.is-marked {
-  color: var(--muted);
-}
-
-/* Each string × fret is a button. */
-.spot {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.spot__dot {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  opacity: 0;
-  transform: scale(0.6);
-  transition: transform 0.18s var(--ease), opacity 0.18s var(--ease), background-color 0.18s var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .spot:hover .spot__dot {
-    opacity: 1;
-    transform: scale(0.75);
-    background: var(--paper-3);
-  }
-}
-
-.spot.is-in .spot__dot {
-  opacity: 1;
-  transform: none;
-  background: var(--paper-3);
-}
-
-.spot.is-root .spot__dot {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.spot.is-shape .spot__dot {
-  box-shadow: 0 0 0 2px var(--paper-1), 0 0 0 4px var(--ink);
-}
-
-.spot--open .spot__dot {
-  width: 28px;
-  height: 28px;
-}
-
-.spot.is-playing .spot__dot {
-  animation: ping 0.6s ease-out;
-}
-
-@keyframes ping {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 80%, transparent); transform: scale(1.2); }
-  100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); transform: none; }
-}
-
-.spot:focus-visible {
-  outline: none;
-}
-
-.spot:focus-visible .spot__dot {
-  opacity: 1;
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
-/* ── Below the neck: chords in the key, the shape ──────────────────── */
-
-.extras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px 56px;
-  margin-top: clamp(24px, 4vh, 40px);
-}
-
-.extras__title {
-  margin: 0 0 12px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.diatonic[hidden],
-.shape[hidden] {
-  display: none;
-}
-
-.diatonic__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.dia {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 16px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.dia__roman {
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.is-on > .dia__roman,
-[aria-pressed='true'] > .dia__roman {
-  color: inherit;
-  opacity: 0.75;
-}
-
-.shape__body {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.shape__note {
-  max-width: 34ch;
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-}
+/* ── The sheet: name, notes, the shape in ink ── */
+.sheet { position: absolute; left: calc(98 * var(--mm)); top: calc(9 * var(--mm)); display: flex; justify-content: space-between; align-items: center; gap: calc(6 * var(--mm)); width: calc(184 * var(--mm)); height: calc(57 * var(--mm)); padding: calc(4 * var(--mm)) calc(7 * var(--mm)) calc(4 * var(--mm)) calc(9 * var(--mm)); color: #2b1a10; }
+.fb__name { margin: 0; font-size: calc(10.5 * var(--mm)); font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; text-wrap: balance; }
+.fb__notes { margin-top: calc(3.4 * var(--mm)); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fb__notes td { min-width: calc(13 * var(--mm)); padding: 0 calc(3 * var(--mm)) 0 0; line-height: 1.22; }
+#row-notes td { font-size: calc(6.6 * var(--mm)); font-weight: 600; letter-spacing: -0.01em; }
+#row-notes td.is-root { color: #b5301b; }
+#row-ivs td { color: #75604c; font-size: calc(4.4 * var(--mm)); font-weight: 500; }
+.shape { flex: none; }
+.shape[hidden], .shape__note[hidden], .diatonic[hidden] { display: none; }
+.shape__note { margin: calc(2 * var(--mm)) 0 0; color: #75604c; font-size: calc(4.2 * var(--mm)); }
 
 /* Chord diagram from songx/js/chords.js */
-.chord-svg {
-  display: block;
-  padding: 4px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--paper-1);
-}
+.chord-svg { display: block; width: auto; height: calc(48 * var(--mm)); }
+.chord-svg .fret, .chord-svg .string { stroke: #5c4433; stroke-width: 1; }
+.chord-svg .nut { fill: #2b1a10; }
+.chord-svg .dot { fill: #b5301b; }
+.chord-svg .open { fill: none; stroke: #2b1a10; stroke-width: 1.4; }
+.chord-svg :is(.mark, .pos, .tuning) { fill: #5c4433; font-family: var(--font); font-size: 12px; font-weight: 700; }
+.chord-svg .mark { font-size: 14px; }
 
-.chord-svg .fret,
-.chord-svg .string {
-  stroke: var(--muted);
-  stroke-width: 1;
-}
+/* ── Chords in the key: a plectrum each, lying on the felt ── */
+.diatonic { position: absolute; left: calc(302 * var(--mm)); top: calc(13 * var(--mm)); }
+.diatonic__chips { display: flex; margin: 0 calc(-1 * var(--mm)); }
+.dia { position: relative; isolation: isolate; display: grid; place-content: center; justify-items: center; width: calc(33 * var(--mm)); height: calc(40 * var(--mm)); padding: 0 0 calc(3 * var(--mm)); border: 0; background: none; color: #2b1a10; font-size: calc(6.4 * var(--mm)); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; cursor: pointer; transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+.dia::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: calc(40 * var(--mm)); height: calc(40 * var(--mm)); margin: calc(-20 * var(--mm)); background: url('../images/things/pick.webp?v=1') 50% / 100% 100%; }
+.dia:nth-child(3n + 1)::before { rotate: -7deg; }
+.dia:nth-child(3n)::before { rotate: 9deg; }
+.dia__roman { color: #9c3a22; font-size: calc(4.2 * var(--mm)); font-weight: 600; letter-spacing: 0; }
+.dia:active { transform: scale(0.95); }
+.dia:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 30%; }
+@media (hover: hover) and (pointer: fine) { .dia:hover { transform: translateY(calc(-1.6 * var(--mm))); } }
+.diatonic__title { margin: calc(-1 * var(--mm)) 0 0 calc(3 * var(--mm)); color: #dfe3cf; font-size: max(12px, calc(4.2 * var(--mm))); font-weight: 500; }
 
-.chord-svg .nut {
-  fill: var(--ink);
-}
+/* ── The neck ── */
+.neck { position: absolute; left: calc(82 * var(--mm)); top: calc(76 * var(--mm)); width: calc(530 * var(--mm)); height: calc(68 * var(--mm)); }
+.neck.is-vertical { left: calc(286 * var(--mm)); top: calc(15 * var(--mm)); width: calc(68 * var(--mm)); height: calc(530 * var(--mm)); }
 
-.chord-svg .dot {
-  fill: var(--accent);
-}
+.neck__strings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; pointer-events: none; }
+.neck__string path { stroke-width: var(--gauge); }
+.wire__shade { stroke: #3a1a04; opacity: 0.42; }
+.wire__body { stroke: #9c968c; }
+.neck__string.is-wound .wire__body { stroke: #b0a48c; }
+.wire__light { stroke: #fffaf0; opacity: 0.85; }
+.neck__string .wire__light { stroke-width: calc(var(--gauge) * 0.34); }
+.wire__wound { stroke: #4a3b26; stroke-dasharray: 0.16 0.3; opacity: 0.55; }
 
-.chord-svg .open {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.4;
-}
+.neck__num { position: absolute; width: 4ch; margin: -0.7em 0 0 -2ch; color: #cfd6c4; opacity: 0.6; font-size: max(11px, calc(3.6 * var(--mm))); font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; text-align: center; pointer-events: none; }
+.neck__num.is-marked { opacity: 1; font-weight: 700; }
 
-.chord-svg .mark,
-.chord-svg .pos,
-.chord-svg .tuning {
-  fill: var(--muted);
-  font-family: var(--font-panel);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.chord-svg .mark {
-  font-size: 14px;
-}
-
-@media (max-width: 900px) {
-  .spot__dot {
-    width: 28px;
-    height: 28px;
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 600px) {
-  .fb__side {
-    width: 100%;
-  }
-}
-
-/* A leaving note's ghost (js/fretboard.js render). */
-.spot__ghost { position: absolute; inset: 0; margin: auto; transform: none; pointer-events: none; }
-
-/* The ride (js/fretboard.js startRide): the neck tilts back and the scale comes over the
-   strings. The page around it steps aside meanwhile; Stop stays. */
-.neck {
-  position: relative;
-  z-index: 2;
-  transition: transform 0.9s cubic-bezier(0.77, 0, 0.175, 1);
-}
-
-.fb__name, .fb__notes, .fb__side .seg-ctl, .extras, .tnotes { transition: opacity 0.4s ease; }
-.is-riding :is(.fb__name, .fb__notes, .fb__side .seg-ctl, .extras, .tnotes) { opacity: 0; pointer-events: none; }
-.is-riding .fb { overflow-x: clip; } /* the near end is wider than a phone */
-.fb__play { transition: translate 0.4s var(--ease), transform 0.15s var(--ease); }
-.is-riding .fb__play { position: relative; z-index: 3; }
-@media (max-width: 700px) {
-  .is-riding .fb__play { translate: 0 -118px; } /* up where the name was, clear of the neck */
-}
-
-/* Turned a quarter, the names turn back to stay readable. */
-.spot__dot, .neck__open, .neck__num { transition: rotate 0.9s cubic-bezier(0.77, 0, 0.175, 1), transform 0.18s var(--ease), opacity 0.18s var(--ease), background-color 0.18s var(--ease); }
-.is-riding .neck:not(.is-vertical) :is(.spot__dot, .neck__open, .neck__num) { rotate: 90deg; }
-
-.gem {
-  position: absolute;
-  top: -20px;
-  left: -20px;
-  z-index: 4;
+/* Each string and fret is a button; a note is let into the wood like the maker's own black dots. */
+.spot { position: absolute; z-index: 1; display: grid; place-items: center; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: pan-x; }
+.neck.is-vertical .spot { touch-action: pan-y; }
+.spot__dot, .neck__guest, .gem {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: calc(var(--dot, 6.7) * var(--mm));
+  height: calc(var(--dot, 6.7) * var(--mm));
   border-radius: 50%;
-  background: var(--ink);
-  color: #000;
-  font-size: 16px;
+  background: radial-gradient(circle at 36% 28%, #453a35, #15100e 70%);
+  color: #fff3dc;
+  font-size: max(10.5px, calc(3.7 * var(--mm)));
   font-weight: 700;
-  opacity: 0;
-  pointer-events: none;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  box-shadow: 0 0 0 calc(0.22 * var(--mm)) rgb(66 30 6 / 0.75), 0 0 calc(2.6 * var(--mm)) calc(0.6 * var(--mm)) rgb(255 226 160 / 0.55);
 }
-.gem.is-root { background: var(--accent); color: var(--on-accent); }
+.spot__dot { opacity: 0; transform: scale(0.6); transition: rotate 0.9s cubic-bezier(0.77, 0, 0.175, 1), transform 0.18s var(--ease), opacity 0.18s var(--ease); }
+@media (hover: hover) and (pointer: fine) { .spot:hover .spot__dot { opacity: 0.55; transform: scale(0.8); } }
+.spot.is-in .spot__dot { opacity: 1; transform: none; }
+.spot.is-root .spot__dot, .neck__guest.is-root, .gem.is-root { background: radial-gradient(circle at 36% 28%, #f0663f, #ae2410 72%); color: #fff; box-shadow: 0 0 0 calc(0.22 * var(--mm)) rgb(66 20 6 / 0.8), 0 0 calc(3 * var(--mm)) calc(0.8 * var(--mm)) rgb(255 150 90 / 0.65); }
+.spot.is-shape .spot__dot { box-shadow: 0 0 0 calc(0.5 * var(--mm)) #2a1206, 0 0 0 calc(1.1 * var(--mm)) #fff3dc; }
 
-/* Bending (js/fretboard.js): press a note and pull its string sideways. */
-.spot { touch-action: pan-x; }
-.neck.is-vertical .spot { touch-action: pan-y; }
+/* The headstock keeps its strings' names, printed; in the scale they're a note like the others. */
+.spot--open:not(.is-in) .spot__dot { opacity: 1; transform: none; background: none; box-shadow: none; color: #4a2508; }
 
-.neck__bend {
-  position: absolute;
-  inset: 0;
-  z-index: 0; /* over the board, under the notes */
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: none;
-  stroke: var(--ink);
-  pointer-events: none;
+.spot.is-playing .spot__dot { animation: ping 0.6s ease-out; }
+@keyframes ping {
+  0% { box-shadow: 0 0 0 0 rgb(255 232 180 / 0.95), 0 0 calc(4 * var(--mm)) calc(3 * var(--mm)) rgb(255 200 120 / 0.8); transform: scale(1.25); }
+  100% { box-shadow: 0 0 0 calc(4 * var(--mm)) rgb(255 232 180 / 0), 0 0 calc(4 * var(--mm)) 0 rgb(255 200 120 / 0); transform: none; }
 }
+.spot:focus-visible { outline: none; }
+.spot:focus-visible .spot__dot { opacity: 1; outline: 2px solid var(--blue); outline-offset: 2px; }
+.spot__ghost { position: absolute; inset: 0; margin: auto; transform: none; pointer-events: none; } /* a leaving note (render() in js/fretboard.js) */
 
+/* Bending: press a note and pull its string sideways. */
 .spot.is-bent { z-index: 3; }
-
-.spot.is-bent .spot__dot {
-  opacity: 1;
-  transform: scale(1.15);
-  background: var(--thumb);
-  color: #fff;
-  transition: background-color 0.1s ease;
-}
-
-.spot.is-bent.is-there .spot__dot {
-  background: var(--accent);
-  color: var(--on-accent);
-}
+.spot.is-bent .spot__dot { opacity: 1; transform: scale(1.2); transition: none; }
+.spot.is-bent.is-there .spot__dot { background: radial-gradient(circle at 36% 28%, #f0663f, #ae2410 72%); color: #fff; }
 
 /* Another root: the notes slide along the neck and pull the strings with them (js/neck-slide.js). */
-.neck-scroll:has(.is-sliding) { overflow-x: clip; } /* a note leaving past the last fret doesn't widen the page */
-.neck.is-sliding .neck__string { visibility: hidden; }
 .neck.is-sliding .spot__dot { transition: none; }
+.neck__guest { position: absolute; z-index: 1; left: 0; top: 0; margin: calc(-3.35 * var(--mm)); pointer-events: none; }
 
-.neck__guest {
-  position: absolute;
-  top: -16px;
-  left: -16px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--paper-3);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  pointer-events: none;
-}
+/* ── The ride: the camera low over the neck, the notes coming over the strings ── */
+.is-riding .neck:not(.is-vertical) .spot__dot { rotate: 90deg; }
+.is-looking .neck__num { visibility: hidden; }
+.gem { --dot: 9; position: absolute; z-index: 4; left: 0; top: 0; margin: calc(-4.5 * var(--mm)); font-size: calc(5 * var(--mm)); opacity: 0; pointer-events: none; }
 
-.neck__guest.is-root {
-  background: var(--accent);
-  color: var(--on-accent);
-}
+/* ── Under it: what you do with it ── */
+.fb__side { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 0 16px 20px; pointer-events: none; }
+.fb__side > * { pointer-events: auto; box-shadow: 0 1px 2px rgb(10 5 0 / 0.6), 0 8px 16px -4px rgb(10 5 0 / 0.6); }
+.fb__play { justify-content: center; min-width: 150px; min-height: 48px; padding: 0 24px 0 20px; gap: 9px; font-size: 16px; white-space: nowrap; }
+.fb__play-icon { width: 11px; height: 13px; fill: currentColor; }
+.is-riding .seg-ctl[aria-label='Labels on the neck'] { visibility: hidden; }
 
-/* ── A real neck ───────────────────────────────────────────────────────
-   Rosewood, nickel frets, a bone nut and pearl dots, each rendered straight from the front
-   (tools/street/onbench.py) and laid out by the same grid as before. The notes are paper dots,
-   as a teacher sticks them on. */
-.neck__board { border-radius: 0 3px 3px 0; background: url('../images/things/neck.webp?v=1') 50% 50% / 100% 100%; box-shadow: 0 26px 44px -10px rgb(0 0 0 / 0.75), 0 3px 3px rgb(0 0 0 / 0.6); }
-.neck__nut {
-  border: 0;
-  background: url('../images/things/nut.webp?v=1') calc(100% + 13px) 50% / 26px 100% no-repeat, linear-gradient(90deg, transparent, rgb(9 5 4 / 0.9) 60%);
-  z-index: 0;
-}
-.neck__fret { position: relative; border: 0; }
-.neck__fret:not(:last-of-type)::after { content: ''; position: absolute; inset: 0 -11px 0 auto; width: 22px; background: url('../images/things/fret.webp?v=1') 50% 50% / 100% 100%; }
-.neck__fret i { width: 18px; height: 18px; background: url('../images/things/dot.webp?v=1') 50% 50% / 100% 100%; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.5); opacity: 0.85; }
-.neck__fret { gap: calc(clamp(38px, 5.6vh, 52px) * 2 - 18px); }
-.neck__string { background: linear-gradient(#fdf6e8, #b9b0a1 40%, #57504a); box-shadow: 0 6px 4px -1px rgb(0 0 0 / 0.6); }
-.neck__string.is-wound { background: repeating-linear-gradient(90deg, rgb(40 30 20 / 0.55) 0 0.7px, transparent 0.7px 1.9px), linear-gradient(#f7e6c4, #b29a74 42%, #4a3d2c); }
-.neck__bend { stroke: #d9cfbd; filter: drop-shadow(0 6px 2px rgb(0 0 0 / 0.55)); }
-
-.neck.is-vertical .neck__board { border-radius: 0 0 3px 3px; background-image: url('../images/things/neck-v.webp?v=1'); background-size: 100% auto; }
-.neck.is-vertical .neck__nut { border: 0; background: url('../images/things/nut-v.webp?v=1') 50% calc(100% + 12px) / 100% 24px no-repeat, linear-gradient(transparent, rgb(9 5 4 / 0.9) 60%); }
-.neck.is-vertical .neck__fret { border: 0; }
-.neck.is-vertical .neck__fret:not(:last-of-type)::after { inset: auto 0 -11px; width: auto; height: 22px; background-image: url('../images/things/fret-v.webp?v=1'); }
-.neck.is-vertical .neck__string { background: linear-gradient(90deg, #fdf6e8, #b9b0a1 40%, #57504a); box-shadow: 5px 1px 4px -1px rgb(0 0 0 / 0.6); }
-.neck.is-vertical .neck__string.is-wound { background: repeating-linear-gradient(rgb(40 30 20 / 0.55) 0 0.7px, transparent 0.7px 1.9px), linear-gradient(90deg, #f7e6c4, #b29a74 42%, #4a3d2c); }
-
-.spot.is-in .spot__dot, .neck__guest { background: radial-gradient(circle at 34% 26%, #fbf3df, #ded0b2 78%); color: #2a1a12; box-shadow: 0 3px 5px rgb(0 0 0 / 0.55), inset 0 -1px 1px rgb(90 60 30 / 0.35); }
-.spot.is-root .spot__dot, .neck__guest.is-root { background: radial-gradient(circle at 34% 26%, #ff9a74, #dd4a2c 80%); color: #1c0906; }
-.spot.is-bent .spot__dot { background: var(--thumb); color: #fff; }
-.spot.is-shape .spot__dot { box-shadow: 0 0 0 3px rgb(20 10 7 / 0.7), 0 0 0 5px var(--ink); }
-.neck__num { color: var(--muted); }
+/* A phone: the paper lies on the bench under the guitar. */
+.bench:empty { display: none; }
+.bench { padding: 28px max(16px, calc(50vw - 300px)) 8px; }
+.bench .sheet { --mm: 3px; position: relative; left: 0; top: 0; width: 100%; height: auto; min-height: 150px; padding: 18px 20px; background: linear-gradient(100deg, #f1e7cf, #e3d6b8); box-shadow: 0 14px 24px -8px rgb(0 0 0 / 0.7), 0 1px 2px rgb(0 0 0 / 0.5); }
+.bench .diatonic { position: static; --mm: 2.6px; margin-top: 22px; }
+.bench .diatonic__chips { flex-wrap: wrap; }
+@media (max-width: 1099px) { .fb__side .seg-ctl { flex: 0 1 auto; } }

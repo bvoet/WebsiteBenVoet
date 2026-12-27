@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261228a" />
-  <script src="../js/site.js?v=20261227b"></script>
-  <link rel="stylesheet" href="../css/synthlab.css?v=20261227a" />
+  <link rel="stylesheet" href="../css/site.css?v=20261228e" />
+  <script src="../js/site.js?v=20261228a"></script>
+  <link rel="stylesheet" href="../css/synthlab.css?v=20261228a" />
 </head>
 <body class="t-lab">
   <header class="site-bar">
@@ -45,13 +45,11 @@
       <a href="../concerts/">Concerts</a>
     </nav>
   </header>
-  <div class="room">
-
-    <main>
-      <section class="synth" aria-label="Synthesizer">
-        <div class="cheek cheek--l" aria-hidden="true"></div>
-
-        <div class="chassis">
+  <!-- Six synths in a row (tools/street/stage_lab.py); the one you play is the page's, the others are pictures of themselves (js/ui/along.js) -->
+  <main class="stage" id="stage">
+    <div class="stage__layer">
+      <section class="rig synth" id="rig" aria-label="Synthesizer">
+        <div class="rig__body">
           <div class="topbar">
             <div class="brand">
               <div>
@@ -70,8 +68,7 @@
               <button type="button" class="lcd__mode" id="scope-mode" aria-label="Display mode: scope">Scope</button>
             </div>
 
-            <div class="controls-right">
-              <div class="presetbar">
+            <div class="presetbar">
                 <span class="tiny-label">Program</span>
                 <div class="presetbar__row">
                   <button type="button" class="hw-btn hw-btn--sq" id="preset-prev" aria-label="Previous preset"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
@@ -89,9 +86,9 @@
                   <button type="button" class="hw-btn" id="save-cancel" aria-label="Cancel">✕</button>
                 </form>
               </div>
-
-            </div>
           </div>
+
+          <div class="panel" id="panel"></div>
 
           <div class="kbd-area">
             <div class="perf">
@@ -108,17 +105,12 @@
               <div id="piano" aria-label="Keyboard"></div>
             </div>
           </div>
-
-          <div class="panel" id="panel"></div>
-
-          <section id="seq" aria-label="Sequencer and arpeggiator"></section>
         </div>
 
-        <div class="cheek cheek--r" aria-hidden="true"></div>
+        <section id="seq" aria-label="Sequencer and arpeggiator"></section>
       </section>
-
-    </main>
-  </div>
+    </div>
+  </main>
 
   <footer class="tnotes">
     <div>
@@ -152,6 +144,6 @@
   </footer>
 
   <noscript><p class="noscript">Synth Lab needs JavaScript to make sound.</p></noscript>
-  <script type="module" src="../js/main.js?v=20261226u"></script>
+  <script type="module" src="../js/main.js?v=20261228a"></script>
 </body>
 </html>

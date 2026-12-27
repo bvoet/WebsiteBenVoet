@@ -7,7 +7,7 @@ import { startRound } from './tuner-ear.js?v=20261224a';
 import { createSand } from './tuner-sand.js?v=20261227c';
 import { clockRoom } from './room.js?v=20261227a';
 import { clockWall } from './clock-wall.js?v=20261227a';
-import { createStage } from './turn.js?v=20261228b';
+import { createStage } from './turn.js?v=20261228e';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -668,10 +668,14 @@ animateNeedle();
 // The camera turns from the room to the wall on the left (js/turn.js, tools/street/stage_tuner.py).
 const stage = createStage($('stage'), {
   shop: 'tuner',
-  cam: { from: { x: -7, z: 9.35, h: 1.6, yaw: 90, f: 900, shift: -98 / 1600 }, to: { x: -7.72, z: 9.31, h: 1.32, yaw: 180, f: 2560 / 2.2, shift: -0.09 / 2.2 }, d: 1.6 },
-  geo: { w: 2200, y0: -80, y1: 800, cy: 450 },
-  under: 36,
-  fit: (w, h) => Math.min(w / 412, Math.max(h < 440 || matchMedia('(pointer: fine)').matches ? 0.62 : 0.78, h / 846)),
+  from: { x: -7, z: 9.35, h: 1.6, yaw: 90, f: 900, shift: -98 / 1600 },
+  places: {
+    bench: {
+      cam: { x: -7.72, z: 9.31, h: 1.32, yaw: 180, f: 2560 / 2.2, shift: -0.09 / 2.2 }, d: 1.6,
+      geo: { w: 2200, y0: -80, y1: 800, cy: 450 }, under: 36,
+      fit: (w, h) => Math.min(w / 412, Math.max(h < 440 || matchMedia('(pointer: fine)').matches ? 0.62 : 0.78, h / 846)),
+    },
+  },
   straight: () => new URLSearchParams(location.search).has('tuning'), // from a song: straight to work
   landed: () => clocks.start(),
   leaving: async () => { stopEar(); if (running()) stop(); },

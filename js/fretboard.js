@@ -1,12 +1,14 @@
 // FB-8: scales and chords on a guitar neck, in any tuning.
-// Notes play as a plucked guitar string (guitar-pluck.js) through AudioEngine.
+// The neck is that of Ben's own Thinline, on the bench in the guitar shop (js/turn.js, tools/street/
+// stage_fretboard.py): its real frets, string spacing and gauges in millimetres. The page draws the
+// strings over it, so they can bend. Notes play as a plucked string (guitar-pluck.js) through AudioEngine.
 
 import { TUNINGS, STANDARD, ROOTS, parseTuning, tuningLabel, pitchClass, spell, intervalSemis, bestRoot, octaveOf } from './music.js';
 import { libraryFingering, diagramSVG, parseFret } from '../songx/js/chords.js';
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createSlide } from './neck-slide.js?v=20261228a';
-import { guitarRoom } from './room.js?v=20261226u';
+import { createSlide } from './neck-slide.js?v=20261228b';
+import { clamp, createStage, mix } from './turn.js?v=20261228e';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -14,11 +16,12 @@ const els = {
   name: $('name'), rowNotes: $('row-notes'), rowIvs: $('row-ivs'),
   neck: $('neck'), play: $('play'), playText: $('play-text'), playIcon: document.querySelector('.fb__play-icon path'),
   diatonic: $('diatonic'), diatonicChips: $('diatonic-chips'),
-  shape: $('shape'), shapeSvg: $('shape-svg'), shapeNote: $('shape-note'),
+  shape: $('shape'), shapeNote: $('shape-note'), sheet: $('sheet'),
 };
 
 const FRETS = 15;
-const INLAYS = { 3: 1, 5: 1, 7: 1, 9: 1, 12: 2, 15: 1, 17: 1, 19: 1, 21: 1 };
+const INLAYS = new Set([3, 5, 7, 9, 12, 15]);
+const straight = location.hash.length > 1; // a link to a scale or chord: straight to the neck
 
 // id → [name, intervals]
 const SCALES = {
@@ -196,59 +199,81 @@ function buildTypeSelect() {
   }
 }
 
-// Phones get a standing neck (nut on top, low E on the left) so it fits.
-const upright = matchMedia('(max-width: 700px)');
+// The guitar in millimetres, as tools/street/axe.py builds it: along the neck from the nut, across it
+// from the middle (the thin strings are the positive side). A narrow window looks at it from the
+// side, nut on top; the same guitar, the same camera, a quarter turn further.
+const upright = matchMedia('(max-width: 1099px)');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const SCALE = 648; // nut to bridge
+const HEAD = 30; // of the headstock, for the open strings
+const LAST = 500; // from here on the picture has the strings itself
+const HALF = 34; // the neck's own box, either side of the middle
+const GAUGE = [1.16, 0.92, 0.68, 0.43, 0.33, 0.26];
+const fretAt = (n) => SCALE * (1 - 2 ** (-n / 12));
+const midOf = (f) => (f < 0.5 ? mix(-13, fretAt(1) / 2, clamp(f, -0.5, 1)) : (fretAt(f - 1) + fretAt(f)) / 2); // in between and past the ends as well
+const across = (s, a) => mix(-17.4 + 6.96 * s, (s - 2.5) * 10.8, clamp(a / SCALE, 0, 1));
+const mm = (v) => `calc(${v.toFixed(2)}px * var(--s))`;
+const flat = () => !upright.matches;
+// A place on the neck, in the box's own millimetres from its top left.
+const spotAt = (a, c) => (flat() ? [a + HEAD, HALF - c] : [HALF + c, a + HEAD]);
+
+let wires = []; // a string each: draw(d) pulls it aside by d(a) millimetres
 
 function buildNeck() {
   const t = state.tuning;
-  const v = upright.matches;
+  const v = !flat();
   els.neck.classList.toggle('is-vertical', v);
-  // A string's line and a fret's line, as grid row/column for either way up.
-  const at = (line, fret) => (v
-    ? `grid-column:${line + 2};grid-row:${fret + 2}`
-    : `grid-row:${line + 1};grid-column:${fret + 2}`);
-  const fretAt = (f) => (v ? `grid-row:${f + 2}` : `grid-column:${f + 2}`);
-  const numAt = (f) => (v ? `grid-column:1;grid-row:${f + 2}` : `grid-row:7;grid-column:${f + 2}`);
-  const openAt = (line) => (v ? `grid-row:1;grid-column:${line + 2}` : `grid-row:${line + 1};grid-column:1`);
-  const stringAt = (line) => (v ? `grid-column:${line + 2}` : `grid-row:${line + 1}`);
-
-  // Frets get shorter up the neck, like the real thing.
-  const frets = [];
+  const [w, h] = v ? [2 * HALF, HEAD + LAST] : [HEAD + LAST, 2 * HALF];
+  let html = `<svg class="neck__strings" viewBox="0 0 ${w} ${h}" aria-hidden="true">${GAUGE.map((g, s) => `<g class="neck__string${s < 3 ? ' is-wound' : ''}" style="--gauge:${g}"><path class="wire__shade"/><path class="wire__body"/><path class="wire__light"/>${s < 3 ? '<path class="wire__wound"/>' : ''}</g>`).join('')}</svg>`;
   for (let f = 1; f <= FRETS; f++) {
-    const k = Math.pow(2, -f / 12);
-    frets.push(v ? `${Math.max(36, Math.round(k * 66))}px` : `${(k * 10).toFixed(3)}fr`);
-  }
-  els.neck.style.gridTemplateColumns = v ? '30px repeat(6, 1fr)' : ['30px', '46px', ...frets, '14px'].join(' ');
-  els.neck.style.gridTemplateRows = v ? ['24px', '44px', ...frets].join(' ') : '';
-
-  let html = '<div class="neck__board" aria-hidden="true"></div><div class="neck__nut" aria-hidden="true"></div>';
-  for (let f = 1; f <= FRETS; f++) {
-    html += `<div class="neck__fret" style="${fretAt(f)}" aria-hidden="true">${'<i></i>'.repeat(INLAYS[f] || 0)}</div>`;
-    html += `<div class="neck__num${INLAYS[f] ? ' is-marked' : ''}" style="${numAt(f)}" aria-hidden="true">${f}</div>`;
+    const [x, y] = spotAt(midOf(f), -31);
+    html += `<div class="neck__num${INLAYS.has(f) ? ' is-marked' : ''}" style="left:${mm(x)};top:${mm(y)}" aria-hidden="true">${f}</div>`;
   }
   for (let s = 0; s < 6; s++) {
-    const line = v ? s : 5 - s; // flat: high e on top, like tab; upright: low E left, like a chord box
-    html += `<div class="neck__open" style="${openAt(line)}">${t.names[s]}</div>`;
-    html += `<div class="neck__string${s < 3 ? ' is-wound' : ''}" style="${stringAt(line)};--gauge:${(3.6 - s * 0.46).toFixed(2)}px" aria-hidden="true"></div>`;
     for (let f = 0; f <= FRETS; f++) {
       const midi = t.midi[s] + f;
-      html += `<button type="button" class="spot${f === 0 ? ' spot--open' : ''}" style="${at(line, f)}" data-s="${s}" data-f="${f}" data-midi="${midi}"><span class="spot__dot"></span></button>`;
+      const [a, b] = f ? [fretAt(f - 1), fretAt(f)] : [-23, -3];
+      const m = midOf(f);
+      const gap = across(1, m) - across(0, m);
+      const [x, y] = spotAt(a, across(s, m) + (v ? -gap / 2 : gap / 2));
+      const size = v ? [gap, b - a] : [b - a, gap];
+      html += `<button type="button" class="spot${f === 0 ? ' spot--open' : ''}" style="left:${mm(x)};top:${mm(y)};width:${mm(size[0])};height:${mm(size[1])}" data-s="${s}" data-f="${f}" data-midi="${midi}"><span class="spot__dot"></span></button>`;
     }
   }
   els.neck.innerHTML = html;
+  wires = [...els.neck.querySelectorAll('.neck__string')].map((g, s) => {
+    const paths = [...g.children];
+    const thick = GAUGE[s];
+    return {
+      draw(d = null) {
+        const n = d ? 60 : 1;
+        let line = '';
+        for (let i = 0; i <= n; i++) {
+          const a = -0.5 + ((LAST + 0.5) * i) / n;
+          const [x, y] = spotAt(a, across(s, a));
+          const o = d ? d(a) : 0;
+          line += `${i ? 'L' : 'M'}${(v ? x + o : x).toFixed(3)} ${(v ? y : y + o).toFixed(3)}`;
+        }
+        for (const p of paths) p.setAttribute('d', line);
+        paths[0].setAttribute('transform', v ? 'translate(1.5 0.7)' : 'translate(0.7 1.5)');
+        paths[2].setAttribute('transform', v ? `translate(${-thick * 0.2} 0)` : `translate(0 ${-thick * 0.2})`);
+      },
+    };
+  });
+  for (const w_ of wires) w_.draw();
 }
 
 const stringEl = (s) => els.neck.querySelectorAll('.neck__string')[s];
 
-upright.addEventListener('change', () => {
-  buildNeck();
-  render();
-});
+upright.addEventListener('change', () => location.reload()); // the other side of the bench is another picture
 
 // Only another root: the same pattern further up or down the neck (js/neck-slide.js).
 const slide = createSlide(els.neck, {
   frets: FRETS,
+  scale: () => stage.s,
+  place: (s, f) => { const a = midOf(f); return { a, at: spotAt(a, across(s, a)) }; },
+  draw: (s, d) => wires[s].draw(d),
+  end: LAST,
   noteAt: (s, f) => {
     const n = currentNotes().get((state.tuning.midi[s] + f + 12) % 12);
     return n && { label: state.labels === 'notes' ? n.name : ivLabel(n.iv), root: n.iv === '1' };
@@ -296,7 +321,7 @@ function render(by = 0) {
     b.classList.toggle('is-in', !!n);
     b.classList.toggle('is-root', !!n && n.iv === '1');
     b.classList.toggle('is-shape', !!shape && shape.frets[s] === f);
-    b.querySelector('.spot__dot').textContent = label;
+    b.querySelector('.spot__dot').textContent = label || (f === 0 ? spellAny(midi) : ''); // the headstock keeps the names of its strings
     const pitch = n ? n.name : spellAny(midi);
     b.setAttribute('aria-label', `String ${6 - s}, ${f === 0 ? 'open' : `fret ${f}`}: ${pitch}${octaveOf(midi)}${n ? ` (${ivLabel(n.iv)})` : ''}`);
   }
@@ -306,18 +331,13 @@ function render(by = 0) {
   const dia = diatonicChords();
   els.diatonic.hidden = !dia.length;
   els.diatonicChips.innerHTML = dia.map((c) =>
-    `<button type="button" class="chip dia" data-pc="${c.pc}" data-name="${c.name}" data-chord="${c.chord}"><span class="dia__roman">${c.roman}</span>${c.name}${CHORDS[c.chord][0]}</button>`).join('');
+    `<button type="button" class="dia" data-pc="${c.pc}" data-name="${c.name}" data-chord="${c.chord}"><span class="dia__roman">${c.roman}</span>${c.name}${CHORDS[c.chord][0]}</button>`).join('');
 
-  // Chord shape diagram.
-  els.shape.hidden = state.mode !== 'chord';
-  if (state.mode === 'chord') {
-    els.shapeSvg.innerHTML = shape ? diagramSVG(shape.str) : '';
-    els.shapeNote.textContent = shape
-      ? `${chordSymbol()}: ${shape.str.replace(/x/g, '×').split('').join(' ')}`
-      : state.tuningId !== 'EADGBE'
-        ? 'Shapes are for standard tuning. The neck shows every chord tone in this tuning.'
-        : 'No common shape for this one. The neck shows every chord tone.';
-  }
+  // The common shape, drawn on the paper.
+  els.shape.hidden = !shape;
+  els.shape.innerHTML = shape ? diagramSVG(shape.str) : '';
+  els.shapeNote.hidden = state.mode !== 'chord' || !!shape;
+  els.shapeNote.textContent = state.tuningId !== 'EADGBE' ? 'Shapes are for standard tuning' : 'No common shape for this one';
 
   // Controls.
   els.root.value = String(state.pc);
@@ -364,10 +384,7 @@ function playNotes(list, light = true) {
   return now;
 }
 
-const onWall = guitarRoom(); // the guitars behind it (js/room.js)
-
 function flash(midi) {
-  onWall(midi);
   light(els.neck.querySelectorAll(`.spot[data-midi="${midi}"]`));
 }
 
@@ -380,14 +397,14 @@ function light(spots) {
 }
 
 // ─── The ride ────────────────────────────────────────────────────────────
-// Play scale tilts the neck back until its strings run into the depth (css/fretboard.css), and
-// every note comes over its own string and lands on its fret as it sounds. The notes are placed
-// in the neck's own flat coordinates, so the tilt does the perspective. Any press, Escape, or a
-// change to the scale lays the neck flat again.
+// Play scale takes the camera down until the strings run away from you into the shop (js/turn.js,
+// look()), and every note comes over its own string and lands on its fret as it sounds. The notes
+// are placed on the neck itself, so the camera does the perspective. Any press, Escape, or a change
+// to the scale takes you back above the neck.
 
 const PLAY_ICON = els.playIcon.getAttribute('d');
 const STEP = 0.3; // s from note to note
-const LEAD = 1.3; // s before the first one: the neck tilts while it's on its way
+const LEAD = 1.9; // s before the first one: the camera goes down while it's on its way
 const SIGHT = 1.7; // s a note is in view before it lands
 let ride = null;
 
@@ -402,43 +419,13 @@ function handPath(midis) {
   });
 }
 
-// How to tilt it so it fills the window under the bar: turned a quarter with the nut towards
-// you on a wide screen; on a phone it already stands, nut at the far end.
-function tilt(spots) {
-  const v = upright.matches;
-  const box = els.neck.getBoundingClientRect();
-  const bar = document.querySelector('.site-bar').getBoundingClientRect();
-  const from = Math.max(0, bar.bottom);
-  if (v) {
-    const mid = spots.reduce((y, b) => y + b.offsetTop + b.offsetHeight / 2, 0) / spots.length;
-    els.neck.style.transformOrigin = `50% ${mid}px`;
-    const y = innerHeight * 0.6 - (box.top + mid);
-    return `translate3d(0, ${y.toFixed(1)}px, 0) perspective(700px) rotateX(52deg) rotateZ(0deg) scale(1)`;
-  }
-  els.neck.style.transformOrigin = '50% 50%';
-  const P = 1500;
-  const a = (52 * Math.PI) / 180;
-  const room = innerHeight - from - 24;
-  let k = 1.25;
-  let up;
-  let down;
-  do {
-    k -= 0.02;
-    const half = (box.width / 2) * k;
-    up = (half * Math.cos(a)) / (1 + (half * Math.sin(a)) / P);
-    down = (half * Math.cos(a)) / (1 - (half * Math.sin(a)) / P);
-  } while (up + down > room && k > 0.4);
-  const y = from + 12 + up - (box.top + box.height / 2);
-  return `translate3d(0, ${y.toFixed(1)}px, 0) perspective(${P}px) rotateX(52deg) rotateZ(-90deg) scale(${k.toFixed(2)})`;
-}
-
 function startRide(midis) {
   endRide();
   slide.end();
   letWireGo();
   const spots = handPath(midis);
   const base = playNotes(midis.map((midi, i) => ({ midi, at: LEAD + i * STEP, dur: 0.55 })), false);
-  const v = upright.matches;
+  const v = !flat();
   const gems = spots.map((spot, i) => {
     const el = document.createElement('span');
     el.className = `gem${spot.classList.contains('is-root') ? ' is-root' : ''}`;
@@ -449,14 +436,14 @@ function startRide(midis) {
   });
   ride = { id: 0, gems };
   const me = ride;
-  els.neck.style.transform = tilt(spots);
+  stage.go('look');
   document.body.classList.add('is-riding');
   els.playText.textContent = 'Stop';
   els.playIcon.setAttribute('d', 'M1 2h10v10H1z');
 
   // The audio clock decides where the notes are; between its steps the frames fill in.
   const upturn = v ? '' : 'rotate(90deg)'; // its name readable on the turned neck
-  const speed = v ? 330 : 520; // px/s along the neck
+  const speed = 150 * stage.s; // px/s along the neck
   let t = 0;
   let before = performance.now();
   let stuck = 0;
@@ -489,12 +476,11 @@ function startRide(midis) {
 
 function land(g) {
   g.done = true;
-  onWall(Number(g.spot.dataset.midi));
   light([g.spot]);
-  const at = `translate3d(${g.x}px, ${g.y}px, 0) ${upright.matches ? '' : 'rotate(90deg)'}`;
+  const at = `translate3d(${g.x}px, ${g.y}px, 0) ${flat() ? 'rotate(90deg)' : ''}`;
   g.el.classList.add('is-down');
   g.el.animate([{ transform: `${at} scale(1)`, opacity: 1 }, { transform: `${at} scale(2.1)`, opacity: 0 }], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' });
-  stringEl(Number(g.spot.dataset.s)).animate([{ background: 'var(--accent)' }, {}], { duration: 700, easing: 'ease-out' });
+  stringEl(Number(g.spot.dataset.s)).children[1].animate([{ stroke: '#ffd9a0' }, {}], { duration: 700, easing: 'ease-out' });
 }
 
 function endRide(hush = true) {
@@ -503,7 +489,7 @@ function endRide(hush = true) {
   for (const g of ride.gems) g.el.remove();
   ride = null;
   if (hush) guitar?.allNotesOff();
-  els.neck.style.transform = '';
+  stage.go('neck');
   document.body.classList.remove('is-riding');
   els.playText.textContent = state.mode === 'scale' ? 'Play scale' : 'Strum';
   els.playIcon.setAttribute('d', PLAY_ICON);
@@ -621,7 +607,7 @@ function pluck() {
 
 els.neck.addEventListener('pointermove', (e) => {
   if (!grip || e.pointerId !== grip.id || grip.open) return;
-  const v = upright.matches;
+  const v = !flat();
   const width = v ? grip.spot.offsetWidth : grip.spot.offsetHeight; // one string to the next
   const raw = v ? e.clientX - grip.x : e.clientY - grip.y;
   const d = Math.sign(raw) * Math.max(0, Math.abs(raw) - 4); // a still finger doesn't bend
@@ -632,7 +618,7 @@ els.neck.addEventListener('pointermove', (e) => {
   if (grip.voice) guitar.bend(grip.voice, grip.semis);
   if (!grip.pull && !wire) return;
   grabWire();
-  drawWire(grip.pull);
+  drawWire(grip.pull / stage.s);
   nameBend();
 });
 
@@ -651,7 +637,7 @@ function release(e) {
     dot.style.translate = '';
     dot.textContent = label;
   }
-  if (!open && pull) ringWire(pull);
+  if (!open && pull) ringWire(pull / stage.s);
   grip = null;
 }
 els.neck.addEventListener('pointerup', release);
@@ -667,38 +653,19 @@ function nameBend() {
   spot.classList.add('is-bent');
   spot.classList.toggle('is-there', !!n && Math.abs(midi + semis - near) < 0.18);
   dot.textContent = n ? (state.labels === 'notes' ? n.name : ivLabel(n.iv)) : spellAny(near);
-  dot.style.translate = upright.matches ? `${pull}px 0` : `0 ${pull}px`;
+  dot.style.translate = flat() ? `0 ${pull}px` : `${pull}px 0`;
 }
 
 function grabWire() {
   if (wire && wire.s === grip.s) return;
   letWireGo();
-  const el = stringEl(grip.s);
-  const box = els.neck.getBoundingClientRect();
-  const r = el.getBoundingClientRect();
-  const b = grip.spot.getBoundingClientRect();
-  const v = upright.matches;
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'neck__bend');
-  svg.innerHTML = `<path stroke-width="${el.style.getPropertyValue('--gauge')}" />`;
-  els.neck.append(svg);
-  el.style.visibility = 'hidden';
-  wire = {
-    s: grip.s, el, svg, v, path: svg.firstChild,
-    at: v ? r.left + r.width / 2 - box.left : r.top + r.height / 2 - box.top, // across the neck
-    a: (v ? r.top - box.top : r.left - box.left), // nut end, bridge end and the finger, along it
-    z: (v ? r.bottom - box.top : r.right - box.left),
-    f: (v ? b.top + b.height / 2 - box.top : b.left + b.width / 2 - box.left),
-  };
+  wire = { s: grip.s, at: midOf(Number(grip.spot.dataset.f)) };
 }
 
-// Two straight pieces, nut to finger to bridge, rounded where the finger is.
+// Two straight pieces, nut to finger to bridge.
 function drawWire(d) {
-  const { at, a, z, f, v, path } = wire;
-  const p = (along, across) => (v ? `${across.toFixed(1)} ${along.toFixed(1)}` : `${along.toFixed(1)} ${across.toFixed(1)}`);
-  const r = Math.min(14, (f - a) / 2, (z - f) / 2);
-  const on = (x) => at + d * (x < f ? (x - a) / (f - a) : (z - x) / (z - f));
-  path.setAttribute('d', `M${p(a, at)}L${p(f - r, on(f - r))}Q${p(f, at + d)} ${p(f + r, on(f + r))}L${p(z, at)}`);
+  const { s, at } = wire;
+  wires[s].draw((a) => d * (a < at ? Math.max(0, a) / at : (LAST - a) / (LAST - at)));
 }
 
 function ringWire(from) {
@@ -708,7 +675,7 @@ function ringWire(from) {
   const frame = (now) => {
     const t = Math.max(0, now - t0) / 1000;
     const amp = Math.abs(from) * Math.exp(-t * 6);
-    if (amp < 0.4) { letWireGo(); return; }
+    if (amp < 0.1) { letWireGo(); return; }
     drawWire(from * Math.exp(-t * 6) * Math.cos(2 * Math.PI * 11 * t));
     wireId = requestAnimationFrame(frame);
   };
@@ -718,8 +685,7 @@ function ringWire(from) {
 function letWireGo() {
   cancelAnimationFrame(wireId);
   if (!wire) return;
-  wire.el.style.visibility = '';
-  wire.svg.remove();
+  wires[wire.s]?.draw();
   wire = null;
 }
 
@@ -753,8 +719,29 @@ function applyHash() {
   render();
 }
 
+const v = !flat();
+document.body.classList.toggle('is-upright', v);
+if (v) $('bench').append(els.sheet, els.diatonic); // on a phone the paper lies under the guitar
+const over = { x: 7.46, h: 1.92, pitch: -90, f: 2250, shift: 0 }; // straight above it
+const stage = createStage($('stage'), {
+  shop: v ? 'fretboard-v' : 'fretboard',
+  from: { x: 7, z: 9.35, h: 1.6, yaw: -90, f: 900, shift: -98 / 1600 },
+  places: {
+    neck: {
+      cam: v ? { ...over, z: 9.213, yaw: 0 } : { ...over, z: 9.1, yaw: -90 }, d: 0.9,
+      geo: v ? { w: 640, y0: -340, y1: 140, cy: 0, mid: 0 } : { w: 640, y0: -150, y1: 110, cy: 0, mid: 0 }, under: v ? 18 : 8,
+      fit: (w) => (v ? clamp(w / 105, 3, 4.6) : w / 455),
+    },
+    look: { cam: v ? { x: 7.46, z: 8.848, h: 1.36, yaw: 0, pitch: -45, f: 1300 } : { x: 7.46, z: 9.408, h: 1.16, yaw: -180, pitch: -32, f: 950 } },
+  },
+  straight: () => straight,
+  landed: () => setTimeout(() => stage.prepare('look'), 3000),
+  leaving: async () => { endRide(); },
+});
+
 loadPrefs();
 applyHash();
+window.fretLab = { stage, state };
 // Links and back/forward change the hash without a reload.
 window.addEventListener('hashchange', applyHash);
 

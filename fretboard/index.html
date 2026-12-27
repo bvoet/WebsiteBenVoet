@@ -12,10 +12,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261227c" />
-  <script src="../js/site.js?v=20261227b"></script>
+  <link rel="stylesheet" href="../css/site.css?v=20261228e" />
+  <script src="../js/site.js?v=20261228a"></script>
   <link rel="stylesheet" href="../css/tools.css?v=20261226c" />
-  <link rel="stylesheet" href="../css/fretboard.css?v=20261227b" />
+  <link rel="stylesheet" href="../css/fretboard.css?v=20261228f" />
 </head>
 <body class="t-fret">
   <header class="site-bar">
@@ -52,52 +52,45 @@
     </nav>
   </header>
 
-  <main class="fb">
-    <header class="fb__head">
-      <div class="fb__title">
-        <h2 class="fb__name" id="name">A minor pentatonic</h2>
-        <table class="fb__notes" aria-label="Notes and intervals">
-          <tbody>
-            <tr id="row-notes"></tr>
-            <tr id="row-ivs"></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="fb__side">
-        <div class="seg-ctl" role="group" aria-label="Labels on the neck">
-          <button type="button" data-labels="notes" aria-pressed="true">Notes</button>
-          <button type="button" data-labels="intervals" aria-pressed="false">Intervals</button>
+  <main class="stage fb" id="stage">
+    <div class="stage__layer">
+      <!-- The sheet of paper on the bench: what's on the neck. On a phone it lies under the guitar. -->
+      <section class="sheet" id="sheet">
+        <div>
+          <h2 class="fb__name" id="name">A minor pentatonic</h2>
+          <table class="fb__notes" aria-label="Notes and intervals">
+            <tbody>
+              <tr id="row-notes"></tr>
+              <tr id="row-ivs"></tr>
+            </tbody>
+          </table>
+          <p class="shape__note" id="shape-note" hidden></p>
         </div>
-        <button type="button" class="power-btn fb__play" id="play">
-          <svg class="fb__play-icon" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1.2v11.6L11 7z" /></svg>
-          <span id="play-text">Play</span>
-        </button>
-      </div>
-    </header>
-
-    <div class="neck-scroll" id="neck-scroll">
+        <div class="shape" id="shape" role="img" aria-label="Common shape" hidden></div>
+      </section>
+      <section class="diatonic" id="diatonic" aria-labelledby="diatonic-title">
+        <div class="diatonic__chips" id="diatonic-chips"></div>
+        <h3 class="diatonic__title" id="diatonic-title">Chords in this key</h3>
+      </section>
       <div class="neck" id="neck" role="group" aria-label="Guitar neck"></div>
     </div>
-
-    <div class="extras">
-      <section class="diatonic" id="diatonic" aria-labelledby="diatonic-title">
-        <h3 class="extras__title" id="diatonic-title">Chords in this key</h3>
-        <div class="diatonic__chips" id="diatonic-chips"></div>
-      </section>
-      <section class="shape" id="shape" aria-labelledby="shape-title" hidden>
-        <h3 class="extras__title" id="shape-title">Common shape</h3>
-        <div class="shape__body">
-          <div id="shape-svg"></div>
-          <p class="shape__note" id="shape-note"></p>
-        </div>
-      </section>
+    <div class="stage__foot fb__side">
+      <div class="seg-ctl" role="group" aria-label="Labels on the neck">
+        <button type="button" data-labels="notes" aria-pressed="true">Notes</button>
+        <button type="button" data-labels="intervals" aria-pressed="false">Intervals</button>
+      </div>
+      <button type="button" class="power-btn fb__play" id="play">
+        <svg class="fb__play-icon" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1.2v11.6L11 7z" /></svg>
+        <span id="play-text">Play</span>
+      </button>
     </div>
   </main>
+  <div class="bench" id="bench"></div>
 
   <footer class="tnotes">
     <div>
       <h2>How to use it</h2>
-      <p>Pick a root and a scale or chord. The root is coloured. In chord view the ringed dots show a common shape (standard tuning). Click any spot on the neck to hear that note.</p>
+      <p>Pick a root and a scale or chord. The root is red. In chord view the ringed dots show a common shape (standard tuning). Click any spot on the neck to hear that note.</p>
     </div>
     <div>
       <h2>Bends</h2>
@@ -109,6 +102,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/fretboard.js?v=20261228d"></script>
+  <script type="module" src="../js/fretboard.js?v=20261228f"></script>
 </body>
 </html>

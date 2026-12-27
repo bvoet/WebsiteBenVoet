@@ -1,6 +1,7 @@
 // Concerts (concerts/): every night Ben was there, as a bill on the wall. The list comes from setlist.fm
 // through the Worker in workers/concerts/, which holds the API key.
 import { artistKey, leadOf, norm } from '../workers/collection/match.js?v=20261217c';
+import { carry, createStage, spot } from './turn.js?v=20261228e';
 
 const WORKER_URL = 'https://benvoet-concerts.voetben.workers.dev';
 
@@ -35,7 +36,8 @@ const BOOKS = [
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const dialog = $('night');
+const floor = $('night');
+let stage = null; // the camera (js/turn.js)
 const day = (date, opts) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts });
 
 function el(tag, cls, text) {
@@ -194,14 +196,6 @@ function draw(shows) {
   if (artists[0]?.[1] > 1) lead += ` ${artists[0][0]} ${artists[0][1] === 2 ? 'twice' : `${artists[0][1]} times`}.`;
   $('lead').textContent = lead;
 
-  const io = new IntersectionObserver((entries) => {
-    entries.filter((e) => e.isIntersecting).forEach((e, i) => {
-      e.target.style.setProperty('--i', i);
-      e.target.classList.add('is-in');
-      io.unobserve(e.target);
-    });
-  }, { threshold: 0.1 });
-
   const length = (n) => n.shows.reduce((sum, s) => sum + songsOf(s).length, 0);
   const longest = nights.slice(1).reduce((a, b) => (length(b) > length(a) ? b : a), nights[1]);
   const wall = el('ul', 'wall');
@@ -214,58 +208,109 @@ function draw(shows) {
     bill.addEventListener('click', () => { if (!bill.dataset.pulled) open(); });
     li.append(bill);
     wall.append(li);
-    io.observe(li);
   }
-  $('nights').append(wall);
+  $('nights').replaceChildren(wall);
+  paste();
+  stage.resize();
+  hang();
+}
+
+// As many next to each other as it takes to get them all on the wall between its lead and the floor.
+const COLS = { from: 5, w: 2060, h: 2110, gap: 46 };
+function paste() {
+  const wall = $('nights').firstChild;
+  if (!wall) return;
+  const cells = [...wall.children].reduce((n, li, i) => n + (i === 0 || li.className ? 4 : 1), 0);
+  let n = COLS.from;
+  for (;; n++) {
+    const w = (COLS.w - COLS.gap * (n - 1)) / n;
+    if (Math.ceil(cells / n) * (w * 1.4143 + COLS.gap) - COLS.gap <= COLS.h) break;
+  }
+  wall.style.setProperty('--cols', n);
+}
+
+// They come up off the street in a pile and go on the wall one by one, the first one first.
+let hung = false;
+function hang() {
+  const wall = $('nights').firstChild;
+  if (!wall || !stage?.there || hung) return;
+  hung = true;
+  wall.classList.add('is-up');
+  if (calm.matches) return;
+  const low = innerHeight + 40;
+  [...wall.children].reverse().forEach((li, i) => {
+    const r = li.getBoundingClientRect();
+    if (r.top > innerHeight) return;
+    li.animate([
+      { transform: `translate(${(innerWidth / 2 - r.left - r.width / 2) * 0.5}px, ${low - r.top}px) rotate(${i % 2 ? 14 : -11}deg) scale(1.25)` },
+      { transform: 'none' },
+    ], { duration: 620, delay: i * 55, easing: 'cubic-bezier(0.22, 0.9, 0.3, 1)', fill: 'backwards' });
+    li.querySelector('.bill__sheet').animate([{ transform: 'rotateX(30deg)' }, { transform: 'rotateX(-2deg)', offset: 0.5 }, { transform: 'rotateX(4deg)', offset: 0.72 }, { transform: 'none' }], { duration: 900, delay: i * 55 + 480, easing: 'ease-out', fill: 'backwards' });
+  });
+}
+
+// And down again before you turn away.
+async function drop() {
+  const wall = $('nights').firstChild;
+  if (!wall || calm.matches) return;
+  const seen = [...wall.children].filter((li) => li.getBoundingClientRect().top < innerHeight * 2);
+  await Promise.all(seen.map((li, i) => li.animate([
+    { transform: 'none' },
+    { transform: `translateY(${innerHeight * 1.6}px) rotate(${i % 2 ? 24 : -19}deg)` },
+  ], { duration: 460, delay: (i * 37) % 130, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)', fill: 'forwards' }).finished));
 }
 
 // ── One night ───────────────────────────────────────────────────────────
 
 let opened = null; // the bill on the wall that's open
-let leaving = false; // a flight that hasn't changed the page yet: a second click or Escape waits
+let busy = false; // on the way there or back
+let y = 0; // how far down the wall you were
 
-// The bill itself comes off the wall and lies down next to its setlist.
-function fly(from, update, to) {
-  const name = (bill, on) => { if (bill) bill.firstChild.style.viewTransitionName = on ? 'bill' : ''; };
-  if (!document.startViewTransition || calm.matches) { update(); return; }
-  name(from, true);
-  leaving = true;
-  const vt = document.startViewTransition(() => {
-    leaving = false;
-    name(from, false);
-    update();
-    name(to(), true);
-  });
-  vt.ready.catch(() => {}); // cut short by the next one
-  vt.finished.finally(() => { name(from, false); name(to(), false); });
-}
+const flying = (night) => fill(el('div', 'bill bill--flying'), night);
 
-function openNight(night, bill) {
-  if (dialog.open || leaving) return;
-  opened = bill;
+async function openNight(night, bill) {
+  if (busy || !stage.there || stage.here !== 'wall') return;
+  busy = true;
+  opened = { night, bill };
+  y = scrollY;
+  const from = spot(bill);
   const big = fill(el('div', 'bill bill--big'), night, 'h2');
   big.querySelector('h2').id = 'night-title';
+  big.querySelector('h2').tabIndex = -1;
   const lists = el('div', 'night__lists');
   night.shows.forEach((show) => lists.append(setlist(show, night.shows.length > 1)));
   $('night-body').replaceChildren(big, lists);
-  fly(bill, () => {
-    bill.back();
-    bill.classList.add('is-open');
-    dialog.showModal();
-    dialog.scrollTop = 0;
-  }, () => (dialog.open ? big : null));
   chords(night, lists);
+  stage.resize(); // as long as this night is
+  bill.back();
+  bill.classList.add('is-open');
+  big.style.visibility = 'hidden';
+  const [gone] = await Promise.all([carry(flying(night), from, stage.at('floor', big), { turn: -1.6 }), stage.go('floor')]);
+  big.style.visibility = '';
+  gone();
+  big.querySelector('h2').focus({ preventScroll: true });
+  busy = false;
 }
 
-function closeNight() {
-  if (!dialog.open || leaving) return;
-  const bill = opened;
-  dialog.scrollTop = 0;
-  fly($('night-body').firstChild, () => {
-    dialog.close();
-    bill.classList.remove('is-open');
-    bill.focus({ preventScroll: true });
-  }, () => (dialog.open ? null : bill));
+async function closeNight() {
+  if (busy || !opened || stage.here !== 'floor') return;
+  busy = true;
+  const { night, bill } = opened;
+  const big = $('night-body').firstChild;
+  const from = spot(big);
+  const r = stage.at('wall', bill);
+  const [dx = 0, dy = 0] = (getComputedStyle(bill).translate.match(/-?[\d.]+/g) || []).map(Number); // hung by hand
+  r.x += (dx / 100) * bill.offsetWidth;
+  r.y += (dy / 100) * bill.offsetHeight;
+  r.w *= Number(getComputedStyle(bill).scale) || 1;
+  big.style.visibility = 'hidden';
+  const down = r.y > innerHeight * 0.8 ? y : 0; // it hangs further down: you follow it there
+  const [gone] = await Promise.all([carry(flying(night), from, { ...r, y: r.y - down }, { tilt: 4 }), stage.go('wall').then(() => { if (down) scrollTo({ top: down, behavior: 'smooth' }); })]);
+  bill.classList.remove('is-open');
+  gone();
+  bill.focus({ preventScroll: true });
+  opened = null;
+  busy = false;
 }
 
 const label = (set, sets) => {
@@ -344,8 +389,7 @@ async function chords(night, lists) {
 }
 
 $('close').addEventListener('click', closeNight);
-dialog.addEventListener('cancel', (e) => { e.preventDefault(); closeNight(); });
-dialog.addEventListener('click', (e) => { if (e.target === dialog) closeNight(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.here === 'floor') closeNight(); });
 
 // ── The list ────────────────────────────────────────────────────────────
 
@@ -365,4 +409,28 @@ async function load() {
 }
 
 $('again').addEventListener('click', load);
+
+stage = createStage($('stage'), {
+  shop: 'concerts',
+  from: { x: 2.95, z: 14.35, h: 1.6, yaw: 50, f: 900, shift: -98 / 1600 },
+  places: {
+    wall: {
+      cam: { x: 2.45, z: 15.85, h: 1.5, yaw: 90, f: (1600 * 1.39) / 2.2, shift: (1.969 - 1.5) / 2.2 }, d: 1.39,
+      geo: { w: 2200, y0: 130, y1: 2450, cy: 1500, mid: 1969 }, under: innerWidth < 760 ? 0 : 40,
+      fit: () => (innerWidth < 760 ? ($('nights').offsetTop + $('nights').offsetHeight + 24) / 2320 : 0),
+    },
+    floor: {
+      cam: { x: 2.36, z: 16.38, h: 0.13 + 1.6, yaw: 90, pitch: -90, f: (1600 * 1.6) / 1.5, shift: 0.912 / 1.5 }, d: 1.6,
+      geo: { w: 1500, y0: -1300, y1: 1240, cy: 0, mid: 912 }, plate: 'plate-2',
+      fit: () => ($('night-body').offsetHeight + 130) / 2540,
+      tall: () => Math.max($('night-body').offsetHeight + 130, innerHeight - 52),
+    },
+  },
+  landed: () => {
+    for (const li of $('nights').firstChild?.children || []) for (const a of li.getAnimations()) a.cancel(); // back through the browser: they had come down
+    hang(); 
+    setTimeout(() => stage.prepare('floor'), 2500);
+  },
+  leaving: drop,
+});
 load();

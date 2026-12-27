@@ -13,10 +13,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261228a" />
-  <script src="../js/site.js?v=20261227b"></script>
+  <link rel="stylesheet" href="../css/site.css?v=20261228e" />
+  <script src="../js/site.js?v=20261228a"></script>
   <link rel="stylesheet" href="../css/tools.css?v=20261226c" />
-  <link rel="stylesheet" href="../css/kana.css?v=20261227a" />
+  <link rel="stylesheet" href="../css/kana.css?v=20261228c" />
 </head>
 <body class="t-kana" data-mode="drill">
   <header class="site-bar">
@@ -65,9 +65,9 @@
     </nav>
   </header>
 
-  <main class="kana">
-    <!-- Drill / quiz -->
-    <div class="stage" id="stage">
+  <!-- The low writing table, and the wall beside it (tools/street/stage_kana.py): js/turn.js takes you there -->
+  <main class="stage ka" id="stage">
+    <div class="stage__layer desk" id="desk">
       <div class="screen" id="screen">
         <div class="screen__bar">
           <span id="bar-left"></span>
@@ -111,7 +111,12 @@
     </div>
 
     <!-- Chart -->
-    <div class="chart" id="chart" hidden></div>
+    <div class="stage__layer wall">
+      <div class="chart" id="chart"></div>
+    </div>
+  </main>
+
+  <div class="under">
 
     <!-- How the questions are asked, under what they change -->
     <div class="ask">
@@ -156,7 +161,7 @@
       </div>
       <div class="rows" id="rows"></div>
     </section>
-  </main>
+  </div>
 
   <footer class="tnotes">
     <div>
@@ -196,6 +201,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/kana.js?v=20261228a"></script>
+  <script type="module" src="../js/kana.js?v=20261228b"></script>
 </body>
 </html>

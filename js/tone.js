@@ -4,11 +4,12 @@
 // js/tone-mustang.js over Bluetooth).
 // Everything from the Worker is model output: it goes in with textContent.
 
+import { createStage } from './turn.js?v=20261228e';
 import * as gp200 from './tone-gp200.js?v=20261215a';
 import * as mustang from './tone-mustang.js?v=20261215b';
 import { record } from './tone-listen.js?v=20261216a';
 import * as amp from './tone-amp.js?v=20261224a';
-import { createSpeaker } from './tone-speaker.js?v=20261228a';
+import { createSpeaker } from './tone-speaker.js?v=20261228c';
 
 // The Cloudflare Worker that holds the Gemini key (see workers/tone/README.md).
 const WORKER_URL = 'https://benvoet-tone.voetben.workers.dev';
@@ -33,6 +34,9 @@ const goText = $('go-text');
 const status = $('status');
 const result = $('result');
 
+const narrow = matchMedia('(max-width: 999px)'); // a narrow window gets the narrow amp
+let stage = null;
+const fromLink = (new URLSearchParams(location.search).get('q') || '').trim().replace(/\s+/g, ' ').slice(0, 200);
 let state = load();
 let ctrl = null;
 let asked = null; // { q, guitar } behind the answer on screen, for feedback
@@ -127,7 +131,7 @@ function turnOf(p) {
 function knob(p, lead) {
   const turn = turnOf(p);
   if (turn === null) {
-    const li = el('li', 'plate');
+    const li = el('li', 'knob knob--word');
     li.append(el('span', 'knob__val', p.value), el('span', 'knob__name', p.name));
     return li;
   }
@@ -210,37 +214,51 @@ function slotsFor(dev, blocks) {
   return MUSTANG_SLOTS.map((slot) => blocks.find((b) => b.slot === slot) || { slot, empty: true });
 }
 
+// What sort of pedal it is, which gives it its paint.
+const KINDS = [[/AMP|PRE|CAB/, 'amp'], [/STOMP|DST|DRV|\bOD|FX1/, 'drive'], [/MOD|WAH|FX2/, 'mod'], [/DLY|DELAY|FX3/, 'delay'], [/RVB|REV|FX4/, 'reverb']];
+const kindOf = (slot) => KINDS.find(([re]) => re.test(slot))?.[1] || 'tool';
+
 let answer = null; // the cleaned answer on screen, with the knobs you've turned
 const blocksNow = () => (state.device === 'mustang' ? answer.mustang.blocks : answer.gp200.chain);
 const picked = { mustang: 0, gp200: 0 };
 
 function drawDetail(b, wait = 0) {
   const box = $('detail');
-  box.replaceChildren();
+  const ul = $('knobs');
+  box.scrollTop = 0;
   if (!b) {
-    box.append(el('p', 'detail__empty', 'No settings came back for this unit.'));
+    box.replaceChildren(el('p', 'detail__note', 'No settings came back for this unit.'));
+    idle();
     return;
   }
-  const h = el('h3', 'detail__model', b.model || b.basedOn || 'Unnamed');
+  const h = el('h2', 'detail__model', b.model || b.basedOn || 'Unnamed');
   const known = (state.device === 'mustang' ? mustang : gp200).planBlock(b);
   if (!b.sure || (b.id && !known)) h.append(el('span', 'detail__unsure', 'name unsure'));
-  box.append(h);
   const based = b.basedOn && b.basedOn !== b.model ? ` · based on ${b.basedOn}` : '';
-  box.append(el('p', 'detail__based', `${b.slot || 'Block'}${based}`));
-  if (b.params.length) {
-    const ul = el('ul', 'knobs');
-    ul.setAttribute('aria-label', 'Settings');
-    ul.setAttribute('aria-live', 'off'); // a turning knob says its own value
-    const lead = b.params.findIndex((p) => /gain|drive|dist/i.test(p.name) && turnOf(p) !== null);
-    b.params.forEach((p, i) => ul.append(knob(p, i === lead)));
-    box.append(ul);
-    // Turn the knobs from zero to their positions: the signature move. With a new answer they
-    // wait for the cable to reach their block.
-    const zeroed = [...ul.querySelectorAll('.is-zeroed')];
-    if (reduce.matches) zeroed.forEach((k) => k.classList.remove('is-zeroed'));
-    else setTimeout(() => requestAnimationFrame(() => zeroed.forEach((k) => k.classList.remove('is-zeroed'))), wait);
-  }
+  box.replaceChildren(h, el('p', 'detail__based', `${b.slot || 'Block'}${based}`));
   if (b.note) box.append(el('p', 'detail__note', b.note));
+  ul.setAttribute('aria-live', 'off'); // a turning knob says its own value
+  const lead = b.params.findIndex((p) => /gain|drive|dist/i.test(p.name) && turnOf(p) !== null);
+  ul.replaceChildren(...b.params.map((p, i) => knob(p, i === lead)));
+  ul.style.setProperty('--n', Math.max(5, b.params.length));
+  // Turn the knobs from zero to their positions: the signature move. With a new answer they
+  // wait for the cable to reach their block.
+  const zeroed = [...ul.querySelectorAll('.is-zeroed')];
+  if (reduce.matches) zeroed.forEach((k) => k.classList.remove('is-zeroed'));
+  else setTimeout(() => requestAnimationFrame(() => zeroed.forEach((k) => k.classList.remove('is-zeroed'))), wait);
+}
+
+/** The amp before anybody asked it something: eight knobs, all the way down. */
+function idle() {
+  $('knobs').style.setProperty('--n', 8);
+  $('knobs').replaceChildren(...Array.from({ length: 8 }, () => {
+    const li = el('li', 'knob');
+    li.setAttribute('aria-hidden', 'true');
+    const svg = svgEl('svg', { viewBox: '0 0 48 48' });
+    svg.append(svgEl('path', { class: 'knob__ticks', d: TICKS }), svgEl('line', { class: 'knob__ptr', x1: 24, y1: 24, x2: 24, y2: 10 }));
+    li.append(svg);
+    return li;
+  }));
 }
 
 function select(i, focus = false, wait = 0) {
@@ -260,51 +278,49 @@ function select(i, focus = false, wait = 0) {
 }
 
 // ── The cable ────────────────────────────────────────────────────────
-// From the guitar into the first block, block to block, and out to the speaker, hanging under
-// the chain. A new answer lays it: each block lights up as the cable gets there.
-const LANE = 44; // room under the blocks (css/tone.css, .chain)
+// From the guitar into the first pedal, pedal to pedal, and out into the jack on the amp's panel,
+// in the board's millimetres. A new answer lays it: each pedal is put down as the cable gets there.
+const PEDAL = 57; // from its middle to the jack on its side
 function cable(ms, lead = 0) {
   const chain = $('chain');
   chain.querySelector('.chain__cable')?.remove();
   const blks = [...chain.querySelectorAll('.blk:not(.blk--empty)')];
   if (!blks.length || !chain.clientWidth) return () => 0;
+  const mm = stage?.s || 1;
+  const at = blks.map((b) => ({ x: (b.parentElement.offsetLeft + b.offsetWidth / 2) / mm, y: (b.parentElement.offsetTop + b.offsetHeight / 2) / mm }));
+  const wide = Math.max(chain.clientWidth, narrow.matches ? chain.scrollWidth : 0) / mm;
+  const h = chain.clientHeight / mm;
   const box = el('li', 'chain__cable');
   box.setAttribute('aria-hidden', 'true');
-  const width = chain.lastElementChild.offsetLeft + chain.lastElementChild.offsetWidth + parseFloat(getComputedStyle(chain).paddingRight);
-  const svg = svgEl('svg', { width, height: LANE, viewBox: `0 0 ${width} ${LANE}` });
-  const mid = (b) => b.parentElement.offsetLeft + b.offsetWidth / 2;
+  const svg = svgEl('svg', { viewBox: `0 0 ${wide} ${h}`, width: wide * mm, height: h * mm });
   const leg = ms / (blks.length + 1);
-  const at = (i) => lead + leg * (i + 1); // when it reaches block i
-  const plugs = (x, t) => {
-    const p = svgEl('rect', { x: x - 3.5, y: 0, width: 7, height: 8, rx: 2 });
-    svg.append(p);
-    if (ms) p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 60, delay: t, fill: 'backwards' });
-  };
+  const when = (i) => lead + leg * (i + 1); // when it reaches pedal i
   for (let i = 0; i <= blks.length; i++) {
-    const x0 = i ? mid(blks[i - 1]) + 13 : 0;
-    const x1 = i < blks.length ? mid(blks[i]) - 13 : width;
-    const sag = Math.min(LANE - 4, 26 + (x1 - x0) * 0.06) * 1.3;
-    let d = `M${x0} 7C${x0} ${sag} ${x1} ${sag} ${x1} 7`;
-    if (!i) d = `M0 24C${x1 * 0.55} 32 ${x1} 34 ${x1} 7`;
-    if (i === blks.length) d = `M${x0} 7C${x0} 34 ${x0 + (x1 - x0) * 0.45} 32 ${x1} 24`;
-    const p = svgEl('path', { d, pathLength: 1 });
-    svg.append(p);
-    if (ms) p.animate([{ strokeDashoffset: 1.02 }, { strokeDashoffset: 0 }], { duration: leg, delay: at(i - 1), fill: 'backwards' });
-    if (i) plugs(x0, at(i - 1));
-    if (i < blks.length) plugs(x1, at(i));
+    const a = at[i - 1] && { x: at[i - 1].x + PEDAL, y: at[i - 1].y };
+    const b = at[i] && { x: at[i].x - PEDAL, y: at[i].y };
+    let d;
+    if (!a) d = `M-60 ${h + 40}C-40 ${h - 10} ${b.x - 46} ${b.y + 34} ${b.x} ${b.y}`;
+    else if (!b) d = narrow.matches ? `M${a.x} ${a.y}C${a.x + 30} ${a.y} ${wide - 10} ${a.y - 20} ${wide + 20} -40` : `M${a.x} ${a.y}C${a.x + 90} ${a.y + 14} 816 ${a.y - 10} 818 -40C820 -120 832 -196 790 -231`;
+    else if (Math.abs(a.y - b.y) < 20) d = `M${a.x} ${a.y}C${a.x + 9} ${a.y + 7} ${b.x - 9} ${b.y + 7} ${b.x} ${b.y}`;
+    else { const m = (a.y + b.y) / 2; d = `M${a.x} ${a.y}C${a.x + 34} ${a.y} ${a.x + 26} ${m} ${a.x - 40} ${m}L${b.x + 40} ${m}C${b.x - 26} ${m} ${b.x - 34} ${b.y} ${b.x} ${b.y}`; }
+    for (const part of ['shade', 'body', 'light']) {
+      const p = svgEl('path', { class: `cable__${part}`, d, pathLength: 1 });
+      svg.append(p);
+      if (ms) p.animate([{ strokeDashoffset: 1.02 }, { strokeDashoffset: 0 }], { duration: leg, delay: when(i - 1), fill: 'backwards' });
+    }
   }
-  box.append(svg, el('span', 'chain__from', 'Guitar'), el('span', 'chain__to', 'Speaker'));
-  chain.append(box);
+  box.append(svg);
+  chain.prepend(box);
   if (ms) {
     blks.forEach((b, i) => b.animate(
-      [{ opacity: 0.3 }, { opacity: 1, transform: 'translateY(-5px)', offset: 0.3 }, { opacity: 1, transform: 'none' }],
-      { duration: 460, delay: at(i), easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
+      [{ visibility: 'hidden', transform: 'translateY(-26%) scale(1.14)' }, { visibility: 'visible', transform: 'translateY(-26%) scale(1.14)', offset: 0.01 }, { visibility: 'visible', transform: 'none' }],
+      { duration: 300, delay: Math.max(0, when(i) - 180), easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'backwards' },
     ));
   }
-  return at;
+  return when;
 }
 let cableFor = 0;
-const speaker = createSpeaker($('speaker'), result, () => amp.engine.analyser);
+const speaker = createSpeaker(document.querySelector('.stage__layer'), () => amp.engine.analyser);
 new ResizeObserver(() => {
   const w = $('chain').clientWidth;
   if (answer && w && w !== cableFor) cable(0);
@@ -318,7 +334,6 @@ function drawDevice(fresh = false) {
     t.setAttribute('aria-selected', String(on));
     t.tabIndex = on ? 0 : -1;
   });
-  $('rig').setAttribute('aria-labelledby', `tab-${dev}`);
   const unit = dev === 'mustang' ? answer.mustang : answer.gp200;
   const blocks = dev === 'mustang' ? unit.blocks : unit.chain;
   const chain = $('chain');
@@ -336,29 +351,23 @@ function drawDevice(fresh = false) {
       const btn = el('button', 'blk');
       btn.type = 'button';
       btn.setAttribute('aria-pressed', 'false');
-      btn.append(el('span', 'blk__slot', b.slot || '—'), el('span', 'blk__model', b.model || b.basedOn || 'Unnamed'));
+      btn.append(el('i', 'lamp'), el('span', 'blk__slot', b.slot || '—'), el('span', 'blk__model', b.model || b.basedOn || 'Unnamed'));
       if (b.basedOn && b.basedOn !== b.model) btn.append(el('span', 'blk__based', b.basedOn));
-      btn.addEventListener('click', () => {
-        select(idx);
-        if (matchMedia('(max-width: 720px)').matches) {
-          $('detail').scrollIntoView({ block: 'nearest', behavior: reduce.matches ? 'auto' : 'smooth' });
-        }
-      });
+      btn.dataset.kind = kindOf(b.slot);
+      btn.addEventListener('click', () => select(idx));
       li.append(btn);
       return li;
     }),
   );
-  chain.classList.toggle('chain--long', chain.children.length > 5);
+  chain.classList.toggle('chain--long', chain.children.length > 6);
   chain.scrollLeft = 0;
-  // A new answer first fades in (css/tone.css), then the cable comes.
   const reached = reduce.matches ? cable(0) : fresh ? cable(Math.min(1000, 320 + 110 * n), 260) : cable(360);
   cableFor = chain.clientWidth;
-  more();
   $('chain-notes').textContent = unit.notes;
   $('chain-notes').hidden = !unit.notes;
   select(picked[dev], false, fresh ? reached(picked[dev]) : 0);
   drawSend();
-  $('hear').parentElement.hidden = !blocks.length;
+  $('hear').hidden = !blocks.length;
   if (blocks.length) amp.setTone(blocks); // while it plays, the other unit's answer takes over
   else hear(false);
 }
@@ -455,7 +464,8 @@ function render(raw, q = '') {
   picked.gp200 = Math.max(0, answer.gp200.chain.findIndex((b) => b.slot === 'AMP'));
   $('try').hidden = true; // the examples are for a first visit
   result.hidden = false;
-  result.classList.remove('is-stale');
+  $('adjust').hidden = false;
+  document.body.classList.remove('is-asking');
   drawDevice(true);
   return answer;
 }
@@ -476,14 +486,6 @@ document.querySelectorAll('.tab').forEach((t) => {
     setDevice(state.device === 'mustang' ? 'gp200' : 'mustang', true);
   });
 });
-
-// A long chain fades at the right edge while more blocks follow.
-function more() {
-  const c = $('chain');
-  c.classList.toggle('is-more', c.scrollLeft + c.clientWidth < c.scrollWidth - 4);
-}
-$('chain').addEventListener('scroll', more, { passive: true });
-addEventListener('resize', more);
 
 // ←/→ (and ↑/↓ on the phone's vertical chain) walk the chain.
 $('chain').addEventListener('keydown', (e) => {
@@ -529,7 +531,7 @@ function showRecent(r) {
   render(r.data, r.q);
   asked = { q: r.q, guitar: r.guitar };
   say('');
-  result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
 }
 
 // ── Asking ───────────────────────────────────────────────────────────
@@ -560,7 +562,7 @@ async function ask(e, feedback = '') {
   (feedback ? fbGo : go).classList.add('is-busy');
   if (feedback) fbGo.textContent = 'Adjusting…';
   else goText.textContent = 'Listening…';
-  if (!result.hidden) result.classList.add('is-stale');
+  document.body.classList.add('is-asking');
   const t0 = performance.now();
   const doing = feedback ? 'Adjusting the settings' : 'Working out the settings';
   // While Gemini works, a small knob idles back and forth beside the count (and the stale
@@ -610,7 +612,7 @@ async function ask(e, feedback = '') {
       fbGo.classList.remove('is-busy');
       goText.textContent = 'Find the tone';
       fbGo.textContent = 'Adjust';
-      result.classList.remove('is-stale');
+      document.body.classList.remove('is-asking');
       ctrl = null;
     } else {
       clearInterval(timer);
@@ -699,7 +701,7 @@ async function compare() {
     $('fb').value = feedback.trim().slice(0, 200);
     $('fb').focus();
     listening = false;
-    drawListen('Gemini’s feedback is in the field above: change it if you like, then press Adjust.');
+    drawListen('Gemini’s feedback is on the lower strip of tape: change it if you like, then press Adjust.');
   } catch (status) {
     listening = false;
     drawListen(MESSAGES[status] || 'Gemini couldn’t compare them this time. Try again.', true);
@@ -716,6 +718,7 @@ drawListen('');
 form.addEventListener('submit', (e) => ask(e));
 $('adjust').addEventListener('submit', (e) => ask(e, $('fb').value.trim().replace(/\s+/g, ' ')));
 drawRecent();
+idle();
 if (state.recent[0]) {
   render(state.recent[0].data, state.recent[0].q);
   asked = { q: state.recent[0].q, guitar: state.recent[0].guitar };
@@ -726,9 +729,26 @@ if (!WORKER_URL) {
   say('Not connected yet: the tone service goes live once its Worker is set up.');
 }
 
+// ── The amp on the floor (tools/street/stage_tone.py) ───────────────────
+const v = narrow.matches;
+stage = createStage($('stage'), {
+  shop: v ? 'tone-v' : 'tone',
+  from: { x: 8.25, z: 14.4, h: 1.6, yaw: 0, f: 900, shift: -168 / 1600 },
+  places: {
+    amp: {
+      cam: { x: 8.75, z: 14.25, h: v ? 0.44 : 0.4, yaw: 0, f: (1600 * 1.25) / (v ? 1.62 : 1.5), shift: v ? -0.095 / 1.62 : -0.065 / 1.5 }, d: 1.25,
+      geo: v ? { w: 1620, y0: -110, y1: 600, cy: 340 } : { w: 1500, y0: -90, y1: 560, cy: 300 }, under: v ? 20 : 30,
+      fit: (w, h) => (v ? Math.min(w / 352, Math.max(1.6, h / 600)) : Math.min(w / 900, Math.max(1.2, h / 566))),
+    },
+  },
+  straight: () => fromLink.length >= 2,
+  landed: () => { if (answer) cable(0); },
+  leaving: async () => hear(false, true),
+});
+narrow.addEventListener('change', () => location.reload()); // the other one is another amp
+
 // From a songbook sheet: ?q=Neil Young – Southern Man shows that song's answer, asking for it if
 // it isn't in Recent yet. The query is dropped from the address so a reload doesn't ask again.
-const fromLink = (new URLSearchParams(location.search).get('q') || '').trim().replace(/\s+/g, ' ').slice(0, 200);
 if (fromLink.length >= 2) {
   history.replaceState(null, '', location.pathname);
   const r = state.recent.find((x) => x.q.toLowerCase() === fromLink.toLowerCase());

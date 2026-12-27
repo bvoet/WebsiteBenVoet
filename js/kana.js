@@ -10,6 +10,7 @@ import { createLesson, judge, morphSvg, strokeSvg, writeSvg } from './kana-order
 import { waveIn } from './wave-in.js?v=20261224c';
 import { createInk } from './kana-ink.js?v=20261226a';
 import { createTurn } from './kana-turn.js?v=20261228a';
+import { createStage } from './turn.js?v=20261228e';
 
 const STORE_KEY = 'benvoet.kana';
 const MAX_BOX = 4;
@@ -376,7 +377,7 @@ function answer(ok, given) {
 // ─── DOM ──────────────────────────────────────────────────────────────────
 
 const els = {
-  stage: $('stage'),
+  desk: $('desk'),
   screen: $('screen'),
   chart: $('chart'),
   barL: $('bar-left'),
@@ -601,15 +602,15 @@ function morphChart(was) {
   }
 }
 
+// Which part of the shop a mode is in.
+const place = () => (settings.mode === 'chart' ? 'wall' : 'table');
+let stage = null; // the camera (js/turn.js)
+
 let waves = [];
 function renderChart(write = true) {
   for (const w of waves) w.disconnect();
   waves = [];
-  if (settings.mode !== 'chart') {
-    els.chart.hidden = true;
-    return;
-  }
-  els.chart.hidden = false;
+  if (settings.mode !== 'chart') return; // the sheets stay on the wall
   els.chart.textContent = '';
   els.chart.classList.toggle('is-hide-romaji', !settings.romaji);
   els.chart.classList.toggle('is-both', settings.script === 'hk');
@@ -664,6 +665,7 @@ function renderChart(write = true) {
   }
   // Every kana writes itself as it comes into view, one after another.
   els.chart.classList.toggle('is-still', !write);
+  stage?.lay();
   if (!write) return;
   waves = [...els.chart.querySelectorAll('.chart__grid')].map((grid) => waveIn(grid, (el, i) => {
     if (el.matches('.kcell')) writeCell(el, { delay: 120 + i * 45, rate: 0.9 });
@@ -682,9 +684,8 @@ function renderStage() {
   ink.stop();
   turn.show(settings.mode !== 'chart' && (phase === 'ask' || phase === 'reveal') && q?.dir === 'k2r' && !q.item.word ? q.item.char : '');
   els.screen.classList.remove('is-hit');
-  els.stage.hidden = settings.mode === 'chart';
-  els.stage.classList.remove('is-writing');
-  if (settings.mode === 'chart') return;
+  if (settings.mode === 'chart') return; // you've turned to the wall; the table stays as it was
+  els.desk.classList.remove('is-writing');
 
   els.results.hidden = phase !== 'done';
   els.card.hidden = phase === 'done';
@@ -756,7 +757,7 @@ function renderStage() {
   const writing = q.answer === 'write' || q.answer === 'strokes';
   els.choices.hidden = typing || writing;
   els.pad.hidden = !writing;
-  els.stage.classList.toggle('is-writing', writing);
+  els.desk.classList.toggle('is-writing', writing);
   if (phase === 'ask') {
     if (q.answer === 'strokes') newLesson(item);
     else if (writing) newSheet();
@@ -859,6 +860,7 @@ document.addEventListener('click', (e) => {
       renderRows();
       if (key === 'script' && settings.mode === 'chart' && was !== 'hk' && val !== 'hk') morphChart(was);
       else renderChart(key === 'mode' || key === 'script');
+      if (key === 'mode') stage.go(place());
     }
     return;
   }
@@ -1014,10 +1016,34 @@ pickVoice();
 
 restart();
 renderAll();
+
+stage = createStage($('stage'), {
+  shop: 'kana',
+  from: { x: 5.55, z: 14.5, h: 1.58, yaw: 4, f: 900, shift: -98 / 1600 },
+  places: {
+    table: {
+      cam: { x: 5.2, z: 15.27, h: 0.62 + 0.95, yaw: 0, pitch: -90, f: (1600 * 0.95) / 0.9, shift: -0.005 / 0.9 }, d: 0.95,
+      geo: { w: 900, y0: -200, y1: 190, cy: 0, mid: -5 }, under: 6,
+      fit: (w, h) => Math.min(w / 296, h / 390),
+    },
+    wall: {
+      cam: { x: 6.2, z: 15.2, h: 1.6, yaw: 90, f: (1600 * 2.4) / 2.2, shift: (1.64 - 1.3) / 2.2 }, d: 2.4,
+      geo: { w: 2200, y0: 20, y1: 2120, cy: 1300, mid: 1640 }, plate: 'plate-2', under: innerWidth < 760 ? 0 : 60,
+      fit: (w) => (w < 760 ? 1.2 : 0),
+      tall: () => els.chart.offsetTop + els.chart.offsetHeight + 28,
+    },
+  },
+  start: place,
+  landed: (turned, name) => {
+    if (name !== place()) { stage.go(place()); return; } // another mode was picked on the way
+    setTimeout(() => stage.prepare(name === 'wall' ? 'table' : 'wall'), 2500);
+  },
+});
 document.fonts?.ready.then(() => turn.hint());
 
 // Console hook for checking things by hand.
 window.kanaLab = {
+  stage,
   settings, state, next, speech, isCorrect, KANA, ROWS, WORD_ITEMS, lesson, judge, turn,
   get stats() { return stats; },
   get pool() { return pool; },

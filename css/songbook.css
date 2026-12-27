@@ -3,11 +3,10 @@
    Loads after css/site.css and css/tools.css. body[data-artist] sets the
    colour (css/site.css): the artist picked, or whose album is open.
 
-   An album opens like the insert inside its sleeve: the sleeve and its
-   tracklist on the left, the song's sheet beside it. body.is-insert means
-   an album is open, body.has-song that a song is open too. Without a song
-   the tracklist takes the main column; with one it moves under the sleeve.
-   The sheet is dark like the site; the Light button prints it on white paper.
+   The albums stand in a case on the shop's wall, one opens on the table in front of it
+   (tools/street/stage_songbook.py, js/turn.js; millimetres times --s). body.is-insert means
+   an album is open, body.has-song that a song is open too: the page is then the song's sheet
+   and the tracklist a slip beside it. The pages are paper; Dark turns the lamp down over them.
    ─────────────────────────────────────────────────────────────────────── */
 
 body {
@@ -15,15 +14,10 @@ body {
   --row: 42px;
 }
 
-.room {
-  max-width: none;
-  margin: 0;
-  padding: 0 max(22px, calc(50vw - 640px)) 0;
-}
-
-.room .tnotes {
-  margin-inline: 0;
-}
+.stage__layer { --mm: calc(var(--s, 1) * 1px); height: auto; min-height: 100%; }
+.is-landed > .case:not(.is-off) { background: var(--plate) 0 0 / 100% auto no-repeat, url('../images/stage/songbook/plate-row.webp?v=1') 0 calc(1280 * var(--mm)) / 100% calc(250 * var(--mm)); }
+.is-landed > .table:not(.is-off) { background: var(--plate) 0 0 / 100% auto no-repeat, url('../images/stage/songbook/plate-wood-2.webp?v=1') 0 calc(1200 * var(--mm)) / 100% calc(600 * var(--mm)); }
+.is-landed > .stage__layer:not(.is-off)::before { height: 100%; background: linear-gradient(rgb(12 6 3 / 0.45), transparent calc(60 * var(--mm))); }
 
 [hidden] {
   display: none !important;
@@ -123,63 +117,56 @@ button {
   -webkit-user-select: none;
 }
 
-/* ── Overview: the head and the filters ────────────────────────────── */
+/* ── The top of the case: its name and the filters ─────────────────── */
 
-.book-head {
-  display: flow-root;
-  padding: clamp(32px, 6vh, 72px) 0 0;
-}
+.case > * { position: relative; }
 
+.book-head { height: calc(150 * var(--mm)); margin: 0 calc(46 * var(--mm)); }
+
+/* Gilt on the board. */
 .book-head__title {
+  position: absolute;
+  left: 0;
+  bottom: calc(8 * var(--mm));
   margin: 0;
-  font-size: clamp(40px, 5.4vw, 72px);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.04em;
-  text-wrap: balance;
+  color: #eac98d;
+  font-size: calc(43 * var(--mm));
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  text-shadow: 0 -1px 0 rgb(20 8 2 / 0.8), 0 1px 0 rgb(255 226 170 / 0.16);
 }
 
-.book-head__lead {
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: clamp(17px, 1.6vw, 21px);
-  line-height: 1.38;
-  letter-spacing: -0.015em;
-}
-
-/* A chord from the book, to strum. */
+/* A chord from the book on a card, to strum. */
 .book-head__chord {
-  float: right;
-  width: clamp(104px, 11vw, 148px);
-  min-height: calc(clamp(104px, 11vw, 148px) * 1.18 + 22px); /* its place, before js/songbook.js draws it */
-  margin: -8px 0 0 24px;
-  color: var(--accent);
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: calc(44 * var(--mm));
+  width: calc(118 * var(--mm));
+  margin: 0;
+  padding: calc(8 * var(--mm)) calc(8 * var(--mm)) calc(3 * var(--mm));
+  background: var(--page-paper) #efe8d8;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 0 calc(5 * var(--mm)) calc(8 * var(--mm)) calc(-2 * var(--mm)) rgb(0 0 0 / 0.7);
+  color: #2a1c13;
   text-align: center;
+  rotate: 1.4deg;
 }
 
-.book-head__chord .chord-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
+.book-head__chord .chord-svg { display: block; width: 100%; height: auto; }
+.book-head__chord figcaption { font-size: calc(13 * var(--mm)); font-weight: 700; line-height: 1.1; }
 
-.book-head__chord figcaption {
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.is-insert .book-head,
-.is-insert .filter-row,
-.is-insert .tbar .seg-ctl {
-  display: none;
-}
+.is-insert .tbar .seg-ctl { display: none; }
 
 .filter-row {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  margin: clamp(24px, 4vh, 40px) 0 clamp(24px, 4vh, 36px);
+  height: calc(110 * var(--mm));
+  margin: 0 calc(180 * var(--mm)) 0 calc(46 * var(--mm));
+  padding-bottom: calc(14 * var(--mm));
 }
 
 /* Keeps its hidden label inside the scrolling row, so the page doesn't widen on a phone. */
@@ -197,139 +184,131 @@ button {
 }
 
 .count-badge {
-  margin-left: auto;
-  color: var(--muted);
+  margin-left: 4px;
+  color: #dcc09a;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Overview: the album wall ──────────────────────────────────────── */
+/* ── The case: every album a book, face out ────────────────────────── */
 
 .cover-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 32px 20px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: calc(250 * var(--mm));
+  margin: calc(22 * var(--mm)) calc(36 * var(--mm)) 0;
+  perspective: calc(2400 * var(--mm));
+  perspective-origin: 50% 400px;
 }
 
-.cover-card {
-  display: block;
-  min-width: 0;
-  color: var(--ink);
-  text-decoration: none;
-  -webkit-touch-callout: none;
-}
+.cover-card { position: relative; display: block; color: #2a1c13; text-decoration: none; -webkit-touch-callout: none; }
 
+/* A songbook: the sleeve on its cover, and the edges of its pages. */
 .album-cover {
   position: relative;
   aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 8px;
   background: var(--paper) center / cover no-repeat;
-  transition: transform 0.3s var(--ease);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 0 12px 14px -4px rgb(0 0 0 / 0.75), 5px 6px 12px -2px rgb(0 0 0 / 0.5);
 }
 
-.album-cover img {
+.cover-card .album-cover {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  left: 50%;
+  bottom: calc(36 * var(--mm));
+  width: calc(180 * var(--mm));
+  margin-left: calc(-90 * var(--mm));
+  transform-origin: 50% 100%;
+  transition: transform 0.35s var(--ease);
 }
 
-/* A sleeve without art: a dark tile with its title. */
+.cover-card .album-cover::before, .is-carried::before {
+  content: '';
+  position: absolute;
+  inset: 2px -4px -1px auto;
+  width: 5px;
+  background: repeating-linear-gradient(90deg, #efe4cb 0 1px, #b9a98a 1px 2px);
+  border-radius: 0 1px 1px 0;
+}
+
+.album-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.album-cover::after { content: ''; position: absolute; inset: 0; background: url('../images/things/sleeve.webp?v=1') 50% 50% / cover; mix-blend-mode: hard-light; pointer-events: none; }
+.is-carried { box-shadow: 0 30px 40px -12px rgb(0 0 0 / 0.75); }
+
+/* One without a sleeve: its title on plain cloth. */
 .album-cover-fallback {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: flex-end;
   padding: 12%;
-  color: var(--ink);
-  font-size: clamp(15px, 1.3vw, 19px);
+  background: #3b2118;
+  color: #f0dfc2;
+  font-size: calc(17 * var(--mm, 1px));
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
-.album-cover-fallback::before {
-  content: '';
-  position: absolute;
-  top: 12%;
-  left: 12%;
-  width: 28px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--accent);
-}
+.album-cover.has-img .album-cover-fallback { display: none; }
 
-.album-cover.has-img .album-cover-fallback {
-  display: none;
-}
-
+/* Its card on the rail. */
 .cover-info {
-  display: block;
-  margin-top: 10px;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: calc(1.5 * var(--mm));
+  width: calc(196 * var(--mm));
+  height: calc(33 * var(--mm));
+  margin-left: calc(-98 * var(--mm));
+  padding: 0 calc(7 * var(--mm));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--page-paper) #efe8d8;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+  line-height: 1.2;
 }
 
-.cover-name {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-.cover-artist {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-}
-
-.cover-meta {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
+.cover-info > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cover-name { font-size: max(12px, calc(12 * var(--mm))); font-weight: 650; letter-spacing: -0.015em; }
+.cover-meta { color: #6a5646; font-size: max(11px, calc(10 * var(--mm))); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cover-artist { display: none; } /* it's on the cover */
 
 @media (hover: hover) and (pointer: fine) {
-  .cover-card:hover .album-cover {
-    transform: scale(1.03);
-  }
+  .cover-card:hover .album-cover { transform: translateY(calc(-5 * var(--mm))) rotateX(-9deg); }
 }
 
-/* The covers rise in a wave when the grid appears (or a filter changes it), and every row
-   further down does the same once it's scrolled to (js/wave-in.js). */
+.cover-card:active .album-cover { transform: rotateX(-13deg); transition-duration: 0.1s; }
+.cover-card:focus-visible { outline: none; }
+.cover-card:focus-visible .album-cover { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+/* Other albums: they're put back on the boards, one after another. */
 @media (prefers-reduced-motion: no-preference) {
-  .cover-card:not(.is-in) { opacity: 0; }
-
-  .cover-card.is-in {
-    animation: cover-rise 0.8s cubic-bezier(0.23, 1, 0.32, 1) backwards;
-    animation-delay: calc(var(--i, 0) * 40ms);
-  }
-
-  .cover-card.is-here { animation: none; }
+  .is-put .album-cover { animation: put 0.5s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+  .is-put .cover-card:nth-child(6n + 2) .album-cover { animation-delay: 0.04s; }
+  .is-put .cover-card:nth-child(6n + 3) .album-cover { animation-delay: 0.08s; }
+  .is-put .cover-card:nth-child(6n + 4) .album-cover { animation-delay: 0.12s; }
+  .is-put .cover-card:nth-child(6n + 5) .album-cover { animation-delay: 0.16s; }
+  .is-put .cover-card:nth-child(6n) .album-cover { animation-delay: 0.2s; }
 }
 
-@keyframes cover-rise {
-  from { opacity: 0; transform: translateY(48px) scale(0.92); }
+@keyframes put { from { transform: rotateX(-88deg); } }
+
+/* ── Paper: the lists over the case, and what's on the table ───────── */
+
+.stage { --page-paper: url('../images/things/bench-card.webp?v=1') 0 0 / 420px auto; }
+
+:is(#az-view, #search-view, .no-results),
+[data-theme='light'] :is(.sheet, .has-song .insert__album) {
+  --ink: #221812; --muted: #665548; --faint: #756454; --paper: #e2d8c2; --paper-2: #d8ccb3; --paper-3: #b7a88c; --rule: rgb(60 40 20 / 0.16); --line: rgb(60 40 20 / 0.24);
+  background: var(--page-paper) #efe8d8;
+  background-blend-mode: multiply;
+  color: var(--ink);
 }
 
-.cover-card:active .album-cover {
-  transform: scale(0.98);
-  transition-duration: 0.1s;
-}
-
-.cover-card:focus-visible {
-  outline: none;
-}
-
-.cover-card:focus-visible .album-cover {
-  outline: 2px solid var(--blue);
-  outline-offset: 4px;
-}
+#az-view, #search-view, .no-results { margin: calc(6 * var(--mm)) auto 0; width: min(100vw - 28px, calc(1330 * var(--mm))); padding: clamp(16px, 2.6vw, 34px) clamp(14px, 2.6vw, 36px) 30px; box-shadow: 0 2px 2px rgb(0 0 0 / 0.4), 0 24px 34px -8px rgb(0 0 0 / 0.8); }
+.no-results .no-results, :is(#az-view, #search-view) .no-results { margin: 0; width: auto; box-shadow: none; }
 
 /* ── Song lists: A–Z and search results ────────────────────────────── */
 
@@ -338,7 +317,8 @@ button {
   top: var(--bar-space);
   z-index: 5;
   flex-wrap: wrap;
-  margin: 0 0 24px;
+  width: min(100vw - 28px, calc(1330 * var(--mm)));
+  margin: calc(4 * var(--mm)) auto calc(8 * var(--mm));
   border: 0;
   border-radius: 14px;
   background: var(--paper);
@@ -442,7 +422,6 @@ button {
 }
 
 .no-results {
-  padding: 32px 0;
   color: var(--muted);
   font-size: 16px;
 }
@@ -454,8 +433,14 @@ button {
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 56px;
   align-items: start;
+  position: relative;
+  width: min(100vw - 44px, 1240px);
+  margin: 0 auto;
   padding-top: clamp(24px, 4vh, 40px);
 }
+
+/* Still on its way from the case. */
+.is-coming .album-cover--large, .is-coming .insert__inside { visibility: hidden; }
 
 /* No song yet: the album is a gatefold sleeve, lying open. The cover on the left, the title and
    the tracks printed on the inside. */
@@ -483,14 +468,15 @@ body:not(.has-song) .insert__sleeve .album-cover--large {
   z-index: 1;
   align-self: start;
   aspect-ratio: 1;
-  border-radius: 6px 0 0 6px;
+  border-radius: 1px 0 0 1px;
 }
 
 body:not(.has-song) .insert__inside {
   position: relative;
   aspect-ratio: 1;
   padding: clamp(20px, 2.6vw, 34px) clamp(16px, 2.4vw, 32px);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 1px 1px 0;
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.4), 0 26px 34px -10px rgb(0 0 0 / 0.8);
   background: color-mix(in srgb, var(--cover-tint, var(--paper-1)) 90%, #fff);
   transform-origin: 0 50%;
   backface-visibility: hidden; /* folded away, there's nothing to see of it */
@@ -584,32 +570,16 @@ body:not(.has-song) .insert__inside :is(.track-num, .track-title) {
 @keyframes fold-unlit { to { opacity: 0.85; } }
 @keyframes fold-shade { from { opacity: 0.85; } }
 
-/* The album page takes its cover's colour (--cover-tint, js/songbook.js), dark enough for the
-   grey text. An open song goes back to black, for reading. */
-body {
-  transition: background-color 0.6s var(--ease);
-}
-
-body.is-insert:not(.has-song) {
-  background-color: var(--cover-tint, var(--room));
-}
-
-body:not(.has-song) .album-back,
 body:not(.has-song) .insert .song-tag {
   background: rgb(255 255 255 / 0.12);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  body:not(.has-song) .album-back:hover {
-    background: rgb(255 255 255 / 0.2);
-  }
-
 }
 
 /* With a song: a slim column with the sleeve and tracks that stays in view. */
 .has-song .insert__album {
   position: sticky;
   top: 76px;
+  padding: 18px 14px 14px;
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.4), 0 20px 28px -8px rgb(0 0 0 / 0.75);
   max-height: calc(100dvh - 96px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -804,7 +774,7 @@ body:not(.has-song) .insert .song-tag {
 }
 
 .track.is-current .track-num {
-  color: var(--accent);
+  color: var(--c-ink, var(--accent));
 }
 
 .track.is-current .song-link,
@@ -824,7 +794,12 @@ body:not(.has-song) .insert .song-tag {
 .sheet {
   min-width: 0;
   color: var(--ink);
+  padding: 34px 40px 18px;
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.4), 0 26px 40px -10px rgb(0 0 0 / 0.8);
 }
+
+/* Dark: the same paper with the lamp turned down. */
+html:not([data-theme='light']) :is(.sheet, .has-song .insert__album) { background: var(--page-paper) #1f1712; background-blend-mode: multiply; }
 
 .sheet__head {
   display: flex;
@@ -921,10 +896,7 @@ a.fact--link {
   align-items: center;
   margin: 0 -12px;
   padding: 10px 12px;
-  border-radius: 16px;
-  background: rgb(28 28 30 / 0.86);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: #1f1712;
 }
 
 .ctl,
@@ -1086,8 +1058,6 @@ a.fact--link {
 .sheet__turn .turn:only-child {
   grid-column: 1 / -1;
 }
-
-
 
 /* In the head row: a compact key. */
 .sheet__nav .turn {
@@ -1278,11 +1248,7 @@ a.fact--link {
 /* ── Light sheet: black on white paper, for reading or printing ───── */
 
 [data-theme='light'] .sheet {
-  padding: 28px 32px 12px;
-  border-radius: 24px;
-  background: #f5f5f7;
-  color: #1d1d1f;
-  scrollbar-color: rgb(0 0 0 / 0.3) #f5f5f7;
+  scrollbar-color: rgb(60 40 20 / 0.4) transparent;
 }
 
 [data-theme='light'] .sheet__head,
@@ -1296,7 +1262,7 @@ a.fact--link {
 [data-theme='light'] .fact span,
 [data-theme='light'] .stepper__label,
 [data-theme='light'] .diagrams__note {
-  color: #6e6e73;
+  color: #665548;
 }
 
 [data-theme='light'] .chords-display .chord,
@@ -1407,14 +1373,12 @@ a.fact--link {
   color: var(--on-ink);
   font-size: 15px;
   font-weight: 700;
-  opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 8px);
-  transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+  transform: translate(-50%, 200%);
+  transition: transform 260ms var(--ease);
 }
 
 .toast.show {
-  opacity: 1;
   transform: translate(-50%, 0);
 }
 
@@ -1477,8 +1441,7 @@ a.fact--link {
   /* Filters slide sideways instead of wrapping into a wall of keys. */
   .filter-row {
     flex-wrap: nowrap;
-    margin-inline: -22px;
-    padding-inline: 22px;
+    padding-inline: 18px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1491,10 +1454,14 @@ a.fact--link {
     flex: none;
   }
 
-  .cover-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 16px;
-  }
+  .book-head, .filter-row, .cover-grid { width: 100vw; margin-inline: calc(50% - 50vw); }
+  .book-head { height: 74px; }
+  .book-head__title { left: 18px; right: 18px; bottom: 6px; font-size: 25px; white-space: normal; text-wrap: balance; }
+  .book-head__chord { display: none; }
+  .filter-row { height: 58px; padding-bottom: 0; }
+  .cover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: calc(304 * var(--mm) - 132px); padding: 0 10px; }
+  .insert { width: calc(100vw - 28px); }
+  .sheet { padding: 18px 16px 10px; }
 
   /* On a phone the sleeve folds open downwards. */
   body:not(.has-song) .insert__sleeve {
@@ -1505,12 +1472,12 @@ a.fact--link {
     position: relative;
     top: 0;
     aspect-ratio: 1;
-    border-radius: 6px 6px 0 0;
+    border-radius: 1px 1px 0 0;
   }
 
   body:not(.has-song) .insert__inside {
     aspect-ratio: auto;
-    border-radius: 0 0 6px 6px;
+    border-radius: 0 0 1px 1px;
     transform-origin: 50% 0;
   }
 
@@ -1531,9 +1498,8 @@ a.fact--link {
 
   .sheet__controls {
     flex-wrap: nowrap;
-    margin-inline: -22px;
-    padding: 8px 22px;
-    border-radius: 0;
+    margin-inline: -16px;
+    padding: 8px 16px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1591,12 +1557,6 @@ a.fact--link {
     font-size: 15px;
   }
 
-  [data-theme='light'] .sheet {
-    margin-inline: -22px;
-    padding: 20px 22px 8px;
-    border-radius: 0;
-  }
-
   .diagram .chord-svg {
     width: 76px;
   }
@@ -1621,12 +1581,13 @@ a.fact--link {
     background: #fff;
   }
 
+  .stage { height: auto !important; margin: 0; overflow: visible; }
+  .stage__layer.table { position: static; width: auto; margin: 0; visibility: visible !important; background: none !important; }
+
   .site-bar,
   .tbar,
-  .book-head,
-  .filter-row,
+  .case,
   .tnotes,
-  #main-browse-area,
   .insert__album,
   .sheet__nav,
   .sheet__turn,
@@ -1638,18 +1599,16 @@ a.fact--link {
     display: none !important;
   }
 
-  .room {
-    width: 100%;
+  .insert {
+    display: block;
+    width: auto;
     padding: 0;
   }
 
-  .insert {
-    display: block;
-  }
-
   .sheet,
-  [data-theme='light'] .sheet {
-    border: 0;
+  html[data-theme] .sheet {
+    padding: 0;
+    box-shadow: none;
     background: #fff;
     color: #000;
   }
@@ -1670,14 +1629,15 @@ a.fact--link {
 }
 
 [data-theme='light'] .sheet__controls {
-  background: rgb(229 229 234 / 0.9);
+  background: #ece4d2;
+  box-shadow: 0 1px 0 rgb(60 40 20 / 0.2);
 }
 
 [data-theme='light'] .sheet__turn .turn,
 [data-theme='light'] .fact,
 [data-theme='light'] .sheet__nav .turn,
 [data-theme='light'] .sheet__back {
-  background: #e5e5ea;
+  background: rgb(80 55 30 / 0.12);
 }
 
 /* A song's chord diagrams pop in one after another (and again when it's transposed). */
@@ -1691,8 +1651,6 @@ a.fact--link {
 @keyframes diagram-in {
   from { opacity: 0; transform: translateY(14px) scale(0.8); }
 }
-
-::view-transition-group(sleeve) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
 
 /* Chord names can roll (js/songbook.js changeTranspose): transforms need a box. */
 .chords-display .chord { display: inline-block; }
@@ -1711,24 +1669,9 @@ a.fact--link {
 }
 .seg-ctl.is-ready .seg-thumb { transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), width 0.35s cubic-bezier(0.23, 1, 0.32, 1); }
 
-::view-transition-group(song-title) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
-
 @media (prefers-reduced-motion: reduce) {
   .seg-ctl.is-ready .seg-thumb { transition: none; }
 }
 
 /* Links on the white sheet: the accent, dark enough to read there. */
 [data-theme='light'] .sheet { --blue: color-mix(in oklab, var(--accent) 50%, #000); }
-
-/* ── Real sleeves on a shelf ───────────────────────────────────────────
-   One rendered sleeve (tools/street/onbench.py) lies over every cover as light: the ring the record
-   wears into it, scuffed edges, the lamp on the laminate. */
-.album-cover { border-radius: 2px; box-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 0 12px 14px -4px rgb(0 0 0 / 0.75), 5px 6px 12px -2px rgb(0 0 0 / 0.5); }
-.album-cover::after { content: ''; position: absolute; inset: 0; background: url('../images/things/sleeve.webp?v=1') 50% 50% / cover; mix-blend-mode: hard-light; pointer-events: none; }
-.album-cover-fallback::before { border-radius: 0; }
-.cover-grid { gap: 38px 0; }
-.cover-card { padding: 0 10px; }
-.cover-info { position: relative; margin-top: 0; padding-top: 30px; }
-.cover-info::before { content: ''; position: absolute; inset: -4px -10.5px auto; height: 26px; background: url('../images/things/ledge.webp?v=1') calc(var(--i, 0) * 11.111%) 0 / 1000% 100%; /* one plank: every card shows the next stretch of it */ filter: drop-shadow(0 9px 8px rgb(0 0 0 / 0.6)); }
-.cover-card:nth-child(3n + 2) .cover-info::before { background-position-x: 20%; }
-.cover-card:nth-child(3n) .cover-info::before { background-position-x: 80%; }

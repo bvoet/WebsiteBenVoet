@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
 P = Path('out/props'); T = Path(sys.argv[1]) / 'images/things'; T.mkdir(exist_ok=True); W = sys.argv[2].split(',') if len(sys.argv) > 2 else None
-SIZE = {'neck': 2496, 'neck-v': 560, 'fret': 30, 'fret-v': 744, 'nut': 45, 'nut-v': 744, 'dot': 64, 'knob': 246, 'knob-hot': 369, 'knob-amp': 246, 'fader': 120, 'key-w': 120, 'key-b': 90, 'screw': 48, 'panel-lab': 1200, 'sleeve': 600, 'hub': 160, 'peg': 640, 'plate-lab': 800, 'plate-amp': 800, 'pedal': 640, 'pedal-on': 640, 'bill-a': 1000, 'bill-b': 1000, 'bill-c': 1000, 'setlist': 1020, 'gaffer-1': 320, 'gaffer-2': 320, 'tape-1': 300, 'tape-2': 300}
+SIZE = {'neck': 2496, 'neck-v': 560, 'fret': 30, 'fret-v': 744, 'nut': 45, 'nut-v': 744, 'dot': 64, 'knob': 246, 'knob-hot': 369, 'knob-amp': 246, 'fader': 120, 'key-w': 120, 'key-b': 90, 'screw': 48, 'panel-lab': 1200, 'sleeve': 600, 'hub': 160, 'peg': 640, 'pick': 320, 'plate-lab': 800, 'plate-amp': 800, 'pedal': 640, 'stomp': 640, 'pedal-on': 640, 'bill-a': 1000, 'bill-b': 1000, 'bill-c': 1000, 'setlist': 1020, 'gaffer-1': 320, 'gaffer-2': 320, 'tape-1': 300, 'tape-2': 300}
 BLANK = ('bill', 'setlist')   # paper the page prints on: nearly white where the lamp is, so the inks keep their colour
 for f in sorted(P.glob('*.png')):
     n = f.stem

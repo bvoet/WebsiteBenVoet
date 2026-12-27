@@ -1,8 +1,6 @@
-// The room behind a tool joins in (css/site.css has it as a picture, from tools/street/). Synth
-// Lab's modular wall shows the sound: every lamp on it is a band of the spectrum, low notes left.
-// In Fretboard a lamp falls on a guitar for every note, further along the wall for a higher one,
-// and the guitar trembles on its hook. In Tuner the clocks tick; tune a string and they all
-// swing to the right time. Each stops by itself when there is nothing to show.
+// The room behind the Tuner joins in (css/site.css has it as a picture, from tools/street/): the
+// clocks tick; tune a string and they all swing to the right time. It stops by itself when there
+// is nothing to show.
 
 const W = 1600; // the picture
 const H = 700;
@@ -28,124 +26,6 @@ const picture = async (name) => {
   await im.decode();
   return im;
 };
-
-// ── Synth Lab: [x, y, 1 red, 2 yellow, 3 green] ──
-const LEDS = [[250,250,2],[303,272,2],[303,396,2],[320,126,3],[340,104,1],[340,228,1],[356,148,2],[357,104,2],[357,250,2],[373,250,3],[393,104,1],[394,250,1],[427,104,3],[480,149,3],[480,272,3],[500,373,1],[501,228,1],[517,395,2],[534,149,3],[554,351,1],[608,351,1],[624,148,2],[624,250,2],[625,395,2],[640,351,3],[641,396,3],[661,149,1],[661,373,1],[694,126,3],[694,228,3],[695,374,3],[715,104,1],[731,126,2],[768,250,1],[785,228,2],[801,228,3],[801,250,3],[822,228,1],[822,373,1],[838,250,2],[855,127,3],[892,126,2],[892,250,2],[974,149,1],[1007,104,3],[1027,126,1],[1028,228,1],[1028,272,1],[1060,104,3],[1060,126,3],[1061,272,3],[1097,395,2],[1114,395,3],[1188,126,1],[1242,126,1],[1242,396,1],[1274,395,3],[1294,373,1],[1295,104,1],[1295,149,1],[1328,250,3],[1328,373,3],[1348,126,1],[1349,104,1],[1349,373,1],[1349,396,1],[1365,126,2],[1366,351,2],[1382,149,3],[1382,272,3],[1382,373,3],[1462,301,2],[1476,302,3],[1477,419,3],[1510,129,2],[1510,252,2],[1510,278,2],[1510,402,2],[1526,253,3],[1526,406,3],[1547,124,1],[1547,281,1],[1563,253,2]];
-
-export function labRoom(engine) {
-  if (reduce) return;
-  const { g, seen } = layer();
-  const glow = [null, [255, 74, 40], [255, 206, 70], [70, 255, 160]].map((c) => {
-    if (!c) return null;
-    const s = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
-    const q = s.getContext('2d');
-    const f = q.createRadialGradient(48, 48, 0, 48, 48, 48);
-    const [r, v, b] = c;
-    for (const [at, col] of [[0, 'rgb(255 255 255)'], [0.07, `rgb(${(r + 255) / 2} ${(v + 255) / 2} ${(b + 255) / 2})`], [0.12, `rgb(${r} ${v} ${b} / 0.75)`], [0.3, `rgb(${r} ${v} ${b} / 0.2)`], [1, `rgb(${r} ${v} ${b} / 0)`]]) f.addColorStop(at, col);
-    q.fillStyle = f;
-    q.fillRect(0, 0, 96, 96);
-    return s;
-  });
-  const lamps = LEDS.map(([x, y, k], i) => ({ x, y, k, v: 0, need: 0.16 + 0.5 * ((i * 0.618) % 1) }));
-  let bins = null;
-  let drawn = false;
-  const tick = () => {
-    const a = engine.analyser;
-    let loud = 0;
-    if (a && engine.running && !document.hidden) {
-      bins ||= new Uint8Array(a.frequencyBinCount);
-      a.getByteFrequencyData(bins);
-      const hz = engine.ctx.sampleRate / a.fftSize;
-      const [x0, x1] = seen();
-      for (const l of lamps) {
-        const f = 55 * 90 ** ((l.x - x0) / (x1 - x0)); // 55 Hz to 5 kHz over what you see of it
-        const n = Math.max(1, Math.round(f / hz));
-        const wide = Math.max(1, Math.round(n * 0.05));
-        let m = 0;
-        for (let i = Math.max(1, n - wide); i <= n + wide && i < bins.length; i++) m = Math.max(m, bins[i]);
-        const v = Math.min(1, Math.max(0, (m / 255 - l.need) * 3.2));
-        l.v = v > l.v ? l.v + (v - l.v) * 0.6 : l.v * 0.9;
-        loud = Math.max(loud, l.v);
-      }
-    } else for (const l of lamps) { l.v *= 0.9; loud = Math.max(loud, l.v); }
-    if (loud > 0.01 || drawn) {
-      g.clearRect(0, 0, W, H);
-      g.globalCompositeOperation = 'lighter';
-      for (const l of lamps) {
-        if (l.v < 0.01) continue;
-        g.globalAlpha = l.v;
-        const s = 56 + 34 * l.v;
-        g.drawImage(glow[l.k], l.x - s / 2, l.y - s / 2, s, s);
-      }
-      g.globalAlpha = 1;
-      drawn = loud > 0.01;
-    }
-    if (drawn) requestAnimationFrame(tick);
-    else setTimeout(tick, 90); // quiet: only listen now and then
-  };
-  tick();
-}
-
-// ── Fretboard: the guitars on the wall, [middle, top, bottom, half their width, how much its lamp adds] ──
-const GUITARS = [[265, 0, 470, 86], [492, 0, 384, 74, 0.1], [627, 0, 362, 82], [767, 0, 388, 80], [910, 0, 366, 80], [1045, 0, 384, 82], [1185, 0, 362, 80], [1325, 0, 404, 86], [1465, 0, 388, 86]];
-
-export function guitarRoom() {
-  let room = null;
-  let lit = null;
-  const ready = picture('in-fretboard.webp?v=20261226s').then((im) => {
-    lit = GUITARS.map(([x, top, bottom, half, gain = 0.7]) => { // a guitar under its lamp, cut out softly
-      const [x0, w, h] = [x - half * 1.5, half * 3, bottom - top + 70];
-      const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
-      const q = c.getContext('2d');
-      q.drawImage(im, x0, top, w, h, 0, 0, w, h);
-      q.globalCompositeOperation = 'lighter';
-      q.globalAlpha = gain;
-      q.drawImage(im, x0, top, w, h, 0, 0, w, h);
-      q.globalAlpha = 1;
-      q.globalCompositeOperation = 'destination-in';
-      q.translate(w / 2, bottom - 110);
-      q.scale(1, 1.55);
-      const f = q.createRadialGradient(0, 0, half * 0.55, 0, 0, half * 1.45);
-      f.addColorStop(0, '#000');
-      f.addColorStop(0.45, 'rgb(0 0 0 / 0.72)');
-      f.addColorStop(1, 'transparent');
-      q.fillStyle = f;
-      q.fillRect(-w, -h, w * 2, h * 2);
-      return { c, x, x0, top, w, h, half, t: -1e9, vel: 0 };
-    });
-    room = layer();
-  }).catch(() => {});
-  let raf = 0;
-  const draw = (now) => {
-    const { g } = room;
-    g.clearRect(0, 0, W, H);
-    let busy = false;
-    for (const s of lit) {
-      const a = (now - s.t) / 1000;
-      const v = Math.min(1, a / 0.03) * Math.exp(-a * 1.7) * s.vel;
-      if (v < 0.01 || a < 0) continue;
-      busy = true;
-      g.save();
-      g.globalAlpha = v * 0.85;
-      g.translate(s.x, -70); // its hook
-      if (!reduce) g.rotate(0.011 * Math.exp(-a * 2.6) * Math.sin(a * 44) * s.vel);
-      g.drawImage(s.c, s.x0 - s.x, s.top + 70);
-      g.restore();
-    }
-    raf = busy ? requestAnimationFrame(draw) : 0;
-  };
-  /** A note sounds: its guitar lights up. */
-  return (midi, vel = 1) => ready.then(() => {
-    if (!room) return;
-    const [x0, x1] = room.seen();
-    const there = lit.filter((s) => s.x - s.half * 0.6 > x0 && s.x + s.half * 0.6 < x1);
-    const s = there[Math.min(there.length - 1, Math.max(0, Math.floor(((midi - 40) / 40) * there.length)))];
-    if (!s) return;
-    s.t = performance.now();
-    s.vel = Math.min(1, vel);
-    if (!raf) raf = requestAnimationFrame(draw);
-  });
-}
 
 // ── Tuner: where each clock hangs, and the time it was photographed at: middle, one step right and
 // one up on its face, a dark face or not, then its three hands in turns (tools/street/clocks.py) ──

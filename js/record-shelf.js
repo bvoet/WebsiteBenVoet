@@ -6,7 +6,7 @@
 // js/collection.js says what stands where and what is told about it.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
-import { clamp, createTurn, mix } from './turn.js?v=20261228b';
+import { clamp, createTurn, mix } from './turn.js?v=20261228e';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const base = new URL('../images/shelf/', import.meta.url);
@@ -505,10 +505,10 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
       document.fonts.load('700 20px Archivo').catch(() => {}), document.fonts.load('700 20px "Source Serif 4"').catch(() => {}),
     ]);
     turn = createTurn(root, {
-      cam: { from: { x: -2.375, z: 14.4, h: 1.6, yaw: 0, f: 900, shift: (700 * 0.52 - 448) / 1600 }, to: { x: -1.36, z: 14.692, h: 1.435, yaw: 90, f: 3200 / 2.2, shift: 0.01 / 2.2 }, d: 2 },
-      geo: { w: geo.w, y0: geo.y0, y1: geo.y1, cy: 315 },
-      layer: stage, film: (name) => new URL(`${name}.mp4${V}`, base).href,
-      scale: () => s, bar: barHeight, rise, landed, leaving,
+      from: { x: -2.375, z: 14.4, h: 1.6, yaw: 0, f: 900, shift: (700 * 0.52 - 448) / 1600 },
+      places: { shelf: { cam: { x: -1.36, z: 14.692, h: 1.435, yaw: 90, f: 3200 / 2.2, shift: 0.01 / 2.2 }, d: 2, geo: { w: geo.w, y0: geo.y0, y1: geo.y1, cy: 315 }, layer: stage, scale: () => s, rise } },
+      film: (name) => new URL(`${name}.mp4${V}`, base).href,
+      bar: barHeight, landed, leaving,
       straight: () => location.hash.length > 1,
       still: () => Object.assign(new Image(), { src: new URL(`plate.webp${V}`, base).href }).decode(),
     });

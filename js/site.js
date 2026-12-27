@@ -57,7 +57,7 @@
 
   // The room behind the tool, and the way to the shop next door.
   if (here >= 0) {
-    const life = () => import(new URL('js/shop-life.js?v=20261227b', base).href).catch(() => {});
+    const life = () => import(new URL('js/shop-life.js?v=20261228a', base).href).catch(() => {});
     addEventListener('load', () => { if (document.prerendering) document.addEventListener('prerenderingchange', life, { once: true }); else life(); });
   }
 

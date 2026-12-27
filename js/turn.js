@@ -19,38 +19,48 @@ const axes = (k) => {
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /**
- * root: the top of the page; layer: what lies on the stage, in millimetres times scale().
- * cam: { from, to, d }: the two ends (metres, degrees, f in the film's pixels) and how far off the stage's plane is.
- * geo: { w, y0, y1, cy }: the stage in millimetres, cy the height on it the camera looks from; mid where the
- * film's middle is, when that isn't the stage's. cam.look: a second place to look from (look.mp4 goes there).
+ * root: the top of the page. from: the camera you come in with (metres, degrees, f in the film's pixels).
+ * places: where the camera can go, the first one first. Each has cam, and mostly a layer: what the page draws there
+ * itself, in millimetres times scale(), on a plane d off, geo { w, y0, y1, cy } of it (cy the height the camera looks
+ * from, mid where the film's middle is when that isn't the stage's), tall() when it is longer than that. A place
+ * without a layer fills the window and looks at the others' (the Fretboard's ride).
+ * Films: turn and back for the first place, turn-<b>, back-<b> for another, <b> and <b>-back between the two.
  */
-export function createTurn(root, { cam, geo, layer, film, scale, bar, rise, straight, still, move = () => {}, landed = () => {}, leaving = () => {} }) {
+export function createTurn(root, { from, places, film, bar, start = () => Object.keys(places)[0], straight, still, move = () => {}, landed = () => {}, leaving = () => {} }) {
+  const names = Object.keys(places);
+  const main = names[0];
+  const layered = names.filter((n) => places[n].layer);
+  const nameOf = (a, b) => (a === 'room' ? (b === main ? 'turn' : `turn-${b}`) : b === 'room' ? (a === main ? 'back' : `back-${a}`) : b === main ? `${a}-back` : b);
   const small = () => (root.clientWidth * devicePixelRatio < 1300 ? '-s' : '');
+  const still_ = () => REDUCE || navigator.connection?.saveData;
+  const clips = {};
   const clip = (name) => {
-    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: film(name + small()) });
+    const src = film(name + small());
+    if (clips[src]) return clips[src];
+    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src });
     v.ready = new Promise((ok) => { v.addEventListener('canplaythrough', () => ok(true), { once: true }); v.addEventListener('error', () => ok(false), { once: true }); });
     v.load();
     // What you see is a canvas: the frame and what the page draws over it change in one go.
     v.sheet = Object.assign(document.createElement('canvas'), { className: 'turn__film', width: small() ? 1120 : W, height: small() ? 490 : H });
     v.ink = v.sheet.getContext('2d', { alpha: false });
-    return v;
+    return (clips[src] = v);
   };
-  let state = 'room'; // room, turning, there, back, gone
-  let back = null;
-  let seen = null; // looking from the second place: its film
-  const tall = () => (geo.y1 - geo.y0) * scale();
+  let state = 'room'; // room, moving, there, back, gone
+  let here = null; // which place, once there
+  const tall = (p) => p.tall?.() ?? (p.geo.y1 - p.geo.y0) * p.scale();
   const roomTall = () => Math.max(innerWidth * 0.4375, 420); // --shop-h in site.css
 
-  // The two ends of a film: its camera, how big it lies in the window, how high, how tall the page's top is there.
-  const ends = {
-    room: (from) => ({ q: cam.from, k: from / H, y: 0, tall: from, up: bar() }),
-    stage: () => ({ q: cam.to, k: (geo.w * scale()) / W, y: (geo.y1 - (geo.mid ?? (geo.y0 + geo.y1) / 2) - ((H / W) * geo.w) / 2) * scale(), tall: tall(), up: rise() }),
-    look: () => { const h = innerHeight; const k = Math.max(root.clientWidth / W, h / H); return { q: cam.look, k, y: (h - H * k) / 2, tall: h, up: bar() }; },
+  // An end of a film: its camera, how big it lies in the window, how high, how tall the page's top is there.
+  const room = (h) => ({ q: from, k: h / H, y: 0, tall: h, up: bar() });
+  const end_ = (n) => {
+    const p = places[n];
+    if (!p.layer) { const h = innerHeight; const k = Math.max(root.clientWidth / W, h / H); return { q: p.cam, k, y: (h - H * k) / 2, tall: h, up: bar() }; }
+    const { geo } = p;
+    return { q: p.cam, k: (geo.w * p.scale()) / W, y: (geo.y1 - (geo.mid ?? (geo.y0 + geo.y1) / 2) - ((H / W) * geo.w) / 2) * p.scale(), tall: tall(p), up: p.rise() };
   };
 
   /** Everything as the camera sees it at t, on its way from A to B. */
   function pose(t, A, B, reel) {
-    const s = scale();
     const width = root.clientWidth;
     const k = mix(A.k, B.k, t);
     const x0 = width / 2 - (W / 2) * k;
@@ -61,36 +71,48 @@ export function createTurn(root, { cam, geo, layer, film, scale, bar, rise, stra
     const q = {};
     for (const n of ['x', 'z', 'h', 'yaw', 'pitch', 'f', 'shift']) q[n] = mix(A.q[n] || 0, B.q[n] || 0, t);
     const a = axes(q);
-    const b = axes(cam.to);
-    const mm = 0.001;
-    const o = ['x', 'z', 'h'].map((n, i) => cam.to[n] - q[n] + b.f[i] * cam.d - b.r[i] * (geo.w / 2) * mm + b.u[i] * (geo.y1 - geo.cy) * mm);
-    const du = b.r.map((v) => (v * mm) / s);
-    const dv = b.u.map((v) => (-v * mm) / s);
-    const col = (v) => { const [x, y, z] = [dot(a.r, v), dot(a.u, v), dot(a.f, v)]; return [(W / 2) * z + q.f * x, (H / 2 + q.shift * W) * z - q.f * y, z]; };
-    const place = ([x, y, z]) => [x * k + x0 * z - layer.offsetLeft * z, y * k + y0 * z - layer.offsetTop * z, z];
-    const [c, r, l] = [du, dv, o].map((v) => place(col(v)));
-    const w = geo.w * s;
-    const near = Math.max(l[2], l[2] + c[2] * w, l[2] + r[2] * tall(), l[2] + c[2] * w + r[2] * tall());
-    layer.style.visibility = near > 0.1 ? 'visible' : 'hidden';
-    const g = l[2] || 1e-6;
-    const m = [c[0], c[1], 0, c[2], r[0], r[1], 0, r[2], 0, 0, g, 0, l[0], l[1], 0, l[2]].map((v) => v / Math.abs(g));
-    layer.style.transform = `matrix3d(${m.map((v) => v.toFixed(9)).join()})`;
+    for (const n of layered) {
+      const { cam, d, geo, layer, scale } = places[n];
+      const s = scale();
+      const b = axes(cam);
+      const mm = 0.001;
+      const o = ['x', 'z', 'h'].map((c, i) => cam[c] - q[c] + b.f[i] * d - b.r[i] * (geo.w / 2) * mm + b.u[i] * (geo.y1 - geo.cy) * mm);
+      const du = b.r.map((v) => (v * mm) / s);
+      const dv = b.u.map((v) => (-v * mm) / s);
+      const col = (v) => { const [x, y, z] = [dot(a.r, v), dot(a.u, v), dot(a.f, v)]; return [(W / 2) * z + q.f * x, (H / 2 + q.shift * W) * z - q.f * y, z]; };
+      const place = ([x, y, z]) => [x * k + x0 * z - layer.offsetLeft * z, y * k + y0 * z - layer.offsetTop * z, z];
+      const [c, r, l] = [du, dv, o].map((v) => place(col(v)));
+      const w = geo.w * s;
+      const h = (geo.y1 - geo.y0) * s;
+      const corners = [l[2], l[2] + c[2] * w, l[2] + r[2] * h, l[2] + c[2] * w + r[2] * h];
+      layer.style.visibility = Math.max(...corners) > 0.1 ? 'visible' : 'hidden';
+      const g = Math.abs(l[2]) > 1e-3 ? l[2] : 1e-3;
+      layer.style.transform = `matrix3d(${[c[0], c[1], 0, c[2], r[0], r[1], 0, r[2], 0, 0, g, 0, l[0], l[1], 0, l[2]].map((v) => (v / Math.abs(g)).toFixed(9)).join()})`;
+    }
   }
-  const free = () => { layer.style.transform = layer.style.visibility = root.style.height = ''; };
+  const free = () => { for (const n of layered) { const { style } = places[n].layer; style.transform = style.visibility = ''; } root.style.height = ''; };
 
   /** Plays one and moves everything with it. Any press, key or scroll goes straight to its end. */
-  function play(reel, A, B, { began = () => {}, moved = () => {} } = {}) {
+  function play(reel, A, B, { rate = 1, began = () => {}, moved = () => {} } = {}) {
+    reel.currentTime = 0;
+    reel.playbackRate = rate;
     return new Promise((ok) => {
       let done = false;
       let shown = false;
       let last = 0;
       const how = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
-      const end = () => { if (done) return; done = true; for (const t of how) removeEventListener(t, end); if (!shown) began(); at(1); ok(); };
+      const show = () => { // under the still first: a new canvas takes a frame or two to come up
+        const old = [...root.querySelectorAll('.turn__film')].filter((c) => c !== reel.sheet);
+        root.prepend(reel.sheet);
+        const on = () => { began(); for (const c of old) c.remove(); };
+        if (done) on(); else setTimeout(on, 90);
+      };
+      const end = () => { if (done) return; done = true; for (const t of how) removeEventListener(t, end); if (!shown) show(); at(1); ok(); };
       const at = (t) => { pose(t, A, B, reel); moved(t); };
       const step = () => {
         if (done) return;
         reel.ink.drawImage(reel, 0, 0, reel.sheet.width, reel.sheet.height);
-        if (!shown) { shown = true; root.prepend(reel.sheet); began(); }
+        if (!shown) { shown = true; show(); }
         const u = clamp(last / (reel.duration - 1 / 30), 0, 1);
         at(pace(u));
         if (reel.ended) end();
@@ -105,33 +127,43 @@ export function createTurn(root, { cam, geo, layer, film, scale, bar, rise, stra
       setTimeout(end, 4000);
     });
   }
+  const set = (landed_) => {
+    const p = places[here];
+    root.classList.toggle('is-landed', landed_ && !!p?.layer);
+    root.classList.toggle('is-looking', landed_ && !p?.layer);
+  };
 
-  function there(turned) {
-    if (state === 'there') return;
+  function there(name, turned) {
+    if (state === 'there' && here === name) return;
     state = 'there';
-    free();
-    root.classList.add('is-landed');
-    root.classList.remove('is-filming', 'is-room');
+    here = name;
+    root.dataset.place = name;
+    const p = places[name];
+    if (p.layer) { free(); for (const n of layered) places[n].layer.classList.toggle('is-off', n !== name); }
+    set(true);
+    root.classList.remove('is-filming', 'is-room', 'is-still');
     document.body.classList.add('is-at-stage');
-    landed(turned);
-    root.style.setProperty('--up', `${rise()}px`);
+    landed(turned, name);
+    if (!p.layer) return;
+    root.style.setProperty('--up', `${p.rise()}px`);
     const old = [...root.querySelectorAll('.turn__film')];
     // The still has to be there before the film goes.
-    Promise.race([still().catch(() => {}), sleep(3000)]).then(() => requestAnimationFrame(() => { root.classList.add('is-still'); for (const v of old) v.remove(); }));
-    if (!REDUCE && !navigator.connection?.saveData) setTimeout(() => { back ||= clip('back'); }, 1500);
+    Promise.race([still(name).catch(() => {}), sleep(3000)]).then(() => requestAnimationFrame(() => { if (here !== name || state !== 'there') return; root.classList.add('is-still'); for (const v of old) v.remove(); }));
+    if (!still_()) setTimeout(() => { if (here === name) clip(nameOf(name, 'room')); }, 1500);
   }
 
   async function arrive() {
     if (document.prerendering) await new Promise((ok) => document.addEventListener('prerenderingchange', ok, { once: true }));
-    if (REDUCE || navigator.connection?.saveData || straight() || scrollY > 40) { there(false); return; }
-    const reel = clip('turn');
+    const to = start();
+    if (still_() || straight() || scrollY > 40) { there(to, false); return; }
+    const reel = clip(nameOf('room', to));
     await sleep(700); // you've just come in
-    if (!(await Promise.race([reel.ready, sleep(2500)])) || state !== 'room' || scrollY > 40) { there(false); return; }
-    state = 'turning';
+    if (state !== 'room') return;
+    if (!(await Promise.race([reel.ready, sleep(2500)])) || state !== 'room' || scrollY > 40) { if (state === 'room') there(start(), false); return; }
+    state = 'moving';
     dispatchEvent(new Event('resize')); // built ahead, the page didn't know its window yet
-    const from = root.clientHeight;
-    await play(reel, ends.room(from), ends.stage(), { began: () => { root.classList.add('is-filming'); document.body.classList.add('is-at-stage'); }, moved: (t) => { root.style.setProperty('--seen', 1 - t); move(t); } });
-    there(true);
+    await play(reel, room(root.clientHeight), end_(to), { began: () => { root.classList.add('is-filming'); document.body.classList.add('is-at-stage'); }, moved: (t) => { root.style.setProperty('--seen', 1 - t); move(t, to); } });
+    there(to, true);
   }
 
   const top = () => new Promise((ok) => {
@@ -141,120 +173,157 @@ export function createTurn(root, { cam, geo, layer, film, scale, bar, rise, stra
     const f = (now) => { const u = clamp((now - t0) / 380, 0, 1); scrollTo({ top: y * (1 - pace(u)), behavior: 'instant' }); if (u < 1) requestAnimationFrame(f); else ok(); };
     requestAnimationFrame(f);
   });
+  const under = () => [...document.querySelectorAll('main > *, main ~ :not(script)')].filter((n) => !n.contains(root) && !root.contains(n));
+
   /** Turns back to the room, with what's under the stage sliding off. */
   async function leave() {
     if (state !== 'there') return;
     state = 'back';
-    back ||= clip('back');
+    const back = clip(nameOf(here, 'room'));
     await Promise.all([top(), leaving(), Promise.race([back.ready, sleep(900)])]);
-    const under = [...document.querySelectorAll('main > *, main ~ :not(script)')].filter((n) => !n.contains(root) && !root.contains(n));
-    for (const n of under) n.animate([{ transform: 'none' }, { transform: 'translateY(100vh)' }], { duration: 420, easing: 'cubic-bezier(0.55, 0, 0.8, 0.4)', fill: 'forwards' });
+    for (const n of under()) n.animate([{ transform: 'none' }, { transform: 'translateY(100vh)' }], { duration: 420, easing: 'cubic-bezier(0.55, 0, 0.8, 0.4)', fill: 'forwards' });
     if (back.readyState < 3) { state = 'there'; return; } // the page slides off as it is
-    back.currentTime = 0;
-    back.playbackRate = 1.5;
-    await play(back, ends.stage(), ends.room(roomTall()), {
-      began: () => { root.classList.add('is-filming'); root.classList.remove('is-landed', 'is-still'); },
-      moved: (t) => { root.style.setProperty('--seen', t); move(1 - t); },
+    const was = here;
+    await play(back, end_(was), room(roomTall()), {
+      rate: 1.5,
+      began: () => { set(false); root.classList.add('is-filming'); root.classList.remove('is-still'); },
+      moved: (t) => { root.style.setProperty('--seen', t); move(1 - t, was); },
     });
     state = 'gone';
     root.classList.add('is-room');
     document.body.classList.add('is-in-room');
   }
 
-  /** To the second place and back. Resolves true once it's there; false when there's no film to go by. */
-  let looks = null;
+  /** Has the film to another place ready. */
+  const prepare = (n) => { if (n === 'room') { if (!still_() && here) clip(nameOf(here, n)); return; } if (!still_() && here && n !== here) { clip(nameOf(here, n)); if (!places[n].layer) clip(nameOf(n, here)); } };
+  /** To another place. Resolves true once it's there; false when it stays (a place without a layer needs its film). */
   let line = Promise.resolve();
-  const prepare = () => { looks ||= { go: clip('look'), back: clip('look-back') }; };
-  const look = (on) => (line = line.then(() => go(on))); // never two at once
-  async function go(on) {
-    if (REDUCE || navigator.connection?.saveData) return false;
-    if (on) {
-      if (state !== 'there') return false;
-      prepare();
-      if (!(await Promise.race([looks.go.ready, sleep(1200)])) || state !== 'there') return false;
-      state = 'looking';
-      await top();
-      seen = looks.go;
-      seen.currentTime = 0;
-      await play(seen, ends.stage(), ends.look(), { began: () => { root.classList.add('is-looking'); root.classList.remove('is-landed'); } });
+  const go = (n) => (line = line.then(() => walk(n))); // never two at once
+  async function walk(n) {
+    if (state === 'room' && places[n].layer) return true; // start() says where it goes
+    if (state === 'moving') { await new Promise((ok) => { const w = () => (state === 'moving' ? setTimeout(w, 50) : ok()); w(); }); }
+    if (state !== 'there' || here === n) return here === n;
+    const { layer } = places[n];
+    const was = here;
+    let reel = null;
+    if (!still_()) { reel = clip(nameOf(was, n)); if (!(await Promise.race([reel.ready, sleep(1200)]))) reel = null; }
+    if (state !== 'there') return false;
+    if (!reel) {
+      if (!layer) return false;
+      if (scrollY > 2) scrollTo({ top: 0, behavior: 'instant' });
+      there(n, false);
+      if (!REDUCE) layer.animate([{ transform: 'translateX(100vw)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
       return true;
     }
-    if (state !== 'looking') return false;
-    state = 'returning';
-    const { go: a, back: b } = looks;
-    if (b.readyState >= 3) { b.currentTime = 0; b.playbackRate = 1.4; await play(b, ends.look(), ends.stage(), { began: () => a.sheet.remove() }); }
-    free();
-    root.classList.add('is-landed');
-    root.classList.remove('is-looking');
-    root.style.setProperty('--up', `${rise()}px`);
-    a.sheet.remove();
-    b.sheet.remove();
-    looks = null;
-    seen = null;
-    state = 'there';
+    state = 'moving';
+    await top();
+    await play(reel, end_(was), end_(n), { rate: layer ? 1.15 : 1, began: () => { set(false); root.classList.add('is-filming'); root.classList.remove('is-still'); } });
+    there(n, true);
     return true;
   }
-  addEventListener('resize', () => { if (state === 'looking' && seen?.ended) pose(1, ends.stage(), ends.look(), seen); });
+  addEventListener('resize', () => { if (state === 'there' && !places[here].layer) { const reel = clip(nameOf(main, here)); pose(1, end_(main), end_(here), reel); } });
 
   // Out to the street or to the shop next door: first back to where you came in.
   addEventListener('click', async (e) => {
     const a = e.target.closest?.('.site-bar a[href]');
     if (!a || state === 'gone' || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (state === 'back') { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if ((state !== 'there' && state !== 'looking') || REDUCE || !(a.matches('.site-bar__home') || 'door' in a.dataset)) return;
+    if (state !== 'there' || REDUCE || !(a.matches('.site-bar__home') || 'door' in a.dataset)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     document.getElementById('site-menu')?.hidePopover?.();
-    if (state === 'looking') await look(false);
+    if (!places[here].layer) await go(main);
     await leave();
     a.click();
   }, true);
   addEventListener('pageshow', (e) => {
     if (!e.persisted || (state !== 'gone' && state !== 'back')) return;
+    const was = here;
     state = 'room';
-    back = null;
+    here = null;
     document.body.classList.remove('is-in-room');
-    for (const n of document.querySelectorAll('main > *, main ~ :not(script)')) for (const an of n.getAnimations()) an.cancel();
-    there(false);
+    for (const n of under()) for (const an of n.getAnimations()) an.cancel();
+    there(was, false);
   });
 
-  return { arrive, look, prepare, land: () => there(false), leave, get there() { return state === 'there'; }, get state() { return state; } };
+  return { arrive, go, prepare, land: () => there(start(), false), leave, get here() { return here; }, get there() { return state === 'there'; }, get state() { return state; } };
+}
+
+/** Where it is on screen: its middle, how wide. */
+export const spot = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; };
+
+/** Something that comes along: off its place, past you, and down on the other. Resolves to what takes it away again. */
+export function carry(node, from, to, { tilt = -4, turn = 0, lift = 1.22 } = {}) {
+  if (REDUCE) return Promise.resolve(() => {});
+  Object.assign(node.style, { position: 'fixed', zIndex: 40, margin: 0, width: `${to.w}px`, left: `${to.x - to.w / 2}px`, top: 0, pointerEvents: 'none', willChange: 'transform' });
+  node.setAttribute('aria-hidden', 'true');
+  document.body.append(node);
+  node.style.top = `${to.y - node.offsetHeight / 2}px`;
+  const at = (p, k, a) => `translate(${p.x - to.x}px, ${p.y - to.y}px) scale(${(p.w / to.w) * k}) rotate(${a}deg)`;
+  const mid = { x: innerWidth / 2, y: innerHeight * 0.52, w: (from.w + to.w) / 2 };
+  return node.animate([
+    { transform: at(from, 1, 0), easing: 'cubic-bezier(0.4, 0, 0.6, 1)' },
+    { transform: at(mid, lift, tilt), offset: 0.5, easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
+    { transform: at(to, 1, turn) },
+  ], { duration: 1500, fill: 'both' }).finished.then(() => () => node.remove());
 }
 
 /**
  * A shop's stage, made by tools/street/stage.py: its size, its picture and its camera.
- * root: <main class="stage"> with a .stage__layer in it, which lies on the picture in millimetres times --s.
- * fit(width, height under the bar): how many pixels a millimetre gets. under: how many of them may go under the bar.
+ * root: <main class="stage"> with a .stage__layer in it for each place that has one, in the same order.
+ * shop: its folder in images/stage, or what gives it when that changes on the way (Synth Lab has six; then dress()).
+ * places: { name: { cam, d, geo, fit, under, plate, tall } }. fit(width, height under the bar): how many pixels a millimetre
+ * gets; under: how many of them may go under the bar; plate: its picture's name; tall(s): when the page makes it longer.
  */
-export function createStage(root, { shop, v = 1, cam, geo, under = 0, fit, straight = () => false, ...on }) {
-  const base = new URL(`../images/stage/${shop}/`, import.meta.url);
-  const layer = root.querySelector('.stage__layer');
-  let s = 1;
+export function createStage(root, { shop, v = 1, from, places, straight = () => false, ...on }) {
+  const base = () => new URL(`../images/stage/${typeof shop === 'function' ? shop() : shop}/`, import.meta.url);
+  const layers = [...root.querySelectorAll(':scope > .stage__layer')];
+  const all = Object.values(places);
+  const main = all[0];
   let turn = null;
   let width = 0;
   const bar = () => document.querySelector('.site-bar')?.offsetHeight || 0;
-  const rise = () => Math.min(bar(), under * s);
-  function size() {
-    if (width === root.clientWidth && matchMedia('(pointer: coarse)').matches) return; // a phone's address bar coming and going
-    width = root.clientWidth;
-    s = Math.max(width / geo.w, fit(width, innerHeight - bar()));
-    root.style.setProperty('--s', s);
-    root.style.setProperty('--w', geo.w);
-    root.style.setProperty('--h', geo.y1 - geo.y0);
-    root.style.setProperty('--hgt', `${Math.ceil((geo.y1 - geo.y0) * s)}px`);
-    root.style.setProperty('--up', `${turn?.there ? rise() : bar()}px`);
-    on.resized?.(s);
+  const now = () => places[turn?.here]?.layer ? places[turn.here] : main;
+  const picture = (p) => new URL(`${p.plate || 'plate'}.webp?v=${v}`, base()).href;
+  for (const p of all) {
+    if (!p.fit) continue;
+    p.layer = layers.shift();
+    p.scale = () => p.s;
+    p.rise = () => Math.min(bar(), (p.under || 0) * p.s);
+    if (p.tall) { const t = p.tall; p.tall = () => Math.min(t(p.s), (p.geo.y1 - p.geo.y0) * p.s); }
   }
-  layer.style.setProperty('--plate', `url("${new URL(`plate.webp?v=${v}`, base).href}")`);
+  const dress = () => { for (const p of all) p.layer?.style.setProperty('--plate', `url("${picture(p)}")`); };
+  dress();
+  function size(e) {
+    if (e && width === root.clientWidth && matchMedia('(pointer: coarse)').matches) return; // a phone's address bar coming and going
+    width = root.clientWidth;
+    for (const p of all) {
+      if (!p.layer) continue;
+      p.s = Math.max(width / p.geo.w, p.fit(width, innerHeight - bar()));
+      for (const [k, x] of [['s', p.s], ['w', p.geo.w], ['h', p.geo.y1 - p.geo.y0]]) p.layer.style.setProperty(`--${k}`, x);
+    }
+    lay();
+    on.resized?.(now().s);
+  }
+  /** Again how tall it is: what's on it has changed. */
+  function lay() {
+    const p = now();
+    root.style.setProperty('--s', p.s);
+    root.style.setProperty('--hgt', `${Math.ceil(p.tall?.() ?? (p.geo.y1 - p.geo.y0) * p.s)}px`);
+    root.style.setProperty('--up', `${turn?.there ? p.rise() : bar()}px`);
+  }
   turn = createTurn(root, {
-    ...on, cam, geo, layer, bar, rise, straight,
-    film: (name) => new URL(`${name}.mp4?v=${v}`, base).href,
-    scale: () => s,
-    landed: (turned) => { size(); on.landed?.(turned); },
-    still: () => Object.assign(new Image(), { src: new URL(`plate.webp?v=${v}`, base).href }).decode(),
+    ...on, from, places, bar, straight,
+    film: (name) => new URL(`${name}.mp4?v=${v}`, base()).href,
+    landed: (turned, name) => { size(); lay(); on.landed?.(turned, name); },
+    still: (name) => Object.assign(new Image(), { src: picture(places[name]) }).decode(),
   });
   addEventListener('resize', size);
   size();
   turn.arrive();
-  return Object.defineProperty(turn, 's', { get: () => s });
+  return Object.defineProperties(turn, {
+    s: { get: () => now().s }, lay: { value: lay }, dress: { value: dress }, resize: { value: () => size() },
+    // Where something in a place will be once you're there, at the top of the page (see spot()).
+    at: { value: (n, el) => { const p = { x: el.offsetWidth / 2, y: el.offsetHeight / 2 + bar() - places[n].rise(), w: el.offsetWidth }; for (let e = el; e && e !== root; e = e.offsetParent) { p.x += e.offsetLeft; p.y += e.offsetTop; } return p; } },
+  });
 }

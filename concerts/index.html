@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;family=Archivo:wdth,wght@62..125,500..900&amp;family=Dela+Gothic+One&amp;family=Zen+Old+Mincho:wght@900&amp;display=swap" />
-  <link rel="stylesheet" href="../css/site.css?v=20261228a" />
-  <script src="../js/site.js?v=20261227b"></script>
-  <link rel="stylesheet" href="../css/concerts.css?v=20261227c" />
+  <link rel="stylesheet" href="../css/site.css?v=20261228e" />
+  <script src="../js/site.js?v=20261228a"></script>
+  <link rel="stylesheet" href="../css/concerts.css?v=20261228a" />
 </head>
 <body class="t-concerts">
   <header class="site-bar">
@@ -35,17 +35,18 @@
     </nav>
   </header>
 
-  <main class="shows">
-    <p class="shows__lead" id="lead" role="status">Getting the list from setlist.fm…</p>
-    <button class="shows__again" id="again" type="button" hidden>Try again</button>
-    <div id="nights"></div>
-    <noscript><p>The bills need JavaScript.</p></noscript>
+  <!-- The club's wall, and the stage at its foot (tools/street/stage_concerts.py): js/turn.js takes you there -->
+  <main class="stage shows" id="stage">
+    <div class="stage__layer shows__wall">
+      <div class="shows__lead"><p id="lead" role="status">Getting the list from setlist.fm…</p><button class="shows__again" id="again" type="button" hidden>Try again</button></div>
+      <div id="nights"></div>
+      <noscript><p>The bills need JavaScript.</p></noscript>
+    </div>
+    <div class="stage__layer night" id="night">
+      <button class="night__close" id="close" type="button">Back to the wall</button>
+      <div class="night__body" id="night-body"></div>
+    </div>
   </main>
-
-  <dialog class="night" id="night" aria-labelledby="night-title">
-    <button class="night__close" id="close" type="button" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" /></svg></button>
-    <div id="night-body"></div>
-  </dialog>
 
   <footer class="tnotes">
     <div>
@@ -66,6 +67,6 @@
     </div>
   </footer>
 
-  <script type="module" src="../js/concerts.js?v=20261227c"></script>
+  <script type="module" src="../js/concerts.js?v=20261228a"></script>
 </body>
 </html>

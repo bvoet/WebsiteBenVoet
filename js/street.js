@@ -232,8 +232,9 @@ async function start() {
     }
     if (entering !== sh) return;
     if (!on) { go(); return; } // a slow line: straight in
-    walk.style.opacity = '';
-    walk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' });
+    await shown(film);
+    if (entering !== sh) return;
+    walk.style.opacity = ''; // it begins on the street as you see it
     const at = way(sh.id, walk, reel);
     const place = () => { // on the film's own clock, so a stutter never pulls the two apart
       if (entering !== sh) { people?.end(); return; }
@@ -248,6 +249,7 @@ async function start() {
   };
   // Coming out again: the same shot turned round (out-<shop>.mp4). js/site.js has put the room over
   // the street before its first frame, as the page you leave had it. A click or a key skips it.
+  const shown = (film) => new Promise((ok) => { if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(() => ok()); setTimeout(ok, 120); }); // it shows something by now
   let out = null;
   const leaveShop = async (box) => {
     const sh = shops.find((q) => q.id === box.dataset.tool);
@@ -261,17 +263,18 @@ async function start() {
     let people = null; // the street's film may still be on its way
     reel.append(film);
     box.append(reel);
-    const finish = (ms = 260) => {
+    const finish = (slide) => {
       if (done) return;
       done = true;
       out = null;
       street.classList.remove('is-entering');
       removeEventListener('keydown', skip);
       box.style.pointerEvents = 'none';
-      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).finished.then(() => box.remove(), () => box.remove());
       wake();
+      if (!slide) { box.remove(); return; } // its last frame is the street
+      box.animate([{ transform: 'none' }, { transform: 'translateX(-100vw)' }], { duration: 450, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'both' }).finished.then(() => box.remove(), () => box.remove());
     };
-    const skip = () => finish(160);
+    const skip = () => finish(true);
     out = skip;
     street.classList.add('is-entering');
     box.addEventListener('pointerdown', skip);
@@ -281,13 +284,13 @@ async function start() {
     const t0 = performance.now();
     const on = await Promise.race([film.play().then(() => true, () => false), new Promise((ok) => setTimeout(ok, 900, false))]);
     if (done) return;
-    if (!on) { finish(); return; } // it isn't here yet: you're simply outside
+    if (!on) { finish(true); return; } // it isn't here yet: the shop slides off
     film.pause();
     film.currentTime = 0;
     await new Promise((ok) => setTimeout(ok, Math.max(0, 400 - (performance.now() - t0)))); // what was on the page goes first
     if (done) return;
     film.playbackRate = 1.3;
-    film.play().catch(() => finish());
+    film.play().catch(() => finish(true));
     reel.style.opacity = '';
     const place = () => {
       if (done) { people?.end(); return; }
@@ -329,7 +332,7 @@ async function start() {
       frame.style.transform = `translate(${w0.left + (to - w0.left) * e}px, ${w0.top}px) scale(${s})`;
     };
     at(0);
-    const end = (ms = 220) => {
+    const end = () => {
       up = false;
       entering = null;
       people?.end();
@@ -337,15 +340,15 @@ async function start() {
       street.classList.remove('is-entering');
       fuji.walk = null;
       wake();
-      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).finished.then(() => box.remove(), () => box.remove());
+      box.remove();
       fuji.el.focus({ preventScroll: true });
     };
     let tune = 0;
     rise.currentTime = 0;
     const on = await Promise.race([rise.play().then(() => true, () => false), new Promise((ok) => setTimeout(ok, 1500, false))]);
-    if (!on) { box.remove(); end(0); return; } // a slow line: you stay where you are
+    if (!on) { end(); return; } // a slow line: you stay where you are
+    await shown(rise);
     box.style.opacity = '';
-    box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
     let going = 'up';
     const step = () => {
       if (!box.isConnected || going === 'top') return;
@@ -356,12 +359,11 @@ async function start() {
       requestAnimationFrame(step);
     };
     step();
-    const cross = (el, ms) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms });
     rise.addEventListener('ended', () => {
       if (going !== 'up') return;
       going = 'top';
       up = true;
-      top.play().then(() => { frame.append(top); cross(top, 160); }, () => {});
+      top.play().then(() => { frame.append(top); }, () => {});
       back.classList.add('is-on');
       back.focus({ preventScroll: true });
       const line = [5, 2, 1, 0, 3, 1, 4, 2, 0, 1, 3, 2]; // what he plays, if the sound is on
@@ -378,7 +380,6 @@ async function start() {
       removeEventListener('keydown', key);
       if (!(await fall.play().then(() => true, () => false))) { end(); return; }
       frame.append(fall, ...(people ? [people.canvas] : []));
-      cross(fall, 220);
       step();
       fall.addEventListener('ended', () => end(), { once: true });
       setTimeout(() => { if (box.isConnected && entering === fuji) end(); }, 4500);

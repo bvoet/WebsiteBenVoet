@@ -168,6 +168,16 @@ def peg():
     k = len(v) // n; put(m, v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(k - 1) for i in range(n)] + [tuple(range((k - 1) * n, k * n))])
     with at(T(0, 0, -.0122)): lathe(nickel, round_([(13, 0), (13, 3.5, 1.5), (8, 5, 1), (.01, 5.2)]), n=96); plate(blk, -9, -1.3, 9, 1.3, -5.4, -5)
 shot('peg', 144, 80, 7, peg, 0, exp=.5)
+def pick():   # a plectrum to write a chord on: rounded shoulders, a blunt point, a bevel all round
+    m = plastic('cell', (238, 222, 186), .28, .5, worn=.18); n = 120; L = []
+    def ring(d, z):
+        out = []
+        for i in range(n):
+            t = math.tau * i / n + math.pi / 2; k = (1 + .13 * math.cos(3 * (t + math.pi / 2)) + .012 * math.cos(6 * (t + math.pi / 2))); out.append(((14.6 * k - d) * math.cos(t) * mm, ((14.6 * k - d) * math.sin(t) * 1.04 + 1.) * mm, -z * mm))
+        return out
+    L = [ring(d, z) for d, z in ((0, 0), (0, .5), (.5, .85), (1.3, 1.0))]; v = [p for l in L for p in l]
+    put(m, v, [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(3) for j in range(n)] + [tuple(range(3 * n, 4 * n))])
+shot('pick', 40, 40, 10, pick, 0, exp=1.35)
 def plated(m, sc, edge=1.):
     loft(m, 120, 120, 2.2, [(0, 0), (0, 2.2, .5), (edge, 2.6, .3), (3, 2.6)])
     with at(T(0, 0, -.0026)):
@@ -178,6 +188,15 @@ shot('plate-amp', 128, 128, 10, lambda: plated(metal('ano3', (58, 50, 42), .36, 
 def pedal(rgb):
     m = M('ped%d' % rgb[0]); FLAT.add(m.m); v = m.n('TexVoronoi'); v.inputs['Scale'].default_value = 700.; m.l(m.world(1.), v.inputs['Vector']); m.set(Base_Color=srgb(*rgb), Metallic=.55, Roughness=.34, Coat_Weight=.4, Normal=m.bump(v.outputs[0], .00016)); loft(m.m, 116, 116, 5, [(0, 0), (.6, 8, 2.5), (5, 9.4, 2), (14, 9.5)])
 shot('pedal', 136, 136, 9, lambda: pedal((104, 84, 58)), 0, exp=.5); shot('pedal-on', 136, 136, 9, lambda: pedal((236, 188, 88)), 0, exp=.5)
+def stomp():   # a big box for your foot, blank and light grey: the page gives it its paint (multiply) and its name
+    m = M('stm'); FLAT.add(m.m); v = m.n('TexVoronoi'); v.inputs['Scale'].default_value = 520.; m.l(m.world(1.), v.inputs['Vector']); m.set(Base_Color=srgb(216, 214, 208), Metallic=.12, Roughness=.32, Coat_Weight=.5, Normal=m.bump(v.outputs[0], .00012))
+    for x in (-1, 1): plate(plastic('jkb', (24, 24, 25), .4), x * 58 - 5, -6, x * 58 + 5, 6, -20, 0); lathe(nickel, round_([(5, 0), (5, 3, 1), (.01, 3)]), x * 60, 0, 40)
+    loft(m.m, 112, 84, 7, [(0, 0), (0, 26, 1), (1.5, 33, 3), (5, 35, 1.5), (12, 35)])
+    with at(T(0, 0, -.035)):
+        for x in (-51, 51): [screw(x, y, nickel, 2.2) for y in (-37, 37)]
+        lathe(nickel, round_([(10.5, 0), (10.5, 1.6, .5), (8, 2, .3)]), 36, -20, 6); lathe(nickel, round_([(7.4, 1), (7.4, 9, 1), (6.4, 12.5, 2.4), (.01, 13.4)]), 36, -20, 96)
+        lathe(nickel, round_([(4.4, 0), (4.4, 1.6, .6), (3, 1.8)]), 36, 22, 48); lathe(plastic('lens', (96, 14, 12), .12, .8), round_([(3, 1), (2.6, 3, 1), (.01, 3.6)]), 36, 22, 48)
+shot('stomp', 136, 104, 8, stomp, 0, exp=.5)
 def sleeve():
     m = M('slv'); FLAT.add(m.m); W = m.world(1.); d = m.n('VectorMath', operation='LENGTH'); m.l(W, d.inputs[0]); s = m.n('SeparateXYZ'); m.l(W, s.inputs[0]); r_ = d.outputs['Value']; nz = m.noise(40., 6, .7); fine = m.noise(300., 4, .6)
     ring_ = m.math('MULTIPLY', m.ramp(m.math('ABSOLUTE', m.math('SUBTRACT', r_, .143), 0), .0, .0035, 1, 0), m.ramp(m.noise(9., 4), .42, .62)); ex = m.math('MAXIMUM', m.math('ABSOLUTE', s.outputs['X'], 0), m.math('ABSOLUTE', s.outputs['Z'], 0)); wear = m.math('MULTIPLY', m.ramp(m.math('ADD', ex, m.math('MULTIPLY', nz, .008)), .1508, .1535), m.ramp(fine, .35, .6))

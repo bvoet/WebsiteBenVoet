@@ -4,7 +4,7 @@
 import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js?v=20261219a';
 import { strummable } from './strum.js?v=20261224a';
 import { findTabs } from './tab-parse.js?v=20261224a';
-import { waveIn } from './wave-in.js?v=20261224c';
+import { carry, createStage, spot } from './turn.js?v=20261228e';
 import { mountTabs, stopTab, toggleTab } from './tab.js?v=20261224a';
 import { parseTuning, STANDARD as STANDARD_TUNING } from './music.js';
 import * as neilChords from '../songx/js/chords.js';
@@ -93,7 +93,7 @@ const PHONE = window.matchMedia('(max-width: 760px)');
 const btnTone = document.getElementById('btn-tone');
 
 
-// The sheet is dark like the site; the Light button prints it on white paper. The head
+// The pages are paper; Dark turns the lamp down over them. The head
 // script in index.html applies a stored choice before the first paint.
 function initTheme() {
   setTheme(document.documentElement.dataset.theme, false);
@@ -108,7 +108,7 @@ function setTheme(theme, store) {
   if (store) {
     try { localStorage.setItem(THEME_KEY, theme === 'light' ? 'paper' : 'dark'); } catch { /* storage blocked */ }
   }
-  themeToggleBtn.setAttribute('aria-pressed', String(theme === 'light'));
+  themeToggleBtn.setAttribute('aria-pressed', String(theme !== 'light'));
 }
 
 function showToast(msg) {
@@ -195,7 +195,7 @@ function setArtist(artist, force = false) {
   });
   useBook(scopeBook());
   drawEmblem(scopeBook().emblem);
-  headTitleEl.textContent = `The ${artist === 'all' ? BOOKS.map(b => b.artist).join(' and ') : scopeBook().artist} songbook.`;
+  headTitleEl.textContent = `The ${artist === 'all' ? BOOKS.map(b => b.artist).join(' and ') : scopeBook().artist} songbook`;
   buildTuningFilter();
   rerenderLists();
 }
@@ -244,21 +244,20 @@ function albumSlug(name) {
     .replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-// Grows `from` into whatever `find()` returns after `update()` runs (a same-page view
-// transition named `name`). Without support or with reduced motion it just updates.
-function morph(from, name, update, find) {
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    update();
-    return;
-  }
-  from.style.viewTransitionName = name;
-  const vt = document.startViewTransition(() => {
-    from.style.viewTransitionName = '';
-    update();
-    const to = find();
-    if (to) to.style.viewTransitionName = name;
-  });
-  vt.finished.finally(() => { const to = find(); if (to) to.style.viewTransitionName = ''; });
+const CALM = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// Which part of the shop you're at: the case with all the albums, or the table with one open on it.
+let stage = null; // the camera (js/turn.js)
+const place = () => (currentAlbum || currentSong ? 'table' : 'case');
+const linked = () => { const q = new URLSearchParams(location.search); return q.has('song') || q.has('album') || /^#\d+$/.test(location.hash); };
+function walk() { queueMicrotask(() => stage?.go(place())); } // once everything that opens or shuts with it has
+const toTop = () => { if (stage?.there && stage.here === place()) window.scrollTo({ top: 0, behavior: 'instant' }); }; // else the camera goes there
+
+// A page is turned: the new one swings over from the back of the book.
+function turnPage(el, from = 'right') {
+  if (CALM.matches || stage?.here !== 'table' || !stage.there) return;
+  el.style.transformOrigin = from === 'right' ? '0 40vh' : '100% 40vh';
+  el.animate([{ transform: `perspective(2400px) rotateY(${from === 'right' ? 88 : -88}deg)` }, { transform: 'perspective(2400px) rotateY(0deg)' }], { duration: 520, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
 }
 
 let songsById = null; // the two books' ids don't overlap
@@ -388,23 +387,38 @@ function renderAlbumView() {
     card.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return; // allow open in new tab
       e.preventDefault();
-      // The cover grows out of the grid into the album's sleeve, and the sleeve folds open.
-      wallY = window.scrollY;
-      morph(card.querySelector('.album-cover'), 'sleeve', () => {
-        openAlbum(album, true);
-        unfold();
-      }, () => document.querySelector('.album-cover--large'));
+      takeOut(album, card);
     });
     grid.appendChild(card);
   });
 
+  // Another choice of them: they're put back on the boards (css/songbook.css).
+  if (stage?.there && stage.here === 'case') grid.classList.add('is-put');
   albumView.appendChild(grid);
-  wave?.disconnect();
-  wave = waveIn(grid);
 }
 
-let wave = null; // brings the covers in (css/songbook.css)
-let wallY = 0; // where the grid was when an album opened
+let caseY = 0; // how far down the case you were when you took one out
+let taking = false;
+
+// Out of the case and down on the table, where it opens.
+async function takeOut(album, card) {
+  if (taking) return;
+  taking = true;
+  caseY = window.scrollY;
+  const cover = card.querySelector('.album-cover');
+  const from = spot(cover);
+  openAlbum(album, true);
+  const sleeve = albumDetailView.querySelector('.insert__sleeve');
+  sleeve.classList.add('is-coming');
+  cover.style.visibility = 'hidden';
+  const copy = albumCover(album, 250, 'is-carried');
+  const [gone] = await Promise.all([carry(copy, from, stage.at('table', sleeve.querySelector('.album-cover--large'))), stage.go('table')]);
+  sleeve.classList.remove('is-coming');
+  gone();
+  cover.style.visibility = '';
+  taking = false;
+  if (sleeve.isConnected) unfold();
+}
 
 // With both artists on the page, whose album or song this is.
 function whose(x, cls) {
@@ -425,48 +439,56 @@ function unfold() {
   });
 }
 
-// Back to the grid: it folds shut and the cover goes back to its place.
+// Back in the case: it folds shut and goes to its place on the board.
 async function shutAlbum() {
   const album = currentAlbum;
   const sleeve = albumDetailView.querySelector('.insert__sleeve');
-  if (!sleeve || currentSong || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    closeAlbum(true);
-    window.scrollTo({ top: wallY, behavior: 'auto' });
-    return;
-  }
-  if (sleeve.classList.contains('is-folding')) return;
+  if (!sleeve || currentSong || taking || CALM.matches) { closeAlbum(true); return; }
+  taking = true;
+  if (window.scrollY > 2) { window.scrollTo({ top: 0, behavior: 'smooth' }); await new Promise((ok) => setTimeout(ok, 350)); }
   sleeve.classList.remove('is-unfolding');
   sleeve.classList.add('is-folding');
   await Promise.allSettled(sleeve.querySelector('.insert__inside').getAnimations().map((a) => a.finished));
+  taking = false;
   if (currentAlbum !== album || currentSong) return; // gone somewhere else meanwhile
-  morph(sleeve.querySelector('.album-cover--large'), 'sleeve', () => {
-    closeAlbum(true);
-    window.scrollTo({ top: wallY, behavior: 'auto' });
-  }, () => albumView.querySelector(`.cover-card[data-album="${album.slug}"] .album-cover`));
+  const from = spot(sleeve.querySelector('.album-cover--large'));
+  sleeve.classList.add('is-coming');
+  closeAlbum(true);
+  const cover = albumView.offsetHeight && albumView.querySelector(`.cover-card[data-album="${album.slug}"] .album-cover`);
+  if (!cover) return;
+  taking = true;
+  const to = stage.at('case', cover);
+  const down = to.y > innerHeight * 0.8 ? caseY : 0; // it stands further down: you follow it there
+  cover.style.visibility = 'hidden';
+  const [gone] = await Promise.all([carry(albumCover(album, 250, 'is-carried'), from, { ...to, y: to.y - down }, { tilt: 4 }), stage.go('case').then(() => { if (down) window.scrollTo({ top: down, behavior: 'smooth' }); })]);
+  cover.style.visibility = '';
+  gone();
+  cover.closest('a').focus({ preventScroll: true });
+  taking = false;
 }
 
 function openAlbum(album, pushState = true) {
   if (currentSong) closeSong(false);
+  document.body.classList.remove('has-song');
+  songViewContainer.hidden = true;
   currentAlbum = album;
   useBook(album.book);
   if (pushState) history.pushState(null, '', urlFor({ album }));
   renderAlbumDetail();
   showInsert();
   document.title = `${album.name} — ${album.book.artist}`;
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  toTop();
 }
 
 // The insert: the album's sleeve and tracklist, and the song's sheet beside it.
 function showInsert() {
-  insertEl.hidden = false;
-  mainBrowseArea.hidden = true;
   document.body.classList.add('is-insert');
+  walk();
 }
 
 function hideInsert() {
-  insertEl.hidden = true;
-  mainBrowseArea.hidden = false;
-  document.body.classList.remove('is-insert', 'has-song');
+  document.body.classList.remove('is-insert');
+  walk(); // what's on the table stays there until you're gone
 }
 
 // Back to browsing from an open album or song (search, A–Z, Albums).
@@ -479,11 +501,7 @@ function leaveInsert() {
 
 function closeAlbum(pushState = true) {
   currentAlbum = null;
-  document.body.style.removeProperty('--cover-tint'); // the next album starts black
-  albumDetailView.innerHTML = '';
   if (!currentSong) {
-    // The covers that were in view are simply there again.
-    albumView.querySelectorAll('.cover-card.is-in').forEach((c) => c.classList.add('is-here'));
     hideInsert();
     useBook(scopeBook());
     document.title = PAGE_TITLE;
@@ -705,8 +723,12 @@ function createSongLink(song, who = []) {
   a.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return; // allow open in new tab
     e.preventDefault();
-    // The title flies from the list into the sheet's heading.
-    morph(titleSpan, 'song-title', () => openSong(song, true), () => songTitleEl);
+    if (taking) return;
+    const was = currentSong;
+    const back = was && currentAlbum && currentAlbum.song_ids.includes(song.id) && albumTracks(currentAlbum).findIndex((r) => r.song === song) < albumTracks(currentAlbum).findIndex((r) => r.song === was);
+    openSong(song, true);
+    turnPage(songViewContainer, back ? 'left' : 'right');
+    if (!was) turnPage(albumDetailView, 'left');
   });
 
   return a;
@@ -921,7 +943,7 @@ function openSong(song, pushState = true) {
   renderTurn();
   showInsert();
   fitSheet();
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  toTop();
   revealCurrentTrack();
 }
 
@@ -1175,9 +1197,9 @@ function closeSong(pushState = true) {
   stopAutoScroll();
   stopTab();
   hideChordPop(true);
-  document.body.classList.remove('has-song');
-  songViewContainer.hidden = true;
   if (currentAlbum) {
+    document.body.classList.remove('has-song');
+    songViewContainer.hidden = true;
     renderAlbumDetail();
     document.title = `${currentAlbum.name} — ${currentAlbum.book.artist}`;
   } else {
@@ -1530,4 +1552,33 @@ function setupEvents() {
 initTheme();
 setArtist(artistInUrl() || artistLastTime() || 'all');
 setupEvents();
+// ─── The shop ────────────────────────────────────────────────────────────
+
+stage = createStage(document.getElementById('stage'), {
+  shop: 'songbook',
+  from: { x: -5.175, z: 14.4, h: 1.6, yaw: 0, f: 900, shift: -98 / 1600 },
+  places: {
+    case: {
+      cam: { x: -5.63, z: 14.665, h: 1.6, yaw: -90, f: (1600 * 1.35) / 1.4, shift: (2.09375 - 1.6) / 1.4 }, d: 1.35,
+      geo: { w: 1400, y0: 2400 - 40000, y1: 2400, cy: 1600, mid: 2093.75 }, under: innerWidth < 760 ? 0 : 24,
+      fit: (w) => (w < 760 ? w / 500 : 0),
+      tall: () => Math.max(mainBrowseArea.offsetTop + mainBrowseArea.offsetHeight + 40, innerHeight - 52),
+    },
+    table: {
+      cam: { x: -5.2, z: 15.25, h: 0.8 + 1.15, yaw: 0, pitch: -90, f: (1600 * 1.15) / 1.3, shift: 0.335 / 1.3 }, d: 1.15,
+      geo: { w: 1300, y0: 620 - 60000, y1: 620, cy: 0, mid: 335 }, plate: 'plate-2',
+      fit: () => 0.9,
+      tall: () => Math.max(insertEl.offsetTop + insertEl.offsetHeight + 60, innerHeight - 52),
+    },
+  },
+  start: () => (linked() ? 'table' : 'case'),
+  straight: linked, // from a link: straight to the page
+  landed: (turned, name) => {
+    if (appData && name !== place()) { walk(); return; }
+    if (name === 'case') { document.body.style.removeProperty('--cover-tint'); albumDetailView.textContent = ''; document.body.classList.remove('has-song'); songViewContainer.hidden = true; }
+    setTimeout(() => stage.prepare(name === 'case' ? 'table' : 'case'), 2500);
+  },
+});
+for (const el of [mainBrowseArea, insertEl]) new ResizeObserver(() => { if (stage.there) stage.lay(); }).observe(el);
+
 loadData();

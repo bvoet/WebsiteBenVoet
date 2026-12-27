@@ -1,5 +1,5 @@
-/* Kana: the card is the page. A large character on black, the answer
-   right under it, how questions are asked under that, then the rows. */
+/* Kana: the question is a sheet on the shop's writing table, the answer under it is paper too; the
+   chart hangs on the wall beside it. How questions are asked and the rows are under that. */
 
 /* Japanese faces for the drill. */
 .jp { font-weight: 600; }
@@ -41,34 +41,16 @@ body:not([data-mode='quiz']) .only-quiz {
   display: none;
 }
 
-.kana {
-  max-width: 1324px; /* the bar's column */
-  margin: 0 auto;
-  padding: clamp(16px, 3vh, 40px) 22px 0;
-}
+.under { max-width: 1324px; margin: 0 auto; padding: 0 22px; }
 
-/* ── The card ──────────────────────────────────────────────────────── */
+/* ── The writing table (tools/street/stage_kana.py), in its millimetres times --s ── */
 
-.stage[hidden] {
-  display: none;
-}
-
-.screen {
-  position: relative;
-  text-align: center;
-}
-
-.screen__bar {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  max-width: 640px;
-  margin: 0 auto;
-  color: var(--muted);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  white-space: pre;
-}
+.stage__layer { --mm: calc(var(--s, 1.6) * 1px); --washi: url('../images/things/bench-washi.webp?v=1'); --drop: 0 1px 1px rgb(6 4 2 / 0.5), 0 calc(3 * var(--mm)) calc(6 * var(--mm)) calc(-1 * var(--mm)) rgb(4 3 6 / 0.7); }
+.ka [hidden] { display: none !important; }
+.desk { --ink: #1b181b; --muted: #62574b; --faint: #7d7061; --accent: #c8322a; --good: #1f7a44; --bad: #b3261c; }
+.desk .chip { color: #f6eedf; }
+.screen { display: contents; }
+.screen__bar { position: absolute; z-index: 1; left: calc(322 * var(--mm)); top: calc(25 * var(--mm)); display: flex; justify-content: space-between; gap: 12px; width: calc(256 * var(--mm)); color: var(--muted); font-size: max(12px, calc(7 * var(--mm))); font-weight: 500; font-variant-numeric: tabular-nums; white-space: pre; pointer-events: none; }
 
 /* The cloud between two characters (js/kana-ink.js). */
 .card__ink {
@@ -76,18 +58,8 @@ body:not([data-mode='quiz']) .only-quiz {
   pointer-events: none;
 }
 
-.card {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: clamp(180px, 34vh, 320px);
-}
-
-.card[hidden],
-.results[hidden] {
-  display: none;
-}
-
+.card, .results { position: absolute; left: calc(310 * var(--mm)); top: calc(16 * var(--mm)); width: calc(280 * var(--mm)); height: calc(202 * var(--mm)); background: var(--washi) 40% 30% / calc(560 * var(--mm)) auto #e7e0d4; box-shadow: var(--drop); border-radius: 1px; }
+.card { display: grid; place-items: center; padding-bottom: calc(14 * var(--mm)); }
 
 /* Take hold of the kana and it turns (js/kana-turn.js). */
 .card.can-turn { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -96,9 +68,8 @@ body:not([data-mode='quiz']) .only-quiz {
 
 .card__prompt {
   color: var(--ink);
-  font-size: clamp(120px, 26vh, 240px);
+  font-size: calc(122 * var(--mm));
   line-height: 1.05;
-  transition: color 0.15s var(--ease);
 }
 
 .card__prompt:not(.jp) {
@@ -107,15 +78,10 @@ body:not([data-mode='quiz']) .only-quiz {
   letter-spacing: -0.03em;
 }
 
-.card__prompt--romaji {
-  font-size: clamp(88px, 18vh, 168px);
-}
+.card__prompt--romaji { font-size: calc(84 * var(--mm)); }
 
 /* Whole words: shrink with the number of kana so long ones stay on one line. */
-.card__prompt--word {
-  font-size: clamp(40px, calc(min(92vw, 1000px) * 0.8 / var(--len, 2)), 168px);
-  white-space: nowrap;
-}
+.card__prompt--word { font-size: min(calc(100 * var(--mm)), calc(250 * var(--mm) / var(--len, 2))); white-space: nowrap; }
 
 .card[data-state='reveal'] .card__prompt {
   color: var(--accent);
@@ -131,27 +97,25 @@ body:not([data-mode='quiz']) .only-quiz {
 }
 
 .say {
-  display: inline-grid;
+  position: absolute;
+  z-index: 1;
+  left: calc(586 * var(--mm) - 44px);
+  top: calc(214 * var(--mm) - 44px);
+  display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  margin: 0 auto 4px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
+  background: none;
+  color: var(--muted);
   cursor: pointer;
-  transition: background-color 0.2s var(--ease), transform 0.12s var(--ease);
-}
-
-.say[hidden] {
-  display: none;
+  transition: color 0.2s var(--ease), transform 0.12s var(--ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .say:hover {
-    background: var(--paper-2);
+    color: var(--ink);
   }
 }
 
@@ -173,12 +137,7 @@ body:not([data-mode='quiz']) .only-quiz {
   fill: currentColor;
 }
 
-.screen__msg {
-  min-height: 1.5em;
-  margin: 0;
-  color: var(--muted);
-  font-size: 17px;
-}
+.screen__msg { position: absolute; z-index: 1; left: calc(334 * var(--mm)); top: calc(196 * var(--mm)); width: calc(232 * var(--mm)); margin: 0; color: var(--muted); font-size: max(14px, calc(8 * var(--mm))); font-weight: 500; line-height: 1.25; text-align: center; }
 
 .screen__msg.is-ok {
   color: var(--good);
@@ -191,42 +150,31 @@ body:not([data-mode='quiz']) .only-quiz {
 /* ── Answer ────────────────────────────────────────────────────────── */
 
 .answer {
+  position: absolute;
+  left: calc(310 * var(--mm));
+  top: calc(230 * var(--mm));
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  margin-top: 18px;
+  gap: calc(11 * var(--mm));
+  width: calc(280 * var(--mm));
 }
 
-.answer[hidden],
-.typebox[hidden],
-.choices[hidden],
-.power-btn[hidden] {
-  display: none;
-}
-
-.typebox {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
+.typebox { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 
 .typebox__in {
-  width: 220px;
-  min-height: 52px;
-  padding: 0 18px;
+  flex: 1;
+  min-width: 0;
+  height: max(48px, calc(40 * var(--mm)));
+  padding: 0 calc(10 * var(--mm));
   border: 0;
-  border-radius: 980px;
-  background: var(--paper);
+  border-radius: 1px;
+  background: var(--washi) 70% 60% / calc(560 * var(--mm)) auto #e7e0d4;
+  box-shadow: var(--drop);
   color: var(--ink);
   caret-color: var(--accent);
-  font: 500 24px var(--font);
+  font: 600 max(20px, calc(18 * var(--mm))) var(--font);
   text-align: center;
-}
-
-body[data-mode='words'] .typebox__in {
-  width: 300px;
 }
 
 .typebox__in::placeholder {
@@ -243,34 +191,30 @@ body[data-mode='words'] .typebox__in {
   text-decoration: line-through;
 }
 
-.typebox .chip {
-  min-height: 52px;
-  padding: 0 20px;
-}
+.typebox .chip { min-height: 44px; }
 
-.choices {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  max-width: 680px;
-}
+.choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(7 * var(--mm)); width: 100%; }
 
 .choice {
   position: relative;
-  min-height: 80px;
-  padding: 6px 8px;
+  height: calc(66 * var(--mm));
+  padding: 0;
   border: 0;
-  border-radius: 18px;
-  background: var(--paper);
+  border-radius: 1px;
+  background: var(--washi) calc(var(--i, 0) * 90px) 20% / calc(560 * var(--mm)) auto #e7e0d4;
+  box-shadow: var(--drop);
   color: var(--ink);
   cursor: pointer;
-  transition: background-color 0.2s var(--ease), transform 0.12s var(--ease);
+  transition: transform 0.16s var(--ease), background-color 0.2s var(--ease);
 }
+.choice:nth-child(1) { rotate: -0.8deg; }
+.choice:nth-child(2) { rotate: 0.5deg; --i: 1; }
+.choice:nth-child(3) { rotate: -0.4deg; --i: 2; }
+.choice:nth-child(4) { rotate: 0.9deg; --i: 3; }
 
 @media (hover: hover) and (pointer: fine) {
   .choice:hover:not(:disabled) {
-    background: var(--paper-2);
+    transform: translateY(calc(-3 * var(--mm)));
   }
 }
 
@@ -278,63 +222,33 @@ body[data-mode='words'] .typebox__in {
   transform: scale(0.97);
 }
 
-.choice:disabled {
-  cursor: default;
-  opacity: 0.5;
-}
+.choice:disabled { cursor: default; color: #a3988a; }
 
-.choice.is-right,
-.choice.is-wrong {
-  opacity: 1;
-}
+.choice.is-right { background-color: #8fd0a0; background-blend-mode: multiply; color: #0d3a1e; }
 
-.choice.is-right {
-  background: color-mix(in srgb, var(--good) 22%, var(--paper));
-  box-shadow: inset 0 0 0 2px var(--good);
-}
+.choice.is-wrong { background-color: #f29a8c; background-blend-mode: multiply; color: #5d120a; }
 
-.choice.is-wrong {
-  background: color-mix(in srgb, var(--bad) 18%, var(--paper));
-  box-shadow: inset 0 0 0 2px var(--bad);
-}
+.choice__key { position: absolute; top: calc(3 * var(--mm)); left: calc(5 * var(--mm)); color: var(--faint); font-size: max(11px, calc(6 * var(--mm))); font-weight: 500; }
 
-.choice__key {
-  position: absolute;
-  top: 8px;
-  left: 11px;
-  color: var(--faint);
-  font-size: 12px;
-  font-weight: 500;
-}
+.choice__r { font-size: calc(25 * var(--mm)); font-weight: 600; letter-spacing: -0.01em; }
 
-.choice__r {
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.choice__k {
-  font-size: 40px;
-  line-height: 1.2;
-}
+.choice__k { font-size: calc(38 * var(--mm)); line-height: 1.2; }
 
 /* ── Quiz results ──────────────────────────────────────────────────── */
 
-.results {
-  padding: 24px 0 6px;
-}
+.results { height: calc(352 * var(--mm)); padding: calc(20 * var(--mm)) calc(14 * var(--mm)); overflow: auto; scrollbar-width: none; text-align: center; }
 
 .results__score {
   margin: 0;
   color: var(--muted);
-  font-size: 40px;
+  font-size: calc(22 * var(--mm));
   font-weight: 600;
   line-height: 1;
 }
 
 .results__score span {
   color: var(--ink);
-  font-size: 120px;
+  font-size: calc(70 * var(--mm));
   font-weight: 700;
   letter-spacing: -0.04em;
 }
@@ -366,9 +280,7 @@ body[data-mode='words'] .typebox__in {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  padding: 4px 14px;
-  border-radius: 980px;
-  background: var(--paper);
+  padding: 2px 6px;
   color: var(--muted);
   font-size: 15px;
 }
@@ -410,42 +322,29 @@ body[data-mode='words'] .typebox__in {
 /* ── Chart ─────────────────────────────────────────────────────────── */
 
 .chart {
+  position: absolute;
+  left: calc(70 * var(--mm));
+  top: calc(120 * var(--mm));
   display: grid;
-  grid-template-columns: 5fr 5fr 3.4fr;
-  gap: 32px;
-}
-
-.chart[hidden] {
-  display: none;
+  grid-template-columns: 5.3fr 5.3fr 3.3fr;
+  gap: calc(56 * var(--mm));
+  align-items: start;
+  width: calc(2060 * var(--mm));
+  --ink: #231d18; --muted: #5d5348; --faint: #75685a; --accent: #c8322a; --bad: #7a6a5a;
 }
 
 /* Both scripts: yōon cells hold four glyphs, so give them a row of their own. */
-.chart.is-both {
-  grid-template-columns: 1fr 1fr;
-}
 
-.chart.is-both .chart__group--3 {
-  grid-column: 1 / -1;
-  width: 100%;
-  max-width: 560px;
-}
-
-.chart__title {
-  margin: 0 0 12px;
-  color: var(--ink);
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
+.chart__title { margin: 0 0 calc(20 * var(--mm)); color: var(--ink); font-size: max(17px, calc(32 * var(--mm))); font-weight: 600; letter-spacing: -0.02em; }
 
 .chart__grid {
   display: grid;
-  grid-template-columns: 30px repeat(5, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: calc(38 * var(--mm)) repeat(5, minmax(0, 1fr));
+  gap: calc(12 * var(--mm));
 }
 
 .chart__group--3 .chart__grid {
-  grid-template-columns: 30px repeat(3, minmax(0, 1fr));
+  grid-template-columns: calc(38 * var(--mm)) repeat(3, minmax(0, 1fr));
 }
 
 .chart__col,
@@ -466,38 +365,27 @@ body[data-mode='words'] .typebox__in {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 68px;
-  padding: 6px 2px 10px;
+  justify-content: center;
+  min-width: 0;
+  height: calc(148 * var(--mm));
+  padding: 0 0 calc(12 * var(--mm));
   border: 0;
-  border-radius: 12px;
-  background: var(--paper-1);
-  color: var(--ink);
   cursor: pointer;
-  transition: background-color 0.2s var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .kcell:hover {
-    background: var(--paper-2);
-  }
-}
-
-.kcell.is-off {
-  opacity: 0.3;
+  transition: transform 0.2s var(--ease);
 }
 
 .kcell__k {
   display: flex;
   align-items: baseline;
-  gap: 4px;
-  font-size: 28px;
+  gap: 0.12em;
+  font-size: calc(62 * var(--mm));
   line-height: 1.15;
   white-space: nowrap;
 }
 
-.chart__group--3 .kcell__k {
-  font-size: 24px;
-}
+.chart__group--3 .kcell__k { font-size: calc(52 * var(--mm)); }
+.is-both .kcell__k { font-size: calc(48 * var(--mm)); }
+.is-both .chart__group--3 .kcell__k { font-size: calc(33 * var(--mm)); }
 
 .kcell__alt {
   font-size: 0.72em;
@@ -506,7 +394,7 @@ body[data-mode='words'] .typebox__in {
 
 .kcell__r {
   color: var(--muted);
-  font-size: 13px;
+  font-size: max(11px, calc(20 * var(--mm)));
   font-weight: 500;
   line-height: 1.2;
 }
@@ -517,7 +405,7 @@ body[data-mode='words'] .typebox__in {
 
 .kcell__pips {
   position: absolute;
-  bottom: 4px;
+  bottom: calc(6 * var(--mm));
   left: 50%;
   display: flex;
   gap: 2px;
@@ -666,47 +554,22 @@ body[data-mode='words'] .typebox__in {
 
 /* ── Small screens ─────────────────────────────────────────────────── */
 
-@media (max-width: 980px) {
-  .chart {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .chart__group--3 {
-    grid-column: 1 / -1;
-    max-width: 380px;
-  }
+/* A narrow window: a piece of the same wall, the groups under each other. */
+@media (max-width: 759px) {
+  .chart { left: 50%; top: 62px; grid-template-columns: 1fr; gap: 26px; width: min(100vw - 28px, 460px); translate: -50%; }
+  .chart__group--5 .chart__grid { grid-template-columns: 18px repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .chart__group--3 .chart__grid { grid-template-columns: 18px repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .kcell { height: 72px; padding-bottom: 8px; }
+  .kcell__r { font-size: 13px; }
+  .kcell__pips { bottom: 5px; }
+  .chart__title { margin-bottom: 8px; font-size: 19px; }
+  .kcell__k { font-size: 32px; }
+  .chart__group--3 .kcell__k { font-size: 30px; }
+  .is-both .kcell__k { font-size: 23px; }
+  .is-both .chart__group--3 .kcell__k { font-size: 22px; }
 }
 
 @media (max-width: 640px) {
-  .chart {
-    grid-template-columns: 1fr;
-  }
-
-  .chart__group--3 {
-    max-width: none;
-  }
-
-  .chart__grid {
-    grid-template-columns: 24px repeat(5, minmax(0, 1fr));
-  }
-
-  .chart__group--3 .chart__grid {
-    grid-template-columns: 24px repeat(3, minmax(0, 1fr));
-  }
-
-  .choices {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .choice {
-    min-height: 64px;
-  }
-
-  .typebox__in,
-  body[data-mode='words'] .typebox__in {
-    width: 150px;
-  }
-
   .ask {
     flex-direction: column;
     align-items: center;
@@ -729,39 +592,29 @@ body[data-mode='words'] .typebox__in {
 .jp:not(.jp--textbook) .is-writing .ord { opacity: 1; }
 .jp:not(.jp--textbook) .is-writing b { opacity: 0; }
 
-/* The cells come in as you reach them, and then write themselves. */
-@media (prefers-reduced-motion: no-preference) {
-  .ink b { transition: opacity 0.25s ease; }
-  .chart:not(.is-still) .chart__grid > :not(.is-in) { opacity: 0; }
-  .chart:not(.is-still) .chart__grid > .is-in {
-    animation: cell-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) backwards;
-    animation-delay: calc(var(--i, 0) * 30ms);
-  }
-}
-
-@keyframes cell-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.8); }
-}
+/* The sheets hang there; what's on them is written as you come to it. */
+.chart:not(.is-still) .kcell:not(.is-in) .ink { visibility: hidden; }
 
 /* ── Writing (js/kana-brush.js): white paper, black ink ────────────── */
 
-.is-writing .card { min-height: 0; }
-.is-writing .card__prompt { font-size: clamp(48px, 9vh, 84px); }
-.is-writing .answer { flex-direction: column; margin-top: 12px; }
+.is-writing .card { height: calc(56 * var(--mm)); top: calc(12 * var(--mm)); padding-bottom: calc(17 * var(--mm)); }
+.is-writing .screen__bar { top: calc(19 * var(--mm)); }
+.is-writing .card__prompt { font-size: calc(33 * var(--mm)); }
+.is-writing .screen__msg { top: calc(52 * var(--mm)); }
+.is-writing .say { top: calc(68 * var(--mm) - 44px); }
+.is-writing .answer { top: calc(77 * var(--mm)); }
 
-.pad { display: grid; justify-items: center; gap: 16px; }
-.pad[hidden], .pad__btns[hidden], .pad__btns > [hidden] { display: none; }
+.pad { display: grid; justify-items: center; gap: calc(8 * var(--mm)); }
 
 /* The cross that practice paper has, to place the strokes by. */
 .pad__paper {
   position: relative;
-  width: min(86vw, 44svh, 420px);
-  min-width: 240px;
+  width: calc(238 * var(--mm));
   aspect-ratio: 1;
   background:
     linear-gradient(#d1d1d6, #d1d1d6) 50% 0 / 1px 100% no-repeat,
     linear-gradient(#d1d1d6, #d1d1d6) 0 50% / 100% 1px no-repeat,
-    var(--ink);
+    #e7e0d4;
 }
 
 .pad__ink {
@@ -787,21 +640,18 @@ body[data-mode='words'] .typebox__in {
   color: #fff;
   font: 600 26px/1.05 'Klee One', serif;
   writing-mode: vertical-rl;
-  opacity: 0;
+  visibility: hidden;
   rotate: -7deg;
   pointer-events: none;
 }
 
-.pad__seal.is-on { opacity: 1; }
+.pad__seal.is-on { visibility: visible; }
 
 @media (prefers-reduced-motion: no-preference) {
   .pad__seal.is-on { animation: seal 0.32s cubic-bezier(0.23, 1, 0.32, 1); }
 }
 
-@keyframes seal { from { opacity: 0; scale: 1.7; } }
-
-/* The count and the streak stay readable over the sheets on the wall. */
-.screen__bar > :not(:empty) { padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--ground) 84%, transparent); color: var(--ink); }
+@keyframes seal { from { scale: 1.9; } }
 
 /* ── Paper on the bench ────────────────────────────────────────────────
    Every kana in the chart and every row is brushed on washi (tools/street/onbench.py). */
@@ -811,8 +661,4 @@ body[data-mode='words'] .typebox__in {
 .rowchip[aria-pressed='true'] { background: url('../images/things/bench-washi.webp?v=1') calc(var(--i, 3) * 61px) calc(var(--i, 3) * 37px) / 340px auto, #ff5c4d; background-blend-mode: multiply; color: #1d0c0a; }
 .rowchip[aria-pressed='false'] { filter: brightness(0.72); }
 .kcell.is-off { opacity: 1; filter: brightness(0.72) saturate(0.9); }
-/* The question itself hangs there as a sheet, brushed in ink. */
-.card { --ink: #1b181b; --accent: #c8322a; --good: #1f7a44; padding: 10px clamp(38px, 6vw, 84px); border-radius: 2px; background: url('../images/things/bench-washi.webp?v=1') 40% 30% / 900px auto #e7e0d4; box-shadow: 0 2px 2px rgb(0 0 0 / 0.4), 0 26px 34px -10px rgb(0 0 0 / 0.75); }
-.card { width: fit-content; max-width: 100%; min-width: min(100%, clamp(220px, 36vh, 340px)); margin: 10px auto 22px; }
-.is-writing .card { min-width: 0; margin-block: 8px 12px; padding: 4px 34px; }
 .pad__paper { background-blend-mode: multiply; background-image: linear-gradient(rgb(60 50 40 / 0.16), rgb(60 50 40 / 0.16)), linear-gradient(rgb(60 50 40 / 0.16), rgb(60 50 40 / 0.16)), url('../images/things/bench-washi.webp?v=1'); background-size: 1px 100%, 100% 1px, 800px auto; background-position: 50% 0, 0 50%, 0 0; background-repeat: no-repeat, no-repeat, repeat; box-shadow: 0 2px 2px rgb(0 0 0 / 0.4), 0 26px 34px -10px rgb(0 0 0 / 0.75); }

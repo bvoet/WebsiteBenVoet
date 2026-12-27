@@ -31,7 +31,6 @@ function room() {
   film.addEventListener('canplay', () => {
     box.append(film);
     if (!own) document.body.append(box);
-    film.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease' });
     if (film.loop) go();
     else {
       const again = () => setTimeout(() => { if (!near || document.hidden) again(); else { film.currentTime = 0; go(); } }, 9000 + Math.random() * 12000);
@@ -110,4 +109,4 @@ addEventListener('click', (e) => {
   through(link[1], link[0].href);
 });
 
-if (STREET.includes(here) && !reduce && !thrifty) setTimeout(room, 1800);
+if (STREET.includes(here) && !reduce && !thrifty) setTimeout(() => { if (!document.body.matches('.is-at-stage')) room(); }, 1800); // unless the camera has turned to the tool

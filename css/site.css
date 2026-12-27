@@ -59,7 +59,7 @@
 .t-songbook[data-artist='bob-dylan'] { --accent: #7cc0e6; --on-accent: #14181c; --lit: #7cc0e6; }
 .t-collection { --bench: url('../images/things/bench-collection.webp?v=1'); --shop: url('../images/street/in-collection.webp?v=20261226s'); --jp: 'レコード'; --sign: #1a4aa6; --on-sign: #fffaf0; --ground: #111a2e; --paper: #1d2a47; --paper-2: #2b3b5e; --accent: #ff6b57; --on-accent: #1c1112; --lit: #ff6b57; }
 .t-concerts { --bench: url('../images/things/bench-concerts.webp?v=1'); --shop: url('../images/street/in-concerts.webp?v=20261226s'); --jp: 'ライブ'; --sign: #23122b; --on-sign: #ff86bd; --ground: #1f0f22; --paper: #351d38; --paper-2: #4a2b4d; --accent: #6fe3f2; --on-accent: #131a1c; --lit: #6fe3f2; }
-.t-kana { --bench: url('../images/things/bench-kana.webp?v=1'); --dusk: 46%; --shop: url('../images/street/in-kana.webp?v=20261226s'); --jp: 'かな'; --sign: #f4ecda; --on-sign: #1c1a1f; --ground: #161a33; --paper: #252b4d; --paper-2: #353d66; --accent: #ff5c4d; --on-accent: #1a1012; --lit: #ff6f60; }
+.t-kana { --bench: url('../images/things/bench-kana.webp?v=1'); --shop: url('../images/street/in-kana.webp?v=20261226s'); --jp: 'かな'; --sign: #f4ecda; --on-sign: #1c1a1f; --ground: #161a33; --paper: #252b4d; --paper-2: #353d66; --accent: #ff5c4d; --on-accent: #1a1012; --lit: #ff6f60; }
 .t-tone { --bench: url('../images/things/bench-tone.webp?v=1'); --shop: url('../images/street/in-tone.webp?v=20261226s'); --jp: 'アンプ'; --sign: #17130f; --on-sign: #f7cc55; --ground: #24170c; --paper: #3a2816; --paper-2: #503923; --accent: #f0b848; --on-accent: #1e1610; --lit: #f5c15a; }
 .t-fret { --bench: url('../images/things/bench-fretboard.webp?v=1'); --shop: url('../images/street/in-fretboard.webp?v=20261226s'); --jp: 'ギター'; --sign: #f7f0e2; --on-sign: #c32428; --ground: #28130f; --paper: #41231b; --paper-2: #593428; --accent: #ff8d6b; --on-accent: #22110c; --lit: #ff9b7c; }
 
@@ -376,7 +376,7 @@ html:active-view-transition-type(slide-prev)::view-transition-new(root) { animat
 /* In from the street: the camera stopped on the room this page has at its top (js/street.js),
    so the room stays where it is and what you came for comes up in front of it. Back out, that
    slides off again and the same shot runs the other way (js/site.js, js/street.js). */
-html:active-view-transition-type(walk-in, walk-out) :is(body:not(.t-home, .t-songbook) main, .t-songbook .room) { view-transition-name: floor; }
+html:active-view-transition-type(walk-in, walk-out) body:not(.t-home) main { view-transition-name: floor; }
 html:active-view-transition-type(walk-in, walk-out) main ~ .tnotes { view-transition-name: notes; }
 html:active-view-transition-type(walk-in)::view-transition-old(root) { animation: 0.35s step-end both page-gone; z-index: 1; }
 html:active-view-transition-type(walk-in)::view-transition-new(root) { animation: none; }
@@ -663,18 +663,13 @@ body:has(.site-bar .tbar) {
 }
 
 /* ── Tool pages: motion ─────────────────────────────────────────────────
-   On load the tool's name and the instrument come up in order; the notes at
+   On load the tool's name comes up (the instrument has the camera, js/turn.js); the notes at
    the bottom come in as they scroll into view. Collection has its own. */
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.t-collection) .tbar__title,
-  body:not(.t-collection):has(.site-bar .tbar) main > * {
+  body:not(.t-collection) .tbar__title {
     animation: tool-rise 0.9s cubic-bezier(0.23, 1, 0.32, 1) backwards;
   }
 
-  body:not(.t-collection):has(.site-bar .tbar) main > :nth-child(1) { animation-delay: 0.08s; }
-  body:not(.t-collection):has(.site-bar .tbar) main > :nth-child(2) { animation-delay: 0.16s; }
-  body:not(.t-collection):has(.site-bar .tbar) main > :nth-child(3) { animation-delay: 0.24s; }
-  body:not(.t-collection):has(.site-bar .tbar) main > :nth-child(n + 4) { animation-delay: 0.32s; }
 
   @supports (animation-timeline: view()) {
     .tnotes > * {
@@ -687,18 +682,6 @@ body:has(.site-bar .tbar) {
 
 @keyframes tool-rise {
   from { opacity: 0; transform: translateY(36px) scale(0.98); }
-}
-
-/* Reduced motion: the same entrance as a plain fade. */
-@media (prefers-reduced-motion: reduce) {
-  body:not(.t-collection) .tbar__title,
-  body:not(.t-collection):has(.site-bar .tbar) main > * {
-    animation: tool-fade 0.4s ease-out backwards;
-  }
-}
-
-@keyframes tool-fade {
-  from { opacity: 0; }
 }
 
 /* The tools menu: its links drop in one after another as it opens. */
@@ -725,7 +708,6 @@ body:has(.site-bar .tbar) {
 
 /* Came in from another page: that was the entrance (js/site.js). */
 .arrived body:not(.t-collection) .tbar__title,
-.arrived body:not(.t-collection):has(.site-bar .tbar) main > *,
 .arrived body .strings { animation: none; }
 ::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
 
@@ -737,7 +719,7 @@ html body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana,
 .walk {
   --shop-h: max(43.75vw, 420px); /* the picture's 16:7 */
   --shop-w: clamp(64px, 13vh, 132px); /* what you see of the shop before the tool starts */
-  --shade: linear-gradient(var(--ground) 20px, color-mix(in srgb, var(--ground) var(--dusk, 22%), transparent) calc(var(--bar-space) + 24px), color-mix(in srgb, var(--ground) calc(var(--dusk, 25%) * 1.6), transparent) calc(var(--bar-space) + var(--shop-w)), color-mix(in srgb, var(--ground) 74%, transparent) calc(var(--bar-space) + var(--shop-w) + 70px), var(--ground) var(--fade, 100%));
+  --shade: linear-gradient(var(--ground) 20px, color-mix(in srgb, var(--ground) 22%, transparent) calc(var(--bar-space) + 24px), transparent 40%, transparent 72%, var(--ground));
 }
 
 html body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana, .t-tone, .t-fret) {
@@ -761,7 +743,6 @@ body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana, .t-t
 .roomfx.is-live { z-index: -3; isolation: isolate; background: var(--shop) 50% 0 / auto var(--shop-h) no-repeat; }
 .roomfx video { position: absolute; left: 50%; top: 0; width: auto; height: 100%; aspect-ratio: 16 / 7; translate: -50% 0; object-fit: fill; mix-blend-mode: hard-light; }
 .roomfx video.is-picture { mix-blend-mode: normal; }
-body.t-songbook.is-insert .roomfx.is-live { display: none; }
 @media print { .roomfx { display: none; } }
 
 /* The way into a shop (js/street.js), or from one to the next (js/shop-life.js): the camera's film over the whole window, under the bar. Its floor goes
@@ -795,8 +776,6 @@ body.t-songbook.is-insert .roomfx.is-live { display: none; }
 }
 
 .site-bar:has(:is(.tbar__title, .nav__title)) { margin-bottom: var(--shop-w); }
-.t-tuner { --fade: max(52%, 290px); } /* the dial and the big kana need a quiet wall */
-.t-kana { --fade: max(62%, 290px); }
 @media (max-width: 1600px) { .t-lab .tbar__title::before { content: none; } } /* its bar is full */
 
 :is(.tbar__title, .nav__title) {
@@ -832,17 +811,12 @@ body:has(> .stage) .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .stage { position: relative; height: var(--shop-h); margin-top: calc(-1 * var(--up, var(--bar-space))); overflow: hidden; overflow: clip; display: flex; flex-direction: column; }
 .stage.is-landed { height: var(--hgt); }
 .stage__layer { position: absolute; top: 0; left: 50%; width: calc(var(--w) * var(--s) * 1px); height: calc(var(--h) * var(--s) * 1px); margin-left: calc(var(--w) * var(--s) * -0.5px); transform-origin: 0 0; visibility: hidden; }
-.is-landed > .stage__layer { visibility: visible; background: var(--plate) 0 0 / 100% 100%; }
-.is-landed > .stage__layer::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.55), transparent calc(90px * var(--s))), linear-gradient(transparent 86%, color-mix(in srgb, var(--ground) 70%, transparent)); pointer-events: none; } /* under the bar and at the foot it goes down into the page */
+.is-landed > .stage__layer:where(:not(.is-off)) { visibility: visible; background: var(--plate) 0 0 / 100% 100%; }
+.is-landed > .stage__layer:where(:not(.is-off))::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.55), transparent calc(90px * var(--s))), linear-gradient(transparent 86%, color-mix(in srgb, var(--ground) 70%, transparent)); pointer-events: none; } /* under the bar and at the foot it goes down into the page */
 .stage__foot { position: sticky; bottom: 0; z-index: 9; margin-top: auto; /* a window too low for the stage still has it */ visibility: hidden; transform: translateY(110%); transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.45s; }
 :is(.is-landed, .is-looking) > .stage__foot { visibility: visible; transform: none; transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
 html:active-view-transition-type(walk-off)::view-transition-old(root) { animation: 0.45s cubic-bezier(0.32, 0.72, 0, 1) both page-over-out; z-index: 1; } /* you left without the camera turning back (the back button) */
-/* Collection's room stays bright: the camera turns from it to the shelf (css/record-shelf.css). */
-html body.t-collection, .walk.t-collection {
-  --shade: linear-gradient(var(--ground) 20px, color-mix(in srgb, var(--ground) 22%, transparent) calc(var(--bar-space) + 24px), transparent 40%, transparent 72%, var(--ground));
-}
 html body.t-tuner, .walk.t-tuner { --shop-w: clamp(40px, 7vh, 72px); } /* its first screen holds the whole instrument */
 
-/* An open album's page is its cover's colour (js/songbook.js), and paper prints white. */
-html body.t-songbook.is-insert:not(.has-song) { background: var(--bench) 50% 0 / max(100vw, 1400px) auto, var(--cover-tint, var(--ground)); background-blend-mode: luminosity; } /* the shop's bench, in the cover's colour */
+/* Paper prints white. */
 @media print { html body[class] { background: #fff; } }

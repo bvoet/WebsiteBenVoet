@@ -1,8 +1,10 @@
 /* ───────────────────────────────────────────────────────────────────────
-   Synth Lab. The instrument switch and the performance keys (MIDI,
-   Guitar, Panic, Power) live in the page's bar. Under it: the model name,
-   the display and the programs in one row, then each module as its own
-   tile on black, the keyboard on a tile of its own, the sequencer under it.
+   Synth Lab. The instrument switch and the performance keys (MIDI, Guitar, Panic,
+   Power) live in the page's bar. Under it you look down at a synth
+   (tools/street/stage_lab.py): the display along its back, the modules printed on
+   its panel, the keys in front, the sequencer a box of its own before it.
+   From 1240px on, the page's px are the synth's own (.7 mm), and .rig is zoomed to
+   the window; under that the panel is as wide as the window and grows down.
    ─────────────────────────────────────────────────────────────────────── */
 
 /* On body, not :root, so var(--c) picks up the page colour (css/site.css). */
@@ -82,16 +84,7 @@ input {
   outline-offset: 2px;
 }
 
-.room {
-  max-width: none;
-  margin: 0;
-  padding: 0 max(22px, calc(50vw - 640px)) 0;
-}
-
 /* ── Site header & instrument tabs ─────────────────────────────────── */
-
-
-
 
 .rack-tabs {
   flex-wrap: nowrap;
@@ -151,39 +144,13 @@ input {
   }
 }
 
-/* ── Synth body ─────────────────────────────────────────────────────── */
-
-.synth {
-  display: flex;
-}
-
-.cheek {
-  display: none;
-}
-
-.cheek--l {
-  border-radius: 0;
-  box-shadow: inset -3px 0 6px rgba(0, 0, 0, 0.45);
-}
-
-.cheek--r {
-  border-radius: 0 10px 10px 0;
-  box-shadow: inset 3px 0 6px rgba(0, 0, 0, 0.45);
-}
-
-.chassis {
-  flex: 1;
-  min-width: 0;
-}
-
 /* ── Top bar: brand / LCD / program ────────────────────────────────── */
 
 .topbar {
   display: grid;
-  grid-template-columns: minmax(180px, auto) minmax(300px, 1fr) auto;
+  grid-template-columns: 210px minmax(300px, 1fr) auto;
   align-items: center;
-  gap: 18px 32px;
-  padding: clamp(20px, 3.5vh, 36px) 0 clamp(16px, 2.5vh, 24px);
+  gap: 14px 28px;
 }
 
 .brand {
@@ -192,13 +159,10 @@ input {
   gap: 12px;
 }
 
-
-
-
 .brand__model {
-  color: var(--accent);
+  color: var(--line-ink);
   font-family: var(--font);
-  font-size: clamp(44px, 5vw, 64px);
+  font-size: 58px;
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.04em;
@@ -219,11 +183,11 @@ input {
   /* fixed row: the canvas's pixel size must never feed back into layout */
   grid-template-rows: minmax(0, 1fr);
   gap: 12px;
-  height: 148px; /* room for the landscape behind the wave (js/ui/scope.js) */
+  height: 136px; /* room for the landscape behind the wave (js/ui/scope.js) */
   padding: 10px 14px;
-  border-radius: 18px;
+  border-radius: 5px;
   background: var(--ink-block);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 2px #04080a, inset 0 10px 22px rgb(0 0 0 / 0.8), 0 1px 0 1px rgb(255 255 255 / 0.13);
   color: var(--lcd-fg);
   font-family: var(--font-lcd);
   overflow: hidden;
@@ -305,12 +269,6 @@ input {
 }
 
 /* Program / utilities */
-
-.controls-right {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
 
 .presetbar {
   position: relative;
@@ -489,70 +447,32 @@ input {
   font-weight: 600;
 }
 
-/* ── Module panel ───────────────────────────────────────────────────── */
+/* ── Module panel: printed on the synth ─────────────────────────────── */
 
-.panel {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-/* Soaks up the last row's spare width so a lone module there keeps its size. */
-.panel::after {
-  content: '';
-  flex: 6 1 0;
-}
+.panel { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .module {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 14px 16px 16px;
-  border-radius: 20px;
-  background: var(--paper-1);
+  padding: 9px 12px 8px;
+  border: 1.5px solid rgb(255 255 255 / 0.2);
+  border-radius: 5px;
 }
 
 .module__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   width: 100%;
-  justify-content: flex-start;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 650;
+  letter-spacing: -0.005em;
   color: var(--ink);
   white-space: nowrap;
 }
 
-.module__title::before,
-.module__title::after {
-  content: none;
-  flex: 1;
-  height: 2px;
-  min-width: 8px;
-  background: var(--orange);
-  opacity: 0.75;
-}
-
-.module__selects {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 14px;
-  margin-bottom: 6px;
-}
-
-.module__body {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 6px 10px;
-}
+.module__selects { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; margin-bottom: 6px; }
+.module__body { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 8px; margin-block: auto; }
 
 /* ── Controls ───────────────────────────────────────────────────────── */
 
@@ -817,15 +737,9 @@ input {
   color: var(--ink);
 }
 
-/* ── Keyboard area ──────────────────────────────────────────────────── */
+/* ── Keyboard: always in reach, the panel goes away behind it ───────── */
 
-.kbd-area {
-  display: flex;
-  gap: 16px;
-  padding: 16px 18px 18px;
-  border-radius: 24px;
-  background: var(--paper-1);
-}
+.kbd-area { display: flex; }
 
 .perf {
   display: flex;
@@ -859,9 +773,8 @@ input {
 .piano {
   position: relative;
   min-width: 760px;
-  height: clamp(150px, 21vh, 190px);
+  height: 190px;
   overflow: hidden;
-  border-radius: 12px;
   background: var(--ink-block);
   /* taps play notes; horizontal swipes scroll the keyboard on phones */
   touch-action: pan-x;
@@ -968,21 +881,6 @@ kbd {
 
 /* ── Responsive ─────────────────────────────────────────────────────── */
 
-@media (max-width: 1100px) {
-  .topbar {
-    grid-template-columns: auto 1fr;
-  }
-
-  .lcd {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .controls-right {
-    justify-content: flex-end;
-  }
-}
-
 @media (max-width: 760px) {
   .utils {
     flex: 1 0 100%;
@@ -990,68 +888,6 @@ kbd {
 
   .hw-select--input {
     flex-basis: 100%;
-  }
-}
-
-@media (max-width: 700px) {
-  .topbar {
-    grid-template-columns: 1fr;
-  }
-
-  .lcd {
-    grid-row: auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    height: 212px;
-  }
-
-  .lcd__row--big {
-    font-size: 22px;
-  }
-
-  .lcd__row {
-    font-size: 16px;
-  }
-
-  .lcd__row--dim {
-    font-size: 14px;
-  }
-
-  .lcd__scope {
-    border-right: 0;
-  }
-
-  .lcd__mode {
-    top: 10px;
-    right: 12px;
-    bottom: auto;
-    left: auto;
-    font-size: 12px;
-  }
-
-  .controls-right {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .panel {
-    gap: 6px;
-  }
-
-  .module {
-    padding: 10px 8px 12px;
-    border-radius: 16px;
-  }
-
-  .kbd-area {
-    margin-inline: -22px;
-    padding: 12px;
-    gap: 8px;
-    border-radius: 0;
-  }
-
-  .wheels .ctl__readout {
-    display: none;
   }
 }
 
@@ -1138,10 +974,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 10px;
-  padding: 16px 18px 18px;
-  border-radius: 24px;
-  background: var(--paper-1);
+  padding: 14px 18px 16px;
 }
 
 .seq__bar {
@@ -1253,7 +1086,7 @@ kbd {
 }
 
 .mstep.is-beat {
-  background: #232325;
+  background: rgb(255 255 255 / 0.13);
 }
 
 .mstep.is-off-len {
@@ -1384,68 +1217,6 @@ kbd {
   outline-offset: -2px;
 }
 
-@media (max-width: 700px) {
-  .seq {
-    padding: 10px;
-  }
-  .seq__chips {
-    margin-left: 0;
-  }
-  .wave-canvas {
-    width: 200px;
-  }
-}
-
-/* On load the modules cascade in (--i from js/main.js buildPanel). After that, switching
-   instrument turns the rack (js/ui/turn.js). */
-@media (prefers-reduced-motion: no-preference) {
-  .module {
-    animation: module-in 0.6s cubic-bezier(0.23, 1, 0.32, 1) backwards;
-    animation-delay: calc(var(--i, 0) * 45ms);
-  }
-}
-
-.panel.is-built .module { animation: none; }
-
-#panel,
-.chassis:has(.panel--old) {
-  position: relative;
-}
-
-/* A side of the block while it turns: the modules sit in a solid plate, as tall as the taller
-   of the two sides. */
-.is-turning {
-  z-index: 1;
-  backface-visibility: hidden;
-}
-
-.is-turning::before {
-  content: '';
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  left: -10px;
-  z-index: -1;
-  height: calc(var(--tall) + 20px);
-  border-radius: 6px;
-  background: #2a2a2d;
-}
-
-#panel.is-turning::before { animation: plate-out 0.82s ease-in forwards; }
-
-@keyframes plate-out { 70% { opacity: 1; } to { opacity: 0; } }
-
-.panel--old {
-  position: absolute;
-  margin: 0;
-}
-
-.room:has(.panel--old) { overflow-x: clip; } /* the block is wider on its corner */
-
-@keyframes module-in {
-  from { opacity: 0; transform: translateY(24px) scale(0.97); }
-}
-
 /* The step under the playhead lifts as it plays. */
 .mstep, .dcell { transition: background 0.06s, translate 0.09s ease-out; }
 .mstep.is-playing, .dcell.is-playing { translate: 0 -3px; }
@@ -1474,8 +1245,100 @@ kbd {
 .key--black.is-down { filter: brightness(0.75) drop-shadow(1px 2px 1px rgb(0 0 0 / 0.6)); }
 .key__label { color: #6d6458; }
 
-/* A module is a plate of brushed metal, screwed down at its corners. */
-.module, .kbd-area { border: 0 solid; border-radius: 3px; border-image: url('../images/things/plate-lab.webp?v=1') 75 fill / 30px / 10px; background: none; }
-@media (min-width: 701px) { .module { padding: 18px 20px; } }
-.panel { gap: 6px; }
-.lcd { border-radius: 5px; box-shadow: inset 0 0 0 2px #04080a, inset 0 10px 22px rgb(0 0 0 / 0.8), 0 1px 0 1px rgb(255 255 255 / 0.13), 0 14px 30px -8px rgb(0 0 0 / 0.7); }
+/* ── The synth itself ────────────────────────────────────────────────── */
+
+.synth {
+  --paper: rgb(0 0 0 / 0.3);
+  --paper-1: rgb(0 0 0 / 0.2);
+  --paper-2: rgb(0 0 0 / 0.42);
+  --paper-3: rgb(0 0 0 / 0.6);
+  --paper-4: rgb(255 255 255 / 0.34);
+  --thumb: rgb(255 255 255 / 0.32);
+  --ink: #f4f1ea;
+  --muted: rgb(244 241 234 / 0.82);
+  --faint: rgb(244 241 234 / 0.66);
+  --ink-dim: var(--muted);
+  --ink-faint: var(--faint);
+  --line-ink: #ef8040;
+}
+
+.synth[data-synth='fm2'] { --line-ink: #62cabc; }
+.synth[data-synth='ad3'] { --line-ink: #e6c768; }
+.synth[data-synth='wt4'] { --line-ink: #e8e6da; }
+.synth[data-synth='dr5'] { --line-ink: #ff8a70; }
+.synth[data-synth='vc6'] { --line-ink: #ecca90; }
+
+/* Buttons are caps in the panel. */
+.synth :is(.hw-btn, .select__btn, .seq__chip, .hw-select) { border-radius: 4px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.55); }
+.synth :is(.mstep, .mstep > *, .dcell, .drow__label) { border-radius: 4px; }
+
+.stage__layer { height: auto; }
+.is-landed > .stage__layer:not(.is-off) { background: none; }
+.is-landed > .stage__layer:not(.is-off)::before { content: none; }
+
+.rig { position: relative; }
+.rig--old { position: absolute; top: 0; left: 0; }
+.kbd-area { position: sticky; bottom: 0; z-index: 3; }
+
+@media (min-width: 1240px) {
+  .rig { --pic: var(--plate); width: 1560px; min-height: 1360px; zoom: calc(var(--s, 1) * 0.7); }
+  .rig[data-synth='dr5'] { min-height: 1540px; }
+  .rig__body { height: 914px; }
+  .topbar { position: absolute; left: 116px; top: 34px; width: 1328px; height: 140px; }
+  .panel { position: absolute; left: 92px; top: 192px; width: 1376px; height: 464px; align-content: stretch; }
+  .kbd-area { top: 664px; height: 250px; box-sizing: border-box; padding: 10px 98px 0 92px; gap: 12px; }
+  .perf { width: 100px; gap: 4px; }
+  .kbd-scroll { overflow: visible; padding: 0; }
+  .piano { height: 212px; }
+  .seq { position: absolute; left: 92px; top: 952px; width: 1376px; }
+  .is-landed .rig { background: var(--pic) 0 0 / 1560px auto no-repeat; }
+  .is-landed .kbd-area { background: var(--pic) 0 -664px / 1560px auto no-repeat; }
+  .is-landed .rig, .is-landed .kbd-area { background-color: transparent; }
+}
+
+/* The six are each in their own picture. */
+.rig[data-synth='sl1'] { --pic: url('../images/stage/lab-sl1/plate.webp?v=1'); }
+.rig[data-synth='fm2'] { --pic: url('../images/stage/lab-fm2/plate.webp?v=1'); }
+.rig[data-synth='ad3'] { --pic: url('../images/stage/lab-ad3/plate.webp?v=1'); }
+.rig[data-synth='wt4'] { --pic: url('../images/stage/lab-wt4/plate.webp?v=1'); }
+.rig[data-synth='dr5'] { --pic: url('../images/stage/lab-dr5/plate.webp?v=1'); }
+.rig[data-synth='vc6'] { --pic: url('../images/stage/lab-vc6/plate.webp?v=1'); }
+
+@media (max-width: 1239px) {
+  .rig { width: 100vw; margin-left: calc(50% - 50vw); background: var(--metal, none) 50% 0 / 400px auto; }
+  .rig--old { left: 0; }
+  .rig[data-synth='sl1'] { --metal: url('../images/stage/lab-sl1/plate-metal.webp?v=1'); }
+  .rig[data-synth='fm2'] { --metal: url('../images/stage/lab-fm2/plate-metal.webp?v=1'); }
+  .rig[data-synth='ad3'] { --metal: url('../images/stage/lab-ad3/plate-metal.webp?v=1'); }
+  .rig[data-synth='wt4'] { --metal: url('../images/stage/lab-wt4/plate-metal.webp?v=1'); }
+  .rig[data-synth='dr5'] { --metal: url('../images/stage/lab-dr5/plate-metal.webp?v=1'); }
+  .rig[data-synth='vc6'] { --metal: url('../images/stage/lab-vc6/plate-metal.webp?v=1'); }
+  .topbar { grid-template-columns: auto auto; justify-content: space-between; padding: 18px 16px 14px; }
+  .lcd { grid-column: 1 / -1; grid-row: 2; }
+  .panel { padding: 0 12px 12px; }
+  .kbd-area { gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#000, rgb(0 0 0 / 0.35) 16px), var(--metal, none) 50% 0 / 400px auto, #141415; box-shadow: 0 -14px 22px -8px rgb(0 0 0 / 0.7); }
+  .kbd-scroll { flex: 1; }
+  .seq { border-top: 3px solid rgb(0 0 0 / 0.6); }
+}
+
+@media (max-width: 700px) {
+  .topbar { gap: 12px; padding: 16px 12px 12px; }
+  .brand__model { font-size: 44px; }
+  .brand__sub { font-size: 13px; }
+  .hw-select { width: 118px; }
+  .lcd { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 196px; }
+  .lcd__row--big { font-size: 22px; }
+  .lcd__row { font-size: 16px; }
+  .lcd__row--dim { font-size: 14px; }
+  .lcd__scope { border-right: 0; }
+  .lcd__mode { top: 10px; right: 12px; bottom: auto; left: auto; font-size: 12px; }
+  .perf { gap: 6px; }
+  .piano { height: 150px; }
+  .ctl--wheel .fader { height: 84px; }
+  .ctl--wheel .ctl__readout { display: none; }
+  .seq { padding: 12px; }
+  .seq__chips { margin-left: 0; }
+  .wave-canvas { width: 200px; }
+}
+
+@media (max-width: 1239px) and (max-height: 560px) { .kbd-area { position: relative; } } /* no room to keep it there */
