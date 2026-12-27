@@ -1559,9 +1559,9 @@ stage = createStage(document.getElementById('stage'), {
   from: { x: -5.175, z: 14.4, h: 1.6, yaw: 0, f: 900, shift: -98 / 1600 },
   places: {
     case: {
-      cam: { x: -5.63, z: 14.665, h: 1.6, yaw: -90, f: (1600 * 1.35) / 1.4, shift: (2.09375 - 1.6) / 1.4 }, d: 1.35,
-      geo: { w: 1400, y0: 2400 - 40000, y1: 2400, cy: 1600, mid: 2093.75 }, under: innerWidth < 760 ? 0 : 24,
-      fit: (w) => (w < 760 ? w / 500 : 0),
+      cam: { x: -5.63, z: 14.695, h: 1.6, yaw: -90, f: (1600 * 1.35) / 1.4, shift: (1.93375 - 1.6) / 1.4 }, d: 1.35,
+      geo: { w: 1400, y0: 2240 - 40000, y1: 2240, cy: 1600, mid: 1933.75 }, under: innerWidth < 760 ? 0 : 24,
+      fit: (w) => (w < 760 ? w / 500 : w < 1100 ? w / 900 : 0),
       tall: () => Math.max(mainBrowseArea.offsetTop + mainBrowseArea.offsetHeight + 40, innerHeight - 52),
     },
     table: {

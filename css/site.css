@@ -777,6 +777,7 @@ body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana, .t-t
 
 .site-bar:has(:is(.tbar__title, .nav__title)) { margin-bottom: var(--shop-w); }
 @media (max-width: 1600px) { .t-lab .tbar__title::before { content: none; } } /* its bar is full */
+@media (min-width: 1500px) { .t-lab .site-bar { padding-inline: max(22px, calc(50vw - 860px)); } }
 
 :is(.tbar__title, .nav__title) {
   align-items: baseline;

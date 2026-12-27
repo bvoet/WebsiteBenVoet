@@ -206,9 +206,15 @@ button.bill:not(.is-held):active .bill__sheet { transform: rotateX(14deg); }
   .song__chords:hover, .setlist__source:hover { text-decoration-thickness: 2px; }
 }
 
+@media (min-width: 760px) and (max-width: 999px) { /* closer to the wall */
+  #nights { left: 50%; top: 84px; width: calc(100vw - 56px); translate: -50%; }
+  .shows__lead { left: 50%; top: 22px; width: max-content; translate: -50%; font-size: 16px; padding: 8px 16px; max-width: calc(100vw - 56px); }
+  .wall { --cols: 4 !important; gap: 24px; }
+}
+
 /* A narrow window: a piece of the same wall. */
 @media (max-width: 759px) {
-  .shows__lead { left: 50%; top: 14px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 14px; translate: -50%; }
+  .shows__lead { left: 50%; top: 14px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 14px; font-size: 15px; translate: -50%; }
   #nights { left: 50%; top: 104px; width: calc(100vw - 36px); translate: -50%; }
   .wall { --cols: 2 !important; gap: 24px 16px; }
   #night-body { width: calc(100vw - 60px); grid-template-columns: minmax(0, 1fr); gap: 56px; }

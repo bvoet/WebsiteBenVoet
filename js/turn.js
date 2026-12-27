@@ -101,12 +101,7 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
       let shown = false;
       let last = 0;
       const how = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
-      const show = () => { // under the still first: a new canvas takes a frame or two to come up
-        const old = [...root.querySelectorAll('.turn__film')].filter((c) => c !== reel.sheet);
-        root.prepend(reel.sheet);
-        const on = () => { began(); for (const c of old) c.remove(); };
-        if (done) on(); else setTimeout(on, 90);
-      };
+      const show = () => { const old = [...root.querySelectorAll('.turn__film')].filter((c) => c !== reel.sheet); root.prepend(reel.sheet); began(); for (const c of old) c.remove(); };
       const end = () => { if (done) return; done = true; for (const t of how) removeEventListener(t, end); if (!shown) show(); at(1); ok(); };
       const at = (t) => { pose(t, A, B, reel); moved(t); };
       const step = () => {
@@ -157,7 +152,7 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
     const to = start();
     if (still_() || straight() || scrollY > 40) { there(to, false); return; }
     const reel = clip(nameOf('room', to));
-    await sleep(700); // you've just come in
+    await sleep(350); // you've just come in
     if (state !== 'room') return;
     if (!(await Promise.race([reel.ready, sleep(2500)])) || state !== 'room' || scrollY > 40) { if (state === 'room') there(start(), false); return; }
     state = 'moving';

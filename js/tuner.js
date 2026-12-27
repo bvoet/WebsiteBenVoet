@@ -5,7 +5,7 @@ import { SHARP, TUNINGS, STANDARD, parseTuning, tuningLabel, pitchClass, mtof, f
 import { detectPitch } from './pitch.js?v=20261216a';
 import { startRound } from './tuner-ear.js?v=20261224a';
 import { createSand } from './tuner-sand.js?v=20261227c';
-import { clockRoom } from './room.js?v=20261227a';
+import { clockRoom } from './room.js?v=20261228a';
 import { clockWall } from './clock-wall.js?v=20261227a';
 import { createStage } from './turn.js?v=20261228e';
 

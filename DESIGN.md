@@ -72,11 +72,16 @@ logo, a pixel-art street, a gradient sky.
   a shop is what would really be there: clocks, patch leads, price cards. Compare anything new
   with photos of the real thing before it goes in. Mount Fuji stands over the roofs and nothing
   covers it, so the street's one line sits on the road like a film's subtitle.
-- **A tool page is a shop after closing.** The room is at the top and fades into the bench the
-  tool lies on (`--bench`). An instrument is a photograph of the thing, rendered straight from
-  the front under one lamp (Dec 27 2026): rosewood, bakelite, bolted plates, paper. Plain
-  controls stay filled tiles and pills, no borders, no glass except the nav. In exactly one place
-  an accent takes the whole window, flat: the tuner, when a string is held in tune.
+- **The tool is a thing in the shop (Dec 27 2026, Ben).** You come in on the room, and the
+  camera goes on in one movement to the object the tool is: records on the shelf, clocks and a
+  sounding box, his Thinline on the bench, a combo with pedals before it, paper on a writing
+  table, bills on the club's wall, books in a case, the synth itself. What can be pressed or read
+  is HTML in that object's millimetres, laid on its photograph; nothing floats over the room.
+  Plain controls stay filled pills. In exactly one place an accent takes the whole window,
+  flat: the tuner, when a string is held in tune.
+- **Never a fade between two places (Dec 27 2026, Ben: "never fade always animations").** The
+  camera turns, walks or turns back; a thing you pick comes along with it. A film that isn't
+  there in time: the page slides. Reduced motion: it simply changes.
 - **What's drawn can be played (Dec 23 2026).** The wires over the street are strings you
   strum, a chord diagram is a small guitar, a note on the fretboard bends, a kana is written
   with a brush. A tab in the songbook plays when you tap it, a drawn amp's knobs turn and are
@@ -106,9 +111,8 @@ logo, a pixel-art street, a gradient sky.
 - **The street has its own time and weather**: the visitor's hour (darker at night, windows
   upstairs going out, a clock that is right), snow in winter, a power cut when a wire is hit too
   hard. Things a real street would do, never an effect over the picture.
-- **The room answers the tool** (Synth Lab, Fretboard, Tuner): lamps, guitars and clocks that are
-  already in the picture react to what sounds. In silence the room is exactly its picture (the
-  clocks tick). With reduced motion only the guitars' light stays.
+- **The room answers the tool** (Tuner): the clocks already in the picture react to what sounds.
+  In silence the room is exactly its picture (the clocks tick).
 - **People are people**: scanned bodies (MakeHuman) in real clothes for a December evening,
   walking the way somebody once walked (motion capture), mostly against the light. They are
   filmed inside the traced scene, so the shops light them and the road mirrors them. Nobody
@@ -172,11 +176,10 @@ None. The home link is the name alone, and the favicon is a plain record.
   the tool's name on the left, the switches that change the whole tool on the right as
   segmented controls (`.seg-ctl`, pressed segment `#636366`) and filled selects. The
   instrument itself fills the first screen; how-to notes sit at the bottom in a `.tnotes`
-  grid. Instrument parts (synth modules, the neck, the meter, the rig) are pictures from
-  `images/things/` under live HTML; no fake model labels or decorative LEDs. An LCD
+  grid. The object is a render (`images/stage/<shop>/`), its loose parts (knobs, faders, pedals)
+  are pictures from `images/things/`, all under live HTML; no fake model labels or decorative LEDs. An LCD
   readout may stay uppercase: it's a real instrument display.
-- **Songbooks:** the chord sheet is dark like the site; Light prints it black on white. An open
-  album's page lies on the shop's bench stained in its cover's main colour (one fixed luminance, so
-  the grey text keeps 4.5:1); black-and-white covers and open songs keep the shop.
+- **Songbooks:** the albums stand face out in a case; the one you take comes along to the table and
+  opens there. The chord sheet is its page, on paper; Dark gives the old dark sheet.
 - **Collection:** keeps its own sticky nav under the global bar; see
   `.impeccable/surfaces/collection-index-html.md`.

@@ -417,7 +417,7 @@ stage = createStage($('stage'), {
     wall: {
       cam: { x: 2.45, z: 15.85, h: 1.5, yaw: 90, f: (1600 * 1.39) / 2.2, shift: (1.969 - 1.5) / 2.2 }, d: 1.39,
       geo: { w: 2200, y0: 130, y1: 2450, cy: 1500, mid: 1969 }, under: innerWidth < 760 ? 0 : 40,
-      fit: () => (innerWidth < 760 ? ($('nights').offsetTop + $('nights').offsetHeight + 24) / 2320 : 0),
+      fit: () => (innerWidth < 1000 ? ($('nights').offsetTop + $('nights').offsetHeight + 24) / 2320 : 0),
     },
     floor: {
       cam: { x: 2.36, z: 16.38, h: 0.13 + 1.6, yaw: 90, pitch: -90, f: (1600 * 1.6) / 1.5, shift: 0.912 / 1.5 }, d: 1.6,

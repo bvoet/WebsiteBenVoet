@@ -220,7 +220,7 @@ async function start() {
     reel.append(film, ...(people ? [people.canvas] : []));
     walk.replaceChildren(reel);
     document.body.append(walk);
-    walk.style.opacity = 0;
+    walk.style.opacity = 0.001; // at 0 the browser doesn't draw the film
     film.currentTime = 0;
     // play first, wait after: an iPhone loads nothing of a film until it's told to play
     const on = await Promise.race([film.play().then(() => true, () => false), new Promise((ok) => setTimeout(ok, 1200, false))]);
@@ -259,7 +259,7 @@ async function start() {
     let done = false;
     const film = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: box.dataset.film });
     const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
-    reel.style.opacity = 0;
+    reel.style.opacity = 0.001;
     let people = null; // the street's film may still be on its way
     reel.append(film);
     box.append(reel);
@@ -323,7 +323,7 @@ async function start() {
     frame.append(rise, ...(people ? [people.canvas] : []));
     box.append(frame, back);
     document.body.append(box);
-    box.style.opacity = 0;
+    box.style.opacity = 0.001;
     box.style.setProperty('--night', nightAt());
     const w0 = world.getBoundingClientRect();
     const at = (u) => { // a narrow window looks at whoever plays
