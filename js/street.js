@@ -9,11 +9,11 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { comingIn, landed, OUT, take, uncover } from './through.js?v=20261229d';
-import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261229d';
+import { comingIn, landed, OUT, take, uncover } from './through.js?v=20261229f';
+import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261229f';
 import { createStreetGL, STILL } from './street-gl.js?v=20261228i';
 import { createCat, LEDGE } from './street-cat.js?v=20261227a';
-import { createWalkers, walkCamera } from './street-walkers.js?v=20261229d';
+import { createWalkers, walkCamera } from './street-walkers.js?v=20261229f';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -26,7 +26,7 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 if (street) start();
 
 async function start() {
-  const data = await fetch('images/street/street.json?v=20261229d').then((r) => r.json());
+  const data = await fetch('images/street/street.json?v=20261229f').then((r) => r.json());
   const pan = $('.street__pan', street);
   const world = $('.street__world', street);
   const card = $('#card');
@@ -141,6 +141,7 @@ async function start() {
       const mine = room = { sh, el, ready: false };
       el.addEventListener('ready', () => { mine.ready = true; }, { once: true });
       document.body.append(el);
+      void el.offsetWidth; // has its size before its page asks for it
     }, wait);
   };
   // The shops' pages, styles and modules (300 KB in all) are in the browser's cache before you point at one: a

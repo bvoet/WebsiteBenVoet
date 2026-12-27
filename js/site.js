@@ -21,7 +21,7 @@
   const isHome = (url) => !!url && new URL(url).pathname.replace(/index\.html$/, '') === base.pathname;
   // The walk out of a shop onto the street, played by js/street.js.
   const day = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 6.8 && h < 10.2 ? 'dawn-' : ''; }; // as js/street.js has it: a morning in the street
-  const DONE = ['tuner', 'fretboard', 'lab']; // js/through.js has both too
+  const DONE = ['tuner', 'fretboard', 'lab', 'tone']; // js/through.js has both too
   const DAWN = [];
   const filmOf = (tool) => new URL(`images/street/out-${day()}${tool}${matchMedia('(min-width: 1100px)').matches ? '' : '-s'}.mp4?v=${(day() ? DAWN : DONE).includes(tool) ? 't1' : '20261226u'}`, base).href;
   window.filmOf = filmOf; // for js/way.js
@@ -61,7 +61,7 @@
 
   // The room behind the tool, and the way to the shop next door.
   if (here >= 0) {
-    const life = () => import(new URL('js/shop-life.js?v=20261229d', base).href).catch(() => {});
+    const life = () => import(new URL('js/shop-life.js?v=20261229f', base).href).catch(() => {});
     addEventListener('load', () => { if (document.prerendering) document.addEventListener('prerenderingchange', life, { once: true }); else life(); });
   }
 
