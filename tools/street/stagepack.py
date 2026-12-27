@@ -11,12 +11,18 @@ if 'stills' in WANT:
     T.mkdir(parents=True, exist_ok=True)
     for q in I.glob('*.exr'):
         if q.stem.startswith('plate'): webp(develop(load(str(q)), EXPO, 1936), q.stem, 76)
+SLIP = {'songbook': 26}   # what the stage has at the right edge of the room's own picture, in pixels: it slides in over eight frames instead of being there at once
+def slip(e, f):
+    if SHOP not in SLIP or f > 7: return e
+    n = SLIP[SHOP]; k = round(n * (1 - f / 8) ** 2); e = e.copy(); post = e[:, -n:].copy(); e[:, -n:] = load(str(W / f'out/walk/{SHOP}-53.exr'))[:700, -n:, :e.shape[2]]
+    if k < n: e[:, k - n:] = post[:, :n - k]
+    return e
 for WHAT, _, PLACE in [q.partition('=') for q in WANT if q.split('=')[0] in ('film', 'look', 'side')]:
     P_ = WHAT[0]; N = len(list(I.glob(P_ + '-??.exr'))); NAMES = {'f': ('turn', 'back'), 'l': (PLACE or 'look', (PLACE or 'look') + '-back'), 's': ('turn-' + PLACE, 'back-' + PLACE)}[P_]
     T.mkdir(parents=True, exist_ok=True); S = bpy.context.scene; r = S.render; Q = I / 'png'; Q.mkdir(exist_ok=True)
     for f in range(N):
         q, x = Q / f'{P_}{f:02}.png', I / f'{P_}-{f:02}.exr'
-        if not q.exists() or q.stat().st_mtime < x.stat().st_mtime: save(develop(load(str(x)), EXPO, 900), str(q))
+        if not q.exists() or q.stat().st_mtime < x.stat().st_mtime or f < 8 and P_ != 'l' and SHOP in SLIP: save(develop(slip(load(str(x)), f) if P_ != 'l' else load(str(x)), EXPO, 900), str(q))
     S.view_settings.view_transform = 'Standard'; S.view_settings.look = 'None'
     for name, order in zip(NAMES, (range(N), range(N - 1, -1, -1))):
         for w, tag in ((1600, ''), (1120, '-s')):
