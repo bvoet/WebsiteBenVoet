@@ -161,6 +161,9 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
     if (!still_()) setTimeout(() => { if (here === name) clip(nameOf(name, 'room')); }, 1500);
   }
 
+  /** No film in time: the place slides in over what was there. */
+  const slide = (layer) => { if (!REDUCE) layer?.animate([{ transform: 'translateX(100vw)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }); };
+
   async function arrive() {
     if (document.prerendering) await new Promise((ok) => document.addEventListener('prerenderingchange', ok, { once: true }));
     const to = start();
@@ -168,7 +171,7 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
     const reel = clip(nameOf('room', to));
     await sleep(350); // you've just come in
     if (state !== 'room') return;
-    if (!(await Promise.race([reel.ready, sleep(2500)])) || state !== 'room' || scrollY > 40) { if (state === 'room') there(start(), false); return; }
+    if (!(await Promise.race([reel.ready, sleep(2500)])) || state !== 'room' || scrollY > 40) { if (state === 'room') { there(to, false); if (scrollY <= 40) slide(places[to].layer); } return; }
     state = 'moving';
     dispatchEvent(new Event('resize')); // built ahead, the page didn't know its window yet
     await play(reel, room(root.clientHeight), end_(to), { began: () => { root.classList.add('is-filming'); document.body.classList.add('is-at-stage'); }, moved: (t) => { root.style.setProperty('--seen', 1 - t); move(t, to); } });
@@ -221,7 +224,7 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
       if (!layer) return false;
       if (scrollY > 2) scrollTo({ top: 0, behavior: 'instant' });
       there(n, false);
-      if (!REDUCE) layer.animate([{ transform: 'translateX(100vw)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+      slide(layer);
       return true;
     }
     state = 'moving';

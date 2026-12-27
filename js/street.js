@@ -282,9 +282,12 @@ async function start() {
     const at = way(sh.id, box, reel);
     at(1);
     const t0 = performance.now();
-    const on = await Promise.race([film.play().then(() => true, () => false), new Promise((ok) => setTimeout(ok, 900, false))]);
+    const on = await Promise.race([film.play().then(() => true, () => false), new Promise((ok) => setTimeout(ok, 2200, false))]);
+    if (!on) { // it isn't here yet: the shop slides off, once there's a street behind it
+      while (!done && gl && !drawn && performance.now() - t0 < 6000) await new Promise((ok) => setTimeout(ok, 50));
+      finish(true);
+    }
     if (done) return;
-    if (!on) { finish(true); return; } // it isn't here yet: the shop slides off
     film.pause();
     film.currentTime = 0;
     await new Promise((ok) => setTimeout(ok, Math.max(0, 400 - (performance.now() - t0)))); // what was on the page goes first
