@@ -127,18 +127,15 @@ logo, a pixel-art street, a gradient sky.
   one after another. Then ten more: a songbook cover grows into the open
   album's sleeve (same-page view transition), chord diagrams pop in, the tuner's note jumps when
   it locks in tune, Kana's chart comes in as
-  a wave, and on Collection the records fly in from the right on load,
+  a wave, and on Collection the camera turns to the shelf and the records slide into it,
   the artists' shelves come in as you reach them, the year blocks fall into their piles and the gear rises in. A third round (Dec 20): footer links draw
   their underline; Synth Lab's knobs turn to a loaded preset, the playing step lifts, the
   display flickers on and Panic shakes; a songbook track title flies into the sheet, chord
   names roll on transpose and segmented controls get a sliding thumb; the tuner's strings
   light in order and its ♭/♯ marks pulse faster the further out; fretboard notes shrink away; Tone Match's knobs idle while it waits; Kana's
-  score counts up and a kana you point at is written in stroke order. Collection's
-  facts arrive after the cover, the flow leans toward the cursor and searched-out records fall
-  away. Dec 22: the tuner's strings run through their buttons and swing while their tone rings or
+  score counts up and a kana you point at is written in stroke order. Dec 22: the tuner's strings run through their buttons and swing while their tone rings or
   you play them. A playing tab has a column of the accent running through it and each number
-  jumps as it's plucked; a stretched wave springs back when you let go. The record covers fly out of
-  Collection's flow into one wall sorted by colour, and fold back around the one you pick. Dec 23: a strummed chord diagram's strings swing from the finger to the bridge,
+  jumps as it's plucked; a stretched wave springs back when you let go. Dec 23: a strummed chord diagram's strings swing from the finger to the bridge,
   a bent string springs back, and a well-written kana gets a seal. A fifth
   round (also Dec 23): Kana's chart bends stroke by stroke into the
   other script; a songbook album is a gatefold sleeve that opens in 3D (downwards on a phone)
@@ -157,8 +154,8 @@ logo, a pixel-art street, a gradient sky.
   notes along the neck and the strings bend with them.
   Scroll-in moves (`animation-timeline: view()`) end at `entry 100%`: a later end leaves a page's last row half faded, because it can't
   scroll any further. Everything is `transform`/`opacity`, 1:1 where it follows the scroll,
-  presses scale to 0.97. Springs where something is dragged or follows the pointer (the
-  Collection cover flow). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
+  presses scale to 0.97. Springs where something is dragged or follows the pointer (a record
+  taken off Collection's shelf). Respect `prefers-reduced-motion`, `prefers-reduced-transparency`
   and `prefers-contrast`.
 
 ## The mark

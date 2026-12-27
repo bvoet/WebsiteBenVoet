@@ -1,0 +1,111 @@
+/* The records on a shelf (js/record-shelf.js). Everything on the stage is in the millimetres of
+   tools/street/shelf.py times --s, so it lies exactly on the rendered bay. */
+/* You come in on the room (css/site.css draws it at the top of the page), the camera turns to the
+   shelf, and from then on the shelf is the top of the page. */
+body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
+.shelf { position: relative; height: var(--shop-h); margin-top: calc(-1 * var(--up, var(--bar-space))); overflow: hidden; }
+.shelf.is-landed { height: var(--hgt); background: #140c07; }
+.is-at-shelf .roomfx { display: none; }
+html body.t-collection.is-at-shelf { background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) var(--veil, 46%), transparent) 460px) 50% var(--shop-h) / 100% 100% no-repeat, var(--bench) 50% var(--shop-h) / max(100vw, 1400px) auto, var(--ground); }
+.shelf__film { position: absolute; z-index: 1; left: 0; top: 0; width: 1600px; height: 700px; transform-origin: 0 0; pointer-events: none; }
+.shelf.is-landed .shelf__film { z-index: 0; }
+.shelf.is-turning::after { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--shade); opacity: var(--seen, 1); pointer-events: none; }
+.shelf__view { position: absolute; inset: 0; z-index: 2; visibility: hidden; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.is-landed .shelf__view { visibility: visible; }
+.shelf__view::-webkit-scrollbar { display: none; }
+.is-open .shelf__view { overflow: hidden; }
+.shelf__bay { position: relative; width: var(--bay); height: 100%; overflow: clip; }
+.shelf__stage { position: absolute; top: 0; left: 50%; width: calc(2200px * var(--s)); height: calc(880px * var(--s)); margin-left: calc(-1100px * var(--s)); perspective: calc(2000px * var(--s)); perspective-origin: 50% calc(450px * var(--s)); background: url('../images/shelf/plate.webp?v=2') 0 0 / 100% 100%; }
+/* Under the bar and at the foot it goes down into the page. */
+.shelf__stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.62), transparent calc(74px * var(--s))), linear-gradient(90deg, rgb(12 6 3 / 0.42), transparent 21%, transparent 79%, rgb(12 6 3 / 0.5)); }
+
+.shelf__dark { position: absolute; background: linear-gradient(#070402, #0d0704 60%, #120a05); box-shadow: 6px 0 16px 4px rgb(8 4 2 / 0.7); }
+
+.spine, .front {
+  position: absolute; padding: 0; border: 0; border-radius: 0; color: var(--ink); cursor: pointer;
+  background-color: var(--card); background-image: url('../images/shelf/black.webp?v=2'), url('../images/shelf/white.webp?v=2');
+  background-size: calc(1228px * var(--s)) calc(687px * var(--s)); background-position: var(--at); background-blend-mode: screen, multiply;
+  -webkit-tap-highlight-color: transparent; touch-action: pan-x pan-y;
+}
+.spine { transform-origin: 0 100%; transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.6s; }
+.spine__words { position: absolute; inset: calc(9px * var(--s)) 0; display: flex; align-items: center; gap: 0.9em; writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; font-size: var(--fs); line-height: 1; pointer-events: none; }
+.spine__words > * { flex: none; }
+.spine__words small { margin-top: auto; font: 500 max(5px, calc(4.6px * var(--s)))/1 Archivo, sans-serif; opacity: 0.75; }
+.f-0 { font-family: Archivo, sans-serif; font-stretch: 75%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+.f-1 { font-family: Archivo, sans-serif; font-stretch: 100%; font-weight: 600; }
+.f-2 { font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; }
+.f-3 { font-family: Archivo, sans-serif; font-stretch: 62%; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+.f-4 { font-family: Archivo, sans-serif; font-stretch: 112%; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+.f-0 i, .f-1 i, .f-2 i, .f-3 i, .f-4 i { font-style: normal; font-weight: 500; }
+.f-2 i { font-style: italic; }
+.spine.is-near, .spine:focus-visible { z-index: 3; transform: translateZ(calc(46px * var(--s))); box-shadow: -7px 5px 14px 1px rgb(0 0 0 / 0.65), 7px 5px 14px 1px rgb(0 0 0 / 0.65); filter: brightness(1.16); }
+.spine:focus-visible, .front:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.is-out { visibility: hidden; }
+
+/* A studio album that isn't there: a slip of card where it would stand. */
+.spine.is-gap { --card: #a9906a; --ink: #2a1c0e; clip-path: inset(24% 0 0); filter: brightness(0.62); cursor: default; overflow: hidden; }
+.spine.is-gap span { position: absolute; inset: 28% 0 5%; display: flex; align-items: center; justify-content: flex-start; writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 500 max(7px, calc(7.4px * var(--s)))/1 Archivo, sans-serif; }
+.spine.is-gap.is-near { filter: brightness(1); }
+
+.has-gaps .shelf__dark { opacity: 0.55; } /* you look past them, to the back of the shelf */
+
+/* A search brings what it finds out of the row. */
+.has-marks :is(.spine, .front) { filter: brightness(0.38); }
+.has-marks .is-found { z-index: 2; filter: brightness(1.12); transform: translateZ(calc(52px * var(--s))); }
+.has-marks .front.is-found { transform: none; }
+.has-marks .shelf__name { opacity: 0.4; }
+
+/* The artists' names on the edge of the board. */
+.shelf__name { position: absolute; z-index: 1; height: calc(18px * var(--s)); padding: 0 6px; border: 0; border-radius: 1px; color: #1c150d; background: #efe4cb; box-shadow: 0 1px 2px rgb(0 0 0 / 0.5); font-family: Archivo, sans-serif; font-weight: 600; line-height: 1; letter-spacing: 0; white-space: nowrap; cursor: pointer; touch-action: pan-x pan-y; }
+.shelf__name::after { content: ''; position: absolute; inset: -4px 0 -14px; } /* easier to hit */
+
+.front { background-image: url('../images/shelf/black.webp?v=2'), url('../images/shelf/white.webp?v=2'), var(--cover, none); background-size: calc(1228px * var(--s)) calc(687px * var(--s)), calc(1228px * var(--s)) calc(687px * var(--s)), 100% 100%; background-position: var(--at), var(--at), 0 0; background-blend-mode: screen, multiply, normal; }
+
+/* What it is, over the row you point at. */
+.shelf__tag { position: absolute; z-index: 4; padding: 7px 12px 8px; border-radius: 4px; color: #1c150d; background: #f3ead6; box-shadow: 0 6px 18px rgb(0 0 0 / 0.5); font: 600 13px/1.25 var(--font); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s; }
+.shelf__tag span { display: block; font-weight: 400; }
+.shelf__tag.is-on { opacity: 1; }
+
+.shelf__scrim { position: absolute; inset: 0; z-index: 5; background: radial-gradient(90% 120% at 50% 45%, rgb(10 5 2 / 0.66), rgb(10 5 2 / 0.86)); opacity: 0; pointer-events: none; }
+.is-open .shelf__scrim { pointer-events: auto; }
+
+/* The one in your hands: a box with a spine, a front, a back and two edges. */
+.lp { position: absolute; z-index: 6; width: 0; height: calc(315px * var(--s)); transform-style: preserve-3d; transform-origin: 0 50%; pointer-events: none; }
+.lp > * { position: absolute; backface-visibility: hidden; }
+.lp .spine { left: calc(var(--t) / -2); top: 0; width: var(--t); height: 100%; transform: rotateY(-90deg); transform-origin: 50% 50%; transition: none; }
+.lp__front, .lp__back { top: 0; left: 0; width: calc(315px * var(--s)); height: 100%; background-color: var(--card); background-size: 100% 100%; background-blend-mode: multiply; }
+.lp__front { transform: translateZ(calc(var(--t) / 2)); background-image: url('../images/shelf/front.webp?v=2'), var(--big, none), var(--cover, none); background-blend-mode: multiply, normal, normal; pointer-events: auto; }
+.lp__back { transform: translateZ(calc(var(--t) / -2)) rotateY(180deg); background-image: url('../images/shelf/front.webp?v=2'); }
+.lp__edge { left: 0; width: calc(315px * var(--s)); height: var(--t); background: #55493a; }
+.lp__edge.is-top { top: calc(var(--t) / -2); transform: rotateX(90deg); }
+.lp__edge.is-foot { bottom: calc(var(--t) / -2); transform: rotateX(-90deg); background: #1b140d; }
+.lp__shade { position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); }
+.lp__blank { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 7%; color: var(--ink); font: 700 calc(27px * var(--s))/1.05 Archivo, sans-serif; text-align: left; overflow-wrap: anywhere; }
+.lp__blank span { font-size: 0.6em; font-weight: 500; }
+
+.shelf__facts { position: absolute; z-index: 7; color: #f6eedd; pointer-events: none; visibility: hidden; }
+.is-open .shelf__facts { visibility: visible; pointer-events: auto; }
+.lpf__artist { color: #d9ccb4; font-size: 17px; line-height: 1.4; text-align: left; text-decoration: underline; text-decoration-color: rgb(217 204 180 / 0.4); text-underline-offset: 4px; }
+.lpf__title { margin: 4px 0 20px; font-size: clamp(26px, 3.2vw, 46px); font-weight: 700; line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.shelf__facts .facts { border-color: rgb(246 238 221 / 0.22); }
+.shelf__facts dt { color: #cdbfa5; }
+
+/* What the shelf is, on the wood under it. */
+.shelf__panel { position: absolute; inset: auto 0 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: calc(92px * var(--s, 1)); padding: 22px max(22px, 50% - 604px * var(--s, 1)) 8px; background: linear-gradient(transparent, rgb(14 8 4 / 0.72) 45%, var(--ground)); color: #f6eedd; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0s 0.4s; }
+.is-landed:not(.is-open) .shelf__panel { opacity: 1; visibility: visible; transition: opacity 0.4s; }
+.shelf__title { flex: 1 1 0; min-width: 0; }
+.shelf__title h1 { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+.shelf__title p { color: #dccfb6; font-size: 15px; line-height: 1.35; }
+.shelf__title b { color: #f6eedd; font-weight: 600; }
+.shelf-keys { display: flex; justify-content: center; gap: 10px; margin-top: 22px; }
+
+@media (max-width: 760px) {
+  .shelf__panel { padding: 26px 18px 8px; }
+  .shelf__title h1 { font-size: 15px; white-space: nowrap; }
+  .shelf__title p { font-size: 13px; }
+  .lpf__title { margin-bottom: 14px; font-size: 24px; }
+  .shelf__facts .facts { gap: 10px 20px; padding-top: 14px; }
+  .shelf__facts .facts dd { font-size: 15px; }
+  .shelf__facts .rec__keys { margin-top: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .spine { transition: none; } }

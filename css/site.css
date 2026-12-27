@@ -821,6 +821,10 @@ body.t-songbook.is-insert .roomfx.is-live { display: none; }
   .nav__title { white-space: nowrap; }
   .nav__title::before { content: none; }
 }
+/* Collection's room stays bright: the camera turns from it to the shelf (css/record-shelf.css). */
+html body.t-collection, .walk.t-collection {
+  --shade: linear-gradient(var(--ground) 20px, color-mix(in srgb, var(--ground) 22%, transparent) calc(var(--bar-space) + 24px), transparent 40%, transparent 72%, var(--ground));
+}
 html body.t-tuner, .walk.t-tuner { --shop-w: clamp(40px, 7vh, 72px); } /* its first screen holds the whole instrument */
 
 /* An open album's page is its cover's colour (js/songbook.js), and paper prints white. */
