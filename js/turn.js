@@ -2,10 +2,11 @@
 // back again when you leave (tools/street/aisle.py and stage.py film it). What the page draws
 // itself, the live layer, moves along in the camera's own perspective, so it never has to fade.
 
+import { cameIn, glide, OUT, pace, speed, take, TB, uncover } from './through.js?v=20261228i';
+
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const pace = (u) => u * u * u * (u * (6 * u - 15) + 10);
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const W = 1600; // the film's columns and rows
 const H = 700;
@@ -25,9 +26,10 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
  * itself, in millimetres times scale(), on a plane d off, geo { w, y0, y1, cy } of it (cy the height the camera looks
  * from, mid where the film's middle is when that isn't the stage's), tall() when it is longer than that. A place
  * without a layer fills the window and looks at the others' (the Fretboard's ride).
+ * shop: whose door you came through; from there on it goes at the speed the walk had (js/through.js).
  * Films: turn and back for the first place, turn-<b>, back-<b> for another, <b> and <b>-back between the two.
  */
-export function createTurn(root, { from, places, film, bar, start = () => Object.keys(places)[0], straight, still, move = () => {}, landed = () => {}, leaving = () => {} }) {
+export function createTurn(root, { shop, from, places, film, bar, start = () => Object.keys(places)[0], straight, still, move = () => {}, landed = () => {}, leaving = () => {} }) {
   const names = Object.keys(places);
   const main = names[0];
   const layered = names.filter((n) => places[n].layer);
@@ -35,8 +37,11 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
   const small = () => (root.clientWidth * devicePixelRatio < 1300 ? '-s' : '');
   const still_ = () => REDUCE || navigator.connection?.saveData;
   const clips = {};
+  // Built ahead, the page can't load a film yet, but it can fetch it.
+  const ahead = {};
   const clip = (name) => {
-    const src = film(name + small());
+    const url = film(name + small());
+    const src = ahead[url] || url;
     if (clips[src]) return clips[src];
     const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src });
     v.ready = new Promise((ok) => { v.addEventListener('canplaythrough', () => ok(true), { once: true }); v.addEventListener('error', () => ok(false), { once: true }); });
@@ -60,8 +65,9 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
     return { q: p.cam, k: (geo.w * p.scale()) / W, y: (geo.y1 - (geo.mid ?? (geo.y0 + geo.y1) / 2) - ((H / W) * geo.w) / 2) * p.scale(), tall: tall(p), up: p.rise() };
   };
 
-  /** Everything as the camera sees it at t, on its way from A to B. */
-  function pose(t, A, B, reel) {
+  const V = speed(shop);
+  /** Everything as the camera sees it at t, on its way from A to B; g: how far the speed through the door still carries it. */
+  function pose(t, A, B, reel, g = 0) {
     const width = root.clientWidth;
     const k = mix(A.k, B.k, t);
     const x0 = width / 2 - (W / 2) * k;
@@ -71,6 +77,7 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
     root.style.setProperty('--up', `${mix(A.up, B.up, t)}px`);
     const q = {};
     for (const n of ['x', 'z', 'h', 'yaw', 'pitch', 'f', 'shift']) q[n] = mix(A.q[n] || 0, B.q[n] || 0, t);
+    if (g) ['x', 'z', 'h', 'yaw'].forEach((n, i) => { q[n] += V[i] * g; });
     const a = axes(q);
     for (const n of layered) {
       const { cam, d, geo, layer, scale } = places[n];
@@ -117,13 +124,13 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
       const how = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
       const show = () => { const old = [...root.querySelectorAll('.turn__film')].filter((c) => c !== reel.sheet); root.prepend(reel.sheet); began(); for (const c of old) c.remove(); };
       const end = () => { if (done) return; done = true; for (const t of how) removeEventListener(t, end); if (!shown) show(); at(1); ok(); };
-      const at = (t) => { pose(t, A, B, reel); moved(t); };
+      const at = (u) => { const t = pace(u); pose(t, A, B, reel, TB * (A.q === from ? glide(u) : B.q === from ? glide(1 - u) : 0)); moved(t); };
       const step = () => {
         if (done) return;
         paint(reel);
         if (!shown) { shown = true; show(); }
         const u = clamp(last / (reel.duration - 1 / 30), 0, 1);
-        at(pace(u));
+        at(u);
         if (reel.ended) end();
       };
       const film_ = reel.requestVideoFrameCallback ? () => reel.requestVideoFrameCallback((_, m) => { last = m.mediaTime; step(); if (!done) film_(); }) : null;
@@ -165,16 +172,18 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
   const slide = (layer) => { if (!REDUCE) layer?.animate([{ transform: 'translateX(100vw)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }); };
 
   async function arrive() {
+    if (document.prerendering && !still_() && !straight()) {
+      const url = film(nameOf('room', start()) + small());
+      fetch(url).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) ahead[url] = URL.createObjectURL(b); }).catch(() => {});
+    }
     if (document.prerendering) await new Promise((ok) => document.addEventListener('prerenderingchange', ok, { once: true }));
     const to = start();
-    if (still_() || straight() || scrollY > 40) { there(to, false); return; }
+    if (!cameIn(shop.split('-')[0]) || still_() || straight() || scrollY > 40) { there(to, false); uncover(); return; } // you didn't walk in: there it is
     const reel = clip(nameOf('room', to));
-    await sleep(350); // you've just come in
-    if (state !== 'room') return;
-    if (!(await Promise.race([reel.ready, sleep(2500)])) || state !== 'room' || scrollY > 40) { if (state === 'room') { there(to, false); if (scrollY <= 40) slide(places[to].layer); } return; }
+    if (!(await Promise.race([reel.ready, sleep(1300)])) || state !== 'room' || scrollY > 40) { if (state === 'room') { there(to, false); uncover(); if (scrollY <= 40) slide(places[to].layer); } return; }
     state = 'moving';
     dispatchEvent(new Event('resize')); // built ahead, the page didn't know its window yet
-    await play(reel, room(root.clientHeight), end_(to), { began: () => { root.classList.add('is-filming'); document.body.classList.add('is-at-stage'); }, moved: (t) => { root.style.setProperty('--seen', 1 - t); move(t, to); } });
+    await play(reel, room(root.clientHeight), end_(to), { began: () => { root.classList.add('is-filming'); document.body.classList.add('is-at-stage'); uncover(); }, moved: (t) => { root.style.setProperty('--seen', 1 - t); move(t, to); } });
     there(to, true);
   }
 
@@ -197,7 +206,7 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
     if (back.readyState < 3) { state = 'there'; return; } // the page slides off as it is
     const was = here;
     await play(back, end_(was), room(roomTall()), {
-      rate: 1.5,
+      rate: OUT,
       began: () => { set(false); root.classList.add('is-filming'); root.classList.remove('is-still'); },
       moved: (t) => { root.style.setProperty('--seen', t); move(1 - t, was); },
     });
@@ -325,8 +334,8 @@ export function createStage(root, { shop, v = 1, from, places, straight = () => 
     root.style.setProperty('--up', `${turn?.there ? p.rise() : bar()}px`);
   }
   turn = createTurn(root, {
-    ...on, from, places, bar, straight,
-    film: (name) => new URL(`${name}.mp4?v=${v}`, base()).href,
+    ...on, shop: typeof shop === 'function' ? shop() : shop, from, places, bar, straight,
+    film: (name) => new URL(`${name}.mp4?v=${/^(turn|back)/.test(name) ? take(typeof shop === 'function' ? shop() : shop, v) : v}`, base()).href,
     landed: (turned, name) => { size(); lay(); on.landed?.(turned, name); },
     still: (name) => Object.assign(new Image(), { src: picture(places[name]) }).decode(),
   });

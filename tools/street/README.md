@@ -50,13 +50,20 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | `seam.py -- work/out/roll/a.exr work/out/roll/b.exr` | do two films show the same people in that frame |
 | `TO=walkm walk.py -- <shop> 0:54:1 32 100` (on the morning's `walk.blend`), `lifepack.py -- dawn <shops>` | the morning's walks in and out |
 | `rooms.py -- <shop> 48 50 0:120:1`, `lifepack.py -- rooms <shops>` | five seconds of a room; `TO=` another folder, `R=` the number after `room` to pack from |
-| `door.py -- <a>-<b> 0:54:1 40`, `lifepack.py -- doors <a>-<b>` | out of one shop and into the next, both ways |
+| `door.py -- <a>-<b> 0:48:1 32`, `lifepack.py -- doors <a>-<b>` | out of one shop and into the next, both ways |
+| **In one movement** (Dec 28 2026) | `through.py` holds how fast the camera goes through the spot just inside the door where the walk hands over to the turn (`js/through.js` has the same numbers), so neither film stops there |
+| `walk.py -- <shop> 0:46:1 32` | the walk, 1.5 s, to `out/one/`; the morning with `TO=onedawn` on the morning's `walk.blend` |
+| `stage.py -- <shop> film\|side 0:37:1 40`, `aisle.py -- film 0:37:1 40` | on to the tool, 1.2 s (`f2-`, `s2-`) |
+| `door.py -- <a>-<b> 0:48:1 32` | next door, to `out/onedoor/` |
+| `blender -b -P onepack.py -- <repo> walk\|dawn\|turn\|door <name>[,..]` | packs them, both ways, with `-s`; then put the shop in `DONE` (or `DAWN`) in `js/through.js` and `js/site.js` |
+| `aim.py -- street.json` | again after the path has changed |
 | `roof.py -- up 0:84:1 48 100`, `stay 0:192:1 40 100`, `lifepack.py -- roof up\|stay` | the climb to the roofs and what goes on up there |
 | `record.py -- 0:130:1 96 100` (on `walk.blend`), `lifepack.py -- record -` | the shopkeeper who puts a record on, and where the sleeve's corners are (`corners.json`) |
 | `cast.py -- cat 0 41 400`, `catpack.py` | the cat, 41 frames in a row |
 | `node axe_out.mjs <repo>/js/gear-art.js axe.json`, `pano.py`, then `STEP=2.5 axe.py -- natural turn:0:144:1 56 1600` | the Telecaster Thinline: its outlines out of `js/gear-art.js`, the record shop all round it as its light, and 144 pictures of a turn (4 to 8 s each). `natural` can be sunburst, blue, red or white; `ANG=8,24` gives single angles, and `close,back,head` other views |
 | `lp.py -- ebony turn:0:144:1 72 1600` (`STEP=2.5`), `python axepack.py ebony lespaul <repo>` | the black Les Paul with its Bigsby, on `axe.py`'s bench: the top's carve comes from how far a spot is from the rim. Frame 000 turned a quarter is `lying.webp`, the picture in the list |
 | `python axepack.py natural thinline <repo>` | the turn for the site, `images/gear/thinline/`, and `s/` with every other one, smaller, for phones |
+| `apart.py -- natural\|ebony all 48 1280`, `python apartpack.py natural thinline\|ebony lespaul <repo>` | a guitar coming apart from the picture it rests at, then apart all round; its real cavities, pots and pickups are in there. `<finish>.json` holds the names' places, which go into `PARTS` in `js/gear-turn.js` |
 | `look.py -- out.png 1.2 a.exr b.exr` | develops a few frames to look at |
 
 `street.blend` has to be the same for the light images and the film, and `v0.exr` (the empty

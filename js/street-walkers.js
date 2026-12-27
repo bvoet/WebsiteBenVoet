@@ -4,6 +4,8 @@
 // looked at from where you are by now: a net of points over their film, each at its own depth, seen
 // by the walk's camera. Whoever you come close to fades, or you'd walk through them.
 
+import { speed, TA } from './through.js?v=20261228i';
+
 const FOC = 988; // the street's own camera: focal length and horizon in pixels, eye in metres
 const HOR = 634.5;
 const EYE = 2.1;
@@ -22,8 +24,8 @@ const WALK = {
   fretboard: [[[0, 0, 0, 2.1, 0], [0.42, 1.7, 6.2, 1.85, -22], [0.72, 4.9, 9.05, 1.66, -74], [1, 7, 9.35, 1.6, -90]], 0.5],
 };
 
-// A cubic through the points that starts and ends at rest: walk.py's spline().
-function spline(t, y) {
+// A cubic through the points that starts at rest and goes on at the end: through.py's spline().
+function spline(t, y, end) {
   const n = t.length;
   const h = t.slice(1).map((v, i) => v - t[i]);
   const c = [0]; // elimination, top to bottom
@@ -37,6 +39,7 @@ function spline(t, y) {
     d[i] = (r - a * d[i - 1]) / m;
   }
   const m = Array(n).fill(0);
+  m[n - 1] = end;
   for (let i = n - 2; i > 0; i--) m[i] = d[i] - c[i] * m[i + 1];
   return (x) => {
     let i = 0;
@@ -47,11 +50,12 @@ function spline(t, y) {
 }
 
 // Where the camera is at u (0 in the street, 1 in the shop).
-export function walkCamera(id) {
+export function walkCamera(id, dawn) {
   const [keys, end, foc = 900] = WALK[id];
   const hor = foc === 900 ? 700 * end - 98 : end;
   const t = keys.map((k) => k[0]);
-  const at = [1, 2, 3, 4].map((i) => spline(t, keys.map((k) => k[i])));
+  const on = id === 'roof' ? [0, 0, 0, 0] : speed(id, dawn); // it stops up there, not in a shop
+  const at = [1, 2, 3, 4].map((i) => spline(t, keys.map((k) => k[i]), on[i - 1] * TA));
   return (u) => {
     const q = u * u * (3 - 2 * u);
     const [x, z, y, yaw] = at.map((f) => f(u));
@@ -102,7 +106,7 @@ void main() {
 }`;
 
 // A canvas that lies over the walk's film. draw(u) shows everybody from there; null without WebGL2.
-export function createWalkers(id, reel, band) {
+export function createWalkers(id, reel, band, dawn) {
   const canvas = Object.assign(document.createElement('canvas'), { width: 1600, height: 900 });
   canvas.className = 'walk__people';
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false });
@@ -138,7 +142,7 @@ export function createWalkers(id, reel, band) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.depthFunc(gl.LEQUAL);
-  const where = walkCamera(id);
+  const where = walkCamera(id, dawn);
   const [cam, lens, expo, road] = ['cam', 'lens', 'expo', 'road'].map(u);
   let shown = -1;
   return {

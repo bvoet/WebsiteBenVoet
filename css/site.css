@@ -373,27 +373,16 @@ html:active-view-transition-type(slide-next)::view-transition-new(root) { animat
 html:active-view-transition-type(slide-prev)::view-transition-old(root) { animation-name: page-over-out; z-index: 1; }
 html:active-view-transition-type(slide-prev)::view-transition-new(root) { animation-name: page-under-in; }
 
-/* In from the street: the camera stopped on the room this page has at its top (js/street.js),
-   so the room stays where it is and what you came for comes up in front of it. Back out, that
-   slides off again and the same shot runs the other way (js/site.js, js/street.js). */
-html:active-view-transition-type(walk-in, walk-out) body:not(.t-home) main { view-transition-name: floor; }
-html:active-view-transition-type(walk-in, walk-out) main ~ .tnotes { view-transition-name: notes; }
-html:active-view-transition-type(walk-in)::view-transition-old(root) { animation: 0.35s step-end both page-gone; z-index: 1; }
-html:active-view-transition-type(walk-in)::view-transition-new(root) { animation: none; }
-html:active-view-transition-type(walk-in)::view-transition-new(floor),
-html:active-view-transition-type(walk-in)::view-transition-new(notes) { animation: 0.65s cubic-bezier(0.23, 1, 0.32, 1) both floor-up; }
-html:active-view-transition-type(walk-out)::view-transition-old(root) { animation: 0.4s step-end both page-gone; z-index: 1; }
-html:active-view-transition-type(walk-out)::view-transition-new(root) { animation: none; }
-html:active-view-transition-type(walk-out)::view-transition-old(floor),
-html:active-view-transition-type(walk-out)::view-transition-old(notes) { animation: 0.3s cubic-bezier(0.32, 0.72, 0, 1) both floor-down; }
+/* In from the street and out again is one movement of the camera, over two pages (js/through.js):
+   the page you leave stands still over the new one until that has its first frame, then it's gone. */
+html:active-view-transition-type(walk-in, walk-out)::view-transition-old(root) { animation: 2.4s step-end both page-gone; z-index: 1; }
+html:active-view-transition-type(walk-in, walk-out)::view-transition-new(root) { animation: none; }
 
 @keyframes page-over-in { from { transform: translateX(100%); } }
 @keyframes page-over-out { to { transform: translateX(100%); } }
 @keyframes page-under-out { to { transform: translateX(-26%); opacity: 0.45; } }
 @keyframes page-under-in { from { transform: translateX(-26%); opacity: 0.45; } }
-@keyframes floor-up { from { transform: translateY(70vh); } }
 @keyframes page-gone { to { opacity: 0; } } /* never a fade: the same room is under it, and this one stays until that one is drawn */
-@keyframes floor-down { to { transform: translateY(100vh); } }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition {
@@ -805,7 +794,6 @@ body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana, .t-t
    room's own shade over both while you're there. */
 .turn__film { position: absolute; z-index: 0; left: 0; top: 0; width: 1600px; height: 980px; transform-origin: 0 0; pointer-events: none; }
 .is-filming::after { content: ''; position: absolute; inset: 0; z-index: 8; background: var(--shade); opacity: var(--seen, 1); pointer-events: none; }
-html body.is-at-stage main { view-transition-name: none !important; }
 .is-at-stage .roomfx { display: none; }
 html body.is-at-stage[class] { background: linear-gradient(var(--ground), color-mix(in srgb, var(--ground) var(--veil, 46%), transparent) 460px) 50% var(--shop-h) / 100% 100% no-repeat, var(--bench) 50% var(--shop-h) / max(100vw, 1400px) auto, var(--ground); }
 body:has(> .stage) .site-bar.site-bar { margin-bottom: 0; z-index: 30; }

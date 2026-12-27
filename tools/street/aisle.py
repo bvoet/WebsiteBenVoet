@@ -4,8 +4,8 @@ blender -b walk.blend -P aisle.py -- plate|white|black [spp] [px per mm]   ->  o
 import bpy, bmesh, sys, math, time, json
 from pathlib import Path
 from mathutils import Matrix, Vector
-W_ = Path(__file__).resolve().parent; O = W_ / 'out/aisle'; O.mkdir(parents=True, exist_ok=True); S = bpy.context.scene; A = sys.argv[sys.argv.index('--') + 1:]
-WHAT = A[0]; SPP = int(A[2 if WHAT == 'film' else 1]) if len(A) > (2 if WHAT == 'film' else 1) else 48; N = 48
+W_ = Path(__file__).resolve().parent; sys.path.insert(0, str(W_)); import through; O = W_ / 'out/aisle'; O.mkdir(parents=True, exist_ok=True); S = bpy.context.scene; A = sys.argv[sys.argv.index('--') + 1:]
+WHAT = A[0]; SPP = int(A[2 if WHAT == 'film' else 1]) if len(A) > (2 if WHAT == 'film' else 1) else 48; N = through.NB   # it goes on from the walk, at its speed
 AT = (-3.36, 14.692, 1.12); D = 2.; W, Y0, Y1, CY = 2.2, -.115, .765, .315   # where the spines' plane is (x, z, the lower board), and the stage of js/record-shelf.js
 END = AT[1] + .640
 # the rack that stands there now goes, as far as the bay reaches, and the one across from it, where the camera backs into: neither is in the picture you come in on
@@ -43,17 +43,16 @@ r.use_persistent_data = True; r.use_simplify = True; c.texture_limit_render = '2
 cam = S.camera; cam.animation_data_clear(); cam.data.animation_data_clear(); cd = cam.data; cd.clip_start = .02
 K0 = dict(x=-2.375, z=14.4, h=1.6, yaw=0., lens=900 / 1600 * 36, shift=(700 * .52 - 98 - 350) / 1600)
 K1 = dict(x=AT[0] + D, z=AT[1], h=AT[2] + CY, yaw=90., lens=36 * D / W, shift=((Y0 + Y1) / 2 - CY) / W)
-def pose(u):   # js/record-shelf.js has the same
-    e = lambda q: q * q * q * (q * (6 * q - 15) + 10); t = e(u); k = {n: K0[n] + (K1[n] - K0[n]) * t for n in K0}; k['x'] += .0; return k
+def pose(u): return through.turn(K0, K1, u, 'collection')   # js/turn.js has the same
 def aim(k): cam.location = (k['x'], k['z'], k['h']); cam.rotation_euler = (math.pi / 2, 0, math.radians(k['yaw'])); cd.lens = k['lens']; cd.shift_y = k['shift']
 if WHAT == 'film':
-    r.resolution_x, r.resolution_y = 1600, 700; r.use_motion_blur = True; r.motion_blur_shutter = .3; r.motion_blur_position = 'CENTER'
+    r.resolution_x, r.resolution_y = 1600, 700; r.use_motion_blur = True; r.motion_blur_shutter = .45; r.motion_blur_position = 'CENTER'
     for f in range(-1, N + 1):
-        aim(pose(min(1, max(0, f / (N - 1)))))
+        aim(pose(min(1, f / (N - 1))))
         for q, n in ((cam, 'location'), (cam, 'rotation_euler'), (cd, 'lens'), (cd, 'shift_y')): q.keyframe_insert(n, frame=f)
     a, b_, st = (int(v) for v in A[1].split(':'))
     for f in range(a, b_, st):
-        q = O / f'f-{f:02}.exr'
+        q = O / f'f2-{f:02}.exr'
         if q.exists() and 'new' not in A: continue
         s = time.time(); S.frame_set(f); r.filepath = str(q); bpy.ops.render.render(write_still=True); print('SHOT', q.name, round(time.time() - s, 1), flush=True)
 else:

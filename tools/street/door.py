@@ -1,14 +1,15 @@
 """From one shop to the one next door: out through its door, past the front, in again. The doors of both slide.
-blender -b walk.blend -P door.py -- a-b[,c-d]|- frames(from:to:step) [spp] [pct] [cpu]   ->  out/walk/<a>-<b>-<frame>.exr; the first and the last frame are the views those pages have.
+blender -b walk.blend -P door.py -- a-b[,c-d]|- frames(from:to:step) [spp] [pct] [cpu]   ->  out/onedoor/<a>-<b>-<frame>.exr; it comes out of the one and goes into the other at through.py's speed.
 (the rest is walk.py)
 Walks into the shops: the camera goes from where you stand in the street to the spot each tool page shows, the doors slide open for it.
 blender -b walk.blend -P walk.py -- shop|- frames(from:to:step) [spp] [pct] [cpu]   ->  out/walk/<shop>-<frame>.exr; the last frame is the page's own view."""
 import bpy, sys, math, time, numpy as np
 from pathlib import Path
 from mathutils import Matrix
-ROOT = Path(__file__).resolve().parents[1]; O = ROOT / 'work/out/walk'; O.mkdir(parents=True, exist_ok=True); S = bpy.context.scene
+sys.path.insert(0, str(Path(__file__).resolve().parent)); import through
+ROOT = Path(__file__).resolve().parents[1]; O = ROOT / 'work/out/onedoor'; O.mkdir(parents=True, exist_ok=True); S = bpy.context.scene
 A = sys.argv[sys.argv.index('--') + 1:]; WHO = A[0]; SPP = int(A[2]) if len(A) > 2 else 40; PCT = int(A[3]) if len(A) > 3 else 100; CPU = 'cpu' in A
-FPS, N = 30, 54
+FPS, N = 30, 48
 F0, F1, ST = (int(v) for v in A[1].split(':'))
 # where you go: (when, x, z, height, yaw to the left). What opens: thing: (from, to) along its own front, from the street's picture. Who is in the way.
 Q = {
@@ -22,11 +23,6 @@ Q = {
  'fretboard': ([(0, 0, 0, 2.1, 0), (.42, 1.7, 6.2, 1.85, -22), (.72, 4.9, 9.05, 1.66, -74), (1, 7., 9.35, 1.6, -90)], {'fretboard0': (.65, 1.67 + .65), 'fretboard1': (0, .83)}, ['buyer'], .5),
 }
 SIDE = {'tuner': (0, 1), 'fretboard': (0, -1)}   # which way a front runs, x and z
-def spline(t, y, x):   # a cubic through the points that starts and ends at rest
-    n = len(t); h = np.diff(t); M = np.zeros((n, n)); d = np.zeros(n); M[0, 0] = M[-1, -1] = 1
-    for i in range(1, n - 1): M[i, i - 1], M[i, i], M[i, i + 1] = 1 / h[i - 1], 2 / h[i - 1] + 2 / h[i], 1 / h[i]; d[i] = 3 * ((y[i] - y[i - 1]) / h[i - 1] ** 2 + (y[i + 1] - y[i]) / h[i] ** 2)
-    m = np.linalg.solve(M, d); i = min(np.searchsorted(t, x, side='right') - 1, n - 2); i = max(i, 0); u = (x - t[i]) / h[i]
-    return y[i] * (2 * u ** 3 - 3 * u ** 2 + 1) + m[i] * h[i] * (u ** 3 - 2 * u ** 2 + u) + y[i + 1] * (3 * u ** 2 - 2 * u ** 3) + m[i + 1] * h[i] * (u ** 3 - u ** 2)
 ease = lambda x: (lambda u: u * u * (3 - 2 * u))(min(1, max(0, x)))
 r = S.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y, r.resolution_percentage = 1600, 900, PCT; c = S.cycles
 if CPU: c.device = 'CPU'; r.threads_mode = 'FIXED'; r.threads = 8
@@ -52,7 +48,7 @@ for w in (VIA if WHO == '-' else WHO.split(',')):
     a_, b_ = w.split('-'); ka, kb = Q[a_][0][-1], Q[b_][0][-1]; ha, hb = Q[a_][3], Q[b_][3]; keys = [(0, *ka[1:]), *VIA[w], (1, *kb[1:])]; t = [k[0] for k in keys]; keep = []
     cam.animation_data_clear(); cam.data.animation_data_clear()
     for f in range(-1, N + 1):
-        u = min(1, max(0, f / (N - 1))); x, z, h, yaw = (spline(t, [k[i] for k in keys], u) for i in (1, 2, 3, 4)); q = ease(u); hor = ha + (hb - ha) * q
+        u = f / (N - 1); x, z, h, yaw = (through.spline(t, [k[i] for k in keys], u, through.of(b_)[i - 1] * (N - 1) / FPS, -through.of(a_)[i - 1] * (N - 1) / FPS) for i in (1, 2, 3, 4)); q = ease(u); hor = ha + (hb - ha) * q
         cam.location = (x, z, h); cam.rotation_euler = (math.pi / 2, 0, math.radians(yaw)); cam.data.lens = 900 / 1600 * 36; cam.data.shift_y = (700 * hor - 98 - 450) / 1600
         cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f); cam.data.keyframe_insert('shift_y', frame=f)
     for o in S.objects:
@@ -71,7 +67,7 @@ for w in (VIA if WHO == '-' else WHO.split(',')):
         q = O / f'{w}-{f:02}.exr'
         if q.exists() and not CPU: continue
         if CPU: q = O / f't-{w}-{f:02}.exr'
-        S.frame_set(f); c.samples = SPP if 0 < f < N - 1 else SPP * 3; s = time.time(); r.filepath = str(q); bpy.ops.render.render(write_still=True); print('SHOT', q.name, round(time.time() - s, 1), flush=True)
+        S.frame_set(f); c.samples = SPP; s = time.time(); r.filepath = str(q); bpy.ops.render.render(write_still=True); print('SHOT', q.name, round(time.time() - s, 1), flush=True)
     for o, m in keep:
         if m is None: o.hide_render = False
         else: o.animation_data_clear(); o.matrix_world = m

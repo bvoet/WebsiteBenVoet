@@ -47,8 +47,8 @@ if WHAT == 'record':
     for f, q in enumerate(names): dev(O / f'record/{f:03}.exr', q, .62)
     both(names[:87], 'record', 24, 'MEDIUM', 96); both(names[87:], 'turn', 24, 'MEDIUM', 96)
 if WHAT == 'roof':
-    n = 84 if WHO == 'up' else 192; names = [f'{WHO}-{f:03}.png' for f in range(n)]
-    for f, q in enumerate(names): dev(O / f'roof/{WHO}-{f:03}.exr', q, 1.2)
+    n = 84 if WHO == 'up' else 192; names = [f'roof2-{WHO}-{f:03}.png' for f in range(n)]
+    for f, q in enumerate(names): dev(O / f'roof2/{WHO}-{f:03}.exr', q, 1.2)
     if WHO == 'up': both(names, 'walk-roof'); both(names[::-1], 'out-roof')
     else: both(names, 'roof', 24, 'MEDIUM', 96)
 if WHAT == 'dawn':

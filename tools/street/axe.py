@@ -1,5 +1,5 @@
 """Ben's Telecaster Thinline, close enough to hold. blender -b -P axe.py -- <finish> <what> spp height
-what: turn:0:72:1 of 72 (every 5 degrees), or view names front,three,edge,back,close,head  ->  out/axe/<finish>-<name>.png, transparent
+what: turn:0:72:1 of 72 (every 5 degrees), or view names front,three,edge,back,close,head  ->  out/axe2/<finish>-<name>.png, transparent
 x across (treble is +), y into the body from its top, z up the neck from the saddles; millimetres in here, metres in the scene."""
 import bpy, bmesh, json, math, sys, time, random
 from pathlib import Path
@@ -66,6 +66,28 @@ def screw(x, y, z, r, mat, ax=(0, -1, 0), slot=True):
         for m in (0, 1): d = (u * math.cos(t + m * 1.571) + v * math.sin(t + m * 1.571)) * r * .55; wire('slot', [q - d, q + d], r * .13, black, 5)
 
 # ── materials ──
+PEG = {   # a tuner's button, flat: how far out along its shaft, how far across. The oval is Fender's, the kidney a Rotomatic's
+ 'oval': [[0, -2.7, 1], [1.4, -4], [4, -7.6], [8, -9], [11.8, -7.6], [13.6, -4], [13.9, 0], [13.6, 4], [11.8, 7.6], [8, 9], [4, 7.6], [1.4, 4], [0, 2.7, 1]],
+ 'kidney': [[0, -3, 1], [1.5, -4.2], [4.2, -8.4], [8.4, -10.4], [13, -9.4], [15.2, -5.4], [14.9, 0], [15.2, 5.4], [13, 9.4], [8.4, 10.4], [4.2, 8.4], [1.5, 4.2], [0, 3, 1]]}
+def peg(kind, at, ax, ang, mat, thick=5., stem=(3.3, 2.6)):
+    """The button at the end of a shaft: at, along ax, turned ang round it. A collar, a neck and a paddle with a soft rim."""
+    ax = Vector(ax).normalized(); at = Vector(at); wd = Vector((0, 1, 0)).cross(ax).normalized(); wd = Matrix.Rotation(ang, 3, ax) @ wd; th = ax.cross(wd); rot = Matrix((ax, th, wd)).transposed()
+    lathe('pegneck', [(stem[1], -4), (stem[0], -3.4), (stem[0], -2.2), (stem[1], -1.6), (stem[1], 1.6)], at, ax, mat, 28)
+    h = thick / 2; pts = [(a, b) for b, a in outline(PEG[kind], 8)]; bm = bmesh.new(); rs = []   # rings from the middle of one side, over the rim, to the other: the faces are a little hollow
+    cx = sum(q[0] for q in pts) / len(pts)
+    for k, y in [(.0, -h * .8), (.45, -h * .84), (.72, -h * .97), (.86, -h), (.95, -h * .8), (.99, -h * .42), (1, 0), (.99, h * .42), (.95, h * .8), (.86, h), (.72, h * .97), (.45, h * .84), (0, h * .8)]:
+        f = lambda x, z: (at + rot @ Vector((cx + (x - cx) * k, y, z * k))) * K
+        rs.append([bm.verts.new(f(0, 0))] if k == 0 else [bm.verts.new(f(x, z)) for x, z in pts])
+    for a, b in zip(rs, rs[1:]):
+        n = max(len(a), len(b))
+        for i in range(n): bm.faces.new([q for q in dict.fromkeys((a[i % len(a)], a[(i + 1) % len(a)], b[(i + 1) % len(b)], b[i % len(b)]))])
+    return add('button', bm, mat, angle=70)
+def text(s, size, at, along, up, mat, deep=.05, spacing=1.):
+    """Letters lying on a face: at their left foot, along where they run, up where their heads are."""
+    c = bpy.data.curves.new('t', 'FONT'); c.body = s; c.size = size; c.extrude = deep / 2; c.space_character = spacing; o = bpy.data.objects.new('t', c); S.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+    at, along, up = Vector(at), Vector(along).normalized(), Vector(up).normalized(); n = along.cross(up); bm = bmesh.new(); bm.from_mesh(me)
+    for v in bm.verts: v.co = (at + along * v.co.x + up * v.co.y + n * v.co.z) * K
+    return add('text', bm, mat)
 def obj(m): return m.n('TexCoord').outputs['Object']
 def field(m, scale, stretch, detail=5, rough=.6, dist=0.):
     mp = m.n('Mapping'); mp.inputs['Scale'].default_value = stretch; m.l(obj(m), mp.inputs[0]); x = m.n('TexNoise'); x.inputs['Scale'].default_value = scale; x.inputs['Detail'].default_value = detail; x.inputs['Roughness'].default_value = rough; x.inputs['Distortion'].default_value = dist; m.l(mp.outputs[0], x.inputs[0]); return x.outputs[0]
@@ -193,10 +215,26 @@ POST = [(-15 + 6.1 * i, SC + 38 + 25.4 * i) for i in range(6)]; tilt = math.atan
 for x, z in POST:
     lathe('bush', [(5.4, 0), (5.4, .7), (4.6, 1.5), (3.4, 1.5)], (x, -2.3, z), (0, -1, 0), chrome, 32); lathe('post', [(3.05, 0), (3.05, 6), (2.5, 7.2), (2.5, 9.5), (3.0, 10.8), (3., 13.2), (2.4, 13.7), (1.2, 13.7), (1.1, 12), (0, 12)], (x, -1.6, z), (0, -1, 0), chrome, 28)
     rt = Matrix.Rotation(-tilt, 3, 'Y'); c = Vector((x, 0, z)); mv = Matrix.Translation(c * K)
-    h = prism('case', rrect(-1.5, 0, 17, 21.5, 2), 11.6, 20.4, chrome, 1.7, 4, rt); h.data.transform(mv); q = c + ta * 7 + Vector((0, 16, 0)); L = 25 - 0; wire('shaft', [q, q + ta * 13], 1.9, chrome, 14); lathe('collar', [(3.4, 0), (3.4, 1.4), (2.2, 2)], q + ta * 2.6, ta, chrome, 20)
-    e = q + ta * 19; bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=1); ux = ta; uz = Vector((ta.z, 0, -ta.x))
-    for v in bm.verts: p = v.co.copy(); s = 1 - .25 * max(0, -p.x); v.co = (e + ux * p.x * 7.4 + uz * p.y * 8.8 * s + Vector((0, 1, 0)) * p.z * 3.1) * K
-    add('button', bm, chrome)
+    h = prism('case', rrect(-1.5, 0, 17, 21.5, 2), 11.6, 20.4, chrome, 1.7, 4, rt); h.data.transform(mv); q = c + ta * 7 + Vector((0, 16, 0)); L = 25 - 0; wire('shaft', [q, q + ta * 10], 1.9, chrome, 14); lathe('collar', [(3.4, 0), (3.4, 1.4), (2.2, 2)], q + ta * 2.6, ta, chrome, 20)
+    peg('oval', q + ta * 11.5, ta, [.35, -.5, .2, .75, -.25, .5][POST.index((x, z))], chrome, 4.6)
+# ── the maker's name on the head: silver with a black edge, and the model along the side (Ben asked for it) ──
+LOGO = [[(3.4, .2), (1.2, .6), (2.2, 4), (5.4, 11), (8.4, 17)], [(1.6, 12.6), (3.4, 16.4), (8, 17.8), (15, 17.4), (21.4, 18.6)], [(2.4, 8.2), (7, 9), (12.6, 8.8), (14.4, 9.8)],
+ [(17.6, 7.8), (16.2, 9.2), (13.9, 8.2), (14.2, 6.2), (16, 5.4), (13, 4.6), (12.2, 2.2), (14, .5), (17, 1.6), (19, 4)], [(19, 4), (21.2, 9.2), (20.4, 4.4), (19.6, .6)], [(20.4, 3.6), (22.6, 8), (24.8, 9), (25.2, 6.4), (24.2, 2), (25.6, .5), (28, 3)],
+ [(33.4, 7.4), (31.4, 9), (29, 6.4), (28, 2.4), (29.6, .5), (32.2, 3)], [(37.6, 17.6), (35, 10.6), (32.6, 3.2), (33.6, .5), (36.2, 2.4)],
+ [(41, 7.8), (39.6, 9.2), (37.3, 8.2), (37.6, 6.2), (39.4, 5.4), (36.4, 4.6), (35.8, 2.2), (37.6, .5), (40.4, 1.6), (42.4, 4)], [(42.4, 4), (44.2, 9.4), (43.4, 5), (42.4, .4)], [(43.8, 6), (45.6, 8.8), (47.8, 9), (48.4, 7.4)]]
+def curve(P, k=8):
+    o = []
+    for i in range(len(P) - 1):
+        p = [P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]]
+        for t in (j / k for j in range(k)): o.append(tuple(.5 * (2 * p[1][c] + (p[2][c] - p[0][c]) * t + (2 * p[0][c] - 5 * p[1][c] + 4 * p[2][c] - p[3][c]) * t * t + (3 * p[1][c] - p[0][c] - 3 * p[2][c] + p[3][c]) * t ** 3) for c in range(len(P[0]))))
+    return o + [P[-1]]
+la = math.radians(6); lu, lv, l0 = Vector((math.sin(la), 0, math.cos(la))), Vector((-math.cos(la), 0, math.sin(la))), Vector((20.5, -2.3, SC + 31)); ink = plain('ink', (10, 9, 9), .35, .6); foil = metal('foil', (206, 206, 200), .3)
+for stroke in LOGO:
+    c_ = curve(stroke); n = len(c_)
+    for wd, y, m in ((1.55, -.05, ink), (.95, -.09, foil)):
+        o = wire('logo', [l0 + lu * u * .92 + lv * v * .92 for u, v in c_], [wd * (.62 + .38 * min(1, 4 * i / n, 4 * (n - 1 - i) / n)) for i in range(n)], m, 12)
+        for v in o.data.vertices: v.co.y = (-2.3 + y + (v.co.y / K + 2.3) * .02) * K
+lb = math.radians(15); text('TELECASTER', 4.1, (36.4, -2.34, SC + 62), (math.sin(lb), 0, math.cos(lb)), (-math.cos(lb), 0, math.sin(lb)), ink, .04, 1.1)
 # ── string tree, strings ──
 TX = 13; prism('tree', rrect(TX, SC + 84, 13, 4.4, 2), -9.4, -8.3, chrome, .4, 2); lathe('stem', [(1.8, 0), (1.8, 6.4)], (TX, -2.3, SC + 84), (0, -1, 0), chrome, 16); screw(TX, -9.4, SC + 84, 1.9, chrome)
 for i, x in enumerate(STR):
@@ -232,7 +270,7 @@ r = S.render; r.engine = 'CYCLES'; r.film_transparent = True; r.image_settings.m
 c = S.cycles; p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.refresh_devices(); c.device = 'GPU'
 for d in p.devices: d.use = d.type == 'OPTIX'
 c.samples = SPP; c.use_adaptive_sampling = True; c.adaptive_threshold = .015; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_use_gpu = True; c.max_bounces = 8; c.sample_clamp_indirect = 6; r.use_persistent_data = True
-O = W_ / 'out/axe'; O.mkdir(parents=True, exist_ok=True); print('LAP built', len(S.objects), flush=True)
+O = W_ / 'out/axe2'; O.mkdir(parents=True, exist_ok=True); print('LAP built', len(S.objects), flush=True)
 FULL = ((0, -3.6, .42), (0, 0, .358), 78); VIEW = dict(front=(0, FULL, .42), three=(38, FULL, .42), edge=(90, FULL, .42), back=(180, FULL, .42), backq=(215, FULL, .42), close=(24, ((.02, -.75, .16), (.03, 0, .05), 62), 1.3), body=(0, ((0, -1.6, .1), (0, 0, .07), 80), 1.), head=(20, ((-.05, -.8, .78), (-.01, 0, .73), 70), 1.))
 VIEW['fh'] = (0, ((-.1, -.6, .05), (-.1, 0, .05), 75), 1.); STEP = float(__import__('os').environ.get('STEP', 5))
 ANG = __import__('os').environ.get('ANG')

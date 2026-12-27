@@ -9,9 +9,10 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { createStreetGL, STILL } from './street-gl.js?v=20261227b';
+import { comingIn, OUT, take, uncover } from './through.js?v=20261228i';
+import { createStreetGL, STILL } from './street-gl.js?v=20261228i';
 import { createCat, LEDGE } from './street-cat.js?v=20261227a';
-import { createWalkers } from './street-walkers.js?v=20261227a';
+import { createWalkers, walkCamera } from './street-walkers.js?v=20261228i';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -128,7 +129,7 @@ async function start() {
   };
   const ahead = (sh) => {
     if (sh.walk) return;
-    sh.walk = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: pic(`walk-${morn > 0.5 ? 'dawn-' : ''}${sh.id}${size}.mp4`) });
+    sh.walk = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: pic(`walk-${morn > 0.5 ? 'dawn-' : ''}${sh.id}${size}.mp4?v=${sh === fuji ? '20261228r' : take(sh.id, '20261226r', morn > 0.5)}`) });
     sh.walk.load();
     if (sh === fuji) return;
     new Image().src = `images/street/in-${sh.id}.webp?v=20261226s`; // as site.css asks for it, so the page has it already
@@ -155,7 +156,8 @@ async function start() {
   if (reduce) fuji.el.hidden = true;
   fuji.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(fuji); });
   fuji.el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leave = setTimeout(show, 90, null); });
-  fuji.el.addEventListener('focus', () => { if (fuji.el.matches(':focus-visible')) show(fuji); });
+  let back0 = false; // back from up there: no card about going
+  fuji.el.addEventListener('focus', () => { if (!back0 && fuji.el.matches(':focus-visible')) show(fuji); });
   fuji.el.addEventListener('blur', () => { leave = setTimeout(show, 90, null); });
   fuji.el.addEventListener('pointerdown', (e) => { touchPick = e.pointerType !== 'mouse'; });
   fuji.el.addEventListener('click', () => { if (touchPick && active !== fuji) { touchPick = false; show(fuji); } else climb(); });
@@ -200,7 +202,7 @@ async function start() {
   // Whoever is out in the street goes on walking meanwhile (js/street-walkers.js).
   const company = (id) => {
     if (!gl || !reel.src || reel.paused) return null;
-    try { return createWalkers(id, reel, data.film); } catch (err) { console.warn(err); return null; }
+    try { return createWalkers(id, reel, data.film, morn > 0.5); } catch (err) { console.warn(err); return null; }
   };
   const enter = async (sh) => {
     if (entering) return;
@@ -214,7 +216,7 @@ async function start() {
     const film = sh.walk;
     const people = company(sh.id);
     let gone = false;
-    const go = () => { if (entering === sh && !gone) { gone = true; location.href = sh.el.href; } };
+    const go = () => { if (entering === sh && !gone) { gone = true; comingIn(sh.id); location.href = sh.el.href; } };
     walk.className = `walk ${skin(sh.id)}`;
     const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
     reel.append(film, ...(people ? [people.canvas] : []));
@@ -245,7 +247,7 @@ async function start() {
     };
     place();
     film.addEventListener('ended', go, { once: true });
-    setTimeout(go, 2600); // whatever the player does
+    setTimeout(go, 2300); // whatever the player does
   };
   // Coming out again: the same shot turned round (out-<shop>.mp4). js/site.js has put the room over
   // the street before its first frame, as the page you leave had it. A click or a key skips it.
@@ -290,11 +292,10 @@ async function start() {
     if (done) return;
     film.pause();
     film.currentTime = 0;
-    await new Promise((ok) => setTimeout(ok, Math.max(0, 400 - (performance.now() - t0)))); // what was on the page goes first
-    if (done) return;
-    film.playbackRate = 1.3;
+    film.playbackRate = OUT;
     film.play().catch(() => finish(true));
     reel.style.opacity = '';
+    shown(film).then(uncover); // the page you leave stands still until then
     const place = () => {
       if (done) { people?.end(); return; }
       const u = 1 - Math.min(1, film.currentTime / (film.duration - 1 / 30));
@@ -307,6 +308,7 @@ async function start() {
     place();
   };
   let up = false; // on the roof, where nobody sees the street
+  let bed = 9; // how late it is behind the windows upstairs: the film has them all lit, so after it they go out one by one
   const climb = async () => {
     if (entering || out) return;
     ahead(fuji);
@@ -315,7 +317,7 @@ async function start() {
     street.classList.add('is-entering');
     card.classList.remove('is-on');
     const tag = size;
-    const film = (name, loop) => Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', loop, width: W, height: H, src: pic(`${name}${tag}.mp4`) });
+    const film = (name, loop) => Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', loop, width: W, height: H, src: pic(`${name}${tag}.mp4?v=20261228r`) });
     const box = Object.assign(document.createElement('div'), { className: 'walk is-roof' });
     const frame = Object.assign(document.createElement('div'), { className: 'walk__reel' });
     const rise = fuji.walk;
@@ -323,7 +325,12 @@ async function start() {
     const fall = film('out-roof', false);
     const back = Object.assign(document.createElement('button'), { className: 'down', type: 'button', textContent: 'Back down' });
     const people = company('roof');
-    frame.append(rise, ...(people ? [people.canvas] : []));
+    // The wires, the record, the clock and the cat aren't in the film: they go along on top of it.
+    const cam = walkCamera('roof');
+    const home0 = live.parentNode;
+    const next0 = live.nextSibling;
+    const over = (f) => { frame.append(f, ...(people ? [people.canvas] : []), live); };
+    over(rise);
     box.append(frame, back);
     document.body.append(box);
     box.style.opacity = 0.001;
@@ -333,18 +340,35 @@ async function start() {
       const e = u * u * (3 - 2 * u);
       const to = innerWidth < w0.width * 0.8 ? clamp(innerWidth / 2 - 640 * s, innerWidth - W * s, 0) : w0.left;
       frame.style.transform = `translate(${w0.left + (to - w0.left) * e}px, ${w0.top}px) scale(${s})`;
+      box.style.setProperty('--up', Math.max(0, Math.min(1, u * 1.7 - 0.2)));
+      lens = cam(u);
+      over2d(performance.now(), 1 / 60);
     };
+    for (const c of crows) if (c.on) takeOff(c, performance.now()); // off they go; they come back when you do
     at(0);
     const end = () => {
       up = false;
       entering = null;
       people?.end();
       clearInterval(tune);
+      lens = null;
+      home0.insertBefore(live, next0);
+      // As the film leaves it: no train, no snow, the shutters up, every window lit. It goes on from there.
+      train = null;
+      nextTrain = performance.now() - t00 + 14000;
+      lie = 0;
+      bed = 0;
+      for (const sh of shops) { sh.roll = 0; sh.late = performance.now() + 1500; }
+      for (const c of crows) c.wait = performance.now() + 1500 + c.i * 1300;
       street.classList.remove('is-entering');
       fuji.walk = null;
+      fresh = true;
       wake();
-      box.remove();
+      // the street has to be drawn as it is now before the film over it goes
+      requestAnimationFrame(() => requestAnimationFrame(() => box.remove()));
+      back0 = true;
       fuji.el.focus({ preventScroll: true });
+      back0 = false;
     };
     let tune = 0;
     rise.currentTime = 0;
@@ -366,7 +390,7 @@ async function start() {
       if (going !== 'up') return;
       going = 'top';
       up = true;
-      top.play().then(() => { frame.append(top); }, () => {});
+      top.play().then(() => { frame.append(top); lens = cam(1); }, () => {});
       back.classList.add('is-on');
       back.focus({ preventScroll: true });
       const line = [5, 2, 1, 0, 3, 1, 4, 2, 0, 1, 3, 2]; // what he plays, if the sound is on
@@ -382,7 +406,7 @@ async function start() {
       back.classList.remove('is-on');
       removeEventListener('keydown', key);
       if (!(await fall.play().then(() => true, () => false))) { end(); return; }
-      frame.append(fall, ...(people ? [people.canvas] : []));
+      over(fall);
       step();
       fall.addEventListener('ended', () => end(), { once: true });
       setTimeout(() => { if (box.isConnected && entering === fuji) end(); }, 4500);
@@ -881,16 +905,27 @@ async function start() {
   let needle = 0;
   let face = 0;
   const iris = () => face * face * (3 - 2 * face);
+  // While the camera is on its way to the roofs or back, all this is seen from there: each thing at its own depth.
+  let lens = null;
+  const fromUp = (z) => {
+    const { x, z: z0, y, foc, hor } = lens;
+    const far = z - z0;
+    const m = (foc * z) / (data.foc * far);
+    return [m, W / 2 - (W / 2) * m - (foc * x) / far, hor + (foc * (y - data.eye)) / far - m * data.hor];
+  };
   const over2d = (now, dt) => {
     const k = live.width / W;
+    const from = (z) => { if (lens) { const [m, x, y] = fromUp(z); g.setTransform(k * m, 0, 0, k * m, k * x, k * y); } };
     g.setTransform(k, 0, 0, k, 0, 0);
     g.clearRect(0, 0, W, H);
+    if (lens && lens.z > 6) return;
+    from(8.55);
     const t = now / 1000;
     const r = data.dial[2];
     const [sx, sy] = shift(8.55);
     const cx = data.dial[0] + sx;
     const cy = data.dial[1] + sy;
-    if (!reduce && lamps && gl) plane(t - t00 / 1000);
+    if (!reduce && lamps && gl && !lens) plane(t - t00 / 1000);
     // Over the Tuner hangs a clock that has the time, until you point at the shop: then it's the dial.
     const tuner = shops[0];
     const meter = active === tuner || entering === tuner || (out && !entering);
@@ -903,6 +938,7 @@ async function start() {
       let hy = cy + r * 0.2;
       g.lineCap = 'round';
       const open = 0.86 * iris();
+      if (lens && open > 0.01) { g.fillStyle = '#f1efe9'; g.beginPath(); g.arc(cx, cy, r * open, 0, 7); g.fill(); } // the film has the dial's print there
       if (open < 0.85) {
         g.save();
         g.beginPath(); g.rect(cx - r, cy - r, r * 2, r * 2); g.arc(cx, cy, r * open, 0, 7, true); g.clip();
@@ -929,6 +965,7 @@ async function start() {
       }
     }
 
+    from(STILL);
     for (const wr of wires) {
       const ring = wr.amp ? clamp((wr.amp * Math.exp(-((now - wr.t0) / 1000) * 1.7)) / 9) : 0;
       const line = () => { g.beginPath(); for (let x = wr.x0; x <= wr.x1; x += 8) g.lineTo(x, wireY(wr, x, now)); g.stroke(); };
@@ -938,7 +975,9 @@ async function start() {
       if (ring > 0.02) { g.strokeStyle = `rgb(255 196 120 / ${ring * 0.8})`; g.lineWidth = wr.w * 0.7; line(); }
     }
 
-    if (!reduce && lamps && !entering) puss.draw(g, now, shift(LEDGE.z), wet || shower > 0.2, nightAt());
+    if (lens) from(LEDGE.z);
+    if (!reduce && lamps && (!entering || lens)) puss.draw(g, now, shift(LEDGE.z), wet || shower > 0.2, nightAt());
+    from(STILL);
     if (sparks.length) {
       g.save();
       g.globalCompositeOperation = 'lighter';
@@ -1154,7 +1193,7 @@ async function start() {
     step(dt, now);
     if (!reduce && hole.classList.contains('is-playing') && !ball.held) ball.spin += dt * 3.49; // 33⅓ rpm
     if (!reduce && lamps && gl) for (const c of crows) crow(c, now);
-    over2d(now, dt || 1);
+    if (!lens) over2d(now, dt || 1);
 
     // The big picture goes with the film, 24 frames a second, and faster while you move the camera or
     // a train goes by; a machine that can't keep up stays at the film's pace.
@@ -1167,6 +1206,7 @@ async function start() {
       drawn = glPrev = now;
       fresh = false;
       const night = nightAt();
+      bed = Math.min(night, bed + gdt * 0.22);
       const dawn = mornAt();
       if (dawn > 0) state('dawn');
       if (canShut || shops.some(closed)) state('shut', gates);
@@ -1183,7 +1223,7 @@ async function start() {
       move.amp = reduce ? 0 : move.amp + ((m?.mode ? 1 : 0) - move.amp) * 0.16;
       if (carriage && !train && now - t00 > nextTrain) { const dir = Math.random() < 0.5 ? 1 : -1; train = { dir, x: -62 * dir }; nextTrain = now - t00 + 22000 + Math.random() * 14000; }
       gl.render({
-        t, w, drops, rain: reduce ? 0 : 1 + shower, shower, snow: reduce ? 0 : snow, settled: lie, morn, roll: rolls, night, face: [data.dial[0], data.dial[1], data.dial[2], iris()], smoke: reduce ? 0 : lamps * w[9] * (1 - morn), gust, cam: [eye[0] * data.foc, eye[1] * data.foc], move,
+        t, w, drops, rain: reduce ? 0 : 1 + shower, shower, snow: reduce ? 0 : snow, settled: lie, morn, roll: rolls, night, bed, face: [data.dial[0], data.dial[1], data.dial[2], iris()], smoke: reduce ? 0 : lamps * w[9] * (1 - morn), gust, cam: [eye[0] * data.foc, eye[1] * data.foc], move,
         sprites: reduce ? [] : [...trainSprites(gdt), ...birdSprites(t - t00 / 1000)],
         pass,
       });

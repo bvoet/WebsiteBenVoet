@@ -35,7 +35,7 @@ precision highp float; in vec2 uv; out vec4 o; ${LOOK} ${LIGHT}
 uniform sampler2D l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, sway, film, lying, shut, dawn;
 uniform float settled, morn; uniform vec4 gate[14]; uniform float roll[7]; // how much snow lies there; is it morning; every shutter's opening (left, right, 4 / its depth at both; top and bottom at both) and how far down it is
 uniform vec4 band; uniform float play; // the film: from which row of the picture to which, and how much of its height that is; is there one
-uniform float gust, night; uniform vec4 face; // the hour, and the round dial while it is a clock: where, how big, how far open
+uniform float gust, night, bed; uniform vec4 face; // the hour, and the round dial while it is a clock: where, how big, how far open
 uniform float w[10]; uniform float t, rain; uniform vec4 geo; // focal, horizon, eye, 0
 uniform vec4 drop[8]; uniform vec4 mv; uniform float amp; uniform int mode;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
@@ -78,7 +78,7 @@ float home(vec2 p, float b) {
   if (in4(p, vec4(362, 441, 508, 518))) at = .3; else if (in4(p, vec4(1076, 438, 1160, 520))) at = .45; else if (in4(p, vec4(1168, 438, 1242, 520))) at = .7;
   else if (in4(p, vec4(556, 381, 628, 469))) at = .85; else if (in4(p, vec4(974, 381, 1044, 469))) at = .97; // she, and he with his guitar, last
   else if (in4(p, vec4(352, 100, 455, 300)) || in4(p, vec4(520, 236, 536, 300)) || in4(p, vec4(1076, 128, 1126, 300)) || in4(p, vec4(1140, 28, 1240, 48)) || in4(p, vec4(760, 436, 848, 488))) { at = .15 + .8 * hash(floor(p / vec2(25., 44.)) + 11.); off = min(1., .0009 / max(b, .0001)); } // a wall of small ones: only the glass goes dark
-  return mix(1., off, smoothstep(at - .02, at + .02, night));
+  return mix(1., off, smoothstep(at - .02, at + .02, bed));
 }
 void main() {
   vec2 u = look(uv), px = u * vec2(1600., 900.);
@@ -351,6 +351,7 @@ export function createStreetGL(canvas, geo) {
       gl.uniform2fv(scene.u('cam'), s.cam);
       gl.uniform1f(scene.u('gust'), s.gust);
       gl.uniform1f(scene.u('night'), s.night);
+      gl.uniform1f(scene.u('bed'), s.bed);
       gl.uniform4fv(scene.u('face'), s.face);
       gl.uniform1fv(scene.u('w'), s.w);
       gl.uniform1f(scene.u('t'), s.t);

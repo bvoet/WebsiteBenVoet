@@ -104,7 +104,8 @@ html:has(> .t-home) { background: #0d0d12; }
 
 .walk.is-roof { background: #0d0f1d; pointer-events: auto; }
 .walk.is-roof::after { content: none; }
-.walk.is-roof .walk__reel::before { background: linear-gradient(#24242f 36%, #cfccd4 58%); opacity: var(--night, 0); }
+/* Down in the street only the sky between the signs is dark (--up: 0), up there the whole horizon is. */
+.walk.is-roof .walk__reel::before { background: radial-gradient(calc(29% + var(--up, 0) * 190%) calc(41% + var(--up, 0) * 21%) at 51% calc(10% - var(--up, 0) * 10%), #2a2a36 calc(66% - var(--up, 0) * 8%), #e2e0e6 100%); opacity: var(--night, 0); }
 .walk.is-roof .walk__reel::after { opacity: 0; }
 .down {
   position: absolute;
@@ -148,8 +149,10 @@ html:has(> .t-home) { background: #0d0d12; }
 .street.is-holding, .street.is-holding * { cursor: grabbing; }
 .street.is-holding .shop { pointer-events: none; }
 
-.street__head, .street__hint, .street .sound, .street .np { transition: opacity 0.25s ease-out; }
-.is-entering :is(.street__head, .street__hint, .sound, .np) { opacity: 0; }
+/* What stands at the foot of the street goes down out of the way, and comes up again. */
+.street__head, .street__hint, .street .sound, .street .np { transition: translate 0.6s cubic-bezier(0.32, 0.72, 0, 1); }
+.is-entering :is(.sound, .np) { translate: 0 200px; }
+.is-entering :is(.street__head, .street__hint) { translate: -50% 200px; }
 
 /* ── The words, like a film's subtitle ───────────────────────────────── */
 

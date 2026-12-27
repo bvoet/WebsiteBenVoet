@@ -8,8 +8,9 @@ import bpy, bmesh, sys, math, time, random
 from pathlib import Path
 from mathutils import Matrix, Vector
 W_ = Path(__file__).resolve().parent; sys.path.insert(0, str(W_)); A = sys.argv[sys.argv.index('--') + 1:]; SHOP, WHAT = A[:2]; F = WHAT in ('film', 'look', 'side')
-O = W_ / 'out/stage' / SHOP; O.mkdir(parents=True, exist_ok=True); SPP = int(A[3 if F else 2]) if len(A) > (3 if F else 2) else 48; N = 48; OLD = set(bpy.context.scene.objects)
+O = W_ / 'out/stage' / SHOP; P_ = '2' if WHAT in ('film', 'side') else ''; O.mkdir(parents=True, exist_ok=True); SPP = int(A[3 if F else 2]) if len(A) > (3 if F else 2) else 48; N = 48; OLD = set(bpy.context.scene.objects)
 from things import *
+import through
 _s = (W_ / 'onbench.py').read_text(encoding='utf8'); mm = .001; rnd = random.Random(4); exec(_s.split('# ── stuff ──')[1].split("blk = plastic('blk'")[0])
 S = bpy.context.scene; blk = plastic('blk', (8, 8, 9), .5)
 def cut(names, box_, whole=True):
@@ -45,7 +46,7 @@ K0 = dict(x=K0[0], z=K0[1], h=K0[2], yaw=float(K0[3]), pitch=0., lens=900 / 1600
 def eye(K, D, W, Y0, Y1, CY, H0, MID=None, film=F): down = len(K) > 3; return dict(x=K[0], z=K[1], h=H0 + (D if down else CY), yaw=float(K[2]), pitch=float(K[3]) if down else 0., lens=36 * D / W, shift=(((Y0 + Y1) / 2 if MID is None or not film else MID) - (0 if down else CY)) / W)
 DOWN = len(K1) > 3; K1 = eye(K1, D, W, Y0, Y1, 0 if DOWN else CY, H0, MID)
 if P2: K2 = eye(**P2)
-if WHAT == 'look': N = LOOK
+N = LOOK if WHAT == 'look' else through.NB   # film and side go on from the walk, at its speed
 for o in OLD:
     if o.get('who') or str(o.get('cl', '')).startswith(SHOP.split('-')[0]) or o.name.split('.')[0] in HIDE: o.hide_render = True
 CUR['X'] = frame(K1, D) if DOWN else frame(K1, D) @ T(0, H0, 0); build(); flush(.0006); print('LAP K1', K1)
@@ -60,18 +61,20 @@ c.samples = SPP; c.use_adaptive_sampling = True; c.adaptive_threshold = .03 if F
 r.use_persistent_data = True; r.use_simplify = True; c.texture_limit_render = '2048'; r.image_settings.media_type = 'IMAGE'; r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_depth = '16'; r.use_border = False; r.resolution_percentage = 100; r.film_transparent = False
 cam = S.camera; cam.animation_data_clear(); cam.data.animation_data_clear(); cd = cam.data; cd.clip_start = .02
 KA, KB = (K1, K2) if WHAT == 'look' else (K0, K2 if WHAT == 'side' else K1)
-def pose(u): t = u * u * u * (u * (6 * u - 15) + 10); return {n: KA[n] + (KB[n] - KA[n]) * t for n in KA}   # js/turn.js has the same
+def pose(u):   # js/turn.js has the same
+    if WHAT != 'look': return through.turn(KA, KB, u, SHOP)
+    t = through.pace(max(0, u)); return {n: KA[n] + (KB[n] - KA[n]) * t for n in KA}
 def aim(k): cam.location = (k['x'], k['z'], k['h']); cam.rotation_euler = (math.pi / 2 + math.radians(k['pitch']), 0, math.radians(k['yaw'])); cd.lens = k['lens']; cd.shift_y = k['shift']
 LIT = [(q.data, q.data.energy) for q in S.objects if q.type == 'LIGHT' and q.name.startswith('over')]
 if F:
-    r.resolution_x, r.resolution_y = 1600, 700; r.use_motion_blur = True; r.motion_blur_shutter = .3; r.motion_blur_position = 'CENTER'
+    r.resolution_x, r.resolution_y = 1600, 700; r.use_motion_blur = True; r.motion_blur_shutter = .45 if WHAT != 'look' else .3; r.motion_blur_position = 'CENTER'
     for f in range(-1, N + 1):
-        aim(pose(min(1, max(0, f / (N - 1)))))
+        aim(pose(min(1, f / (N - 1))))
         for q, e in LIT: q.energy = e * (1 if WHAT == 'look' else min(1, max(0, f / (N - 1) * 1.6 - .1))); q.keyframe_insert('energy', frame=f)   # what lights only the stage comes up on the way: the room you come in on stays as it is
         for q, n in ((cam, 'location'), (cam, 'rotation_euler'), (cd, 'lens'), (cd, 'shift_y')): q.keyframe_insert(n, frame=f)
     a, b_, st = (int(v) for v in A[2].split(':'))
     for f in range(a, b_, st):
-        q = O / f"{WHAT[0]}-{f:02}.exr"
+        q = O / f"{WHAT[0]}{P_}-{f:02}.exr"
         if q.exists() and 'new' not in A: continue
         s = time.time(); S.frame_set(f); r.filepath = str(q); bpy.ops.render.render(write_still=True); print('SHOT', q.name, round(time.time() - s, 1), flush=True)
 else:
