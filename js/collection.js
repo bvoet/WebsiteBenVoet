@@ -14,6 +14,7 @@ import { artistKey, bare, findGroup, kind, leadOf, mainArtist, plain, yearOf } f
 import { waveIn } from './wave-in.js?v=20261224c';
 import { gearArt } from './gear-art.js?v=20261226a';
 import { apart, takeApart } from './gear-apart.js?v=20261226a';
+import { held, photo, pickUp, turns } from './gear-turn.js?v=20261227c';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
 import { createGlobe, globeSpots } from './record-globe.js?v=20261228a';
 import { recordDeck } from './record-deck.js?v=20261226a';
@@ -504,7 +505,7 @@ function renderGear() {
     || `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`));
   $('gear-empty').hidden = loadFailed || gear.length > 0;
   $('gear-lede').textContent = gear.length
-    ? owner ? 'Click a guitar to take it apart, or a name for its maintenance log and known problems.' : 'What the records get played along on. Click a guitar to take it apart.'
+    ? owner ? 'Click a guitar to pick it up or take it apart, or a name for its maintenance log and known problems.' : 'What the records get played along on. Click a guitar to pick it up or take it apart.'
     : '';
   $('gear-list').replaceChildren(...gear.map(gearColumn));
   if (sheetNow?.kind === 'gear') {
@@ -517,9 +518,11 @@ function renderGear() {
 function gearColumn(g) {
   const long = g.category === 'guitar' || g.category === 'bass';
   const art = long
-    ? el('button', { class: 'g__pic', type: 'button', 'aria-label': `Take the ${g.model} apart`, onclick: () => takeApart(g, art.firstElementChild) })
+    ? el('button', { class: 'g__pic', type: 'button', 'aria-label': turns(g) ? `Pick up the ${g.model}` : `Take the ${g.model} apart`, onclick: () => { const apartNow = () => takeApart(g, art.firstElementChild); if (turns(g)) pickUp(g, art.firstElementChild, apartNow); else apartNow(); } })
     : el('div', { class: 'g__pic' });
-  art.innerHTML = gearArt(g); // our own drawing (js/gear-art.js), none of the row's text in it
+  const shot = photo(g);
+  if (shot) art.append(el('img', { loading: 'lazy', ...shot, alt: '', decoding: 'async', onerror: () => { art.innerHTML = gearArt(g); } }));
+  else art.innerHTML = gearArt(g); // our own drawing (js/gear-art.js), none of the row's text in it
   const body = [
     el('h3', { text: g.model }),
     el('p', { class: 'g__facts', text: [g.make, g.year, g.finish].filter(Boolean).join(', ') }),

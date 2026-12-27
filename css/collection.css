@@ -194,7 +194,8 @@ a:hover { text-decoration: underline; }
 .gear { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 64px 32px; }
 .g { display: block; width: 100%; padding: 0; text-align: left; border-radius: 18px; }
 .g--long { grid-column: 1 / -1; }
-.g__pic svg { display: block; width: 100%; height: auto; }
+.g__pic img { filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.55)); }
+.g__pic :is(svg, img) { display: block; width: 100%; height: auto; }
 .g h3 { margin-top: 20px; font-size: clamp(24px, 2.6vw, 32px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.12; }
 .g__facts { margin-top: 4px; color: var(--dim); font-size: 17px; }
 .g__pic { display: block; width: 100%; padding: 0; border-radius: 18px; }
@@ -222,7 +223,24 @@ a:hover { text-decoration: underline; }
 .apart__head { position: absolute; left: max(22px, calc(50vw - 640px)); top: max(28px, env(safe-area-inset-top)); max-width: calc(100% - 100px); pointer-events: none; }
 .apart__name { font-size: clamp(28px, 3.6vw, 48px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.06; }
 .apart__facts { margin-top: 6px; color: var(--dim); font-size: 17px; }
-.apart__hint { color: var(--faint); font-size: 15px; }
+.apart__hint { color: var(--muted); font-size: 15px; }
+
+/* A guitar picked up (js/gear-turn.js): photographed all round, over the shop's own ground. */
+.held .apart__ground { background: radial-gradient(90% 70% at 50% 42%, var(--paper), var(--ground) 78%); }
+.held__stage { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; }
+.held__stage.is-held { cursor: grabbing; }
+.held__stage.is-strings { cursor: crosshair; }
+.held__stage:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.held .apart__name { max-width: 9em; }
+.held__foot { position: absolute; left: max(22px, calc(50vw - 640px)); bottom: max(28px, env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+.held__do { height: 44px; padding: 0 20px; border-radius: 980px; background: var(--paper-2); color: var(--fg); font-size: 15px; font-weight: 600; }
+.held__do:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .held__do:hover { background: var(--paper-3); } }
+@media (max-width: 759px) {
+  .held .apart__head { top: max(18px, env(safe-area-inset-top)); }
+  .held .apart__name { max-width: none; font-size: 22px; }
+  .held__foot { left: 0; right: 0; justify-content: center; bottom: max(16px, env(safe-area-inset-bottom)); }
+}
 .g__flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .flag { font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 980px; background: var(--tile-3); color: var(--dim); }
 .flag--bad { background: rgb(250 45 72 / 0.16); color: var(--red); }
@@ -467,3 +485,8 @@ a:hover { text-decoration: underline; }
 
 /* The vanishing point eases after the cursor (js/collection.js wireFlow). */
 .flow { transition: perspective-origin 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* Every cover is a real sleeve: one rendered sleeve (tools/street/onbench.py) over it as light. */
+.c__art, .ar__c, .rec__sleeve, .fly { border-radius: 2px; }
+.c__art::after, .rec__sleeve::after, .fly::after { content: ''; position: absolute; inset: 0; background: url('../images/things/sleeve.webp?v=1') 50% 50% / cover; mix-blend-mode: hard-light; pointer-events: none; }
+.apart:focus-visible { outline: none; } /* the sheet itself; what is in it shows its own ring */
