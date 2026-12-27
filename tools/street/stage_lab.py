@@ -7,6 +7,7 @@ BODY = dict(sl1=((30, 31, 33), (18, 18, 20), (226, 112, 40), ((52, 25, 13), (112
             dr5=((74, 72, 66), (30, 30, 29), (214, 60, 40), None), vc6=((66, 24, 24), (28, 13, 13), (226, 190, 130), ((44, 22, 12), (92, 50, 26))))[VAR]
 if WHAT == 'plate-metal': W, Y0, Y1 = 400 * Q / 1000, Y1 - 640 * Q / 1000, Y1 - 440 * Q / 1000   # a stretch of the panel alone: it's repeated where the window is narrow
 cut('*', (-9.89, -8.79, 14.16, 15.30, .12, 1.2), False)
+cut(('tilew',), (-10., -9.2, 13.9, 14.5, -.1, 2.9))   # the pillar by the door, behind you when you come in: it stood in front of the sequencer
 if not F: cut('*', (-10.6, -7.2, 14.0, 15.60, -1., 2.0), False); HIDE = ('lab0', 'lab1', 'lab2')
 def build():
     pan, head, line, cheek = BODY; X_ = lambda p: (p - 780) * Q; Y_ = lambda p: 300 - p * Q

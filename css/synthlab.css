@@ -1234,8 +1234,9 @@ kbd {
 .knob__cap { inset: 0; }
 .knob__cap::after, .ctl--lg .knob__cap::after { top: 3%; height: 43%; width: 2.5px; background: linear-gradient(#fff, #e9e4d8); box-shadow: 0 0 1.5px rgb(0 0 0 / 0.9); }
 .fader__slot { width: 5px; margin-left: -2.5px; background: #05090a; box-shadow: inset 1px 1px 2px #000, 1px 1px 0 rgb(255 255 255 / 0.12); }
-.fader__thumb { left: -4px; right: -4px; height: 40px; margin-bottom: -11px; border-radius: 0; background: url('../images/things/fader.webp?v=1') 50% 50% / auto 100% no-repeat; box-shadow: none; }
+.fader__thumb { left: -4px; right: -4px; height: 40px; margin-bottom: -4px; border-radius: 0; background: url('../images/things/fader.webp?v=1') 50% 50% / auto 100% no-repeat; box-shadow: none; }
 .fader__thumb::after { content: none; }
+.ctl--fader .fader { --thumb-h: 32px; } /* so the cap stays off the number under it */
 .ctl--wheel .fader__thumb { height: var(--thumb-h); margin-bottom: 0; background-size: 100% 100%; }
 .ctl--wheel .fader__thumb::after { content: ''; }
 .key--white { border: 0; border-radius: 0 0 4px 4px; background: url('../images/things/key-w.webp?v=1') 50% 50% / 100% 100%; box-shadow: inset 1.5px 0 1px rgb(255 255 255 / 0.65), inset -1.5px 0 1.5px rgb(60 48 34 / 0.55), inset 0 -5px 4px -2px rgb(90 74 52 / 0.55), inset 0 16px 14px -10px rgb(0 0 0 / 0.6), 1px 0 0 #0a0a0a; }
@@ -1283,10 +1284,11 @@ kbd {
 @media (min-width: 1240px) {
   .rig { --pic: var(--plate); width: 1560px; min-height: 1360px; zoom: calc(var(--s, 1) * 0.7); }
   .rig[data-synth='dr5'] { min-height: 1540px; }
-  .rig__body { height: 914px; }
+  .rig__body { --low: calc((100vh - 52px) / (var(--s, 1) * 0.7)); height: 914px; } /* --low: how much of the synth fits in the window */
+  .rig__body::before { content: ''; display: block; height: 664px; } /* the keyboard's place; it only comes up from it as far as the panel can give */
   .topbar { position: absolute; left: 116px; top: 34px; width: 1328px; height: 140px; }
-  .panel { position: absolute; left: 92px; top: 192px; width: 1376px; height: 464px; align-content: stretch; }
-  .kbd-area { top: 664px; height: 250px; box-sizing: border-box; padding: 10px 98px 0 92px; gap: 12px; }
+  .panel { position: absolute; left: 92px; top: 192px; width: 1376px; height: clamp(420px, calc(var(--low) - 450px), 464px); align-content: stretch; } /* in a low window the keyboard comes up, and the rows make room */
+  .kbd-area { bottom: min(0px, calc(var(--low) - 870px)); height: 250px; box-sizing: border-box; padding: 10px 98px 0 92px; gap: 12px; }
   .perf { width: 100px; gap: 4px; }
   .kbd-scroll { overflow: visible; padding: 0; }
   .piano { height: 212px; }
