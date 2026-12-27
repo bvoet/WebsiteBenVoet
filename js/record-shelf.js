@@ -9,7 +9,7 @@ import { plain } from '../workers/collection/match.js?v=20261217c';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const base = new URL('../images/shelf/', import.meta.url);
-const V = '?v=2';
+const V = '?v=3';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -445,6 +445,7 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
     film.load();
     await sleep(700); // you've just come in
     if (!(await Promise.race([can, sleep(2500)])) || landed || scrollY > 40) { land(false); return; }
+    size(); // built ahead, the page didn't know its window yet
     const from = root.clientHeight;
     root.append(film);
     const skip = () => land(true);

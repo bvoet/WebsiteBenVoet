@@ -15,7 +15,7 @@ html body.t-collection.is-at-shelf { background: linear-gradient(var(--ground), 
 .shelf__view::-webkit-scrollbar { display: none; }
 .is-open .shelf__view { overflow: hidden; }
 .shelf__bay { position: relative; width: var(--bay); height: 100%; overflow: clip; }
-.shelf__stage { position: absolute; top: 0; left: 50%; width: calc(2200px * var(--s)); height: calc(880px * var(--s)); margin-left: calc(-1100px * var(--s)); perspective: calc(2000px * var(--s)); perspective-origin: 50% calc(450px * var(--s)); background: url('../images/shelf/plate.webp?v=2') 0 0 / 100% 100%; }
+.shelf__stage { position: absolute; top: 0; left: 50%; width: calc(2200px * var(--s)); height: calc(880px * var(--s)); margin-left: calc(-1100px * var(--s)); perspective: calc(2000px * var(--s)); perspective-origin: 50% calc(450px * var(--s)); background: url('../images/shelf/plate.webp?v=3') 0 0 / 100% 100%; }
 /* Under the bar and at the foot it goes down into the page. */
 .shelf__stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.62), transparent calc(74px * var(--s))), linear-gradient(90deg, rgb(12 6 3 / 0.42), transparent 21%, transparent 79%, rgb(12 6 3 / 0.5)); }
 

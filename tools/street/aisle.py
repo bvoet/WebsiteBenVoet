@@ -17,6 +17,9 @@ for o in S.objects:
         g = set(fs) | {e for f in fs for e in f.edges} | {v for f in fs for v in f.verts}
         bmesh.ops.bisect_plane(bm, geom=list(g), plane_co=inv @ Vector((0, END, 0)), plane_no=(inv.to_3x3() @ Vector((0, 1, 0))).normalized(), clear_inner=True); bm.to_mesh(o.data); print('LAP cut', o.name, len(fs))
     bm.free()
+# a poster that hangs behind the camera you come in with: from the shelf you'd read its back
+o = bpy.data.objects['poster4']; bm = bmesh.new(); bm.from_mesh(o.data); gone = [f for f in bm.faces if all((o.matrix_world @ v.co).y < 14.3 for v in f.verts)]; BACK = [o.matrix_world @ v.co for f in gone for v in f.verts]
+bmesh.ops.delete(bm, geom=gone, context='FACES'); bm.to_mesh(o.data); bm.free(); print('LAP poster4', len(gone), 'faces gone')
 with bpy.data.libraries.load(str(W_ / 'bay.blend')) as (a, b): b.collections = list(a.collections)
 X = Matrix.Translation((AT[0], AT[1], AT[2])) @ Matrix.Rotation(math.pi / 2, 4, 'Z')
 for q in b.collections:

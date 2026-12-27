@@ -86,8 +86,9 @@ async function through(to, href) {
     location.href = href;
   };
   document.body.append(box);
-  box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-  await new Promise((ok) => setTimeout(ok, 120));
+  const far = document.body.classList.contains('is-at-shelf'); // Collection: you stand at the shelf, not where the film begins
+  box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: far ? 460 : 180, easing: far ? 'ease-in-out' : 'ease-out' });
+  await new Promise((ok) => setTimeout(ok, far ? 400 : 120));
   if (!(await film.play().then(() => true, () => false))) { go(); return; }
   const step = () => {
     if (!box.isConnected) return;

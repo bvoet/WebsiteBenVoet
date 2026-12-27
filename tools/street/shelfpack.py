@@ -16,7 +16,8 @@ if 'stills' in WANT:
 if 'film' in WANT:
     S = bpy.context.scene; r = S.render; Q = W / 'out/aisle/png'; Q.mkdir(exist_ok=True)
     for f in range(N):
-        if not (Q / f'{f:02}.png').exists(): save(develop(load(str(W / f'out/aisle/f-{f:02}.exr')), EXPO, 900), str(Q / f'{f:02}.png'))
+        q, x = Q / f'{f:02}.png', W / f'out/aisle/f-{f:02}.exr'
+        if not q.exists() or q.stat().st_mtime < x.stat().st_mtime: save(develop(load(str(W / f'out/aisle/f-{f:02}.exr')), EXPO, 900), str(Q / f'{f:02}.png'))
     S.view_settings.view_transform = 'Standard'; S.view_settings.look = 'None'
     for w, tag in ((1600, ''), (1120, '-s')):
         E = S.sequence_editor_create(); st = E.strips.new_image('a', str(Q / '00.png'), 1, 1); [st.elements.append(f'{f:02}.png') for f in range(1, N)]; st.frame_final_duration = N
