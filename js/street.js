@@ -9,10 +9,11 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { comingIn, OUT, take, uncover } from './through.js?v=20261228i';
+import { comingIn, landed, OUT, take, uncover } from './through.js?v=20261228x';
+import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261228x';
 import { createStreetGL, STILL } from './street-gl.js?v=20261228i';
 import { createCat, LEDGE } from './street-cat.js?v=20261227a';
-import { createWalkers, walkCamera } from './street-walkers.js?v=20261228i';
+import { createWalkers, walkCamera } from './street-walkers.js?v=20261228x';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -127,7 +128,23 @@ async function start() {
     card.classList.toggle('is-on', !!sh);
     wake();
   };
+  // The tool's own page waits under the walk (js/through.js, frame): one at a time, once you point at a shop a moment.
+  let room = null;
+  let soon = 0;
+  const inside = (sh, wait) => {
+    clearTimeout(soon);
+    if (room?.sh === sh || sh === fuji || reduce || navigator.connection?.saveData) return;
+    soon = setTimeout(() => {
+      room?.el.remove();
+      const el = Object.assign(document.createElement('iframe'), { className: 'inside', src: sh.el.href, tabIndex: -1 });
+      el.setAttribute('aria-hidden', 'true');
+      const mine = room = { sh, el, ready: false };
+      el.addEventListener('ready', () => { mine.ready = true; }, { once: true });
+      document.body.append(el);
+    }, wait);
+  };
   const ahead = (sh) => {
+    inside(sh, sh === entering ? 0 : 140);
     if (sh.walk) return;
     sh.walk = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: pic(`walk-${morn > 0.5 ? 'dawn-' : ''}${sh.id}${size}.mp4?v=${sh === fuji ? '20261228r' : take(sh.id, '20261226r', morn > 0.5)}`) });
     sh.walk.load();
@@ -171,33 +188,12 @@ async function start() {
   // from the picture as it stands here, the door slides open, and it stops on the very view the
   // tool's page has at its top. That page then only has to come up over it (css/site.css, walk-in).
   const skin = (id) => `t-${id === 'fretboard' ? 'fret' : id}`;
-  // Where the film lies over the window: from the street as you see it (u = 0) to the room as the
-  // tool's page has it at its top (u = 1).
-  const way = (id, box, reel) => {
-    const w = world.getBoundingClientRect();
-    const k = Math.max(innerWidth * 0.4375, 420) / 700; // --shop-h in site.css: how big the page shows the room
-    const probe = Object.assign(document.createElement('div'), { style: 'position:absolute;overflow:scroll;width:50px;visibility:hidden' });
-    document.body.append(probe);
-    const mid = (innerWidth - (probe.offsetWidth - probe.clientWidth)) / 2; // the page's own middle: it has a scrollbar, the street hasn't
-    probe.remove();
-    const z0 = w.width / W;
-    return (u) => {
-      const v = Math.max(0, u - 0.25) / 0.75; // full size for the first steps
-      const e = v * v * (3 - 2 * v);
-      const z = z0 + (k - z0) * e;
-      let x = w.left + (mid - (W * k) / 2 - w.left) * e;
-      if (innerWidth < w.width * 0.8) { // a narrow window looks where the door is
-        const at = data.aim[id];
-        const i = Math.min(at.length - 2, Math.floor(u * (at.length - 1)));
-        const door = Math.min(0, Math.max(innerWidth - W * z, mid - (at[i] + (at[i + 1] - at[i]) * (u * (at.length - 1) - i)) * z));
-        const b = Math.min(1, u * 3);
-        x = w.left + (door - w.left) * b * b * (3 - 2 * b);
-      }
-      reel.style.transform = `translate(${x}px, ${w.top * (1 - e)}px) scale(${z})`;
-      if (innerHeight > H * k) box.style.setProperty('--foot', Math.min(1, e * 6)); // a tall window sees under the film
-      box.style.setProperty('--floor', Math.max(0, u - 0.6) / 0.4);
-      box.style.setProperty('--night', nightAt() * (1 - Math.min(1, u * 1.8))); // it was filmed at blue hour
-    };
+  // Where the film lies over the window (js/way.js), from the street as you see it.
+  const seenAt = (id) => { const r = world.getBoundingClientRect(); return { id, aim: data.aim[id], left: r.left, top: r.top, width: r.width, night: nightAt() }; };
+  const way = (id, box, reel) => wayOf(seenAt(id), box, reel);
+  const leftAt = (id) => {
+    const cast = Object.keys(reels).find((n) => reels[n] === reel);
+    keepStreet({ ...seenAt(id), cast: cast && new URL(pic(`${FILMS[cast]}${size}.mp4`), location.href).href, time: reel.currentTime, film: data.film, dawn: morn > 0.5 });
   };
   // Whoever is out in the street goes on walking meanwhile (js/street-walkers.js).
   const company = (id) => {
@@ -208,8 +204,8 @@ async function start() {
     if (entering) return;
     out?.();
     power(true);
-    ahead(sh);
     entering = sh;
+    ahead(sh);
     street.classList.add('is-entering');
     card.classList.remove('is-on');
     wake();
@@ -217,6 +213,21 @@ async function start() {
     const people = company(sh.id);
     let gone = false;
     const go = () => { if (entering === sh && !gone) { gone = true; comingIn(sh.id); location.href = sh.el.href; } };
+    // Through the door: the page waiting there turns on at once, and becomes the real one when it stands still.
+    const on_ = () => {
+      if (entering !== sh || gone) return;
+      gone = true;
+      const { el } = room;
+      const there = () => {
+        if (entering !== sh) return;
+        leftAt(sh.id);
+        landed(sh.id);
+        location.href = sh.el.href;
+      };
+      el.addEventListener('there', there, { once: true });
+      setTimeout(there, 5000);
+      el.dispatchEvent(new Event('go'));
+    };
     walk.className = `walk ${skin(sh.id)}`;
     const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
     reel.append(film, ...(people ? [people.canvas] : []));
@@ -243,6 +254,8 @@ async function start() {
       const u = Math.min(1, film.currentTime / (film.duration - 1 / 30));
       at(u);
       people?.draw(u);
+      if (film.currentTime > film.duration - 0.07 && room?.sh === sh && room.ready) on_(); // its film needs a moment to start
+      if (u === 1 && gone && room) { room.el.classList.add('is-on'); walk.remove(); up = true; return; }
       requestAnimationFrame(place);
     };
     place();
@@ -259,7 +272,7 @@ async function start() {
     out?.();
     if (street.classList.contains('is-narrow')) { panned = true; pan.scrollLeft = ((sh.x0 + sh.x1) / 2) * s - pan.clientWidth / 2; see(); }
     let done = false;
-    const film = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', width: W, height: H, src: box.dataset.film });
+    const film = outFilm(box.dataset.film);
     const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
     reel.style.opacity = 0.001;
     let people = null; // the street's film may still be on its way
@@ -290,10 +303,7 @@ async function start() {
       finish(true);
     }
     if (done) return;
-    film.pause();
-    film.currentTime = 0;
     film.playbackRate = OUT;
-    film.play().catch(() => finish(true));
     reel.style.opacity = '';
     shown(film).then(uncover); // the page you leave stands still until then
     const place = () => {
@@ -419,11 +429,22 @@ async function start() {
   addEventListener('pageshow', (e) => { // Back brings you out on the street again
     if (!e.persisted) return;
     entering = null;
+    up = false;
+    room?.el.remove();
+    room = null;
     street.classList.remove('is-entering');
     walk.getAnimations().forEach((a) => a.cancel());
     walk.remove();
     show(null);
     wake();
+    // The way out was on the page you left: everybody goes on from where they were at its last frame.
+    const at = cameOut();
+    if (at === null) return;
+    const go = () => { fresh = true; drawn = 0; wake(); requestAnimationFrame(() => requestAnimationFrame(uncover)); };
+    if (at < 0 || !reel.src) { go(); return; }
+    reel.addEventListener('seeked', go, { once: true });
+    reel.currentTime = at;
+    reel.play().catch(() => {});
   });
 
   // ── Sound: the six wires, off until you ask ──
@@ -1123,6 +1144,7 @@ async function start() {
     if (!reduce) gl.setSway(swaying());
     sky = 1;
     wake();
+    if (window.fromOutside) setTimeout(uncover, 900); // the browser hadn't kept the street: once its lights are on
     const light = async (i) => { const im = await bitmap(`light-${i}${size}.avif`); gl?.setLight(i, im); };
     await light(9);
     lamps = 1;

@@ -1274,6 +1274,7 @@ kbd {
 .synth :is(.mstep, .mstep > *, .dcell, .drow__label) { border-radius: 4px; }
 
 .stage__layer { height: auto; }
+.is-filming > .stage__ground { display: none; } /* the synth hides the bench */
 .is-landed > .stage__layer:not(.is-off) { background: none; }
 .is-landed > .stage__layer:not(.is-off)::before { content: none; }
 

@@ -10,7 +10,8 @@ import { createLesson, judge, morphSvg, strokeSvg, writeSvg } from './kana-order
 import { waveIn } from './wave-in.js?v=20261224c';
 import { createInk } from './kana-ink.js?v=20261226a';
 import { createTurn } from './kana-turn.js?v=20261228a';
-import { createStage } from './turn.js?v=20261228i';
+import { createStage } from './turn.js?v=20261228x';
+import { frame, takesOver } from './through.js?v=20261228x';
 
 const STORE_KEY = 'benvoet.kana';
 const MAX_BOX = 4;
@@ -1014,7 +1015,17 @@ if ('speechSynthesis' in window) {
 }
 pickVoice();
 
-restart();
+// Under the walk and on the page that takes over from it you get the same first card: the same throws of the dice.
+function begin() {
+  const SEED = 'benvoet.kana.seed';
+  let n = Math.floor(Math.random() * 2 ** 31);
+  try { if (frame) sessionStorage.setItem(SEED, n); else if (takesOver('kana')) n = +sessionStorage.getItem(SEED) || n; } catch { /* another card, then */ }
+  const { random } = Math;
+  Math.random = () => { n = (Math.imul(n, 48271) + 11) >>> 0; return n / 2 ** 32; };
+  try { restart(); } finally { Math.random = random; }
+}
+begin();
+document.addEventListener('prerenderingchange', () => { if (takesOver('kana')) begin(); }, { once: true });
 renderAll();
 
 stage = createStage($('stage'), {
@@ -1039,7 +1050,7 @@ stage = createStage($('stage'), {
     setTimeout(() => stage.prepare(name === 'wall' ? 'table' : 'wall'), 2500);
   },
 });
-document.fonts?.ready.then(() => turn.hint());
+if (!frame) document.fonts?.ready.then(() => turn.hint());
 
 // Console hook for checking things by hand.
 window.kanaLab = {

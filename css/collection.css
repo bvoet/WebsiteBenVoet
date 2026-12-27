@@ -166,10 +166,13 @@ a:hover { text-decoration: underline; }
 .held__foot { position: absolute; left: max(22px, calc(50vw - 640px)); bottom: max(28px, env(safe-area-inset-bottom)); display: flex; gap: 10px; }
 .held__do { height: 44px; padding: 0 20px; border-radius: 980px; background: var(--paper-2); color: var(--fg); font-size: 15px; font-weight: 600; }
 .held__do:active { transform: scale(0.97); }
+.held__name { position: absolute; left: 0; top: 0; padding: 4px 9px; color: var(--fg); font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; clip-path: inset(0 50%); transition: clip-path 0.28s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)); }
+.is-apart .held__name { clip-path: inset(0); }
 @media (hover: hover) and (pointer: fine) { .held__do:hover { background: var(--paper-3); } }
 @media (max-width: 759px) {
   .held .apart__head { top: max(18px, env(safe-area-inset-top)); }
   .held .apart__name { max-width: none; font-size: 22px; }
+  .held__name { padding: 2px 0; font-size: 12px; }
   .held__foot { left: 0; right: 0; justify-content: center; bottom: max(16px, env(safe-area-inset-bottom)); }
 }
 .g__flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }

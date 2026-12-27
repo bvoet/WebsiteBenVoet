@@ -73,17 +73,6 @@ html:has(> .t-home) { background: #0d0d12; }
 /* Coming out: the room as its page had it, until the film runs. */
 .walk.is-out { background: var(--shop) 50% 0 / auto var(--shop-h) no-repeat var(--ground); pointer-events: auto; }
 
-/* Filmed at blue hour; later in the evening the sky over it is as dark as the street's. */
-.walk__reel::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: radial-gradient(38% 46% at 51% 8%, #2a2a34 45%, #d8d6dc); /* the signs beside it stay lit */
-  mix-blend-mode: multiply;
-  opacity: var(--night, 0);
-}
-
 /* Up on the roofs (roof() in js/street.js): the same film over the window, with no floor to go
    down into, and a way back. */
 .fuji {
@@ -106,7 +95,6 @@ html:has(> .t-home) { background: #0d0d12; }
 .walk.is-roof::after { content: none; }
 /* Down in the street only the sky between the signs is dark (--up: 0), up there the whole horizon is. */
 .walk.is-roof .walk__reel::before { background: radial-gradient(calc(29% + var(--up, 0) * 190%) calc(41% + var(--up, 0) * 21%) at 51% calc(10% - var(--up, 0) * 10%), #2a2a36 calc(66% - var(--up, 0) * 8%), #e2e0e6 100%); opacity: var(--night, 0); }
-.walk.is-roof .walk__reel::after { opacity: 0; }
 .down {
   position: absolute;
   z-index: 2;

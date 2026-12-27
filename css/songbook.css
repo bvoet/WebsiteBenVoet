@@ -15,8 +15,9 @@ body {
 }
 
 .stage__layer { --mm: calc(var(--s, 1) * 1px); height: auto; min-height: 100%; }
-.is-landed > .case:not(.is-off) { background: var(--plate) 0 0 / 100% auto no-repeat, url('../images/stage/songbook/plate-row.webp?v=1') 0 calc(1280 * var(--mm)) / 100% calc(250 * var(--mm)); }
-.is-landed > .table:not(.is-off) { background: var(--plate) 0 0 / 100% auto no-repeat, url('../images/stage/songbook/plate-wood-2.webp?v=1') 0 calc(1200 * var(--mm)) / 100% calc(600 * var(--mm)); }
+.stage__ground > div { --mm: calc(var(--s, 1) * 1px); height: calc(3000 * var(--mm)); }
+.is-landed > .case:not(.is-off), .stage__ground > [data-place='case'] { background: var(--plate) 0 0 / 100% auto no-repeat, url('../images/stage/songbook/plate-row.webp?v=1') 0 calc(1280 * var(--mm)) / 100% calc(250 * var(--mm)); }
+.is-landed > .table:not(.is-off), .stage__ground > [data-place='table'] { background: var(--plate) 0 0 / 100% auto no-repeat, url('../images/stage/songbook/plate-wood-2.webp?v=1') 0 calc(1200 * var(--mm)) / 100% calc(600 * var(--mm)); }
 .is-landed > .stage__layer:not(.is-off)::before { height: 100%; background: linear-gradient(rgb(12 6 3 / 0.45), transparent calc(60 * var(--mm))); }
 
 [hidden] {

@@ -5,6 +5,7 @@
 // link (speculation rules, Chrome and Edge), or at least has its HTML (the rest).
 // Loaded in every page's <head>, so pagereveal is heard before the first frame.
 (() => {
+  if (window !== top) { document.documentElement.classList.add('arrived'); return; } // under the walk, on the street's page (js/through.js)
   const TOOLS = ['lab', 'songbook', 'tuner', 'fretboard', 'kana', 'tone', 'collection', 'concerts'];
   const KEY = 'benvoet.accent';
   const LEFT = 'benvoet.left'; // the tool you just left
@@ -20,9 +21,10 @@
   const isHome = (url) => !!url && new URL(url).pathname.replace(/index\.html$/, '') === base.pathname;
   // The walk out of a shop onto the street, played by js/street.js.
   const day = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 6.8 && h < 10.2 ? 'dawn-' : ''; }; // as js/street.js has it: a morning in the street
-  const DONE = []; // js/through.js has both too
+  const DONE = ['tuner']; // js/through.js has both too
   const DAWN = [];
   const filmOf = (tool) => new URL(`images/street/out-${day()}${tool}${matchMedia('(min-width: 1100px)').matches ? '' : '-s'}.mp4?v=${(day() ? DAWN : DONE).includes(tool) ? 't1' : '20261226u'}`, base).href;
+  window.filmOf = filmOf; // for js/way.js
   const accent = () => getComputedStyle(document.body).getPropertyValue('--accent').trim();
 
   const LINKS = '.site-bar a[href], a.shop';
@@ -59,7 +61,7 @@
 
   // The room behind the tool, and the way to the shop next door.
   if (here >= 0) {
-    const life = () => import(new URL('js/shop-life.js?v=20261228i', base).href).catch(() => {});
+    const life = () => import(new URL('js/shop-life.js?v=20261228x', base).href).catch(() => {});
     addEventListener('load', () => { if (document.prerendering) document.addEventListener('prerenderingchange', life, { once: true }); else life(); });
   }
 
@@ -105,6 +107,15 @@
     else if (to >= 0 && from < 0) vt.types.add('walk-in');
     else if (isHome(location.href) && from >= 0) {
       vt.types.add('walk-out');
+      try { // the way out was on the tool's page (js/way.js): the street only has to take over
+        if (sessionStorage.getItem('benvoet.outside') !== null) {
+          setTimeout(() => sessionStorage.removeItem('benvoet.outside'), 0);
+          window.fromOutside = true;
+          return;
+        }
+      } catch {
+        // nothing stored
+      }
       // The room you're leaving, just as its page had it, before the street's first frame.
       const tool = TOOLS[from];
       document.querySelector('.walk')?.remove();
@@ -112,7 +123,6 @@
       walk.className = `walk is-out t-${tool === 'fretboard' ? 'fret' : tool}`;
       walk.dataset.tool = tool;
       walk.dataset.film = filmOf(tool);
-      walk.style.setProperty('--floor', 1);
       (document.body || root).append(walk);
       document.dispatchEvent(new CustomEvent('walkout', { detail: walk }));
       setTimeout(() => { if (!walk.querySelector('video')) walk.remove(); }, 6000); // the street's script never came

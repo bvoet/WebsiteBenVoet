@@ -3,7 +3,7 @@
 // (images/street/room-<tool>.mp4, tools/street/rooms.py). And the shop next door is next door:
 // go there from the bar and you step out of one door and in at the other (door-<from>-<to>.mp4).
 
-import { comingIn } from './through.js?v=20261228i';
+import { comingIn, meet } from './through.js?v=20261228x';
 
 const base = new URL('..', import.meta.url);
 const STREET = ['tuner', 'lab', 'songbook', 'collection', 'concerts', 'kana', 'tone', 'fretboard']; // as the shops stand
@@ -68,15 +68,10 @@ async function through(to, href) {
   Object.assign(film, { width: 1600, height: 900 });
   reel.append(film);
   box.append(reel);
-  const k = Math.max(innerWidth * 0.4375, 420) / 700; // --shop-h in site.css
-  const big = Math.max(k, innerHeight / 900);
+  const z = meet() / 700; // as both rooms have it (js/turn.js)
   const mid = document.documentElement.clientWidth / 2;
   const at = (u) => {
-    const out = Math.sin(Math.PI * u) ** 2; // 0 in either room, 1 outside
-    const z = k + (big - k) * Math.min(1, out * 1.6);
     reel.style.transform = `translate(${mid - 800 * z}px, 0) scale(${z})`;
-    box.style.setProperty('--floor', Math.max(0, 1 - Math.min(u, 1 - u) / 0.3));
-    box.style.setProperty('--foot', innerHeight > 900 * z + 1 ? 1 : 0);
     if (u > 0.5) box.className = `walk ${skin(to)}`;
   };
   at(0);

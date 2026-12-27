@@ -6,8 +6,8 @@
 // js/collection.js says what stands where and what is told about it.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
-import { clamp, createTurn, mix } from './turn.js?v=20261228i';
-import { take as filmed } from './through.js?v=20261228i';
+import { clamp, createTurn, mix } from './turn.js?v=20261228x';
+import { take as filmed } from './through.js?v=20261228x';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const base = new URL('../images/shelf/', import.meta.url);
@@ -500,6 +500,8 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
   }
   addEventListener('resize', () => { if (geo) size(); });
 
+  let first_ = () => {};
+  const settled = new Promise((ok) => { first_ = ok; }); // the records stand there
   const ready = (async () => {
     [geo] = await Promise.all([
       fetch(new URL(`shelf.json${V}`, base)).then((r) => { if (!r.ok) throw new Error('shelf'); return r.json(); }),
@@ -512,6 +514,7 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
       film: (name) => new URL(`${name}.mp4${filmed('collection') ? `?v=${filmed('collection')}` : V}`, base).href,
       bar: barHeight, landed, leaving,
       straight: () => location.hash.length > 1,
+      settled,
       still: () => Object.assign(new Image(), { src: new URL(`plate.webp${V}`, base).href }).decode(),
     });
     size();
@@ -530,6 +533,7 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
       root.classList.toggle('has-gaps', entries.some((e) => !e.r));
       lay();
       if (first && !open) view.scrollTo({ left: 0, behavior: reduce ? 'auto' : 'smooth' });
+      first_();
       if (empty && turn?.there) slideIn(); // late: else they stand there as the camera turns
     },
     mark,

@@ -63,7 +63,7 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | `node axe_out.mjs <repo>/js/gear-art.js axe.json`, `pano.py`, then `STEP=2.5 axe.py -- natural turn:0:144:1 56 1600` | the Telecaster Thinline: its outlines out of `js/gear-art.js`, the record shop all round it as its light, and 144 pictures of a turn (4 to 8 s each). `natural` can be sunburst, blue, red or white; `ANG=8,24` gives single angles, and `close,back,head` other views |
 | `lp.py -- ebony turn:0:144:1 72 1600` (`STEP=2.5`), `python axepack.py ebony lespaul <repo>` | the black Les Paul with its Bigsby, on `axe.py`'s bench: the top's carve comes from how far a spot is from the rim. Frame 000 turned a quarter is `lying.webp`, the picture in the list |
 | `python axepack.py natural thinline <repo>` | the turn for the site, `images/gear/thinline/`, and `s/` with every other one, smaller, for phones |
-| `apart.py -- natural\|ebony all 48 1280`, `python apartpack.py natural thinline\|ebony lespaul <repo>` | a guitar coming apart from the picture it rests at, then apart all round; its real cavities, pots and pickups are in there. `<finish>.json` holds the names' places, which go into `PARTS` in `js/gear-turn.js` |
+| `apart.py -- natural\|ebony all 48 1280`, `python apartpack.py natural thinline\|ebony lespaul <repo>` | a guitar coming apart from the picture it rests at, then apart all round; its real cavities, pots and pickups are in there. `<finish>.json` holds the names' places, which go into `parts` in `js/gear-turn.js` |
 | `look.py -- out.png 1.2 a.exr b.exr` | develops a few frames to look at |
 
 `street.blend` has to be the same for the light images and the film, and `v0.exr` (the empty

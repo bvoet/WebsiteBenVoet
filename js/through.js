@@ -4,7 +4,7 @@
 export const TA = 1.5; // the walk, in seconds
 export const TB = 1.2; // the turn
 export const OUT = 1.3; // the way out plays that much faster
-const DONE = []; // filmed in one movement; the others still stop inside the door (js/site.js has both lists too)
+const DONE = ['tuner']; // filmed in one movement; the others still stop inside the door (js/site.js has both lists too)
 const DAWN = []; // and their walks in the morning
 const V = {
   tuner: [-2.6, 0.24, -0.3, 98], lab: [-1.6, 1.6, 0.45, -9], songbook: [-0.4, 2, 0.14, -50], collection: [1, 1.7, -0.2, 90],
@@ -18,6 +18,25 @@ export const take = (shop, old, dawn) => (filmed(shop, dawn) ? 't1' : old);
 export const pace = (u) => u * u * u * (u * (6 * u - 15) + 10);
 export const glide = (u) => u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5; // what is left of the speed it came in with
 
+/** How tall the film's room is where the walk and the turn meet: over the whole window. */
+export const meet = () => Math.max(innerWidth * 0.4375, 420, innerHeight);
+
+/**
+ * On your way in the tool's page is already in the street's, in a frame under the film (js/street.js),
+ * so the camera never waits for a page. It says 'ready' and 'there', and turns on 'go'; then the real page
+ * takes over from it, with nothing moving.
+ */
+export const frame = (() => { try { return window.frameElement?.matches('.inside') ? window.frameElement : null; } catch { return null; } })();
+export const say = (what) => frame.dispatchEvent(new Event(what));
+const LANDED = 'benvoet.landed';
+/** The street hands over to the real page. */
+export const landed = (id) => { try { sessionStorage.setItem(LANDED, id); } catch { /* then it opens as any page */ } };
+/** Is this the real page taking over from the one in the frame? It has to look the same. */
+let took = null;
+export const takesOver = (id) => {
+  if (took === null && !document.prerendering) try { took = sessionStorage.getItem(LANDED) || ''; sessionStorage.removeItem(LANDED); } catch { took = ''; }
+  return took === id;
+};
 const KEY = 'benvoet.walk';
 /** You're on your way in: the page that opens takes over from the film. */
 export const comingIn = (id) => { try { sessionStorage.setItem(KEY, `${id} ${Date.now()}`); } catch { /* then it starts at the tool */ } };

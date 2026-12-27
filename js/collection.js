@@ -14,9 +14,9 @@ import { artistKey, bare, findGroup, kind, leadOf, mainArtist, plain, yearOf } f
 import { waveIn } from './wave-in.js?v=20261224c';
 import { gearArt } from './gear-art.js?v=20261226a';
 import { apart, takeApart } from './gear-apart.js?v=20261226a';
-import { held, photo, pickUp, turns } from './gear-turn.js?v=20261228i';
+import { held, photo, pickUp, turns } from './gear-turn.js?v=20261228x';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
-import { createShelf, seed } from './record-shelf.js?v=20261228i';
+import { createShelf, seed } from './record-shelf.js?v=20261228x';
 import { recordDeck } from './record-deck.js?v=20261226a';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
 
