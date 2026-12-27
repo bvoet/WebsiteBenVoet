@@ -3,7 +3,7 @@
 // (images/street/room-<tool>.mp4, tools/street/rooms.py). And the shop next door is next door:
 // go there from the bar and you step out of one door and in at the other (door-<from>-<to>.mp4).
 
-import { comingIn, meet } from './through.js?v=20261229f';
+import { comingIn, meet } from './through.js?v=20261229g';
 
 const base = new URL('..', import.meta.url);
 const STREET = ['tuner', 'lab', 'songbook', 'collection', 'concerts', 'kana', 'tone', 'fretboard']; // as the shops stand
