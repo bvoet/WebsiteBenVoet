@@ -92,7 +92,7 @@ Audio starts on your first click or key press, as browsers require.
 - **[Fretboard](https://benvoet.be/fretboard/)**: any scale or chord on the neck in any tuning, with note or interval labels, the chords in each key, common shapes, and every note playable through Synth Lab.
 - **[Kana](https://benvoet.be/kana/)**: learn hiragana and katakana with a chart, an adaptive drill that brings back the ones you miss, and a scored quiz. Type the romaji or pick from look-alike choices, in a textbook, gothic or pixel font.
 - **[Collection](https://benvoet.be/collection/)**: my guitars, amps and effects, and my records and CDs by artist, with each artist's discography as a sticker album (owned albums show their cover, missing ones an empty slot). Signed in, I log string changes, setups and known problems per piece (those stay private). Data lives in a Cloudflare Worker with a D1 database (`workers/collection/`).
-- **[Concerts](https://benvoet.be/concerts/)**: every concert I went to, as a ticket you can tear open for that night's setlist. From my setlist.fm account through a Cloudflare Worker (`workers/concerts/`).
+- **[Concerts](https://benvoet.be/concerts/)**: every concert I went to, as a printed bill on the wall you can pull off for that night's setlist. From my setlist.fm account through a Cloudflare Worker (`workers/concerts/`).
 
 ## Project docs
 

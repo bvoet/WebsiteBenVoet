@@ -1,12 +1,31 @@
-// Concerts (concerts/): every night Ben was there, as a ticket. The list comes from setlist.fm
+// Concerts (concerts/): every night Ben was there, as a bill on the wall. The list comes from setlist.fm
 // through the Worker in workers/concerts/, which holds the API key.
 import { artistKey, leadOf, norm } from '../workers/collection/match.js?v=20261217c';
 
 const WORKER_URL = 'https://benvoet-concerts.voetben.workers.dev';
 
-// Every venue prints its own tickets: the one Ben went to most has the first colour.
-const COLOURS = ['#9a94e0', '#f2c832', '#58b272', '#ee8d35', '#76bcd8', '#ea6b7f', '#cc92c9', '#66b8ac', '#f3ead7', '#c69c6d'];
-const TEAR = 34; // px of pull before the stub comes off
+// Every hall has its own printer: the paper it uses and the one ink besides black. The hall Ben
+// went to most has the first.
+const PRINTS = [
+  ['#f3e2b8', '#bf2d1c'], ['#f2b32c', '#1c1712'], ['#efe5cf', '#1d4282'], ['#ee7a34', '#231410'],
+  ['#e9cfc0', '#0d5847'], ['#a5cdc6', '#17323c'], ['#f1c6bf', '#77234f'], ['#e6c087', '#54230f'],
+];
+// The stage in the photograph (images/things/gig-*.webp, tools/street/gig.py): empty, or a crowd's
+// backs, so it's never a picture of who played.
+const STAGES = ['mic', 'amps', 'crowd', 'drums', 'beams', 'guitar', 'chair', 'piano', 'lamp'];
+const STAGE_OF = [
+  [/neil young|afghan whigs/i, 'amps'], [/dylan/i, 'piano'], [/nash|cat stevens/i, 'chair'], [/clapton|knopfler/i, 'guitar'],
+  [/byrne/i, 'lamp'], [/waters/i, 'beams'], [/fogerty|de mens/i, 'drums'], [/war on drugs|pink floyd/i, 'crowd'], [/white lies|freebee/i, 'mic'],
+];
+// The name the way a poster in Tokyo spells it. Someone who isn't here goes without.
+const KANA = [
+  [/^david byrne/i, 'デイヴィッド・バーン'], [/^eric clapton/i, 'エリック・クラプトン'], [/^neil young/i, 'ニール・ヤング'], [/^graham nash/i, 'グラハム・ナッシュ'],
+  [/^john fogerty/i, 'ジョン・フォガティ'], [/^roger waters/i, 'ロジャー・ウォーターズ'], [/^bob dylan/i, 'ボブ・ディラン'], [/afghan whigs/i, 'アフガン・ウィッグス'],
+  [/war on drugs/i, 'ウォー・オン・ドラッグス'], [/^white lies/i, 'ホワイト・ライズ'], [/pink floyd/i, 'ピンク・フロイド'], [/knopfler/i, 'ノップラー'],
+  [/^admiral freebee/i, 'アドミラル・フリービー'], [/^de mens/i, 'デ・メンス'], [/^van morrison/i, 'ヴァン・モリソン'],
+];
+const DESIGNS = ['full', 'block', 'tower', 'plain'];
+const TEAR = 46; // px of pull before the tape lets go
 
 // Whose songs have a sheet on this site.
 const BOOKS = [
@@ -38,7 +57,7 @@ const oneName = (s) => s.split(' / ')[0];
 
 const songsOf = (show) => show.sets.flatMap((s) => s.songs).filter((s) => !s.tape);
 
-// Everyone who played in one city on one day is on one ticket. setlist.fm doesn't say who the
+// Everyone who played in one city on one day is on one bill. setlist.fm doesn't say who the
 // headliner was, so it's whoever played most.
 function toNights(shows) {
   const nights = new Map();
@@ -58,83 +77,98 @@ function tally(nights, values) {
   return [...n].sort((a, b) => b[1] - a[1]);
 }
 
-// ── Tickets ─────────────────────────────────────────────────────────────
+// ── Bills ───────────────────────────────────────────────────────────────
 
-let colours = new Map();
+let prints = new Map();
+const pick = (list, name) => list.find(([who]) => who.test(name))?.[1];
 
-function fill(ticket, night, heading = 'span') {
+// Blank paper (rendered) with the printing multiplied into it, and the tape over both.
+function fill(bill, night, heading = 'span') {
   const [main, ...rest] = night.shows;
-  ticket.style.setProperty('--tk', colours.get(main.venue) || COLOURS[0]);
-  const body = el('span', 'ticket__body');
-  const name = el(heading, 'ticket__artist', main.artist || 'Unknown artist');
-  body.append(name);
+  const name = main.artist || 'Unknown artist';
+  const [stock, ink] = prints.get(main.venue) || PRINTS[0];
+  const stage = pick(STAGE_OF, name) || STAGES[[...name].reduce((n, c) => n + c.codePointAt(0), 0) % STAGES.length];
+  bill.classList.add(`bill--${DESIGNS[night.no % DESIGNS.length]}`, `bill--${'abc'[night.no % 3]}`);
+  bill.style.setProperty('--stock', stock);
+  bill.style.setProperty('--ink', ink);
+  // As large as its longest word allows.
+  bill.style.setProperty('--long', Math.max(4, ...name.split(/[\s/]+/).map((w) => w.length)));
+  bill.style.setProperty('--letters', name.length);
+
+  const print = el('span', 'bill__print');
+  const photo = el('span', 'bill__photo');
+  const img = el('img');
+  img.sizes = 'auto, (max-width: 760px) 45vw, 300px';
+  img.loading = 'lazy';
+  img.srcset = `../images/things/gig-${stage}-s.webp?v=1 480w, ../images/things/gig-${stage}.webp?v=1 900w`;
+  img.alt = '';
+  img.decoding = 'async';
+  photo.append(img);
+  const kana = pick(KANA, name);
+  const words = el('span', 'bill__words');
+  if (kana) {
+    const k = el('span', 'bill__kana', kana);
+    k.lang = 'ja';
+    k.setAttribute('aria-hidden', 'true');
+    k.style.setProperty('--kana', kana.length);
+    print.append(photo, k, words);
+  } else print.append(photo, words);
+  words.append(el(heading, 'bill__artist', name));
   if (rest.length) {
     const names = rest.map((s) => s.artist).filter(Boolean);
-    body.append(el('span', 'ticket__with', `with ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`));
+    words.append(el('span', 'bill__with', `with ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`));
   }
-  body.append(el('span', 'ticket__venue', [oneName(main.venue), oneName(main.city)].filter(Boolean).join(', ')));
-
-  const bars = el('span', 'ticket__bars');
-  bars.setAttribute('aria-hidden', 'true');
-  let i = 0;
-  main.sets.forEach((set, n) => {
-    set.songs.filter((s) => !s.tape).forEach((song, first) => {
-      const bar = el('i', `${others(song, main) ? 'is-cover' : ''}${n && !first ? ' is-next' : ''}`);
-      bar.style.setProperty('--w', Math.min(8, Math.max(2, Math.round(song.name.length / 4))));
-      bar.dataset.i = i++;
-      bars.append(bar);
-    });
-  });
-  body.append(bars);
-
-  const stub = el('span', 'ticket__stub');
+  const foot = el('span', 'bill__foot');
   if (night.date) {
-    stub.append(
-      el('span', 'ticket__day', String(Number(night.date.slice(8)))),
-      el('span', 'ticket__month', day(night.date, { month: 'short' })),
-      el('span', 'ticket__year', night.date.slice(0, 4)),
-    );
+    const date = el('span', 'bill__date', day(night.date, { day: 'numeric', month: 'short' }));
+    date.append(' ', el('span', 'bill__year', night.date.slice(0, 4)));
+    foot.append(date);
   }
-  ticket.append(body, stub);
-  return ticket;
+  foot.append(el('span', 'bill__venue', [oneName(main.venue), oneName(main.city)].filter(Boolean).join(', ')));
+  words.append(foot);
+
+  const sheet = el('span', 'bill__sheet');
+  sheet.append(el('span', 'bill__paper'), print, el('span', 'bill__tape'), el('span', 'bill__tape'));
+  bill.append(sheet);
+  return bill;
 }
 
-// Pull the stub: the paper gives a little, then it tears and the ticket opens where you let go.
-function pullable(ticket, stub, open) {
+// Pull a bill: it hangs from its tape and swings after you, until the tape lets go and it opens.
+function pullable(bill, open) {
+  const sheet = bill.firstChild;
   let grip = null;
-  const back = () => { grip = null; ticket.classList.remove('is-held', 'is-off'); stub.style.transform = ''; };
-  stub.addEventListener('pointerdown', (e) => {
+  const back = () => { grip = null; bill.classList.remove('is-held', 'is-off'); sheet.style.transform = ''; };
+  bill.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     grip = { x: e.clientX, y: e.clientY, off: false, moved: false };
   });
-  stub.addEventListener('pointermove', (e) => {
+  bill.addEventListener('pointermove', (e) => {
     if (!grip) return;
     const dx = e.clientX - grip.x;
     const dy = e.clientY - grip.y;
     const far = Math.hypot(dx, dy);
     if (!grip.moved) {
-      if (far < 6) return;
+      if (far < 8) return;
       grip.moved = true;
-      stub.setPointerCapture(e.pointerId);
-      ticket.classList.add('is-held');
+      bill.setPointerCapture(e.pointerId);
+      bill.classList.add('is-held');
     }
     if (far > TEAR) grip.off = true;
-    ticket.classList.toggle('is-off', grip.off);
-    // Held by its last holes it turns more than it moves.
+    bill.classList.toggle('is-off', grip.off);
     const give = grip.off ? 1 : 0.12;
-    stub.style.transform = `translate(${dx * give}px, ${dy * give}px) rotate(${Math.max(-14, Math.min(14, dx * 0.16))}deg)`;
+    sheet.style.transform = `translate(${dx * give}px, ${dy * give}px) rotate(${Math.max(-9, Math.min(9, -dx * 0.06))}deg)`;
   });
-  stub.addEventListener('pointerup', () => {
+  bill.addEventListener('pointerup', () => {
     if (!grip?.moved) { grip = null; return; }
     const { off } = grip;
     grip = null;
     if (off) open();
     else back();
-    ticket.dataset.pulled = '1'; // the click this pull ends with isn't a click
-    setTimeout(() => delete ticket.dataset.pulled);
+    bill.dataset.pulled = '1'; // the click this pull ends with isn't a click
+    setTimeout(() => delete bill.dataset.pulled);
   });
-  stub.addEventListener('pointercancel', back);
-  ticket.addEventListener('dragstart', (e) => e.preventDefault());
+  bill.addEventListener('pointercancel', back);
+  bill.addEventListener('dragstart', (e) => e.preventDefault());
   return back;
 }
 
@@ -142,7 +176,8 @@ function draw(shows) {
   const nights = toNights(shows);
   const artists = tally(nights, (n) => n.shows.map((s) => s.artist));
   const venues = tally(nights, (n) => n.shows.map((s) => s.venue));
-  colours = new Map(tally(nights, (n) => [n.shows[0].venue]).map(([v], i) => [v, COLOURS[i % COLOURS.length]]));
+  prints = new Map(tally(nights, (n) => [n.shows[0].venue]).map(([v], i) => [v, PRINTS[i % PRINTS.length]]));
+  nights.forEach((n, i) => { n.no = nights.length - 1 - i; }); // counted from the first one, so a new night leaves the old bills as they are
 
   if (!nights.length) {
     $('lead').textContent = 'No concerts on setlist.fm yet.';
@@ -167,41 +202,31 @@ function draw(shows) {
     });
   }, { threshold: 0.1 });
 
-  const years = new Map();
-  for (const n of nights) years.set(n.date.slice(0, 4), [...(years.get(n.date.slice(0, 4)) || []), n]);
-  for (const [year, list] of years) {
-    const section = el('section', 'year');
-    section.append(el('h2', 'year__no', year || 'No date'));
-    const grid = el('ul', 'year__tickets');
-    for (const night of list) {
-      const li = el('li');
-      const ticket = fill(el('button', 'ticket'), night);
-      ticket.type = 'button';
-      const open = () => openNight(night, ticket);
-      const back = pullable(ticket, ticket.lastChild, open);
-      ticket.back = back;
-      ticket.addEventListener('click', () => { if (!ticket.dataset.pulled) open(); });
-      li.append(ticket);
-      grid.append(li);
-      io.observe(li);
-    }
-    section.append(grid);
-    $('nights').append(section);
+  const length = (n) => n.shows.reduce((sum, s) => sum + songsOf(s).length, 0);
+  const longest = nights.slice(1).reduce((a, b) => (length(b) > length(a) ? b : a), nights[1]);
+  const wall = el('ul', 'wall');
+  for (const night of nights) {
+    const li = el('li', night === longest ? 'is-long' : '');
+    const bill = fill(el('button', 'bill'), night);
+    bill.type = 'button';
+    const open = () => openNight(night, bill);
+    bill.back = pullable(bill, open);
+    bill.addEventListener('click', () => { if (!bill.dataset.pulled) open(); });
+    li.append(bill);
+    wall.append(li);
+    io.observe(li);
   }
+  $('nights').append(wall);
 }
 
 // ── One night ───────────────────────────────────────────────────────────
 
-let opened = null; // the ticket in the grid that's open
+let opened = null; // the bill on the wall that's open
 let leaving = false; // a flight that hasn't changed the page yet: a second click or Escape waits
 
-// The ticket and its stub each fly to their own place, so the way there is the tear.
+// The bill itself comes off the wall and lies down next to its setlist.
 function fly(from, update, to) {
-  const name = (ticket, on) => {
-    if (!ticket) return;
-    ticket.firstChild.style.viewTransitionName = on ? 'ticket' : '';
-    ticket.lastChild.style.viewTransitionName = on ? 'stub' : '';
-  };
+  const name = (bill, on) => { if (bill) bill.firstChild.style.viewTransitionName = on ? 'bill' : ''; };
   if (!document.startViewTransition || calm.matches) { update(); return; }
   name(from, true);
   leaving = true;
@@ -215,18 +240,17 @@ function fly(from, update, to) {
   vt.finished.finally(() => { name(from, false); name(to(), false); });
 }
 
-function openNight(night, ticket) {
+function openNight(night, bill) {
   if (dialog.open || leaving) return;
-  opened = ticket;
-  const big = fill(el('div', 'ticket ticket--big'), night, 'h2');
+  opened = bill;
+  const big = fill(el('div', 'bill bill--big'), night, 'h2');
   big.querySelector('h2').id = 'night-title';
   const lists = el('div', 'night__lists');
-  let i = 0;
-  night.shows.forEach((show, n) => lists.append(setlist(show, n ? null : () => i++, night.shows.length > 1)));
+  night.shows.forEach((show) => lists.append(setlist(show, night.shows.length > 1)));
   $('night-body').replaceChildren(big, lists);
-  fly(ticket, () => {
-    ticket.back();
-    ticket.classList.add('is-open');
+  fly(bill, () => {
+    bill.back();
+    bill.classList.add('is-open');
     dialog.showModal();
     dialog.scrollTop = 0;
   }, () => (dialog.open ? big : null));
@@ -235,13 +259,13 @@ function openNight(night, ticket) {
 
 function closeNight() {
   if (!dialog.open || leaving) return;
-  const ticket = opened;
+  const bill = opened;
   dialog.scrollTop = 0;
   fly($('night-body').firstChild, () => {
     dialog.close();
-    ticket.classList.remove('is-open');
-    ticket.focus({ preventScroll: true });
-  }, () => (dialog.open ? null : ticket));
+    bill.classList.remove('is-open');
+    bill.focus({ preventScroll: true });
+  }, () => (dialog.open ? null : bill));
 }
 
 const label = (set, sets) => {
@@ -250,9 +274,10 @@ const label = (set, sets) => {
   return sets.filter((s) => s.encore).length > 1 ? `Encore ${set.encore}` : 'Encore';
 };
 
-// `next` numbers the songs that are bars on the ticket.
-function setlist(show, next, named) {
+// A copied sheet, taped to the floor where the band could see it.
+function setlist(show, named) {
   const box = el('section', 'setlist');
+  for (let i = 0; i < 4; i++) box.append(el('span', 'setlist__tape'));
   if (named) box.append(el('h3', 'setlist__artist', show.artist));
   const about = [show.tour, show.info].filter(Boolean).join('. ');
   if (about) box.append(el('p', 'setlist__about', about));
@@ -269,7 +294,6 @@ function setlist(show, next, named) {
       if (song.tape) li.className = 'is-tape';
       else {
         count++;
-        if (next) li.dataset.i = next();
         li.dataset.song = song.name;
         li.dataset.by = song.cover || show.artist;
       }
@@ -286,16 +310,6 @@ function setlist(show, next, named) {
     box.append(a);
   }
   return box;
-}
-
-// Point at a song and its bar lights up, and the other way round.
-for (const type of ['pointerover', 'pointerout']) {
-  dialog.addEventListener(type, (e) => {
-    const i = e.target.closest?.('[data-i]')?.dataset.i;
-    if (i === undefined) return;
-    dialog.querySelectorAll(`[data-i="${i}"]`).forEach((x) => x.classList.toggle('is-lit', type === 'pointerover'));
-    dialog.querySelector('.ticket__bars').classList.toggle('has-lit', type === 'pointerover');
-  });
 }
 
 // ── Chord sheets ────────────────────────────────────────────────────────

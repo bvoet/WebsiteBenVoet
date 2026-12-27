@@ -257,3 +257,79 @@ def fx():
             with at(T((cx + s * 24) * mm, y * mm, -.0683) @ Rt('Z', s * .62)): loft(rub, 52, 8, 2, [(0, 0), (.6, 3, 1), (2.4, 3.3)])
 LAMPS[0].data.energy = 30; LAMPS[0].location = (-.7, -1.1, 1.); LAMPS[0].rotation_euler = (-LAMPS[0].location).to_track_quat('-Z', 'Y').to_euler(); LAMPS[1].data.energy = 9
 shot('gear-vox', 600, 400, 2.4, amp, exp=.55); shot('gear-gp200', 600, 400, 2.4, fx, exp=.45)
+# ── Concerts: bills on a wall, a setlist on a stage floor. Blank: the page prints on them (css/concerts.css) ──
+def leaf(m, w, h, fn, step=2.):
+    """A sheet of paper that has been through something: fn(x, y) says how far it stands off, in mm, for arrays."""
+    nx, ny = int(w / step) + 1, int(h / step) + 1; X, Y = np.meshgrid(np.linspace(-w / 2, w / 2, nx), np.linspace(-h / 2, h / 2, ny)); Z = np.maximum(fn(X, Y), .2) + .6
+    v = np.stack([X * mm, Y * mm, -Z * mm], -1).reshape(-1, 3).tolist(); put(m, v, [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(ny - 1) for i in range(nx - 1)])
+def creases(q, X, Y, w, h, n, amp, long=.35):   # short kinks, each a soft little ridge
+    Z = np.zeros_like(X)
+    for _ in range(n):
+        x, y, a, l, s = q.uniform(-w / 2, w / 2), q.uniform(-h / 2, h / 2), q.uniform(0, math.pi), q.uniform(.08, long) * w, q.uniform(3, 9); u = (X - x) * math.cos(a) + (Y - y) * math.sin(a); d = -(X - x) * math.sin(a) + (Y - y) * math.cos(a) + .0009 * u * u * q.uniform(-1, 1)
+        Z += q.uniform(-.3, 1) * amp * np.exp(-np.abs(d) / s) * np.exp(-(u / l) ** 2 * 2)
+    return Z
+def corner(X, Y, w, h, sx, sy, far, up): d = np.clip(1 - ((w / 2 - sx * X) + (h / 2 - sy * Y)) / far, 0, 1); return up * d ** 2
+def fold(d, k, s=5.): return k * np.exp(-np.abs(d) / s)
+BW, BH = 420, 594
+def bill(kind):
+    q = np.random.RandomState({'a': 3, 'b': 8, 'c': 21}[kind]); W, H = BW, BH
+    def f(X, Y):
+        Z = 1.6 + 1.4 * np.sin(X / 95 + q.uniform(0, 6)) * np.cos(Y / 130 + q.uniform(0, 6))
+        if kind == 'a':   # it came folded in four, twice
+            for d, k in ((X, 2.6), (Y, -2.2), (Y - H / 4, 2.), (Y + H / 4, 1.8)): Z += fold(d, k)
+            Z += 2.2 * np.abs(np.sin(math.pi * Y / (H / 4) / 2)) + creases(q, X, Y, W, H, 14, 1.2) + corner(X, Y, W, H, 1, -1, 150, 26) + corner(X, Y, W, H, -1, -1, 80, 8)
+        if kind == 'b':   # it came rolled up, and remembers
+            Z += 30 * np.clip((-Y / H - .22) / .28, 0, 1) ** 2.2 * (1 + .25 * X / W) + 2.2 * np.sin(Y / 42) * np.exp(-((Y + 60) / 190) ** 2) + creases(q, X, Y, W, H, 12, 1.4)
+        if kind == 'c':   # pasted wet: bubbles and long wrinkles
+            for _ in range(16): x, a, s, l, y = q.uniform(-W / 2, W / 2), q.uniform(-.35, .35), q.uniform(2.5, 6), q.uniform(60, 200), q.uniform(-H / 2, H / 2); d = X - x - (Y - y) * math.tan(a) - 6 * np.sin(Y / 50 + x); Z += q.uniform(1., 2.8) * np.exp(-(d / s) ** 2) * np.exp(-((Y - y) / l) ** 2)
+            Z += creases(q, X, Y, W, H, 18, 1.1) + corner(X, Y, W, H, -1, -1, 120, 20)
+        return Z
+    leaf(card('stock' + kind, (250, 246, 236), (240, 232, 214), .22, .0001), W, H, f)
+def gig_light(on):   # the lamp over the stairs, and the red one round the corner
+    LAMPS[0].data.energy = 34 if on else 11; LAMPS[0].location = (-.55, -.62, 1.15) if on else (-.35, -.75, .75); LAMPS[0].data.color = (1, .85, .66) if on else (1, .84, .62); LAMPS[1].data.energy = 15 if on else 4; LAMPS[1].location = (.95, -.4, -.35) if on else (.9, -.6, .25); LAMPS[1].data.color = (1, .30, .26) if on else (.6, .74, 1)
+    for o in LAMPS: o.rotation_euler = (-o.location).to_track_quat('-Z', 'Y').to_euler()
+gig_light(True)
+for k in 'abc': shot('bill-' + k, BW + 80, BH + 80, 2.1, lambda: bill(k), 0, exp=.45)
+def setlist():
+    q = np.random.RandomState(5); W, H = 300, 424
+    leaf(card('copy', (250, 249, 245), (240, 238, 230), .1, .00005), W, H, lambda X, Y: 1.2 + fold(Y, 2.4, 4) + fold(X + 4, -1.6, 4) + creases(q, X, Y, W, H, 26, 1.5) + corner(X, Y, W, H, 1, 1, 70, 5) + corner(X, Y, W, H, -1, -1, 90, 9), 1.5)
+shot('setlist', 340, 464, 3, setlist, 0, exp=.5)
+def strip(m, w, h, seed, fray, thick=.25):
+    """A piece torn off a roll: the ends ragged, not quite flat."""
+    q = random.Random(seed); n = 40; ends = [[(s * (w / 2 + q.uniform(-fray, fray)), h * (i / n - .5)) for i in range(n + 1)] for s in (-1, 1)]; k = 24; v = []
+    for i in range(n + 1):
+        a, b = ends[0][i], ends[1][i]
+        for j in range(k + 1): t = j / k; x = a[0] + (b[0] - a[0]) * t; v.append((x * mm, a[1] * mm, -(thick + .15 + .5 * max(0, math.sin(x / 7 + seed)) ** 3 + .12 * math.sin(a[1] / 5 + x / 20)) * mm))
+    put(m, v, [(i * (k + 1) + j, i * (k + 1) + j + 1, (i + 1) * (k + 1) + j + 1, (i + 1) * (k + 1) + j) for i in range(n) for j in range(k)])
+def gaffer():
+    m = M('gaf'); a = m.n('TexWave', wave_type='BANDS', bands_direction='X'); b = m.n('TexWave', wave_type='BANDS', bands_direction='Z')
+    for w in (a, b): w.inputs['Scale'].default_value = 190.; w.inputs['Distortion'].default_value = .4; m.l(m.world(1.), w.inputs['Vector'])
+    FLAT.add(m.m); return m.set(Base_Color=m.mix(m.ramp(m.noise(90., 5), .35, .75), srgb(26, 25, 25), srgb(58, 55, 52)), Roughness=.46, Normal=m.bump(m.math('ADD', m.math('MAXIMUM', a.outputs[1], b.outputs[1]), m.math('MULTIPLY', m.noise(30., 4), 3.)), .00022))
+def masking():
+    m = M('msk'); c_ = m.noise(1., 3, .6, (420, 60, 40)); FLAT.add(m.m); return m.set(Base_Color=m.mix(m.ramp(m.noise(70., 5), .3, .7), srgb(222, 198, 146), srgb(200, 172, 116)), Roughness=.6, Normal=m.bump(c_, .0004))
+for i in (1, 2): shot(f'gaffer-{i}', 132, 66, 5, lambda: strip(gaffer(), 104, 48, i * 7, 2.6), 0, exp=.9)
+for i in (1, 2): shot(f'tape-{i}', 100, 44, 5, lambda: strip(masking(), 82, 24, i * 5, 1.4, .15), 0, exp=.6)
+gig_light(False)
+def oldwall():
+    """The boards the bills hang on: what was there before left its staples and its corners."""
+    q = random.Random(12); w = wood('gw', (34, 14, 14), (74, 30, 26), (150, 3, 60), .5, .1, pores=.8, bump=.0005, dirt=.5); N = 16
+    for i in range(N):
+        x = -800 + i * 100
+        with at(T(0, 0, q.uniform(0, .002)) @ T((x + 50) * mm) @ Rt('Y', q.uniform(-.5, .5)) @ T(-(x + 50) * mm)): plate(w, x + .9, -900, x + 99.1, 900, 0, 14)
+    with at(T(0, 0, .006)): sheet(blk, 900, 900)
+    rust = metal('rust', (150, 112, 84), .45); scr = [card('scr0', (206, 190, 158), (180, 160, 124), .3, .0003), card('scr1', (150, 44, 34), (120, 32, 28), .3, .0003), card('scr2', (60, 62, 80), (44, 46, 62), .3, .0003)]
+    for _ in range(90):
+        x, y = q.uniform(-780, 780), q.uniform(-780, 780)
+        with at(T(x * mm, y * mm, -.0012) @ Rt('Z', q.uniform(-40, 40))): plate(rust, -5.5, -.45, 5.5, .45, -.8, .2)
+    for i in range(11):   # a torn-off corner under its staple
+        x, y, s = q.uniform(-740, 740), q.uniform(-740, 740), q.uniform(26, 84); n = 9; w_ = (q.uniform(.6, 1.5), q.uniform(.6, 1.5)); p = [(0, 0)] + [(s * (1 - t) * (1 + q.uniform(-.2, .2)) * w_[0], s * t * (1 + q.uniform(-.2, .2)) * w_[1]) for t in (j / n for j in range(n + 1))]
+        with at(T(x * mm, y * mm, -.0022) @ Rt('Z', q.choice((0, 90, 180, 270)) + q.uniform(-9, 9))):
+            put(q.choice(scr), [(a * mm, b * mm, -.0003 - .000012 * (a + b)) for j, (a, b) in enumerate(p)], [(0, j, j + 1) for j in range(1, len(p) - 1)]); plate(rust, 2, 5, 11, 5.9, -1.4, 0)
+shot('bench-wall', 1600, 1600, 1.2, oldwall, exp=.35)
+def stagefloor():
+    m = M('stg'); w = m.noise(1., 5, .65, (5, 60, 90)); s = m.noise(7., 8, .72); g = m.noise(1., 5, .8, (40, 40, 700)); worn = m.math('MULTIPLY', m.ramp(s, .53, .7), m.ramp(g, .4, .62)); FLAT.add(m.m)
+    m.set(Base_Color=m.mix(worn, m.mix(m.ramp(m.noise(20., 6), .3, .7), srgb(20, 19, 20), srgb(38, 35, 35)), srgb(112, 84, 60)), Roughness=m.ramp(m.noise(12., 6, .7), .3, .7, .34, .62), Normal=m.bump(m.math('ADD', w, m.math('MULTIPLY', worn, -1.5)), .0004)); planks(m.m, 640, 640, 5, .9)
+    for i, (x, y, a, c_) in enumerate(((-250, 190, 12, (230, 196, 60)), (210, -230, -24, (222, 84, 120)))):   # where somebody has to stand
+        t = card(f'spk{i}', c_, tuple(int(v * .8) for v in c_), .2, .0002)
+        with at(T(x * mm, y * mm, -.0009) @ Rt('Z', a)): strip(t, 46, 9, 3 + i, 1.); strip(t, 9, 46, 5 + i, .5, .5)
+shot('bench-stage', 640, 640, 3, stagefloor, exp=.75)

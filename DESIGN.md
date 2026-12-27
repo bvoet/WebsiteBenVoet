@@ -85,7 +85,7 @@ logo, a pixel-art street, a gradient sky.
 - **One shop, one set of colours.** `body.t-<tool>` in `site.css` sets the room, the sign, the
   ground, the tiles and the accent; everything else is derived from those on `body`. The accent
   is the light the tool works with: lit segments, the selected chip, the main action.
-  Concerts is the exception: every venue has its own ticket colour, the way halls print their own.
+  Concerts is the exception: every venue prints its bills on its own paper in its own ink.
 - **System type.** SF on Apple devices, Inter from Google Fonts elsewhere. Big titles
   are tight (-0.03 to -0.045em) and bold (700), never 800/900. Sentence case; no
   all-caps labels outside instrument displays. The

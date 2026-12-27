@@ -37,7 +37,8 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | `aim.py -- street.json` | where the door is in every walk, for narrow windows |
 | `train.py -- 128`, `glow.py -- 256` (on `street.blend`), `trainpack.py -- train`, `trainpack.py -- glow`, `python pack2.py <repo>` | the train in layers that slide past each other (outside, its own lamps, who sits by the windows, what is behind them) and what it lights up as it passes |
 | `crow.py -- 40`, `trainpack.py -- crow`, `python pack2.py <repo>` | the crow, posed by numbers: landing (its feet touch at frame 27), taking off, one beat of the wing, looking about, cawing |
-| `onbench.py -- 128 [names]`, `python benchpack.py <repo> [names]` | the things on the tool pages (`images/things/`): benches, knobs, keys, frets, the meter, pedals, sleeves. `gear-vox` and `gear-gp200` go to `images/gear/` by hand (1200 px) |
+| `onbench.py -- 128 [names]`, `python benchpack.py <repo> [names]` | the things on the tool pages (`images/things/`): benches, knobs, keys, frets, the meter, pedals, sleeves. `gear-vox` and `gear-gp200` go to `images/gear/` by hand (1200 px). The last part is Concerts: blank bills, tape, a setlist, the boards and the stage floor |
+| `gig.py -- 320 all`, `python benchpack.py <repo> gig-mic,gig-crowd,...` | the photographs on the bills in Concerts, about 4 minutes; `-- 24 mic 40` for a rough look |
 | `pack1.py -- lights check depth` | PNGs in `work/out/png` |
 | `play.py -- -` (on `street.blend`) | `work/play.blend`: everybody, 576 frames that come round; or only the names you give, in `play_test.blend` |
 | `roll.py -- set` (on `play.blend`), then `-- film 0 576 48` | the empty street and the film, as EXR; about 11 s a frame, goes on where it stopped |

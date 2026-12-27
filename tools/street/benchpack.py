@@ -3,7 +3,8 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
 P = Path('out/props'); T = Path(sys.argv[1]) / 'images/things'; T.mkdir(exist_ok=True); W = sys.argv[2].split(',') if len(sys.argv) > 2 else None
-SIZE = {'neck': 2496, 'neck-v': 560, 'fret': 30, 'fret-v': 744, 'nut': 45, 'nut-v': 744, 'dot': 64, 'knob': 246, 'knob-hot': 369, 'knob-amp': 246, 'fader': 120, 'key-w': 120, 'key-b': 90, 'screw': 48, 'panel-lab': 1200, 'sleeve': 600, 'hub': 160, 'peg': 640, 'plate-lab': 800, 'plate-amp': 800, 'pedal': 640, 'pedal-on': 640}
+SIZE = {'neck': 2496, 'neck-v': 560, 'fret': 30, 'fret-v': 744, 'nut': 45, 'nut-v': 744, 'dot': 64, 'knob': 246, 'knob-hot': 369, 'knob-amp': 246, 'fader': 120, 'key-w': 120, 'key-b': 90, 'screw': 48, 'panel-lab': 1200, 'sleeve': 600, 'hub': 160, 'peg': 640, 'plate-lab': 800, 'plate-amp': 800, 'pedal': 640, 'pedal-on': 640, 'bill-a': 1000, 'bill-b': 1000, 'bill-c': 1000, 'setlist': 1020, 'gaffer-1': 320, 'gaffer-2': 320, 'tape-1': 300, 'tape-2': 300}
+BLANK = ('bill', 'setlist')   # paper the page prints on: nearly white where the lamp is, so the inks keep their colour
 for f in sorted(P.glob('*.png')):
     n = f.stem
     if W and n not in W: continue
@@ -30,5 +31,15 @@ for f in sorted(P.glob('*.png')):
             m.putalpha(a)
         if a.getextrema()[0] == 255: m = m.convert('RGB')
     if n == 'sleeve': me = ImageStat.Stat(m.convert('L')).median[0]; m = m.convert('L').point(lambda v: min(255, round(128 + (v - me) * .55)))   # a grey that changes nothing, and what the light adds
+    if n.startswith(BLANK):
+        al = m.getchannel('A'); rgb = m.convert('RGB'); g = rgb.convert('L'); hi = sorted(g.resize((60, 80)).crop((10, 10, 50, 70)).tobytes())[int(2400 * .9)]; m = Image.merge('RGBA', (*rgb.point(lambda v: min(255, round(v * (238 if n == 'setlist' else 247) / hi))).split(), al)); q = 82
     if n in ('bench-card', 'bench-washi'): k = (246 if n == 'bench-card' else 226) / ImageStat.Stat(m.convert('L')).median[0]; m = m.point(lambda v: min(255, round(v * k)))
     m.save(T / f'{n}.webp', quality=q, method=6); print(n, m.size, (T / f'{n}.webp').stat().st_size // 1024)
+import math   # the photographs: grey, with the whole range from the black of the hall to the lamp, and the screen of the printer
+from PIL import ImageOps
+G = [f for f in sorted(Path('out/gig').glob('*.png')) if not W or 'gig-' + f.stem in W]
+if G:
+    w, h = 900, 1080; k = 2 * math.pi / 7.1; sc = Image.new('L', (w, h)); sc.putdata([round(128 + 42 * math.sin((x + y) * k) * math.sin((x - y) * k)) for y in range(h) for x in range(w)]); sc = ImageChops.add(sc, Image.effect_noise((w, h), 26), 1, -128)
+for f in G:
+    m = ImageOps.autocontrast(Image.open(f).convert('RGB').convert('L').resize((w, h), Image.LANCZOS), (2, .4)).point(lambda v: round(255 * (v / 255) ** .72)); m.resize((480, 576), Image.LANCZOS).save(T / f'gig-{f.stem}-s.webp', quality=64, method=6); m = ImageChops.soft_light(m, sc)   # small, the screen would only make a chequer
+    m.save(T / f'gig-{f.stem}.webp', quality=62, method=6); print('gig-' + f.stem, (T / f'gig-{f.stem}.webp').stat().st_size // 1024)
