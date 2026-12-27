@@ -803,7 +803,7 @@ body:is(.t-tuner, .t-lab, .t-songbook, .t-collection, .t-concerts, .t-kana, .t-t
 }
 /* The camera's turn inside a shop (js/turn.js): its film under what the page draws itself, and the
    room's own shade over both while you're there. */
-.turn__film { position: absolute; z-index: 0; left: 0; top: 0; width: 1600px; height: 700px; transform-origin: 0 0; pointer-events: none; }
+.turn__film { position: absolute; z-index: 0; left: 0; top: 0; width: 1600px; height: 980px; transform-origin: 0 0; pointer-events: none; }
 .is-filming::after { content: ''; position: absolute; inset: 0; z-index: 8; background: var(--shade); opacity: var(--seen, 1); pointer-events: none; }
 html body.is-at-stage main { view-transition-name: none !important; }
 .is-at-stage .roomfx { display: none; }

@@ -1,7 +1,7 @@
 # Tone Match: a combo on its cabinet with a pedal board against it, on the floor below the picture you come in on; the camera goes down to it. Blank panel, tape, paper and board: css/tone.css puts the knobs, the words and the pedals there.
 # 'tone-v' (stage_tone-v.py) is a narrow one, for a phone. Everything in millimetres from the floor and the middle.
 V = SHOP.endswith('-v'); K0 = (8.25, 14.4, 1.6, 0, .4); D = 1.25; H0 = .10; CY = .34 if V else .30; K1 = (8.75, 14.25, 0); W = 1.62 if V else 1.5; Y0, Y1 = (-.11, .60) if V else (-.09, .56)
-cut('*', (8.0, 9.75, 14.3, 16.05, .105, 1.02))
+cut('*', (8.0, 9.75, 14.3, 16.05, .105, 1.02)); cut('*', (8.3, 9.83, 14.3, 15.6, .105, 1.2))   # and the amp the camera would go through
 src = (W_ / 'onbench.py').read_text(encoding='utf8'); part = lambda a, b: a + src.split(a, 1)[1].split(b, 1)[0]
 exec(part('def loop(', 'def face(')); exec(part('def cloth(', 'def planks(')); exec(part('def card(', "shot('bench-card'")); exec(part('def screw(', "blk = plastic"))
 def near(q): k = (D - q) / D; return T(0, CY, 0) @ Matrix.Diagonal((k, k, 1, 1)) @ T(0, -CY, 0) @ T(0, 0, -q)   # so much nearer the camera, and still in the same place on the stage
@@ -51,4 +51,4 @@ def build():
     with at(near(.044)):
         loft(paint('brd', (22, 21, 22), .45, 0, .3, streak=False), bw, h, 7, [(0, -26), (0, 0, 2.5), (9, 0, 1), (10, -2)], False, 0, 6 + h / 2)
         m = M('loop'); FLAT.add(m.m); n1 = m.noise(1500., 4, .8); n2 = m.noise(40., 5); loft(m.set(Base_Color=m.mix(m.ramp(n1, .3, .7), srgb(20, 20, 22), srgb(58, 57, 60)), Roughness=.95, Sheen_Weight=.5, Normal=m.bump(m.math('ADD', n1, m.math('MULTIPLY', n2, .3)), .0009)), bw - 18, h - 18, 2, [(0, -3), (.5, -2)], True, 0, 6 + h / 2)
-    k = bpy.data.lights.new('over', 'AREA'); k.energy = 9; k.color = (1, .86, .68); k.size = .35; o = bpy.data.objects.new('over', k); S.collection.objects.link(o); o.location = Vector((8.75 - .55, 14.65, H0 + 1.15)); o.rotation_euler = (Vector((8.75, 15.5, H0 + .3)) - o.location).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False
+    k = bpy.data.lights.new('over', 'AREA'); k.energy = 9; k.color = (1, .86, .68); k.size = .35; o = bpy.data.objects.new('over', k); S.collection.objects.link(o); o.location = Vector((8.75 - .55, 14.65, H0 + 1.15)); o.rotation_euler = (Vector((8.75, 15.5, H0 + .3)) - o.location).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; o.visible_glossy = False   # or the shop's chrome mirrors it

@@ -9,6 +9,7 @@ const pace = (u) => u * u * u * (u * (6 * u - 15) + 10);
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const W = 1600; // the film's columns and rows
 const H = 700;
+const MORE = 1.4; // a window taller than the film: under it lies its mirror image, darker and darker
 
 const axes = (k) => {
   const y = (k.yaw * Math.PI) / 180;
@@ -41,7 +42,7 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
     v.ready = new Promise((ok) => { v.addEventListener('canplaythrough', () => ok(true), { once: true }); v.addEventListener('error', () => ok(false), { once: true }); });
     v.load();
     // What you see is a canvas: the frame and what the page draws over it change in one go.
-    v.sheet = Object.assign(document.createElement('canvas'), { className: 'turn__film', width: small() ? 1120 : W, height: small() ? 490 : H });
+    v.sheet = Object.assign(document.createElement('canvas'), { className: 'turn__film', width: small() ? 1120 : W, height: small() ? 686 : H * MORE });
     v.ink = v.sheet.getContext('2d', { alpha: false });
     return (clips[src] = v);
   };
@@ -92,6 +93,19 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
   }
   const free = () => { for (const n of layered) { const { style } = places[n].layer; style.transform = style.visibility = ''; } root.style.height = ''; };
 
+  function paint(reel) {
+    const { ink, sheet: { width: w, height } } = reel;
+    const h = height / MORE;
+    ink.setTransform(1, 0, 0, 1, 0, 0);
+    ink.drawImage(reel, 0, 0, w, h);
+    ink.setTransform(1, 0, 0, -1, 0, 2 * h);
+    ink.drawImage(reel, 0, 0, w, h);
+    ink.setTransform(1, 0, 0, 1, 0, 0);
+    if (!reel.dusk) { reel.dusk = ink.createLinearGradient(0, h, 0, height); reel.dusk.addColorStop(0, 'rgb(0 0 0 / 0)'); reel.dusk.addColorStop(1, 'rgb(0 0 0 / 0.75)'); }
+    ink.fillStyle = reel.dusk;
+    ink.fillRect(0, h, w, height - h);
+  }
+
   /** Plays one and moves everything with it. Any press, key or scroll goes straight to its end. */
   function play(reel, A, B, { rate = 1, began = () => {}, moved = () => {} } = {}) {
     reel.currentTime = 0;
@@ -106,7 +120,7 @@ export function createTurn(root, { from, places, film, bar, start = () => Object
       const at = (t) => { pose(t, A, B, reel); moved(t); };
       const step = () => {
         if (done) return;
-        reel.ink.drawImage(reel, 0, 0, reel.sheet.width, reel.sheet.height);
+        paint(reel);
         if (!shown) { shown = true; show(); }
         const u = clamp(last / (reel.duration - 1 / 30), 0, 1);
         at(pace(u));
