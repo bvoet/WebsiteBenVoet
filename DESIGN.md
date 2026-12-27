@@ -72,9 +72,10 @@ logo, a pixel-art street, a gradient sky.
   a shop is what would really be there: clocks, patch leads, price cards. Compare anything new
   with photos of the real thing before it goes in. Mount Fuji stands over the roofs and nothing
   covers it, so the street's one line sits on the road like a film's subtitle.
-- **A tool page is a shop after closing.** The room is at the top and fades into the ground,
-  which is that shop's wall in the dark. Content sits on filled tiles in the shop's wood, cloth
-  or metal (`--paper`, `--paper-2`), no borders, no glass except the nav. In exactly one place
+- **A tool page is a shop after closing.** The room is at the top and fades into the bench the
+  tool lies on (`--bench`). An instrument is a photograph of the thing, rendered straight from
+  the front under one lamp (Dec 27 2026): rosewood, bakelite, bolted plates, paper. Plain
+  controls stay filled tiles and pills, no borders, no glass except the nav. In exactly one place
   an accent takes the whole window, flat: the tuner, when a string is held in tune.
 - **What's drawn can be played (Dec 23 2026).** The wires over the street are strings you
   strum, a chord diagram is a small guitar, a note on the fretboard bends, a kana is written
@@ -174,11 +175,11 @@ None. The home link is the name alone, and the favicon is a plain record.
   the tool's name on the left, the switches that change the whole tool on the right as
   segmented controls (`.seg-ctl`, pressed segment `#636366`) and filled selects. The
   instrument itself fills the first screen; how-to notes sit at the bottom in a `.tnotes`
-  grid. Instrument parts (synth modules, the neck, the meter, the rig) are `--paper`
-  tiles with 16–24px radii; no fake model labels, knurling or decorative LEDs. An LCD
+  grid. Instrument parts (synth modules, the neck, the meter, the rig) are pictures from
+  `images/things/` under live HTML; no fake model labels or decorative LEDs. An LCD
   readout may stay uppercase: it's a real instrument display.
 - **Songbooks:** the chord sheet is dark like the site; Light prints it black on white. An open
-  album's page takes its cover's main colour as a flat, dark ground (one fixed luminance, so
+  album's page lies on the shop's bench stained in its cover's main colour (one fixed luminance, so
   the grey text keeps 4.5:1); black-and-white covers and open songs keep the shop.
 - **Collection:** keeps its own sticky nav under the global bar; see
   `.impeccable/surfaces/collection-index-html.md`.
