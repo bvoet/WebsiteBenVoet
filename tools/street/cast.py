@@ -170,11 +170,11 @@ if WHAT == 'cat':  # a calico on top of the record shop's sign. 0-11 walks, 12-1
             f = p['back'][i]; a = (P_[0] + .0, P_[1] - .005); fl = p.get('flat', 0); ho = (f[0] - .045 - .02 * fl, f[1] + .07 * (1 - fl) + .016); k = knee(a, ho, .1, .1, 1); m = G0 if s < 0 else W0
             loft(m, [(a[0] - .005, a[1] + .01, s * .024, .045), (mix(a, k, .55)[0], mix(a, k, .55)[1], s * .042, .042 + .012 * fl), (*k, s * .044, .026 + .01 * fl), (*ho, s * .038, .0135)], 16, 1.2); loft(W0, [(*ho, s * .038, .0135), (f[0] - .004, f[1] + .013, s * .038, .0135), (f[0] + .026, f[1] + .011, s * .038, .01)], 14, 1.2)
         loft(B0, [(*q, r_) for q, r_ in zip(p['tail'], (.02, .02, .021, .021, .019, .006))], 16, 1.15)
-        h = p['head']; nb = (C_[0] + .02, C_[1] + .02); loft(W0, [(*nb, 0, .05), (*mix(nb, h, .6), 0, .04), (h[0] - .008, h[1] - .006, 0, .036)], 18, 1.32)
+        h = p['head']; nb = (C_[0] + .02, C_[1] + .02); loft(W0, [(C_[0] - .035, C_[1] - .05, 0, .02), (C_[0] - .012, C_[1] - .012, 0, .044), (*mix(nb, h, .25), 0, .046), (*mix(nb, h, .62), 0, .04), (h[0] - .008, h[1] - .006, 0, .036)], 18, 1.32)
         with at(T(h[0], h[1], 0) @ Rt('Y', p.get('yaw', 0)) @ Rt('Z', p.get('pitch', 0)) @ Matrix.Scale(1.22, 4)):
             loft(W0, [(-.036, .004, 0, .022), (-.018, .008, 0, .04), (.006, .006, 0, .043), (.026, .0, 0, .034), (.042, -.009, 0, .0205), (.052, -.012, 0, .009)]); loft(G0, [(-.03, .014, -.014, .02), (-.01, .02, -.017, .029), (.014, .017, -.017, .022)], 14); loft(B0, [(-.03, .014, .014, .02), (-.01, .02, .017, .029), (.012, .018, .017, .02)], 14); cyl(PK, (.056, -.007, -.004), (.056, -.007, .004), .0045, 8)
             for s in (-1, 1):
-                m = G0 if s < 0 else B0; b0 = Vector((-.006, .036, s * .023)); tip = Vector((-.004 + p.get('ear', 0) * -.02, .086 - abs(p.get('ear', 0)) * .02, s * .036)); put(m, [tuple(b0 + Vector(q)) for q in ((.013, .0, -s * .019), (.004, -.008, s * .021), (-.012, .0, 0))] + [tuple(tip)], [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)]); put(PK, [tuple(b0 + Vector(q)) for q in ((.0125, .003, -s * .009), (.007, .0, s * .012))] + [tuple(tip * .8 + b0 * .2 + Vector((.004, 0, 0)))], [(0, 1, 2)])
+                m = G0 if s < 0 else B0; b0 = Vector((-.006, .032, s * .024)); tip = Vector((-.004 + p.get('ear', 0) * -.02, .077 - abs(p.get('ear', 0)) * .02, s * .034)); put(m, [tuple(b0 + Vector(q)) for q in ((.018, -.002, -s * .019), (.006, -.012, s * .021), (-.02, -.002, 0))] + [tuple(tip)], [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)]); put(PK, [tuple(b0 + Vector(q)) for q in ((.0125, .003, -s * .009), (.007, .0, s * .012))] + [tuple(tip * .8 + b0 * .2 + Vector((.004, 0, 0)))], [(0, 1, 2)])
                 e = Vector((.0415, .0125, s * .0185))
                 if p.get('shut'): tube(B0, [tuple(e + Vector((.004, 0, -.007))), tuple(e + Vector((.006, -.002, 0))), tuple(e + Vector((.004, 0, .007)))], .0014, 6)
                 else: cyl(eye, tuple(e - Vector((.014, 0, 0))), tuple(e + Vector((.0035, 0, s * .001))), .0085, 16); box(blackg, e.x + .003, e.y - .006, e.z - .0016, e.x + .0042, e.y + .006, e.z + .0016)
@@ -198,9 +198,32 @@ if WHAT == 'cat':  # a calico on top of the record shop's sign. 0-11 walks, 12-1
     rim(X + .4, Y + 1.3, Zw + .5, (X, Y + .2, Zw), 26, (.62, .72, 1), (.8, .8)); rim(X - .2, Y - .3, Zw - 1.1, (X, Y + .2, Zw), 9, (1, .78, .56), (1.4, .3))
     def there(i):
         with at(T(X, Y, Zw) @ Matrix.Scale(K, 4)): cat(L_[i])
+    import bmesh, numpy as np
+    from mathutils.kdtree import KDTree
+    from mathutils import noise
+    COL = {'furw': (226, 216, 200), 'furg': (178, 92, 36), 'furb': (24, 21, 22)}; coat = M('coat'); vc = coat.n('Attribute', attribute_name='col'); coat.set(Base_Color=vc.outputs[0], Roughness=.7, Sheen_Weight=.25, Specular_IOR_Level=.25); coat = coat.m
+    def pelt(objs, f):
+        """The parts melted into one body, its patches running into each other, and hairs all over it that lie backwards."""
+        bm = bmesh.new(); kc = []; keep = []
+        for o in objs:
+            nm = o.data.materials[0].name if o.data.materials else ''; c = next((v for k, v in COL.items() if nm.startswith(k)), None)
+            if not c: keep.append(o); continue
+            o.modifiers.clear(); q = [o.matrix_world @ v.co for v in o.data.vertices]; kc += [(v, c) for v in q]; t = o.data.copy(); t.transform(o.matrix_world); bm.from_mesh(t); bpy.data.objects.remove(o)
+        me = bpy.data.meshes.new('cat'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cat', me); S.collection.objects.link(o); m1 = o.modifiers.new('r', 'REMESH'); m1.mode = 'VOXEL'; m1.voxel_size = .0055; m2 = o.modifiers.new('s', 'SMOOTH'); m2.factor = .5; m2.iterations = 14
+        bpy.context.view_layer.update(); me2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me2; me2.materials.clear(); me2.materials.append(coat); me2.polygons.foreach_set('use_smooth', [True] * len(me2.polygons))
+        kd = KDTree(len(kc)); [kd.insert(v, i) for i, (v, c) in enumerate(kc)]; kd.balance(); lin = lambda c: np.array([(v / 255) ** 2.2 for v in c]); n = len(me2.vertices); C = np.zeros((n, 3)); co = np.zeros(n * 3); me2.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        for i, v in enumerate(co):
+            j = noise.noise_vector(Vector((v[0] - X, v[1], v[2])) * 45) * .012; near = kd.find_n(Vector(v) + j, 6); w = [1 / (d + .004) ** 5 for _, _, d in near]; C[i] = sum(lin(kc[k][1]) * q for (_, k, _), q in zip(near, w)) / sum(w)
+        E_ = np.zeros(len(me2.edges) * 2, int); me2.edges.foreach_get('vertices', E_); E_ = E_.reshape(-1, 2); dg_ = np.bincount(E_.ravel(), minlength=n)[:, None]
+        for _ in range(7): T0 = np.zeros((n, 3)); np.add.at(T0, E_[:, 0], C[E_[:, 1]]); np.add.at(T0, E_[:, 1], C[E_[:, 0]]); C = C * .3 + T0 / np.maximum(dg_, 1) * .7   # where two coats touch they fight over every hair
+        a = me2.attributes.new('col', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.concatenate([C, np.ones((n, 1))], 1).astype(np.float32).ravel())
+        me2.calc_loop_triangles(); T_ = np.zeros(len(me2.loop_triangles) * 3, int); me2.loop_triangles.foreach_get('vertices', T_); T_ = T_.reshape(-1, 3); g = np.random.default_rng(7); A0, B1, C1 = co[T_[:, 0]], co[T_[:, 1]], co[T_[:, 2]]; N = np.cross(B1 - A0, C1 - A0); ar = np.linalg.norm(N, axis=1); m = 60000; pk = g.choice(len(T_), m, p=ar / ar.sum()); u, v = g.random(m), g.random(m); fl = u + v > 1; u[fl], v[fl] = 1 - u[fl], 1 - v[fl]
+        P0 = A0[pk] + (B1 - A0)[pk] * u[:, None] + (C1 - A0)[pk] * v[:, None]; Nn = N[pk] / np.maximum(ar[pk], 1e-12)[:, None]; back = np.array([-1., 0, -.35]) + g.normal(0, .28, (m, 3)); back -= Nn * (back * Nn).sum(1)[:, None]; back /= np.maximum(np.linalg.norm(back, axis=1), 1e-6)[:, None]; ln = (.0175 * g.uniform(.5, 1.3, m) * np.where(P0[:, 2] - Zw < .09 * K, .45, 1))[:, None] * K; side_ = np.cross(Nn, back) * .0006
+        V = np.stack([P0 - side_, P0 + side_, P0 + back * ln + Nn * ln * .42], 1).reshape(-1, 3); cc = C[T_[pk, 0]] * g.uniform(.5, 1.2, m)[:, None]; tab = np.sin((P0[:, 0] - X) * 190 + np.sin(P0[:, 2] * 60) * 1.6) > .25; red = cc[:, 0] > cc[:, 2] * 3.2; cc[tab & red] *= .55; cc = np.repeat(cc, 3, 0); h = bpy.data.meshes.new('hair'); h.from_pydata(V.tolist(), [], np.arange(m * 3).reshape(-1, 3).tolist()); h.materials.append(coat); a = h.attributes.new('col', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.concatenate([cc, np.ones((m * 3, 1))], 1).astype(np.float32).ravel()); ho = bpy.data.objects.new('hair', h); S.collection.objects.link(ho)
+        return keep + [o, ho]
     for f in pick:
         for o in prev_: bpy.data.objects.remove(o)
-        prev_ = new(lambda: there(f), .0004); r.filepath = str(O / f'cat0-{f:02}.exr'); bpy.ops.render.render(write_still=True); print('SHOT', f, flush=True)
+        c.use_denoising = False; prev_ = pelt(new(lambda: there(f), .0004), f); r.filepath = str(O / f'cat0-{f:02}.exr'); bpy.ops.render.render(write_still=True); print('SHOT', f, flush=True)
 
 if WHAT == 'train':  # a commuter car in orange, windows lit, straps and heads behind the glass
     hide(); X, Y, Zw = 0., 8.3, 22.; org = paint('orange', (206, 84, 28), .32, 0, .35, coat=.4); ro = paint('roof', (120, 122, 122), .6, 0, .6); r_ = random.Random(4); bench = cloth('bench', (120, 36, 44), .1); wallp = paint('carwall', (206, 200, 180), .5, 0, .1, streak=False); folk_ = [paint(f'fk{i}', q, .8, 0, 0, streak=False) for i, q in enumerate(((34, 36, 48), (70, 60, 52), (52, 36, 40), (92, 90, 86)))]; skin = paint('fks', (190, 140, 108), .6, 0, 0, streak=False); hair_ = paint('fkh', (16, 14, 14), .6, 0, 0, streak=False)

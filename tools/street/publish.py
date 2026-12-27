@@ -1,9 +1,9 @@
-"""The pack's PNGs to what the page loads. python publish.py <repo> [lights depth sheets rooms json]"""
+"""The pack's PNGs to what the page loads. python publish.py <repo> [lights depth rooms json]"""
 import sys, json, shutil
 from pathlib import Path
 from PIL import Image, ImageChops, ImageFilter
 from concurrent.futures import ThreadPoolExecutor
-D = Path(__file__).resolve().parent / 'out'; P = D / 'png'; T = Path(sys.argv[1]) / 'images/street'; W = sys.argv[2:] or ['lights', 'depth', 'sheets', 'rooms', 'json']
+D = Path(__file__).resolve().parent / 'out'; P = D / 'png'; T = Path(sys.argv[1]) / 'images/street'; W = sys.argv[2:] or ['lights', 'depth', 'rooms', 'json']
 def light(g):
     im = Image.open(P / f'light-{g}.png').convert('RGB'); q = 82 if g == 0 else 74
     im.save(T / f'light-{g}.avif', quality=q, subsampling='4:4:4', speed=5); im.resize((1600, 900), Image.LANCZOS).save(T / f'light-{g}-s.avif', quality=q, subsampling='4:4:4', speed=5)
@@ -14,9 +14,6 @@ if 'depth' in W:
     d, _, w = Image.open(P / 'depth.png').convert('RGB').split(); g = d.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(13)); g.paste(45, (644, 60, 696, 176)); g.paste(50, (733, 256, 864, 306))   # the roof's pole and the railing: the sky round them goes along, or they bend
     for r in ((164, 622, 330, 806), (1268, 612, 1436, 806)): g.paste(ImageChops.lighter(g.crop(r), Image.new('L', (r[2] - r[0], r[3] - r[1]), 74)), r)   # Synth Lab and Tone Match: the room behind the glass goes along with the door's posts, or they bend
     Image.merge('RGB', (d, g.filter(ImageFilter.GaussianBlur(4)), w)).save(T / 'depth.png', optimize=True)
-if 'sheets' in W:
-    for a, b, q in (('crow', 'birds', 86), ('train', 'train', 84)):
-        if (P / f'{a}.png').exists(): im = Image.open(P / f'{a}.png'); im.save(T / f'{b}.webp', quality=q, alpha_quality=90, method=6); print(b, im.size)
 if 'rooms' in W:
     for p in P.glob('in-*.png'): Image.open(p).convert('RGB').save(T / (p.stem + '.webp'), quality=82, method=6)
 if 'json' in W:

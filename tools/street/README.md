@@ -35,8 +35,10 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | `python leds.py` | finds the lamps on Synth Lab's wall (`leds.json`, the list `LEDS` in `js/room.js`; look at `leds.png` and drop what is no lamp) |
 | `walkpack.py -- <shop>` | develops them, cuts `walk-<shop>.mp4` and takes the last frame as the room (`in-<shop>.png`) |
 | `aim.py -- street.json` | where the door is in every walk, for narrow windows |
-| `cast.py -- crow 0 - 48`, `train 0 - 160` | the birds, the train (its walkers, bicycle and taxi aren't used any more) |
-| `pack1.py -- lights check depth crow train` | PNGs and sheets in `work/out/png` |
+| `train.py -- 128`, `glow.py -- 256` (on `street.blend`), `trainpack.py -- train`, `trainpack.py -- glow`, `python pack2.py <repo>` | the train in layers that slide past each other (outside, its own lamps, who sits by the windows, what is behind them) and what it lights up as it passes |
+| `crow.py -- 40`, `trainpack.py -- crow`, `python pack2.py <repo>` | the crow, posed by numbers: landing (its feet touch at frame 27), taking off, one beat of the wing, looking about, cawing |
+| `onbench.py -- 128 [names]`, `python benchpack.py <repo> [names]` | the things on the tool pages (`images/things/`): benches, knobs, keys, frets, the meter, pedals, sleeves. `gear-vox` and `gear-gp200` go to `images/gear/` by hand (1200 px) |
+| `pack1.py -- lights check depth` | PNGs in `work/out/png` |
 | `play.py -- -` (on `street.blend`) | `work/play.blend`: everybody, 576 frames that come round; or only the names you give, in `play_test.blend` |
 | `roll.py -- set` (on `play.blend`), then `-- film 0 576 48` | the empty street and the film, as EXR; about 11 s a frame, goes on where it stopped |
 | `reel.py -- pack 0 576`, then `-- cut cast.mp4 1600 HIGH 0 576` | the frames matched to the light images, with who is where under them, and the video (`cast-s.mp4` at 1200) |
@@ -48,7 +50,10 @@ From `street-3d/`, each as `blender -b [scene.blend] -P work/<script>.py -- <arg
 | `door.py -- <a>-<b> 0:54:1 40`, `lifepack.py -- doors <a>-<b>` | out of one shop and into the next, both ways |
 | `roof.py -- up 0:84:1 48 100`, `stay 0:192:1 40 100`, `lifepack.py -- roof up\|stay` | the climb to the roofs and what goes on up there |
 | `record.py -- 0:130:1 96 100` (on `walk.blend`), `lifepack.py -- record -` | the shopkeeper who puts a record on, and where the sleeve's corners are (`corners.json`) |
-| `cast.py -- cat 0 41 128`, `catpack.py` | the cat, 41 frames in a row |
+| `cast.py -- cat 0 41 400`, `catpack.py` | the cat, 41 frames in a row |
+| `node axe_out.mjs <repo>/js/gear-art.js axe.json`, `pano.py`, then `STEP=2.5 axe.py -- natural turn:0:144:1 56 1600` | the Telecaster Thinline: its outlines out of `js/gear-art.js`, the record shop all round it as its light, and 144 pictures of a turn (4 to 8 s each). `natural` can be sunburst, blue, red or white; `ANG=8,24` gives single angles, and `close,back,head` other views |
+| `lp.py -- ebony turn:0:144:1 72 1600` (`STEP=2.5`), `python axepack.py ebony lespaul <repo>` | the black Les Paul with its Bigsby, on `axe.py`'s bench: the top's carve comes from how far a spot is from the rim. Frame 000 turned a quarter is `lying.webp`, the picture in the list |
+| `python axepack.py natural thinline <repo>` | the turn for the site, `images/gear/thinline/`, and `s/` with every other one, smaller, for phones |
 | `look.py -- out.png 1.2 a.exr b.exr` | develops a few frames to look at |
 
 `street.blend` has to be the same for the light images and the film, and `v0.exr` (the empty

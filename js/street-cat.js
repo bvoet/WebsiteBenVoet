@@ -97,6 +97,16 @@ export function createCat() {
       g.beginPath(); g.rect(LEDGE.x0 + sx, 0, LEDGE.x1 - LEDGE.x0, 900); g.clip(); // it comes from behind the corners
       g.translate(cat.x + sx, LEDGE.y + sy + hop);
       g.scale(cat.look, 1);
+      if (cat.state !== 'startled') { // her shadow on the sign, close under her
+        g.save();
+        g.scale(1, 0.13);
+        const under = g.createRadialGradient(0, 0, 0, 0, 0, SIZE * 0.24);
+        under.addColorStop(0, 'rgb(4 4 8 / 0.6)');
+        under.addColorStop(1, 'rgb(4 4 8 / 0)');
+        g.fillStyle = under;
+        g.fillRect(-SIZE / 4, -SIZE / 4, SIZE / 2, SIZE / 2);
+        g.restore();
+      }
       g.drawImage(im, cat.f * n, 0, n, n, -SIZE / 2, -SIZE * FEET, SIZE, SIZE);
       g.globalAlpha = 0.62 * night;
       if (night > 0) g.drawImage(shade, cat.f * n, 0, n, n, -SIZE / 2, -SIZE * FEET, SIZE, SIZE);

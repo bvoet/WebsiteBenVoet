@@ -139,25 +139,35 @@ void main() {
       if (a > .003) { f = filmed(q); c = mix(c, f * f * f * gain, a); }
     }
   }
-  c *= home(px, max(c.r, max(c.g, c.b)));
+  float lit = max(c.r, max(c.g, c.b)), up = home(px, lit); c *= up;
+  if (up < .9 && px.y > 370.) { // dark, but never black: paper catches the street below, glass has the signs across the road in it
+    vec3 raw = max(max(max(texture(l1, u).rgb, texture(l2, u).rgb), max(texture(l3, u).rgb, texture(l4, u).rgb)), max(max(texture(l5, u).rgb, texture(l6, u).rgb), max(texture(l7, u).rgb, texture(l8, u).rgb))); // which part of it is pane, whether that shop is lit or not
+    float see = (1. - up) * smoothstep(.12, .34, max(raw.r, raw.g)); bool paper = in4(px, vec4(362, 441, 508, 518)) || in4(px, vec4(1076, 438, 1242, 520));
+    vec3 r = textureLod(l9, paper ? u : vec2(1.02 - u.x, u.y * .55 + .02), paper ? 5. : 3.2).rgb; c += r * r * r * w[9] * see * (paper ? 1.6 : 1.) + vec3(.002, .0027, .0048) * w[0] * see;
+  }
   if (gust > 0. && morn < .5) c *= signs(px, max(c.r, c.g) * 16.); // still air: everything lit and at rest
   if (d0 > .02) c = mix(c, vec3(.0016, .0019, .0042) * w[0], (1. - morn) * (1. - exp(-max(z - 13., 0.) / 260.))); // damp air: what is far off goes blue (the mountain has its own)
   o = vec4(pow(min(c, 1.), vec3(1. / 3.)), 1.); // over 16, as the images are (the sky's is over 1.6)
 }`;
 
-// The train.
+// What passes by: the layers of the train and the crows, on sheets of light like the pictures. `lamp`
+// is where on the sheet the same thing stands lit by its own lamps, `tint` the light that falls on it
+// now, `smear` how far it moves while the shutter is open (of the sheet's width).
 const SPRITE = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o; ${LOOK} ${LIGHT}
-uniform sampler2D im; uniform vec2 size; uniform float z, lift;
+uniform sampler2D im; uniform vec2 size, lamp; uniform vec4 src; uniform vec3 tint; uniform float z, smear, own;
+float open(vec2 at) { vec3 d = texture(dep, at).rgb; float near = 4. / max(d.r, .004), solid = 4. / max(d.g, .004); return min(smoothstep(z - .9, z - .25, near) * .93 + .07, smoothstep(z - .5, z - .12, solid)); }
 void main() {
-  vec2 s = gl_FragCoord.xy / size; s.y = 1. - s.y; vec2 at = look(s); vec3 d = texture(dep, at).rgb;
-  float shade = 1.;
-  if (4. / max(d.r, .004) < z - .12) {
-    if (4. / max(d.g, .004) < z - .12) discard;
-    shade = .1; // the train behind an aerial or the railing: dark against its windows, not lit by the sign it hides
+  vec2 s = gl_FragCoord.xy / size; s.y = 1. - s.y; vec2 at = look(s), e = .45 / size;
+  float seen = z > 14. ? (open(at + e) + open(at - e) + open(at + e * vec2(1., -1.)) + open(at + e * vec2(-1., 1.))) * .25 : step(z - .5, 4. / max(texture(dep, at).g, .004));
+  if (seen < .01) discard;
+  vec2 lo = min(src.xy, src.zw), hi = max(src.xy, src.zw); vec3 c = vec3(0.); float a = 0.; int n = smear > 0. ? 9 : 1; float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5) - .5;
+  for (int i = 0; i < n; i++) {
+    vec2 q = uv + vec2(n > 1 ? (float(i) - 4. + j) / 9. * smear : 0., 0.); if (any(lessThan(q, lo)) || any(greaterThan(q, hi))) continue;
+    vec4 v = texture(im, q); vec3 l = dec(v.rgb) * tint; if (own > 0.) l += dec(texture(im, q + lamp).rgb) * own; c += l * v.a; a += v.a;
   }
-  vec4 c = texture(im, uv);
-  o = vec4(enc(pow(c.rgb, vec3(2.2)) * shade * lift) * c.a, c.a);
+  c /= max(a, .001); a = a / float(n) * seen;
+  o = vec4(enc(c) * a, a);
 }`;
 
 const BLUR = `#version 300 es
@@ -171,7 +181,7 @@ void main() {
 // From light to picture, as a camera would have it: a little of everything spreads in the lens (b1,
 // b2, b3: ever wider), lamps bleed red into the film around them (hal), the film's own curve, grain.
 const FINAL = `#version 300 es
-precision highp float; in vec2 uv; out vec4 o; uniform sampler2D im, b1, b2, b3, hal; uniform sampler2D dep; uniform vec2 cam; uniform float t, shower, snow, smoke, sky; ${LIGHT}
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D im, b1, b2, b3, hal; uniform sampler2D dep; uniform vec2 cam; uniform float t, shower, snow, smoke, sky; uniform sampler2D glow; uniform vec4 pass; ${LIGHT} // glow: what a passing train lights up; pass: from where to where it is, how strongly
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
 float drops(vec2 p, float wide, float tall, float v) { // one sheet of rain
@@ -193,8 +203,9 @@ vec3 film(vec3 v) { return (v * (.22 * v + .03) + .002) / (v * (.22 * v + .30) +
 vec3 tone(vec3 x) { x = .2 * pow(max(x, 0.) / .2, vec3(1.2)) + .0008; return film(x * 2.64) / film(vec3(13.2)); }
 void main() {
   vec3 c = dec(texture(im, uv).rgb), b = dec(texture(b2, uv).rgb);
-  c = c * .965 + dec(texture(b1, uv).rgb) * .0175 + b * .0105 + dec(texture(b3, uv).rgb) * .007 + dec(texture(hal, uv).rgb) * vec3(1., .35, .12) * .045;
+  c = c * .965 + dec(texture(b1, uv).rgb) * .0175 + b * .0105 + dec(texture(b3, uv).rgb) * (.007 + .012 * smoothstep(11., 40., 4. / max(texture(dep, vec2(uv.x, 1. - uv.y)).g, .004))) + dec(texture(hal, uv).rgb) * vec3(1., .35, .12) * .045;
   vec2 p = vec2(uv.x * 1600., 900. - uv.y * 900.);
+  if (pass.z > 0.) { vec2 q = vec2(uv.x, 1. - uv.y); float n = texture(dep, q).r * .25; q += cam * vec2(1., -1.) * (n - 1. / ${STILL.toFixed(1)}) / vec2(1600., 900.); c += dec(texture(glow, q).rgb) * smoothstep(pass.x - 90., pass.x + 60., p.x) * smoothstep(pass.y + 90., pass.y - 60., p.x) * pass.z * texture(im, uv).a; }
   float up = (668. - p.y) / 330.; // smoke off the grills in the alley
   if (smoke > 0. && up > 0. && up < 1.) {
     float x = (p.x - 800. - 46. * up * up + 20. * up * sin(t * .5 + up * 4.)) / (34. + 74. * up);
@@ -269,6 +280,7 @@ export function createStreetGL(canvas, geo) {
   let depth = dark;
   let sway = dark;
   const states = { lying: dark, shut: dark, dawn: dark };
+  let glow = dark;
   const gates = new Float32Array(56);
   let film = dark;
   let band = null;
@@ -310,8 +322,10 @@ export function createStreetGL(canvas, geo) {
     // What the street can look like: `lying` (snow), `shut` (with its openings, 14 rows of 4) or `dawn`.
     setState(name, src, rows) { states[name] = texture(0, 0, src, false, name === 'dawn'); if (rows) gates.set(rows.flat()); },
     setSway(src) { sway = texture(0, 0, src); },
-    image: (src) => texture(0, 0, src),
+    image: (src) => texture(0, 0, src, false, true),
+    setGlow(src) { glow = texture(0, 0, src); },
     lost: () => gl.isContextLost(),
+    // sprites: { im, z, box, src, tint, lamp, own, smear }; pass: the train (left, right, light)
     // s: { t, w[10], drops[8][4], rain, shower, snow, settled, morn, roll[7], smoke, gust, night, face[4], cam[2],
     //      move: { rect, mode, amp }, sprites: [{ im, z, box, src }] }
     render(s) {
@@ -349,16 +363,18 @@ export function createStreetGL(canvas, geo) {
       draw(scene, full);
       if (s.sprites.length) {
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); // what stays of the alpha is how much of the street you still see
         gl.useProgram(sprite.p);
         bind(1, depth, sprite, 'dep');
         gl.uniform2f(sprite.u('size'), W, H);
         gl.uniform2fv(sprite.u('cam'), s.cam);
-        gl.uniform1f(sprite.u('t'), s.t);
-        gl.uniform1f(sprite.u('lift'), 1 + 2.4 * s.morn);
         for (const q of s.sprites) {
           bind(0, q.im, sprite, 'im');
           gl.uniform1f(sprite.u('z'), q.z);
+          gl.uniform3fv(sprite.u('tint'), q.tint);
+          gl.uniform2fv(sprite.u('lamp'), q.lamp || [0, 0]);
+          gl.uniform1f(sprite.u('own'), q.own || 0);
+          gl.uniform1f(sprite.u('smear'), q.smear || 0);
           draw(sprite, full, q.box, q.src);
         }
         gl.disable(gl.BLEND);
@@ -381,6 +397,8 @@ export function createStreetGL(canvas, geo) {
       gl.uniform1f(final.u('t'), s.t % 600);
       bind(5, depth, final, 'dep');
       gl.uniform2fv(final.u('cam'), s.cam);
+      bind(6, glow, final, 'glow');
+      gl.uniform4fv(final.u('pass'), s.pass);
       gl.uniform1f(final.u('shower'), s.shower);
       gl.uniform1f(final.u('snow'), s.snow);
       gl.uniform1f(final.u('sky'), s.w[0]);
