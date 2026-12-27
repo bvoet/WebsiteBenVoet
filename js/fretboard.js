@@ -8,7 +8,7 @@ import { libraryFingering, diagramSVG, parseFret } from '../songx/js/chords.js';
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
 import { createSlide } from './neck-slide.js?v=20261228b';
-import { clamp, createStage, mix } from './turn.js?v=20261228x';
+import { clamp, createStage, mix } from './turn.js?v=20261229b';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -725,6 +725,7 @@ if (v) $('bench').append(els.sheet, els.diatonic); // on a phone the paper lies 
 const over = { x: 7.46, h: 1.92, pitch: -90, f: 2250, shift: 0 }; // straight above it
 const stage = createStage($('stage'), {
   shop: v ? 'fretboard-v' : 'fretboard',
+  v: 2,
   from: { x: 7, z: 9.35, h: 1.6, yaw: -90, f: 900, shift: -98 / 1600 },
   places: {
     neck: {

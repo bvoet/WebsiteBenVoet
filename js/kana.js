@@ -10,8 +10,8 @@ import { createLesson, judge, morphSvg, strokeSvg, writeSvg } from './kana-order
 import { waveIn } from './wave-in.js?v=20261224c';
 import { createInk } from './kana-ink.js?v=20261226a';
 import { createTurn } from './kana-turn.js?v=20261228a';
-import { createStage } from './turn.js?v=20261228x';
-import { frame, takesOver } from './through.js?v=20261228x';
+import { createStage } from './turn.js?v=20261229b';
+import { frame, takesOver } from './through.js?v=20261229b';
 
 const STORE_KEY = 'benvoet.kana';
 const MAX_BOX = 4;
