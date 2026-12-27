@@ -529,6 +529,6 @@
 
 .spot.is-in .spot__dot, .neck__guest { background: radial-gradient(circle at 34% 26%, #fbf3df, #ded0b2 78%); color: #2a1a12; box-shadow: 0 3px 5px rgb(0 0 0 / 0.55), inset 0 -1px 1px rgb(90 60 30 / 0.35); }
 .spot.is-root .spot__dot, .neck__guest.is-root { background: radial-gradient(circle at 34% 26%, #ff9a74, #dd4a2c 80%); color: #1c0906; }
-.spot.is-bent .spot__dot { background: var(--paper-4); color: var(--ink); }
+.spot.is-bent .spot__dot { background: var(--thumb); color: #fff; }
 .spot.is-shape .spot__dot { box-shadow: 0 0 0 3px rgb(20 10 7 / 0.7), 0 0 0 5px var(--ink); }
 .neck__num { color: var(--muted); }

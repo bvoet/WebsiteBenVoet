@@ -660,7 +660,7 @@ body::before {
 .is-in-tune .string:not(.is-target) { background: linear-gradient(rgb(255 240 220 / 0.08), transparent 12px), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; color: var(--c-lit, #f7eedd); --ink: #f7eedd; --faint: #cbbfa9; }
 .is-in-tune .string:not(.is-target) .string__wire { stroke: #d8cbb2; }
 .is-in-tune .string.is-tuned:not(.is-target) .string__check { border-color: #f7eedd; }
-@media (max-height: 480px) and (min-width: 600px) { .dial { width: min(calc(100% - 34px), 75vh); } }
+@media (max-height: 480px) and (min-width: 600px) { .dial { width: min(calc(100% - 34px), 58vh); } }
 /* In tune: that string stays a piece of the neck, darker, with the green on it. */
 .is-in-tune .string.is-target { background: linear-gradient(rgb(0 0 0 / 0.62) 0 0), url('../images/things/neck.webp?v=1') calc(var(--n, 0) * 20%) 50% / 640% 100%; }
 .is-ear .meter__zone { opacity: 0; } /* it says how far off you are: not before Check */

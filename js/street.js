@@ -11,7 +11,7 @@ import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
 import { createStreetGL, STILL } from './street-gl.js?v=20261227b';
 import { createCat, LEDGE } from './street-cat.js?v=20261227a';
-import { createWalkers } from './street-walkers.js?v=20261226w';
+import { createWalkers } from './street-walkers.js?v=20261227a';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');

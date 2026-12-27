@@ -91,6 +91,8 @@ void main() {
     if (at.z > 13.8 && !line && (cam.y > 13.7 || abs(mix(cam.x, at.x, (13.8 - cam.y) / (at.z - cam.y))) > 1.02)) a = 0.;
     // Behind the corner of the first shop on either side by now.
     float wall = at.x < 0. ? -6.6 : 6.6; if (abs(at.x) > 6.6 && abs(cam.x) < 6.6) { float k = (wall - cam.x) / (at.x - cam.x); if (mix(cam.y, at.z, k) < 10.3) a = 0.; }
+    // Behind the parked bicycles: they are cut out by the wheels, and from anywhere else that shows.
+    if (!queue && at.z > 12.35 && at.y < 1.9 && at.x > .9 && at.x < 4.6) a *= 1. - smoothstep(.4, 2.6, cam.y);
   }
   if (a < .004) discard;
   vec3 x = texture(film, vec2(uv.x, clamp(uv.y, .002, .998) * band.z)).rgb; x = x * x * x * 16. * expo;
