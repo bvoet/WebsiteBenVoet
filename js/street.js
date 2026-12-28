@@ -9,11 +9,11 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { comingIn, landed, OUT, take, uncover } from './through.js?v=20261229i';
-import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261229i';
+import { comingIn, landed, OUT, take, uncover } from './through.js?v=20261229k';
+import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261229k';
 import { createStreetGL, STILL } from './street-gl.js?v=20261228i';
 import { createCat, LEDGE } from './street-cat.js?v=20261227a';
-import { createWalkers, walkCamera } from './street-walkers.js?v=20261229i';
+import { createWalkers, walkCamera } from './street-walkers.js?v=20261229k';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -26,7 +26,7 @@ if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 if (street) start();
 
 async function start() {
-  const data = await fetch('images/street/street.json?v=20261229i').then((r) => r.json());
+  const data = await fetch('images/street/street.json?v=20261229j').then((r) => r.json());
   const pan = $('.street__pan', street);
   const world = $('.street__world', street);
   const card = $('#card');
