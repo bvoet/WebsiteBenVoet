@@ -1,6 +1,6 @@
 // Cloudflare Worker for the Collection page (collection/) and, later, the iPhone app.
-// Holds Ben's gear (with maintenance and known problems) and records (vinyl and CD)
-// in a D1 database. Anyone may read what is marked public; everything else needs
+// Holds Ben's gear (with maintenance and known problems), records (vinyl and CD)
+// and the records still wanted in a D1 database. Anyone may read what is marked public; everything else needs
 // a sign-in token.
 //
 // Sign-in: POST /login { password } returns { token }. Send it as
@@ -77,6 +77,17 @@ const TABLES = {
     discogs_id: ['int', [1, 2 ** 31]],
     is_public: ['bool'],
   },
+  // Records he doesn't have yet. Their own table, so they never count as owned.
+  wish: {
+    artist: ['text', 200, true],
+    title: ['text', 200, true],
+    year: ['int', [1900, 2100]],
+    genre: ['text', 60],
+    notes: ['text', 2000],
+    artist_mbid: ['id'],
+    release_group_mbid: ['id'],
+    is_public: ['bool'],
+  },
 };
 
 // What a visitor who isn't signed in sees. No serials, notes, maintenance or problems.
@@ -84,6 +95,8 @@ const PUBLIC_SQL = {
   gear: 'SELECT id, category, make, model, year, finish FROM gear WHERE is_public = 1 AND deleted_at IS NULL ORDER BY category, make, model',
   record: `SELECT id, artist, title, format, year, pressing_year, label, genre, artist_mbid, release_group_mbid
     FROM record WHERE is_public = 1 AND deleted_at IS NULL ORDER BY artist, year, title`,
+  wish: `SELECT id, artist, title, year, genre, artist_mbid, release_group_mbid, created_at
+    FROM wish WHERE is_public = 1 AND deleted_at IS NULL ORDER BY created_at DESC`,
   // The discographies of artists with a public record (MusicBrainz data, nothing private).
   discography: `SELECT * FROM discography WHERE deleted_at IS NULL AND id IN
     (SELECT artist_mbid FROM record WHERE is_public = 1 AND deleted_at IS NULL)`,
@@ -121,12 +134,13 @@ async function route(request, env, ctx) {
   if (method === 'GET' && parts[0] === 'cover' && parts.length === 3) return cover(parts[1], parts[2], env, ctx);
 
   if (method === 'GET' && pathname === '/public') {
-    const [gear, record, discography] = await Promise.all([
+    const [gear, record, wish, discography] = await Promise.all([
       env.DB.prepare(PUBLIC_SQL.gear).all(),
       env.DB.prepare(PUBLIC_SQL.record).all(),
+      env.DB.prepare(PUBLIC_SQL.wish).all(),
       env.DB.prepare(PUBLIC_SQL.discography).all(),
     ]);
-    return json({ gear: gear.results, record: record.results, discography: discographies(discography.results) });
+    return json({ gear: gear.results, record: record.results, wish: wish.results, discography: discographies(discography.results) });
   }
 
   if (method === 'POST' && pathname === '/login') return login(request, env);
@@ -211,7 +225,7 @@ async function put(request, env, table, id) {
     const g = await env.DB.prepare('SELECT 1 FROM gear WHERE id = ? AND deleted_at IS NULL').bind(row.gear_id).first();
     if (!g) return json({ error: 'input', detail: 'gear_id' }, 400);
   }
-  if (table === 'record' && !row.artist_mbid) await autoLink(env, row);
+  if ((table === 'record' || table === 'wish') && !row.artist_mbid) await autoLink(env, row);
 
   const now = Date.now();
   const cols = Object.keys(row);
@@ -443,7 +457,7 @@ async function sha256(text) {
 
 // GET /cover/<release-group mbid>/<250|500>: the Cover Art Archive's front cover, kept in KV.
 // The archive answers through two redirects in 1–3 s a cover; KV answers in tens of ms.
-// Only albums the collection knows (a record or a discography) are fetched, so it's no open proxy.
+// Only albums the collection knows (a record, a wish or a discography) are fetched, so it's no open proxy.
 const COVER_SIZES = ['250', '500'];
 const COVER_MISS_DAYS = 7; // a cover the archive doesn't have is asked for again after a week
 const COVER_MAX = 2 * 1024 * 1024;
@@ -459,6 +473,7 @@ async function cover(rawId, size, env, ctx) {
   if (kept?.value) return kept.value.byteLength ? send(kept.value, kept.metadata?.type || 'image/jpeg') : json({ error: 'none' }, 404);
 
   const known = await env.DB.prepare(`SELECT 1 FROM record WHERE lower(release_group_mbid) = ?1 AND deleted_at IS NULL
+    UNION ALL SELECT 1 FROM wish WHERE release_group_mbid = ?1 AND deleted_at IS NULL
     UNION ALL SELECT 1 FROM discography d, json_each(d.groups) g
       WHERE d.deleted_at IS NULL AND instr(d.groups, ?1) > 0 AND json_extract(g.value, '$.id') = ?1 LIMIT 1`)
     .bind(id).first();

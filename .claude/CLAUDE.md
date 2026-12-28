@@ -51,6 +51,15 @@ The walk (1.5 s) and the turn (1.2 s) are one camera path: it goes through the s
 - Under a film lower than the window lies the place's still in the same perspective (`.stage__ground`).
 - `DONE` and `DAWN` in `through.js` and `site.js` list the shops whose films were made in one movement: a shop's walk, turn and way out always change together. A page you didn't walk into opens straight at its tool; the tool pages' scripts are `blocking="render"`, so the room never flashes by.
 
+### The wishlist, Dec 28 2026 (Ben: another record cabinet with a record wishlist)
+
+Across the aisle from Collection's shelf stands the shop's own cabinet, dark walnut and green felt, with the records Ben doesn't have yet, their fronts to you. It is the second place (`wish`) of the shelf's camera in `js/record-shelf.js`: Wishlist and My records turn round between the two (`bay.go()`, `#wishlist` in the address), and leaving goes from there straight to the street (`back-wish`).
+
+- Up to twelve on a board, over one another until you point at one (`fan()`), 24 to a page. Everything about a record in your hands is shared with the shelf.
+- Its own table `wish` in the Worker, never a flag on `record`: the app, the numbers, the gaps and the Discogs import mustn't count them. Notes are private.
+- Signed in: Add to wishlist (under the shelf, and under every missing album in an artist's discography), Edit, and I have it now, which makes it a record and turns to the shelf.
+- A cover needs MusicBrainz's album id: the Worker links artists it knows, `findCovers()` asks MusicBrainz for the others after saving, and again on a next visit when it was too busy.
+
 ### The street and the rooms, Dec 27 2026
 
 Eleven animations Ben picked from two lists, all rendered with the scripts in `tools/street/` (its README has the commands; `images/street/` unless said otherwise):

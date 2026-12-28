@@ -156,6 +156,22 @@ assert.equal(r.body.record.find((x) => x.id === recA).release_group_mbid, gGold)
 for (const id of [recA, recB, recC, recD, recE, imp.id]) await call('DELETE', `/record/${id}`, null, token);
 assert.ok(!(await call('GET', '/public')).body.discography.some((d) => d.id === artistId), 'gone with its last public record');
 
+// The wishlist: a public wish shows without its notes, a private one doesn't, neither is a record,
+// and one by an artist looked up already gets its album.
+const wishA = crypto.randomUUID();
+const wishB = crypto.randomUUID();
+assert.equal((await call('PUT', `/wish/${wishA}`, { artist: 'a', title: 'b' })).status, 401);
+assert.equal((await call('PUT', `/wish/${wishA}`, { artist: 'a' }, token)).body.detail, 'title');
+r = await call('PUT', `/wish/${wishA}`, { artist: 'Check Artist', title: 'Live Rust', notes: 'First pressing', is_public: true }, token);
+assert.deepEqual([r.body.release_group_mbid, r.body.year], [gRust, 1979]);
+await call('PUT', `/wish/${wishB}`, { artist: 'Check Artist', title: 'Private wish' }, token);
+r = await call('GET', '/public');
+assert.ok(r.body.wish.some((w) => w.id === wishA) && !r.body.wish.some((w) => w.id === wishB));
+assert.ok(!JSON.stringify(r.body).includes('First pressing') && !r.body.record.some((x) => x.id === wishA));
+assert.ok((await call('GET', '/all', null, token)).body.wish.some((w) => w.id === wishB));
+for (const id of [wishA, wishB]) assert.equal((await call('DELETE', `/wish/${id}`, null, token)).status, 200);
+assert.ok(!(await call('GET', '/public')).body.wish.some((w) => w.id === wishA));
+
 // Photo identification: token only, a JPEG in base64, and the Gemini key on the server.
 const jpeg = '/9j/' + 'A'.repeat(2000);
 assert.equal((await call('POST', '/identify', { image: jpeg })).status, 401);

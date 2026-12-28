@@ -4,7 +4,7 @@
 // it and, further down the page, a player and its artist's studio albums, missing ones greyed out. Each
 // artist gets a stretch of shelf with gaps for the studio albums that aren't there, the years
 // are piles of blocks in the covers' colours, and the gear is drawn. Signed in, everything is
-// editable: records, gear with its maintenance log and known problems. The Worker validates
+// editable: records, the wishlist (its own cabinet, across the aisle), gear with its maintenance log and known problems. The Worker validates
 // every field again; everything it returns goes into the page through textContent.
 // Discographies come from MusicBrainz, looked up from this browser (MusicBrainz, like Discogs,
 // throttles the Worker's shared Cloudflare IPs) and stored by the Worker; covers come from the
@@ -16,7 +16,7 @@ import { gearArt } from './gear-art.js?v=20261226a';
 import { apart, takeApart } from './gear-apart.js?v=20261226a';
 import { held, photo, pickUp, turns } from './gear-turn.js?v=20261228z';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
-import { createShelf, seed } from './record-shelf.js?v=20261229q';
+import { createShelf, seed } from './record-shelf.js?v=20261230g';
 import { recordDeck } from './record-deck.js?v=20261226a';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
 
@@ -80,10 +80,18 @@ const FORMS = {
     ['notes', 'Notes', 'textarea', { maxlength: 2000 }],
     ['is_public', 'Show on the site', 'check'],
   ],
+  wish: [
+    ['artist', 'Artist', 'text', { required: true, maxlength: 200, list: 'artist-names' }],
+    ['title', 'Title', 'text', { required: true, maxlength: 200 }],
+    ['year', 'Released', 'number', { min: 1900, max: 2100 }],
+    ['genre', 'Genre', 'text', { maxlength: 60, list: 'genres' }],
+    ['notes', 'Notes', 'textarea', { maxlength: 2000, placeholder: 'Which pressing, what to pay… Only you see this.' }],
+    ['is_public', 'Show on the site', 'check'],
+  ],
 };
 
 const $ = (id) => document.getElementById(id);
-const data = { gear: [], maintenance: [], issue: [], record: [], discography: [] };
+const data = { gear: [], maintenance: [], issue: [], record: [], wish: [], discography: [] };
 let token = readToken();
 let owner = false;
 let loadFailed = false; // keeps the empty-list lines hidden when the Worker is unreachable
@@ -180,11 +188,11 @@ async function load() {
   try {
     if (token) {
       const all = await api('GET', '/all');
-      Object.assign(data, { gear: all.gear, maintenance: all.maintenance, issue: all.issue, record: all.record, discography: all.discography || [] });
+      Object.assign(data, { gear: all.gear, maintenance: all.maintenance, issue: all.issue, record: all.record, wish: all.wish || [], discography: all.discography || [] });
       owner = true;
     } else {
       const pub = await api('GET', '/public');
-      Object.assign(data, { gear: pub.gear, maintenance: [], issue: [], record: pub.record, discography: pub.discography || [] });
+      Object.assign(data, { gear: pub.gear, maintenance: [], issue: [], record: pub.record, wish: pub.wish || [], discography: pub.discography || [] });
       owner = false;
     }
   } catch (err) {
@@ -196,6 +204,7 @@ async function load() {
     setStatus(problem(err));
   }
   render();
+  if (owner) findCovers();
 }
 
 // Saves a row and puts the saved version in place. Returns an error message or ''.
@@ -283,7 +292,7 @@ function form(table, row, { isNew, onDone }) {
 
   const f = el('form', { class: 'editor', novalidate: true },
     table === 'gear' ? identifyBar(() => f) : null,
-    table === 'record' && isNew ? findBar(() => f) : null,
+    (table === 'record' || table === 'wish') && isNew ? findBar(() => f) : null,
     el('div', { class: 'editor__fields' }, fields),
     el('div', { class: 'editor__keys' }, saveBtn, cancel, del, msg));
 
@@ -297,6 +306,8 @@ function form(table, row, { isNew, onDone }) {
       else if (kind === 'number') values[name] = input.value === '' ? null : Number(input.value);
       else values[name] = input.value;
     }
+    // Another album than the one it was linked to: the Worker, or MusicBrainz, looks again.
+    if ((table === 'wish' || (table === 'record' && isNew)) && (values.artist !== row.artist || values.title !== row.title)) values.artist_mbid = values.release_group_mbid = null;
     saveBtn.disabled = true;
     msg.textContent = '';
     const err = await save(table, values);
@@ -398,8 +409,8 @@ function findBar(getForm) {
     if (a.genre) f.elements.genre.value = a.genre;
     close();
     input.value = '';
-    note.textContent = `${a.artist} – ${a.title}${a.year ? ` (${a.year})` : ''} filled in. Pick the format, then Add.`;
-    f.elements.format.focus();
+    note.textContent = `${a.artist} – ${a.title}${a.year ? ` (${a.year})` : ''} filled in. ${f.elements.format ? 'Pick the format, then Add.' : 'Then Add.'}`;
+    (f.elements.format || f.querySelector('[type=submit]')).focus();
   };
   const show = () => {
     list.replaceChildren(...albums.map((a, i) => el('li', {
@@ -1086,12 +1097,13 @@ function renderRecords() {
   const byName = (a, b) => sortArtist(a).localeCompare(sortArtist(b));
   $('artist-names').replaceChildren(...[...new Set(all.map((r) => r.artist))].sort(byName).map((a) => el('option', { value: a })));
   $('genres').replaceChildren(...[...new Set(all.map((r) => r.genre).filter(Boolean))].sort().map((g) => el('option', { value: g })));
+  bay.wish(wishes());
   arrange();
   renderArtists(all);
   renderStats(all);
   const out = bay.open;
   if (out) {
-    const r = all.find((x) => x.id === out.id);
+    const r = [...all, ...live(data.wish)].find((x) => x.id === out.id);
     if (r) { bay.refresh(r); fillRecord(r); } else bay.close();
   }
 }
@@ -1112,10 +1124,14 @@ function heroText(all) {
 const bay = createShelf($('shelf'), {
   cover: (r, size) => COVER(r.release_group_mbid, size),
   artistOf: (r) => shelf(r),
-  facts: recordFacts,
+  facts: (r) => (isWish(r) ? wishFacts(r) : recordFacts(r)),
   onOpen: fillRecord,
   onClose: () => { $('record').hidden = true; $('record-body').replaceChildren(); $('record-edit').replaceChildren(); },
   onArtist: showArtist,
+  onPlace: () => {
+    try { history.replaceState(history.state, '', bay.place === 'wish' ? '#wishlist' : location.pathname + location.search); } catch { /* only the address */ }
+    arrange();
+  },
   onPage: (page, pages) => {
     $('more-shelf').hidden = pages < 2;
     $('more-shelf').textContent = page + 1 < pages ? 'Next shelf' : 'First shelf';
@@ -1133,16 +1149,23 @@ async function arrange(first = false) {
   const q = $('f-q').value.trim().toLocaleLowerCase();
   order = shelfOrder([...all]);
   const found = q && order.filter((r) => matches(r, q));
+  $('to-wish').hidden = loadFailed;
+  const there = bay.place === 'wish';
+  $('to-wish').textContent = there ? 'My records' : 'Wishlist';
+  $('shelf-title').textContent = there ? "The records I'm still after." : 'The records on my shelf.';
+  const wanted = q ? wishes().filter((r) => matches(r, q)) : [];
   const one = only && artistShelves(all).find((a) => a.name === only);
   if (!one) only = null;
   $('retry').hidden = !loadFailed;
-  $('all-records').hidden = !only;
-  $('view').hidden = all.length < 2 || !!only;
+  $('all-records').hidden = !only || there;
+  $('view').hidden = all.length < 2 || !!only || there;
   $('v-artist').setAttribute('aria-pressed', String(by === 'artist'));
   $('v-colour').setAttribute('aria-pressed', String(by === 'colour'));
   const say = $('hero-sub');
-  if (one) say.replaceChildren(el('b', { text: one.name }), one.of ? `, ${one.have} of ${one.of} studio albums` : `, ${one.recs.length} ${one.recs.length === 1 ? 'record' : 'records'}`);
-  else if (q) say.textContent = !found.length ? `Nothing matches “${$('f-q').value.trim()}”.` : `${found.length} ${found.length === 1 ? 'record matches' : 'records match'} “${$('f-q').value.trim()}”.`;
+  const hits = there ? wanted : found;
+  if (there && !q) say.textContent = wishes().length ? `${wishes().length} ${wishes().length === 1 ? 'record' : 'records'} on the wishlist, the newest first.` : owner ? 'Nothing on the wishlist yet. Add the first one below.' : 'Nothing on the wishlist yet.';
+  else if (one && !there) say.replaceChildren(el('b', { text: one.name }), one.of ? `, ${one.have} of ${one.of} studio albums` : `, ${one.recs.length} ${one.recs.length === 1 ? 'record' : 'records'}`);
+  else if (q) say.textContent = !hits.length ? `Nothing matches “${$('f-q').value.trim()}”.` : `${hits.length} ${hits.length === 1 ? 'record matches' : 'records match'} “${$('f-q').value.trim()}”.`;
   else say.replaceChildren(...heroText(all));
 
   if (one) {
@@ -1163,7 +1186,7 @@ async function arrange(first = false) {
     row = wallOrder(row, (r) => coverColour([...card(r), 255]), row.map(() => 1));
   }
   bay.set(row.map((r) => ({ r })), fronts, { names: by === 'artist', first });
-  bay.mark(q ? new Set(found.map((r) => r.id)) : null);
+  bay.mark(q ? new Set([...found, ...wanted].map((r) => r.id)) : null);
 }
 
 const colours = new Map(); // release group → its colour
@@ -1275,8 +1298,9 @@ function renderArtists(all) {
 
 const toTop = () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
 
-function showArtist(name) {
+async function showArtist(name) {
   bay.close();
+  await bay.go('shelf');
   $('f-q').value = '';
   only = name;
   toTop();
@@ -1494,6 +1518,7 @@ function wireSheet() {
 /** Takes a record off the shelf; whatever is out goes back first. */
 async function openRecord(r) {
   toTop();
+  await bay.go('shelf');
   if (!bay.has(r.id)) {
     only = null;
     $('f-q').value = '';
@@ -1524,18 +1549,74 @@ function recordFacts(r) {
   ];
 }
 
+// ── The wishlist ───────────────────────────────────────────────────────
+
+const wishes = () => live(data.wish).sort((a, b) => b.created_at - a.created_at);
+const isWish = (r) => data.wish.some((x) => x.id === r.id);
+
+async function openWish(w) {
+  toTop();
+  await bay.go('wish');
+  bay.show(w.id);
+}
+
+function wishFacts(w) {
+  const facts = [['Released', w.year], ['Genre', w.genre]].filter(([, v]) => v);
+  return [
+    el('p', { class: 'lpf__artist lpf__artist--plain', text: w.artist }),
+    el('h2', { class: 'lpf__title', text: w.title }),
+    facts.length || w.notes ? el('dl', { class: 'facts' },
+      facts.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) }))),
+      owner && w.notes ? el('div', { class: 'facts__wide' }, el('dt', { text: 'Notes' }), el('dd', { text: w.notes })) : null) : null,
+    el('div', { class: 'rec__keys' },
+      el('button', { class: 'pill', type: 'button', text: 'Put it back', onclick: () => bay.close() }),
+      owner ? el('button', { class: 'pill pill--quiet', type: 'button', text: 'I have it now', onclick: () => gotIt(w) }) : null,
+      owner ? el('button', { class: 'pill pill--quiet', type: 'button', text: 'Edit', onclick: () => { openForm($('record-edit'), 'wish', w, false); $('record').scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); } }) : null,
+      owner && !w.is_public ? el('span', { class: 'tag', text: 'Private' }) : null),
+  ];
+}
+
+// Found: it becomes a record, leaves the wishlist, and the camera takes it round to the shelf.
+function gotIt(w) {
+  const { artist, title, year, genre, artist_mbid, release_group_mbid, is_public } = w;
+  sheetForm('Add it to the shelf', 'record', { id: crypto.randomUUID(), format: 'vinyl', artist, title, year, genre, artist_mbid, release_group_mbid, is_public }, async () => {
+    const err = await remove('wish', w.id);
+    if (err) setStatus(`It's on the shelf, but still on the wishlist too. ${err}`);
+  });
+}
+
+// An album of an artist whose discography isn't here has no cover until MusicBrainz says which
+// album it is. That can take a while when it's busy, so it happens after saving.
+const asked = new Set();
+// MusicBrainz knows Tatsuro Yamashita as 山下達郎: only a search without a field looks at other names too.
+async function viaArtist(title, artist) {
+  const { artists: [a, b] = [] } = await mb(`artist?query=${encodeURIComponent(artist.replace(/[^\p{L}\p{N}]+/gu, ' '))}&limit=2`);
+  const g = a?.score >= 95 && !(b?.score >= 90) && findGroup(title, await mbGroups(a.id));
+  return g ? { artist: { id: a.id, name: a.name }, group: g.id } : null;
+}
+async function findCovers() {
+  for (const { id, artist, title } of wishes().filter((w) => !w.release_group_mbid && !asked.has(w.id))) {
+    asked.add(id);
+    let found = null;
+    try { found = await viaAlbum(plain(title), plain(artist)) || await viaArtist(plain(title), plain(artist)); } catch { asked.delete(id); return; }
+    const w = data.wish.find((x) => x.id === id);
+    if (!found || !w || w.release_group_mbid || w.title !== title || w.artist !== artist) continue;
+    if (!(await save('wish', { ...w, artist_mbid: found.artist.id, release_group_mbid: found.group }))) renderRecords();
+  }
+}
+
 // Under the shelf: the shopkeeper puts it on, and the artist's other albums.
 function fillRecord(r) {
   const box = $('record-body');
   const same = box.dataset.id === r.id && !$('record').hidden && box.querySelector('.deck'); // it goes on playing after an edit
   const id = r.release_group_mbid;
-  const deck = same || (r.format === 'cd' ? null : recordDeck(id ? COVER(id, 500) : ''));
+  const deck = same || (r.format === 'cd' || isWish(r) ? null : recordDeck(id ? COVER(id, 500) : ''));
   box.dataset.id = r.id;
   if (!same) $('record-edit').replaceChildren();
   const more = el('div', { class: 'rec__more' }, discography(r));
   if (same) box.querySelector('.rec__more').replaceWith(more);
   else box.replaceChildren(...[deck, more].filter(Boolean));
-  $('record').hidden = false;
+  $('record').hidden = !owner && !deck && !more.childElementCount;
 }
 
 // The artist's studio albums, owned ones with their cover, and any record not among them.
@@ -1563,7 +1644,7 @@ function discography(r) {
     el('ol', { class: 'disc' }, slots.map((g) => {
       const recs = owned.get(g.id);
       const rec = recs?.find((x) => x.id === r.id) || recs?.[0];
-      return albumTile(g.title, yearOf(g), g.id, rec, kind(g) === 'studio' ? '' : label(KINDS, kind(g)), recs?.some((x) => x.id === r.id));
+      return albumTile(g.title, yearOf(g), g.id, rec, kind(g) === 'studio' ? '' : label(KINDS, kind(g)), recs?.some((x) => x.id === r.id), rec ? null : wishKey(d, g));
     })),
   ];
   if (loose.length) {
@@ -1582,7 +1663,22 @@ function discography(r) {
   return out;
 }
 
-function albumTile(title, year, coverId, rec, note = '', here = false) {
+// Under an album that isn't on the shelf: that it's wanted, or, signed in, the button that says so.
+function wishKey(d, g) {
+  if (live(data.wish).some((w) => w.release_group_mbid === g.id)) return el('span', { class: 'kind', text: 'On the wishlist' });
+  if (!owner) return null;
+  const key = el('button', { class: 'disc__wish', type: 'button', text: 'Add to wishlist', 'aria-label': `Add ${g.title} to the wishlist` });
+  key.addEventListener('click', async () => {
+    key.disabled = true;
+    const err = await save('wish', { id: crypto.randomUUID(), artist: d.name, title: g.title, year: yearOf(g), artist_mbid: d.id, release_group_mbid: g.id, is_public: 1 });
+    if (err) { key.textContent = err; key.disabled = false; return; }
+    key.replaceWith(el('span', { class: 'kind', text: 'On the wishlist' }));
+    bay.wish(wishes());
+  });
+  return key;
+}
+
+function albumTile(title, year, coverId, rec, note = '', here = false, wish = null) {
   const sq = el('span', { class: 'sq' });
   if (coverId) {
     const img = el('img', { crossorigin: 'anonymous', src: COVER(coverId), alt: '', loading: 'lazy', decoding: 'async' });
@@ -1591,7 +1687,7 @@ function albumTile(title, year, coverId, rec, note = '', here = false) {
   }
   const text = [sq, title, year ? `, ${year}` : '', note ? el('span', { class: 'kind', text: note }) : null];
   const cls = `${rec ? 'is-owned' : 'is-missing'}${here ? ' is-here' : ''}`;
-  if (!rec || here) return el('li', { class: cls }, el('div', {}, text));
+  if (!rec || here) return el('li', { class: cls }, el('div', {}, text), wish);
   return el('li', { class: cls }, el('button', {
     type: 'button', 'aria-label': `Open ${title}`,
     onclick: () => openRecord(rec),
@@ -1600,15 +1696,17 @@ function albumTile(title, year, coverId, rec, note = '', here = false) {
 
 // ── Forms and signing in, in the sheet ─────────────────────────────────
 
-function sheetForm(title, table, row) {
+function sheetForm(title, table, row, saved = null) {
   showSheet({ kind: 'form' }, document.activeElement, true);
   const f = form(table, row, {
     isNew: true,
-    onDone: (changed) => {
+    onDone: async (changed) => {
+      if (changed) await saved?.();
       closeSheet();
       if (!changed) return;
       render();
       if (table === 'record') openRecord(row);
+      if (table === 'wish') { openWish(row); findCovers(); }
     },
   });
   $('sheet-body').replaceChildren(el('h2', { class: 'sheet__h', id: 'sheet-title', text: title }), f);
@@ -1677,6 +1775,9 @@ function wire() {
   });
   $('add-gear').addEventListener('click', () => sheetForm('Add gear', 'gear', { id: crypto.randomUUID(), category: 'guitar', is_public: 0 }));
   $('add-record').addEventListener('click', () => sheetForm('Add a record', 'record', { id: crypto.randomUUID(), format: 'vinyl', is_public: 1 }));
+  $('add-wish').addEventListener('click', () => sheetForm('Add to the wishlist', 'wish', { id: crypto.randomUUID(), is_public: 1 }));
+  $('to-wish').addEventListener('click', () => bay.go(bay.place === 'wish' ? 'shelf' : 'wish'));
+  for (const e of ['pointerenter', 'focus', 'pointerdown']) $('to-wish').addEventListener(e, () => bay.prepare());
   $('fill-in').addEventListener('click', fillIn);
 
   let searchT = 0;

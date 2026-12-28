@@ -16,6 +16,20 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 /* Under the bar and at the foot it goes down into the page. */
 .is-landed .shelf__stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.62), transparent calc(74px * var(--s))), linear-gradient(90deg, rgb(12 6 3 / 0.42), transparent 21%, transparent 79%, rgb(12 6 3 / 0.5)); }
 
+/* The shop's own cabinet, across the aisle: the wishlist, sleeves with their front to you. */
+.shelf__stage.is-case { perspective-origin: 50% calc(450px * var(--s)); perspective: calc(1950px * var(--s)); }
+.is-landed .shelf__stage.is-case { background-image: url('../images/shelf/case.webp?v=1'); }
+.is-landed .shelf__stage.is-off { visibility: hidden; }
+.is-landed .shelf__stage.is-off::before { content: none; }
+.is-landed .is-case::before { background: linear-gradient(rgb(6 5 3 / 0.55), transparent calc(74px * var(--s))); }
+.is-case .front { background-image: url('../images/shelf/case-black.webp?v=1'), url('../images/shelf/case-white.webp?v=1'), var(--cover, none); box-shadow: calc(-5px * var(--s)) calc(3px * var(--s)) calc(12px * var(--s)) rgb(4 8 5 / 0.6); transition: translate 0.45s cubic-bezier(0.23, 1, 0.32, 1); }
+.is-case .shelf__tag { z-index: 14; }
+.is-case .shelf__scrim { z-index: 15; } /* over twelve sleeves on a board */
+.is-case .lp { z-index: 16; }
+.is-case .shelf__facts { z-index: 17; }
+.is-case .front .lp__blank { font-size: calc(23px * var(--s)); }
+.is-case .front.is-near { filter: brightness(1.1); }
+
 .shelf__dark { position: absolute; background: linear-gradient(#070402, #0d0704 60%, #120a05); box-shadow: 6px 0 16px 4px rgb(8 4 2 / 0.7); }
 
 .spine, .front {
@@ -83,6 +97,7 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .shelf__facts { position: absolute; z-index: 7; color: #f6eedd; pointer-events: none; visibility: hidden; }
 .is-open .shelf__facts { visibility: visible; pointer-events: auto; }
 .lpf__artist { color: #d9ccb4; font-size: 17px; line-height: 1.4; text-align: left; text-decoration: underline; text-decoration-color: rgb(217 204 180 / 0.4); text-underline-offset: 4px; }
+.lpf__artist--plain { text-decoration: none; }
 .lpf__title { margin: 4px 0 20px; font-size: clamp(26px, 3.2vw, 46px); font-weight: 700; line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
 .shelf__facts .facts { border-color: rgb(246 238 221 / 0.22); }
 .shelf__facts dt { color: #cdbfa5; }
@@ -97,7 +112,8 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .shelf-keys { display: flex; justify-content: center; gap: 10px; margin-top: 22px; }
 
 @media (max-width: 760px) {
-  .shelf__panel { padding: 26px 18px 8px; }
+  .shelf__panel { flex-wrap: wrap; align-content: end; gap: 6px 8px; padding: 26px 18px 0; }
+  .shelf__title { flex-basis: 100%; }
   .shelf__title h1 { font-size: 15px; white-space: nowrap; }
   .shelf__title p { font-size: 13px; }
   .lpf__title { margin-bottom: 14px; font-size: 24px; }
@@ -105,4 +121,4 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
   .shelf__facts .facts dd { font-size: 15px; }
   .shelf__facts .rec__keys { margin-top: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .spine { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .spine, .is-case .front { transition: none; } }

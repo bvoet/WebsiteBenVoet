@@ -83,6 +83,31 @@ if WANT == ['bay']:   # -> work/bay.blend: the bay, a rack beside it and the bla
         for n in (m.node_tree.nodes if m.node_tree else []):
             if n.type == 'MAPPING': a = n.inputs['Scale'].default_value; a[0], a[1] = a[1], a[0]
     bpy.data.libraries.write(str(ROOT / 'work/bay.blend'), set(sets.values()), fake_user=True); print('SHOT bay', [len(q.objects) for q in sets.values()]); sys.exit(0)
+if WANT == ['case']:   # -> work/case.blend: the wishlist's own cabinet, shallow, for sleeves with their front to you; its light, and the blank sleeves. The sleeves' fronts are at z 0
+    walnut = wood('walnut', (58, 34, 22), (104, 64, 40), (3, 110, 46), .34, pores=.35); walnutv = wood('walnutv', (58, 34, 22), (104, 64, 40), (46, 110, 3), .34, pores=.35, along='y')
+    felt = M('felt'); FLAT.add(felt.m); q_ = felt.noise(900., 3, .7); felt = felt.set(Base_Color=felt.mix(felt.ramp(q_, .3, .8, 0, .5), srgb(28, 66, 52), srgb(16, 42, 34)), Roughness=.95, Sheen_Weight=.4, Normal=felt.bump(q_, .0007))
+    brass = M('brass'); FLAT.add(brass.m); brass = brass.set(Base_Color=srgb(186, 142, 74), Metallic=1., Roughness=.28)
+    tube = M('casetube'); FLAT.add(tube.m); tube = tube.set(Base_Color=srgb(255, 236, 200), Emission_Color=(1, .8, .52, 1), Emission_Strength=55.)
+    sets = {}; E_ = INX + 24
+    for name in ('case', 'wwhite', 'wblack'):
+        rnd.setstate(st); CUR['X'] = Matrix.Identity(4); had = set(S.objects)
+        if name == 'case':
+            pl(felt, -E_, -1000, 106, E_, 1250, 112)
+            for y in (-22, 350, 722): pl(walnut, -INX, y, -44, INX, y + 22, 106)
+            for y in (0, 372): pl(brass, -INX, y, -3, INX, y + 5, -1.5)   # the rail they stand behind
+            for y in (350, 722): pl(walnut, -INX, y - 13, -44, INX, y, -36); pl(tube, -INX + 30, y - 9, -31, INX - 30, y - 2, -24)   # a strip of light behind the edge of the board
+            for x in (-INX - 24, INX): pl(walnutv, x, -1000, -47, x + 24, 1250, 106)
+            pl(walnut, -INX, 1226, -47, INX, 1250, 106); pl(walnut, -INX, -1000, -34, INX, -900, 106)
+            for a, b_, z in ((-INX, 8, -30), (-8, INX, -18)): pl(walnut, a, -900, z, b_, -24, z + 10)   # two doors that slide, a brass cup in each
+            for x in (-60, 60): pl(brass, x - 9, -330, -33 if x < 0 else -21, x + 9, -210, -29 if x < 0 else -17)
+        else:
+            m = WHITE if name == 'wwhite' else BLACK
+            for y in (R1, R0): box(m, -INX * mm, y * mm, 0, INX * mm, (y + H) * mm, 4 * mm)
+        flush(.0012); q = bpy.data.collections.new(name); [q.objects.link(o) for o in S.objects if o not in had]; q.use_fake_user = True; sets[name] = q
+    for m in bpy.data.materials:
+        for n in (m.node_tree.nodes if m.node_tree else []):
+            if n.type == 'MAPPING': a = n.inputs['Scale'].default_value; a[0], a[1] = a[1], a[0]
+    bpy.data.libraries.write(str(ROOT / 'work/case.blend'), set(sets.values()), fake_user=True); print('SHOT case', [len(q.objects) for q in sets.values()]); sys.exit(0)
 for name in WANT:
     clear(); rnd.setstate(st); CUR['X'] = Matrix.Identity(4)
     if name == 'front':   # held up where it is looked at

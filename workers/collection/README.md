@@ -71,11 +71,11 @@ create rows offline and sync them later.
 
 | Request | Who | What |
 |---|---|---|
-| `GET /public` | anyone | `{ gear, record, discography }`: public rows only, without serials, notes, maintenance or problems, and the discographies of artists with a public record |
-| `GET /cover/<release-group mbid>/<250\|500>` | anyone | the Cover Art Archive's front cover as an image, kept in KV (`COVERS`) after the first request: the archive takes 1–3 s a cover through two redirects, KV tens of ms. Only albums of a record or a stored discography (else 404 `unknown`); a cover the archive lacks answers 404 `none` and is asked again after a week; archive errors are 502 and not kept. The page's covers all load through it |
+| `GET /public` | anyone | `{ gear, record, wish, discography }`: public rows only, without serials, notes, maintenance or problems, and the discographies of artists with a public record |
+| `GET /cover/<release-group mbid>/<250\|500>` | anyone | the Cover Art Archive's front cover as an image, kept in KV (`COVERS`) after the first request: the archive takes 1–3 s a cover through two redirects, KV tens of ms. Only albums of a record, a wish or a stored discography (else 404 `unknown`); a cover the archive lacks answers 404 `none` and is asked again after a week; archive errors are 502 and not kept. The page's covers all load through it |
 | `POST /login` `{ password }` | anyone | `{ token }`, valid 180 days. 5 wrong passwords per IP in 15 min → 429 `{ retry }` (s) |
 | `POST /logout` | token | ends that token |
-| `GET /all` | token | `{ now, gear, maintenance, issue, record, discography }`, every row that isn't deleted |
+| `GET /all` | token | `{ now, gear, maintenance, issue, record, wish, discography }`, every row that isn't deleted |
 | `GET /all?since=<ms>` | token | every row changed after `since`, deleted ones included (`deleted_at` set): for sync |
 | `PUT /<table>/<id>` | token | creates or replaces the row, answers with the saved row |
 | `DELETE /<table>/<id>` | token | marks it deleted; deleting gear also deletes its maintenance and problems |
@@ -87,7 +87,9 @@ create rows offline and sync them later.
 | `POST /import/discogs` | token | body `{ releases }`: one page (at most 40) of `/users/<name>/collection/folders/0/releases` as the device fetched it, saved into `record`: `{ added, linked, already, otherFormat }`. Only vinyl and CD; a release already here (even deleted) is skipped; a record typed in by hand with the same artist, title and format gets its Discogs id. The pressing year goes in `pressing_year`; `year` (original release) is left for the discography view |
 
 Send the token as `Authorization: Bearer <token>`. Tables: `gear`, `maintenance`, `issue`,
-`record`. The fields and what they accept are in `TABLES` at the top of `worker.js`; `PUT`
+`record`, `wish` (the wishlist: records Ben doesn't have yet, their own table so they never count as
+owned; a wish is linked to its artist and album like a record). Apply a new migration before deploying
+the Worker that reads it, or `/all` and `/public` answer 500. The fields and what they accept are in `TABLES` at the top of `worker.js`; `PUT`
 replaces the whole row, so send every field (a missing `is_public` means private).
 
 Errors: `400 { error: "input", detail: "<field>" }`, `401 { error: "auth" }` (or `"password"` at

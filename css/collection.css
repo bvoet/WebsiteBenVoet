@@ -224,6 +224,7 @@ a:hover { text-decoration: underline; }
 .disc .is-here .sq { box-shadow: 0 0 0 2px var(--tile-2), 0 0 0 4px var(--red); }
 .disc button { display: block; width: 100%; text-align: left; border-radius: 6px; transition: transform 0.15s var(--ease); }
 .disc button:active { transform: scale(0.96); }
+.disc__wish.disc__wish { width: auto; min-height: 28px; color: var(--blue); font-size: 12px; }
 .disc .kind { display: block; color: var(--faint); }
 .rows { display: grid; gap: 8px; margin-top: 18px; }
 .row--link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; }
