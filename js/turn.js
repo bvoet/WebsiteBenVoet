@@ -2,7 +2,7 @@
 // back again when you leave (tools/street/aisle.py and stage.py film it). What the page draws
 // itself, the live layer, moves along in the camera's own perspective, so it never has to fade.
 
-import { cameIn, frame, glide, meet, OUT, pace, say, speed, take, takesOver, TB, uncover } from './through.js?v=20261229k';
+import { cameIn, frame, glide, meet, OUT, pace, say, speed, take, takesOver, TB, uncover } from './through.js?v=20261229l';
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -277,7 +277,7 @@ export function createTurn(root, { shop, from, places, film, bar, start = () => 
   // The street you came from, if that's the page before this one, and the way out to it.
   const before = () => { const nav = window.navigation; return nav?.entries?.()[nav.currentEntry.index - 1]?.url?.split('#')[0]; };
   let outside = null;
-  const getOut = () => { if (!outside && !frame && !still_()) import('./way.js?v=20261229k').then((m) => { outside ??= m.createOut(shop.split('-')[0]); }).catch(() => {}); };
+  const getOut = () => { if (!outside && !frame && !still_()) import('./way.js?v=20261229l').then((m) => { outside ??= m.createOut(shop.split('-')[0]); }).catch(() => {}); };
   addEventListener('pointerover', (e) => { if (e.target.closest?.('.site-bar__home')) getOut(); }, { passive: true });
   // Out to the street or to the shop next door: first back to where you came in.
   addEventListener('click', async (e) => {

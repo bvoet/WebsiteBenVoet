@@ -4,7 +4,7 @@
 import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js?v=20261219a';
 import { strummable } from './strum.js?v=20261224a';
 import { findTabs } from './tab-parse.js?v=20261224a';
-import { carry, createStage, spot } from './turn.js?v=20261229k';
+import { carry, createStage, spot } from './turn.js?v=20261229l';
 import { mountTabs, stopTab, toggleTab } from './tab.js?v=20261224a';
 import { parseTuning, STANDARD as STANDARD_TUNING } from './music.js';
 import * as neilChords from '../songx/js/chords.js';

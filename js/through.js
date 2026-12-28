@@ -5,7 +5,7 @@ export const TA = 1.5; // the walk, in seconds
 export const TB = 1.2; // the turn
 export const OUT = 1.3; // the way out plays that much faster
 const DONE = ['tuner', 'fretboard', 'lab', 'tone', 'concerts', 'kana', 'songbook', 'collection']; // filmed in one movement; the others still stop inside the door (js/site.js has both lists too)
-const DAWN = []; // and their walks in the morning
+const DAWN = DONE; // and their walks in the morning
 const V = {
   tuner: [-2.6, 0.24, -0.3, 98], lab: [-1.6, 1.6, 0.45, -9], songbook: [-0.4, 2, 0.14, -50], collection: [1, 1.7, -0.2, 90],
   concerts: [0.1, 3.2, 0, 87], kana: [0.1, 2.25, 0, 47], tone: [0.9, 0.8, -1.4, 9], fretboard: [2.35, 0.1, 0.24, 27],

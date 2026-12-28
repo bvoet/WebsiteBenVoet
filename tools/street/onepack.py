@@ -21,5 +21,7 @@ for w in AA[2].split(','):
     for f, x in enumerate(src):
         u = f / (n - 1); u = u * u * (3 - 2 * u); q = Q / f"{WHAT}-{w}{place}-{f:02}.png"; names.append(q.name)
         if q.exists() and q.stat().st_mtime > x.stat().st_mtime: continue
-        e = load(str(x)); save(develop(e, 1.2 + (IN - 1.2) * u if WHAT in ('walk', 'dawn') else IN, 900), str(q))
+        e = load(str(x)); k = min(1, max(0, (f / (n - 1) - .7) / .26)); k = k * k * (3 - 2 * k)
+        if WHAT == 'dawn' and k: e = e * (1 - k) + load(str(W / f'out/one/{x.name}')) * k   # indoors the evening's lamps come up: the turn has only those
+        save(develop(e, 1.2 + (IN - 1.2) * u if WHAT in ('walk', 'dawn') else IN, 900), str(q))
     tall = 700 if WHAT == 'turn' else 900; clip(names, to[0], tall); clip(names[::-1], to[1], tall)

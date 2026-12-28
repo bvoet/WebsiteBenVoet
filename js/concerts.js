@@ -1,8 +1,8 @@
 // Concerts (concerts/): every night Ben was there, as a bill on the wall. The list comes from setlist.fm
 // through the Worker in workers/concerts/, which holds the API key.
 import { artistKey, leadOf, norm } from '../workers/collection/match.js?v=20261217c';
-import { carry, createStage, spot } from './turn.js?v=20261229k';
-import { frame } from './through.js?v=20261229k';
+import { carry, createStage, spot } from './turn.js?v=20261229l';
+import { frame } from './through.js?v=20261229l';
 
 const WORKER_URL = 'https://benvoet-concerts.voetben.workers.dev';
 
