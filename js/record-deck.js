@@ -69,5 +69,11 @@ export function recordDeck(coverUrl) {
       if (e.isIntersecting) v.play().then(() => { if (v === on) follow(); }, () => {}); else v.pause();
     }, { threshold: 0.35 }).observe(box);
   }, () => {}); // no film: the sheet as it was
+  // Its cover came later than the record did.
+  box.wear = (url) => {
+    if (sleeve.src === url) return;
+    sleeve.src = url;
+    sleeve.decode().then(() => box.append(sleeve), () => {});
+  };
   return box;
 }

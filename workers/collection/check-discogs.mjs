@@ -54,13 +54,14 @@ assert.deepEqual(fromSearch({
   genre: ['Rock'], thumb: 'https://i.discogs.com/x.jpg',
 }), {
   id: 33, artist: 'Neil Young & Crazy Horse', title: 'Live Rust - Remastered', year: 1979, genre: 'Rock',
-  thumb: 'https://i.discogs.com/x.jpg',
+  thumb: 'https://i.discogs.com/x.jpg', cover: null,
 });
 r = fromSearch({ id: 34, title: 'Nirvana (2) - Nevermind', year: '', genre: [], thumb: '' });
 assert.equal(r.artist, 'Nirvana');
 assert.equal(r.year, null);
 assert.equal(r.genre, null);
 assert.equal(r.thumb, null);
+assert.equal(fromSearch({ id: 34, title: 'A - B', cover_image: 'https://i.discogs.com/y.jpg' }).cover, 'https://i.discogs.com/y.jpg');
 // Discogs' " = translation" leaves the name and title as MusicBrainz writes them.
 r = fromSearch({ id: 36, title: 'Yellow Magic Orchestra = イエロー・マジック・オーケストラ - Solid State Survivor = ソリッド・ステイト・サヴァイヴァー' });
 assert.equal(r.artist, 'Yellow Magic Orchestra');

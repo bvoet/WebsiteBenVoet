@@ -49,5 +49,6 @@ export function fromSearch(hit) {
     year: year >= 1900 && year <= 2100 ? year : null,
     genre: hit.genre?.[0]?.slice(0, 60) || null,
     thumb: /^https:\/\//.test(hit.thumb || '') ? hit.thumb : null,
+    cover: /^https:\/\//.test(hit.cover_image || '') ? hit.cover_image : null,
   };
 }

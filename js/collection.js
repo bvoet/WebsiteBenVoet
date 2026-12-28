@@ -16,9 +16,9 @@ import { gearArt } from './gear-art.js?v=20261226a';
 import { apart, takeApart } from './gear-apart.js?v=20261226a';
 import { held, photo, pickUp, turns } from './gear-turn.js?v=20261228z';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
-import { createShelf, seed } from './record-shelf.js?v=20261230k';
-import { recordDeck } from './record-deck.js?v=20261226a';
-import { fromSearch } from '../workers/collection/discogs.js?v=20261217b';
+import { createShelf, seed } from './record-shelf.js?v=20261230m';
+import { recordDeck } from './record-deck.js?v=20261230m';
+import { fromSearch } from '../workers/collection/discogs.js?v=20261230l';
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const WORKER_URL = LOCAL ? 'http://127.0.0.1:8787' : 'https://benvoet-collection.voetben.workers.dev';
@@ -204,7 +204,7 @@ async function load() {
     setStatus(problem(err));
   }
   render();
-  if (owner) findCovers();
+  lookUp();
 }
 
 // Saves a row and puts the saved version in place. Returns an error message or ''.
@@ -212,7 +212,7 @@ async function save(table, row) {
   try {
     const saved = await api('PUT', `/${table}/${row.id}`, row);
     const i = data[table].findIndex((r) => r.id === saved.id);
-    if (i >= 0) data[table][i] = saved;
+    if (i >= 0) Object.assign(data[table][i], saved); // the same row for whoever holds it (a lookup, an open form)
     else data[table].push(saved);
     return '';
   } catch (err) {
@@ -308,12 +308,19 @@ function form(table, row, { isNew, onDone }) {
     }
     // Another album than the one it was linked to: the Worker, or MusicBrainz, looks again.
     if ((table === 'wish' || (table === 'record' && isNew)) && (values.artist !== row.artist || values.title !== row.title)) values.artist_mbid = values.release_group_mbid = null;
+    const same = values.artist === row.artist && values.title === row.title;
     saveBtn.disabled = true;
     msg.textContent = '';
     const err = await save(table, values);
     saveBtn.disabled = false;
     if (err) { msg.textContent = err; return; }
+    if (table === 'record' || table === 'wish') {
+      if (isNew) fresh.add(row.id);
+      if (f.album?.artist === values.artist.trim() && f.album.title === values.title.trim()) picked.set(row.id, f.album);
+      else if (!same) picked.delete(row.id);
+    }
     onDone(true);
+    if (table === 'record' || table === 'wish') lookUp();
   });
 
   requestAnimationFrame(() => f.querySelector('input:not([type=checkbox]):not([type=file]), select')?.focus());
@@ -403,6 +410,8 @@ function findBar(getForm) {
   };
   const pick = (a) => {
     const f = getForm();
+    f.album = a;
+    a.group = groupOf(a.id).catch(() => null); // asked now, so its cover is there sooner
     f.elements.artist.value = a.artist;
     f.elements.title.value = a.title;
     f.elements.year.value = a.year ?? '';
@@ -727,7 +736,7 @@ function linkRow(r, d) {
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 let mbLast = 0;
-let mbGap = 1100; // grows when MusicBrainz turns requests away, shrinks again as they get through
+let mbTurn = Promise.resolve(); // one request at a time, whoever asks
 let filling = false;
 let stopFill = false;
 let onRetry = null; // the run says when it tries again while MusicBrainz turns requests away
@@ -739,20 +748,24 @@ async function pause(ms) {
   if (stopFill) throw new Error('stopped');
 }
 
-// MusicBrainz is busy for minutes at a time, for everyone: the run waits it out (Stop ends it).
-async function mb(path, tries = Infinity) {
+// MusicBrainz turns away about half of all requests when it's busy, whoever asks and however long
+// they wait, so asking again at its own pace of one a second gets through soonest. Fill in
+// discographies goes on until Stop; what runs by itself gives up and tries on the next visit.
+const MB_GAP = 1100;
+function mb(path, tries = filling ? Infinity : 30) {
+  const answer = mbTurn.then(() => askMb(path, tries));
+  mbTurn = answer.catch(() => {});
+  return answer;
+}
+
+async function askMb(path, tries) {
   for (let attempt = 0; ; attempt++) {
-    await pause(mbLast + mbGap - Date.now());
+    await pause(mbLast + MB_GAP - Date.now());
     mbLast = Date.now();
     const res = await fetch(`https://musicbrainz.org/ws/2/${path}&fmt=json`);
-    if (res.ok) {
-      mbGap = Math.max(1100, mbGap * 0.85);
-      return res.json();
-    }
-    // When it's busy it allows less than a request a second: slow down and try again.
+    if (res.ok) return res.json();
     if ((res.status === 503 || res.status === 429) && attempt < tries) {
-      mbGap = Math.min(60000, mbGap * 2);
-      onRetry?.(mbGap);
+      if (attempt > 2) onRetry?.();
       continue;
     }
     throw Object.assign(new Error('musicbrainz'), { status: res.status });
@@ -786,10 +799,10 @@ async function viaDiscogs(discogsId, tries) {
   }
 }
 
-// The artist credited on a release; of several, the one the record's credit names first
-// (Neil Young for 'Neil Young & Crazy Horse').
-async function artistOf(release, credit) {
-  const { artists = [] } = await mb(`artist?release=${release}`);
+// The artist credited on a release or a release group; of several, the one the record's credit
+// names first (Neil Young for 'Neil Young & Crazy Horse').
+async function artistOf(of, credit) {
+  const { artists = [] } = await mb(`artist?${of}`);
   const lead = artistKey(leadOf(credit) || credit);
   const a = artists.length === 1 ? artists[0] : artists.find((x) => artistKey(x.name) === lead);
   return a ? { id: a.id, name: a.name } : null;
@@ -798,6 +811,42 @@ async function artistOf(release, credit) {
 async function albumOf(release, tries) {
   const page = await mb(`release-group?release=${release}`, tries);
   return page['release-groups']?.[0]?.id || null;
+}
+
+// The album a Discogs master release is on MusicBrainz, or null. It knows nearly all of them.
+async function groupOf(master) {
+  try {
+    const url = await mb(`url?resource=${encodeURIComponent(`https://www.discogs.com/master/${master}`)}&inc=release-group-rels`);
+    return (url.relations || []).find((x) => x.release_group)?.release_group.id || null;
+  } catch (err) {
+    if (err.status === 404) return null;
+    throw err;
+  }
+}
+
+const VARIOUS = /^various( artists)?$/i;
+const fresh = new Set(); // rows added in this visit
+const picked = new Map(); // row → the album picked for it on Discogs, or found there
+
+// A record or wish's album through Discogs: the one picked in the form, else the first of its search
+// with this title and artist. Its cover there is shown until our own is in.
+async function viaMaster(r) {
+  let a = picked.get(r.id);
+  if (!a) {
+    const [title, name] = [bare(plain(r.title)), artistKey(plain(r.artist))];
+    if (!title || !name) return null; // only in Japanese: nothing left to compare
+    const holds = (x, y) => ` ${x} `.includes(` ${y} `);
+    const hits = await findAlbums(`${VARIOUS.test(r.artist) ? '' : plain(r.artist)} ${plain(r.title)}`).catch(() => []);
+    a = hits.find((h) => {
+      const by = artistKey(h.artist);
+      return bare(h.title) === title && by && (holds(by, name) || holds(name, by));
+    });
+    if (!a) return null;
+    picked.set(r.id, a);
+  }
+  const group = (await a.group) || await groupOf(a.id);
+  if (!group) return null;
+  return { group, artist: VARIOUS.test(r.artist) ? null : await artistOf(`release-group=${group}`, r.artist) };
 }
 
 // Artists named like `n`, scored by MusicBrainz.
@@ -827,11 +876,23 @@ async function viaAlbum(title, artist) {
 // The artist and their albums, with the album of each record that has a Discogs link
 // (`exact`, record id → release group); or, when the name is unclear, the candidates.
 async function findArtist(name, recs) {
-  const exact = new Map();
+  const exact = new Map(recs.filter((r) => r.release_group_mbid).map((r) => [r.id, r.release_group_mbid]));
+  // Known, but their albums aren't here yet (it came off the wishlist, say).
+  const id = recs.find((r) => r.artist_mbid)?.artist_mbid;
   let artist = null;
-  for (const r of recs.filter((x) => x.discogs_id).slice(0, 3)) {
+  if (id) {
+    const a = await mb(`artist/${id}?`);
+    artist = { id, name: a.name };
+  }
+  for (const r of artist ? [] : recs.filter((x) => x.discogs_id).slice(0, 3)) {
     const release = await viaDiscogs(r.discogs_id);
-    artist = release && await artistOf(release, r.artist);
+    artist = release && await artistOf(`release=${release}`, r.artist);
+    if (artist) break;
+  }
+  for (const r of artist ? [] : recs.slice(0, 3)) {
+    const found = await viaMaster(r);
+    if (found) exact.set(r.id, found.group);
+    artist = found?.artist;
     if (artist) break;
   }
   if (!artist) {
@@ -852,6 +913,7 @@ async function findArtist(name, recs) {
     // else Ben picks from the candidates, else Gemini's names are tried.
     let album = await viaAlbum(plain(recs[0].title), clean);
     if (!album && res.cands.length) return res;
+    if (!album && !filling) return { cands: [] }; // Gemini only when asked
     if (!album) {
       const hint = await api('POST', '/artist-hint', { artist: name, titles: recs.slice(0, 5).map((r) => r.title) }).catch(() => null);
       if (!hint?.artist) return { cands: [] };
@@ -874,22 +936,30 @@ async function findArtist(name, recs) {
       if (err.message !== 'musicbrainz') throw err;
     }
   }
+  for (const r of recs.filter((x) => !x.discogs_id && !exact.has(x.id) && !findGroup(x.title, groups)).slice(0, 10)) {
+    const found = await viaMaster(r);
+    if (found) exact.set(r.id, found.group);
+  }
   return { artist, groups, exact };
 }
 
 // Stores an artist's discography and links these records (filed under that artist) to it.
 async function keepDiscography(recs, artist, groups, exact) {
-  const d = await api('PUT', `/discography/${artist.id}`, { name: artist.name, groups });
+  // MusicBrainz calls Tatsuro Yamashita 山下達郎; the shelf keeps the name on his records.
+  const latin = (s) => /\p{Script=Latin}/u.test(s);
+  const name = !latin(artist.name) && latin(recs[0].artist) ? plain(leadOf(recs[0].artist) || recs[0].artist) : artist.name;
+  const d = await api('PUT', `/discography/${artist.id}`, { name, groups });
   data.discography = [...data.discography.filter((x) => x.id !== d.id), d];
   return linkByTitle(recs, d, exact);
 }
 
 async function linkByTitle(all, d, exact = new Map()) {
-  const recs = all.filter((r) => !r.artist_mbid);
+  const recs = all.filter((r) => !(r.artist_mbid && r.release_group_mbid));
   if (!recs.length) return 0;
   const links = recs.map((r) => {
-    const g = d.groups.find((x) => x.id === exact.get(r.id)) || findGroup(r.title, d.groups);
-    return { id: r.id, artist_mbid: d.id, release_group_mbid: g?.id || null, year: r.year ? null : yearOf(g) };
+    const own = exact.get(r.id) || r.release_group_mbid; // a cover even when the discography leaves this album out
+    const g = own ? d.groups.find((x) => x.id === own) : findGroup(r.title, d.groups);
+    return { id: r.id, artist_mbid: d.id, release_group_mbid: g?.id || own || null, year: r.year ? null : yearOf(g) };
   });
   for (let i = 0; i < links.length; i += 200) await api('POST', '/link', { links: links.slice(i, i + 200) });
   for (const [i, r] of recs.entries()) {
@@ -899,6 +969,71 @@ async function linkByTitle(all, d, exact = new Map()) {
   return links.filter((l) => l.release_group_mbid).length;
 }
 
+// Records whose artist's albums aren't here yet.
+function unfilled() {
+  const here = new Set(live(data.discography).map((d) => d.id));
+  return live(data.record).filter((r) => !here.has(r.artist_mbid) && !VARIOUS.test(r.artist));
+}
+
+// By itself, after signing in and after every record or wish added: its cover first, then, for a
+// record, its artist's albums. Newest first; what isn't found waits for Fill in discographies.
+let looking = null; // the row being looked up
+const asked = new Set();
+const askKey = (r) => `${r.id} ${r.artist} ${r.title}`;
+
+async function lookUp() {
+  if (looking || filling) return;
+  const next = () => owner && !filling && [
+    ...live(data.wish).filter((w) => !w.release_group_mbid),
+    ...live(data.record).filter((r) => fresh.has(r.id) && !r.release_group_mbid),
+    ...unfilled(),
+  ].filter((r) => !asked.has(askKey(r))).sort((a, b) => b.created_at - a.created_at)[0];
+  for (let r = next(); r; r = next()) {
+    const key = askKey(r);
+    asked.add(key);
+    looking = r;
+    try {
+      await lookFor(r, () => !live(data.record).includes(r) && !live(data.wish).includes(r) || askKey(r) !== key);
+    } catch (err) {
+      if (err.status === 401 && err instanceof ApiError) signedOut();
+      if (err.message !== 'musicbrainz' || err.status === 503 || err.status === 429) { asked.delete(key); break; } // busy or offline: next visit
+    }
+  }
+  if (looking) { looking = null; renderRecords(); }
+}
+
+async function lookFor(r, gone) {
+  if (isWish(r)) {
+    const [title, artist] = [plain(r.title), plain(r.artist)];
+    const found = await viaMaster(r) || await viaAlbum(title, artist) || await viaArtist(title, artist);
+    if (!found || gone()) return;
+    await save('wish', { ...r, artist_mbid: found.artist?.id || null, release_group_mbid: found.group });
+    renderRecords();
+    return;
+  }
+  let found = null;
+  if (!r.release_group_mbid) {
+    found = await viaMaster(r);
+    if (gone()) return;
+    if (found) {
+      const l = { artist_mbid: r.artist_mbid || found.artist?.id || null, release_group_mbid: found.group };
+      await api('POST', '/link', { links: [{ id: r.id, ...l, year: null }] });
+      Object.assign(r, l);
+      renderRecords();
+    }
+  }
+  if (!unfilled().includes(r)) return;
+  const name = shelf(r);
+  const recs = unfilled().filter((x) => x === r || shelf(x) === name && (!x.artist_mbid || x.artist_mbid === r.artist_mbid));
+  const d = discoFinder()(r);
+  if (d) { await linkByTitle(recs, d); renderRecords(); return; }
+  const res = await findArtist(name, recs);
+  if (res.artist && !gone()) {
+    await keepDiscography(recs, res.artist, res.groups, res.exact);
+    renderRecords();
+  }
+}
+
 async function fillIn() {
   if (filling) { stopFill = true; return; }
   const msg = $('mb-msg');
@@ -906,9 +1041,7 @@ async function fillIn() {
   // Records not linked yet, by the artist they're filed under (collaborations under their leader).
   const shelf = shelfOf();
   const todo = new Map();
-  for (const r of live(data.record)) {
-    if (!r.artist_mbid && !/^various( artists)?$/i.test(r.artist)) todo.set(shelf(r), [...(todo.get(shelf(r)) || []), r]);
-  }
+  for (const r of unfilled()) todo.set(shelf(r), [...(todo.get(shelf(r)) || []), r]);
   if (!todo.size) { msg.textContent = 'Every artist is looked up already.'; return; }
   // Artists with a record from Discogs first: they need no search, which is busy most often.
   const order = [...todo].sort(([, x], [, y]) => Number(y.some((r) => r.discogs_id)) - Number(x.some((r) => r.discogs_id)));
@@ -934,8 +1067,9 @@ async function fillIn() {
     for (const [name, recs] of order) {
       if (stopFill) break;
       i++;
+      for (const r of recs) asked.add(askKey(r));
       msg.textContent = `Looking up ${i} of ${todo.size}: ${name}…`;
-      onRetry = (ms) => { msg.textContent = `Looking up ${i} of ${todo.size}: ${name}… MusicBrainz is busy, trying again in ${Math.round(ms / 1000)} s.`; };
+      onRetry = () => { msg.textContent = `Looking up ${i} of ${todo.size}: ${name}… MusicBrainz is busy, asking again.`; };
       if (known.has(name)) {
         linked += await linkByTitle(recs, data.discography.find((d) => d.id === known.get(name)));
         continue;
@@ -964,6 +1098,7 @@ async function fillIn() {
   btn.textContent = 'Fill in discographies';
   renderPicks(picks);
   renderRecords();
+  lookUp(); // what was added meanwhile
 }
 
 // Artists the run couldn't decide on: Ben picks the right one, searches for it by name or
@@ -1123,6 +1258,7 @@ function heroText(all) {
 
 const bay = createShelf($('shelf'), {
   cover: (r, size) => COVER(r.release_group_mbid, size),
+  shot: (r) => picked.get(r.id)?.cover || '',
   artistOf: (r) => shelf(r),
   facts: (r) => (isWish(r) ? wishFacts(r) : recordFacts(r)),
   onOpen: fillRecord,
@@ -1587,22 +1723,11 @@ function gotIt(w) {
 
 // An album of an artist whose discography isn't here has no cover until MusicBrainz says which
 // album it is. That can take a while when it's busy, so it happens after saving.
-const asked = new Set();
 // MusicBrainz knows Tatsuro Yamashita as 山下達郎: only a search without a field looks at other names too.
 async function viaArtist(title, artist) {
   const { artists: [a, b] = [] } = await mb(`artist?query=${encodeURIComponent(artist.replace(/[^\p{L}\p{N}]+/gu, ' '))}&limit=2`);
   const g = a?.score >= 95 && !(b?.score >= 90) && findGroup(title, await mbGroups(a.id));
   return g ? { artist: { id: a.id, name: a.name }, group: g.id } : null;
-}
-async function findCovers() {
-  for (const { id, artist, title } of wishes().filter((w) => !w.release_group_mbid && !asked.has(w.id))) {
-    asked.add(id);
-    let found = null;
-    try { found = await viaAlbum(plain(title), plain(artist)) || await viaArtist(plain(title), plain(artist)); } catch { asked.delete(id); return; }
-    const w = data.wish.find((x) => x.id === id);
-    if (!found || !w || w.release_group_mbid || w.title !== title || w.artist !== artist) continue;
-    if (!(await save('wish', { ...w, artist_mbid: found.artist.id, release_group_mbid: found.group }))) renderRecords();
-  }
 }
 
 // Under the shelf: the shopkeeper puts it on, and the artist's other albums.
@@ -1610,7 +1735,9 @@ function fillRecord(r) {
   const box = $('record-body');
   const same = box.dataset.id === r.id && !$('record').hidden && box.querySelector('.deck'); // it goes on playing after an edit
   const id = r.release_group_mbid;
-  const deck = same || (r.format === 'cd' || isWish(r) ? null : recordDeck(id ? COVER(id, 500) : ''));
+  const cover = id ? COVER(id, 500) : picked.get(r.id)?.cover || '';
+  const deck = same || (r.format === 'cd' || isWish(r) ? null : recordDeck(cover));
+  if (same && cover) same.wear(cover);
   box.dataset.id = r.id;
   if (!same) $('record-edit').replaceChildren();
   const more = el('div', { class: 'rec__more' }, discography(r));
@@ -1630,7 +1757,7 @@ function discography(r) {
     const others = shelfOrder(mine.filter((x) => x.id !== r.id));
     return others.length ? [
       el('h3', { class: 'more__h', text: `Also by ${name}` }),
-      el('p', { class: 'more__sub', text: owner ? 'Not looked up on MusicBrainz yet. Fill in discographies, under By artist, finds their albums.' : `${mine.length} records on the shelf.` }),
+      el('p', { class: 'more__sub', text: owner ? (looking && !isWish(looking) && shelf(looking) === name ? 'Looking up their albums…' : 'Their albums aren’t looked up yet. Fill in discographies, under By artist, finds them.') : `${mine.length} records on the shelf.` }),
       el('ol', { class: 'disc' }, others.map((x) => albumTile(x.title, yearOfRecord(x), x.release_group_mbid, x))),
     ] : [];
   }
@@ -1706,7 +1833,7 @@ function sheetForm(title, table, row, saved = null) {
       if (!changed) return;
       render();
       if (table === 'record') openRecord(row);
-      if (table === 'wish') { openWish(row); findCovers(); }
+      if (table === 'wish') openWish(row);
     },
   });
   $('sheet-body').replaceChildren(el('h2', { class: 'sheet__h', id: 'sheet-title', text: title }), f);

@@ -90,10 +90,11 @@ function words(r, t, high) {
 }
 
 /**
- * root: the box it fills. cover(r, size): a cover's address. facts(r): what stands beside a record in
+ * root: the box it fills. cover(r, size): a cover's address. shot(r): another picture of it, shown until that
+ * one is in, or ''. facts(r): what stands beside a record in
  * your hands. onOpen(r), onClose(), onArtist(name), onPage(), onPlace(): something changed.
  */
-export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onClose, onArtist, onPage, onPlace }) {
+export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpen, onClose, onArtist, onPage, onPlace }) {
   let geo = null;
   let s = 1; // pixels to a millimetre
   let list = []; // what stands on it, in order: { r } or a missing album { title, year }
@@ -162,21 +163,22 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
 
   function draw(it) {
     const { r, face } = it;
-    const sig = r ? [face, it.t, r.artist, r.title, r.label, r.year, r.release_group_mbid].join('|') : `${it.t}`;
+    const sig = r ? [face, it.t, r.artist, r.title, r.label, r.year, r.release_group_mbid, shot(r)].join('|') : `${it.t}`;
     if (it.sig === sig) return;
     it.sig = sig;
     const { node } = it;
     if (!r) { node.replaceChildren(el('span', '', [it.year < 9999 && it.year, plain(it.title)].filter(Boolean).join('  '))); return; }
     node.setAttribute('aria-label', `${plain(r.artist)}, ${plain(r.title)}`);
-    node.replaceChildren(...(it.want ? [blank(r)] : face ? [] : [words(r, it.t, geo.h)]));
-    const print = () => { node.style.setProperty('--cover', `url("${cover(r, 500)}")`); if (it.want) node.replaceChildren(); };
-    node.style.setProperty('--cover', 'none');
     const id = r.release_group_mbid;
+    const early = !cards.has(id) && shot(r);
+    node.replaceChildren(...(it.want ? early ? [] : [blank(r)] : face ? [] : [words(r, it.t, geo.h)]));
+    const print = () => { node.style.setProperty('--cover', `url("${cover(r, 500)}")`); if (it.want) node.replaceChildren(); };
+    node.style.setProperty('--cover', early ? `url("${early}")` : 'none');
     const paper = PAPER[seed(r.id) % PAPER.length];
     const dye = (c) => { it.card = c.card; node.style.setProperty('--card', rgb(c.card)); node.style.setProperty('--ink', rgb(c.ink)); };
     it.has = cards.has(id);
     dye(cards.get(id) || { card: paper, ink: readable(paper) });
-    if (it.want ? it.has : face) print();
+    if (it.want ? it.has : face && id && !early) print();
     if (!id || it.has) return;
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -184,7 +186,7 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
       img.onerror = ok;
       img.onload = () => {
         cards.set(id, coloursOf(img));
-        if (it.r.release_group_mbid === id) { it.has = true; dye(cards.get(id)); if (it.want) print(); }
+        if (it.r.release_group_mbid === id) { it.has = true; dye(cards.get(id)); if (it.want || early) print(); }
         ok();
       };
     }));
@@ -455,18 +457,21 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
     onClose();
   }
 
+  const dress = (front, small, big = small) => {
+    front.style.setProperty('--cover', `url("${small}")`);
+    front.style.setProperty('--big', `url("${big}")`);
+    front.querySelector('.lp__blank')?.remove();
+  };
+
   function take(it) {
     const { r } = it;
     const box = el('div', 'lp');
     box.style.setProperty('--t', px(it.t));
     for (const v of ['--card', '--ink', '--at']) box.style.setProperty(v, it.node.style.getPropertyValue(v));
     const front = el('div', 'lp__front');
-    if (it.has) {
-      front.style.setProperty('--cover', `url("${cover(r, 250)}")`);
-      front.style.setProperty('--big', `url("${cover(r, 500)}")`);
-    } else {
-      front.append(blank(r));
-    }
+    if (it.has) dress(front, cover(r, 250), cover(r, 500));
+    else if (shot(r)) dress(front, shot(r));
+    else front.append(blank(r));
     front.append(el('div', 'lp__shade'));
     const spine = el('div', 'spine');
     if (!it.face) spine.append(words(r, it.t, geo.h));
@@ -658,7 +663,18 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
     /** The colour a record's spine has, once every cover is read (or 3 s went by). */
     colours: () => Promise.race([Promise.all(loads), sleep(3000)]).then(() => (r) => cards.get(r.release_group_mbid)?.card || PAPER[seed(r.id) % PAPER.length]),
     has: (id) => list.some((e) => e.r?.id === id) || faces.some((r) => r.id === id),
-    refresh(r) { if (open?.it.r.id === r.id) { open.it.r = r; facts.replaceChildren(...factsOf(r)); } },
+    refresh(r) {
+      if (open?.it.r.id !== r.id) return;
+      open.it.r = r;
+      facts.replaceChildren(...factsOf(r));
+      // Its cover came in while it's out.
+      const src = r.release_group_mbid ? cover(r, 500) : shot(r);
+      const front = open.box.querySelector('.lp__front');
+      if (!src || front.style.getPropertyValue('--big').includes(src)) return;
+      const img = new Image();
+      img.src = src;
+      img.decode().then(() => dress(front, src), () => {});
+    },
     get open() { return open && open.to ? open.it.r : null; },
     get items() { return near_(); },
     get landed() { return !!turn?.there; },
