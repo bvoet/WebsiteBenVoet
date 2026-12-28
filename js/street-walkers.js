@@ -4,7 +4,7 @@
 // looked at from where you are by now: a net of points over their film, each at its own depth, seen
 // by the walk's camera. Whoever you come close to fades, or you'd walk through them.
 
-import { speed, TA } from './through.js?v=20261229g';
+import { speed, TA } from './through.js?v=20261229h';
 
 const FOC = 988; // the street's own camera: focal length and horizon in pixels, eye in metres
 const HOR = 634.5;

@@ -8,7 +8,7 @@ import { libraryFingering, diagramSVG, parseFret } from '../songx/js/chords.js';
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
 import { createSlide } from './neck-slide.js?v=20261228b';
-import { clamp, createStage, mix } from './turn.js?v=20261229g';
+import { clamp, createStage, mix } from './turn.js?v=20261229h';
 
 const $ = (id) => document.getElementById(id);
 const els = {
