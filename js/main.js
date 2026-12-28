@@ -8,7 +8,7 @@ import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
 import { Scope } from './ui/scope.js?v=20261226a';
 import { stretchable } from './ui/stretch.js?v=20261224a';
 import { along } from './ui/along.js?v=20261228a';
-import { createStage } from './turn.js?v=20261229h';
+import { createStage } from './turn.js?v=20261229i';
 import { midiSupported, connectMidi } from './ui/midi.js';
 import { connectGuitar, listInputs, openInput } from './ui/guitar.js?v=20261220a';
 import { SequencerPanel } from './ui/sequencer.js';

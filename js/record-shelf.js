@@ -6,8 +6,8 @@
 // js/collection.js says what stands where and what is told about it.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
-import { clamp, createTurn, mix } from './turn.js?v=20261229h';
-import { take as filmed } from './through.js?v=20261229h';
+import { clamp, createTurn, mix } from './turn.js?v=20261229i';
+import { take as filmed } from './through.js?v=20261229i';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const base = new URL('../images/shelf/', import.meta.url);
