@@ -463,6 +463,15 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     front.querySelector('.lp__blank')?.remove();
   };
 
+  // Its cover comes in while it's out.
+  const late = (front, r) => {
+    const src = r.release_group_mbid ? cover(r, 500) : shot(r);
+    if (!src || front.style.getPropertyValue('--big').includes(src)) return;
+    const img = new Image();
+    img.src = src;
+    img.decode().then(() => dress(front, src), () => {});
+  };
+
   function take(it) {
     const { r } = it;
     const box = el('div', 'lp');
@@ -473,6 +482,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     else if (shot(r)) dress(front, shot(r));
     else front.append(blank(r));
     front.append(el('div', 'lp__shade'));
+    late(front, r);
     const spine = el('div', 'spine');
     if (!it.face) spine.append(words(r, it.t, geo.h));
     box.append(el('div', 'lp__back'), el('div', 'lp__edge is-top'), el('div', 'lp__edge is-foot'), spine, front);
@@ -667,13 +677,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
       if (open?.it.r.id !== r.id) return;
       open.it.r = r;
       facts.replaceChildren(...factsOf(r));
-      // Its cover came in while it's out.
-      const src = r.release_group_mbid ? cover(r, 500) : shot(r);
-      const front = open.box.querySelector('.lp__front');
-      if (!src || front.style.getPropertyValue('--big').includes(src)) return;
-      const img = new Image();
-      img.src = src;
-      img.decode().then(() => dress(front, src), () => {});
+      late(open.box.querySelector('.lp__front'), r);
     },
     get open() { return open && open.to ? open.it.r : null; },
     get items() { return near_(); },

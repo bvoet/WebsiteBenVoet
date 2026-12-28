@@ -16,7 +16,7 @@ import { gearArt } from './gear-art.js?v=20261226a';
 import { apart, takeApart } from './gear-apart.js?v=20261226a';
 import { held, photo, pickUp, turns } from './gear-turn.js?v=20261228z';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
-import { createShelf, seed } from './record-shelf.js?v=20261230m';
+import { createShelf, seed } from './record-shelf.js?v=20261230o';
 import { recordDeck } from './record-deck.js?v=20261230m';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261230l';
 
@@ -1042,7 +1042,9 @@ async function fillIn() {
   const shelf = shelfOf();
   const todo = new Map();
   for (const r of unfilled()) todo.set(shelf(r), [...(todo.get(shelf(r)) || []), r]);
-  if (!todo.size) { msg.textContent = 'Every artist is looked up already.'; return; }
+  // Their artist is here, but not which album they are.
+  const loose = live(data.record).filter((r) => !r.release_group_mbid && !unfilled().includes(r));
+  if (!todo.size && !loose.length) { msg.textContent = 'Every artist and cover is looked up already.'; return; }
   // Artists with a record from Discogs first: they need no search, which is busy most often.
   const order = [...todo].sort(([, x], [, y]) => Number(y.some((r) => r.discogs_id)) - Number(x.some((r) => r.discogs_id)));
   // An artist already looked up needs no MusicBrainz request.
@@ -1083,6 +1085,17 @@ async function fillIn() {
         if (!res.cands.length) missing++;
         picks.push({ name, recs, cands: res.cands });
       }
+    }
+    for (const [n, r] of loose.entries()) {
+      if (stopFill) break;
+      msg.textContent = `Looking for a cover, ${n + 1} of ${loose.length}: ${plain(r.title)}…`;
+      onRetry = null;
+      const hit = await viaMaster(r);
+      if (!hit || r.release_group_mbid) continue;
+      const l = { artist_mbid: r.artist_mbid || hit.artist?.id || null, release_group_mbid: hit.group };
+      await api('POST', '/link', { links: [{ id: r.id, ...l, year: null }] });
+      Object.assign(r, l);
+      linked++;
     }
     msg.textContent = summary(stopFill ? `Stopped after ${i - 1} of ${todo.size}; what's done is kept.` : 'Done.');
   } catch (err) {
@@ -1738,8 +1751,8 @@ function fillRecord(r) {
   const cover = id ? COVER(id, 500) : picked.get(r.id)?.cover || '';
   const deck = same || (r.format === 'cd' || isWish(r) ? null : recordDeck(cover));
   if (same && cover) same.wear(cover);
+  if (box.dataset.id !== r.id) $('record-edit').replaceChildren(); // a lookup coming in leaves an open form alone
   box.dataset.id = r.id;
-  if (!same) $('record-edit').replaceChildren();
   const more = el('div', { class: 'rec__more' }, discography(r));
   if (same) box.querySelector('.rec__more').replaceWith(more);
   else box.replaceChildren(...[deck, more].filter(Boolean));
