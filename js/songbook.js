@@ -4,7 +4,8 @@
 import { transposeSongText, transposeChord, isChordLine, isChord, splitChordToken } from './transpose.js?v=20261219a';
 import { strummable } from './strum.js?v=20261224a';
 import { findTabs } from './tab-parse.js?v=20261224a';
-import { carry, createStage, spot } from './turn.js?v=20261229q';
+import { carry, createStage, spot } from './turn.js?v=20261230k';
+import { takesOver } from './through.js?v=20261229p';
 import { mountTabs, stopTab, toggleTab } from './tab.js?v=20261224a';
 import { parseTuning, STANDARD as STANDARD_TUNING } from './music.js';
 import * as neilChords from '../songx/js/chords.js';
@@ -393,10 +394,13 @@ function renderAlbumView() {
   });
 
   // Another choice of them: they're put back on the boards (css/songbook.css).
-  if (stage?.there && stage.here === 'case') grid.classList.add('is-put');
+  // Not the first ones of a page that takes over from the film: they stand there already.
+  if (stage?.there && stage.here === 'case' && (laid || !takesOver('songbook'))) grid.classList.add('is-put');
+  laid = true;
   albumView.appendChild(grid);
 }
 
+let laid = false;
 let caseY = 0; // how far down the case you were when you took one out
 let taking = false;
 

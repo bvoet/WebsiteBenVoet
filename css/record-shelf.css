@@ -21,6 +21,7 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .is-landed .shelf__stage.is-case { background-image: url('../images/shelf/case.webp?v=1'); }
 .is-landed .shelf__stage.is-off { visibility: hidden; }
 .is-landed .shelf__stage.is-off::before { content: none; }
+.is-landed .shelf__stage.is-off.is-warm { visibility: visible; opacity: 0.004; pointer-events: none; }
 .is-landed .is-case::before { background: linear-gradient(rgb(6 5 3 / 0.55), transparent calc(74px * var(--s))); }
 .is-case .front { background-image: url('../images/shelf/case-black.webp?v=1'), url('../images/shelf/case-white.webp?v=1'), var(--cover, none); box-shadow: calc(-5px * var(--s)) calc(3px * var(--s)) calc(12px * var(--s)) rgb(4 8 5 / 0.6); transition: translate 0.45s cubic-bezier(0.23, 1, 0.32, 1); }
 .is-case .shelf__tag { z-index: 14; }

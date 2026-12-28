@@ -8,7 +8,7 @@
 // js/collection.js says what stands where and what is told about it.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
-import { clamp, createTurn, mix } from './turn.js?v=20261229q';
+import { clamp, createTurn, mix } from './turn.js?v=20261230k';
 import { take as filmed } from './through.js?v=20261229p';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -520,12 +520,23 @@ export function createShelf(root, { cover, artistOf, facts: factsOf, onOpen, onC
     (away() ? chest : stage).append(tag, scrim);
     onPage?.(...(away() ? [leaf, Math.ceil(wanted.length / CASE.page)] : [page, Math.ceil(list.length / slots().length)]));
     onPlace?.();
-    if (!away()) setTimeout(() => turn.prepare('wish'), 3000);
+    setTimeout(() => { if (!away()) turn.prepare('wish'); warm(); }, 3000);
     // On a phone you land in the middle of the bay and go to where it starts.
     if (view.scrollWidth > view.clientWidth && turned) {
       view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
       setTimeout(() => { if (!open) view.scrollTo({ left: 0, behavior: 'smooth' }); }, 350);
     }
+  }
+  /** Draws the side behind you once, unseen: with the first drawing of two dozen covers the first turn stuttered. */
+  async function warm() {
+    const side = away() ? stage : chest;
+    await Promise.race([Promise.all(loads), sleep(4000)]);
+    if (reduce || open || !turn.there || !side.matches('.is-off')) return;
+    side.inert = true;
+    side.classList.add('is-warm');
+    await sleep(500);
+    side.classList.remove('is-warm');
+    side.inert = false;
   }
   /** What's in your hands goes back first, and a phone goes back to the middle. */
   async function leaving() {

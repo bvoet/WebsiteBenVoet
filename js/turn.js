@@ -139,7 +139,7 @@ export function createTurn(root, { shop, from, places, film, bar, start = () => 
       };
       const film_ = reel.requestVideoFrameCallback ? () => reel.requestVideoFrameCallback((_, m) => { last = m.mediaTime; step(); if (!done) film_(); }) : null;
       const tick = () => { if (done) return; if (!film_) last = reel.currentTime; if ((!film_ && reel.readyState > 1) || reel.ended) step(); requestAnimationFrame(tick); };
-      at(0);
+      if (!root.classList.contains('is-landed')) at(0); // a phone's own scrolling still counts until the film is there
       film_?.();
       tick();
       setTimeout(() => { if (!done) for (const t of how) addEventListener(t, end, { passive: true }); }, 120);
