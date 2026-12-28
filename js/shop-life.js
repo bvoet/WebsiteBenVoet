@@ -52,15 +52,21 @@ const nextDoor = (to) => !reduce && !byDay() && STREET.includes(here) && Math.ab
 const linkOf = (e) => { const a = e.target.closest?.('.site-bar a[href]'); const to = a && toolOf(a.href); return to && nextDoor(to) ? [a, to] : null; };
 let page = null; // the page next door, waiting behind this one (js/through.js)
 let soon = 0;
-const ahead = (e) => {
-  const link = linkOf(e);
-  if (!link || thrifty || leaving) return;
-  const [a, to] = link;
+const filmTo = (to) => {
   if (!films.has(to)) {
     const film = video(new URL(`images/street/door-${here}-${to}${small}.mp4${V}`, base).href);
     films.set(to, film);
     film.load();
   }
+  return films.get(to);
+};
+// A tap comes without a warning, so both ways are fetched as the menu opens.
+document.getElementById('site-menu')?.addEventListener('toggle', (e) => { if (e.newState === 'open' && !thrifty) STREET.filter(nextDoor).forEach(filmTo); });
+const ahead = (e) => {
+  const link = linkOf(e);
+  if (!link || thrifty || leaving) return;
+  const [a, to] = link;
+  filmTo(to);
   clearTimeout(soon);
   if (page?.to !== to) soon = setTimeout(() => { page?.el.remove(); page = Object.assign(behind(a.href, 'is-next'), { to }); }, e.type === 'touchstart' ? 0 : 140);
 };
@@ -68,8 +74,8 @@ let leaving = false;
 const skin = (id) => `t-${id === 'fretboard' ? 'fret' : id}`;
 /** Out through this door and in at the next: goes on from the camera's turn back (js/turn.js), and the page behind goes on from it. */
 function wayOn(to, href) {
-  const film = films.get(to);
-  if (!(film?.readyState > 2)) return null; // not here yet: the pages slide, as they do further along the street
+  if (thrifty) return null;
+  const film = filmTo(to);
   leaving = true;
   const box = Object.assign(document.createElement('div'), { className: `walk ${skin(here)}` });
   const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
@@ -87,12 +93,14 @@ function wayOn(to, href) {
       reel.style.transform = `translate(${document.documentElement.clientWidth / 2 - 800 * z}px, 0) scale(${z})`;
       box.style.opacity = 0.001; // drawn before it's wanted
       document.body.append(box);
+      // an iPhone loads nothing of a film until it's told to play
+      if (film.readyState < 3) film.play().then(() => { if (!cued) { film.pause(); film.currentTime = 0; } }, () => {});
     },
     cue() { film.playbackRate = OUT; cued ??= film.play().then(() => true, () => false); },
     async play() {
       this.cue();
+      if (!(await Promise.race([cued, new Promise((ok) => setTimeout(ok, 1500, false))]))) { go(); return; } // a slow line: straight in
       box.style.opacity = '';
-      if (!(await cued)) { go(); return; }
       const step = () => {
         if (!box.isConnected) return;
         const u = Math.min(1, film.currentTime / (film.duration - 1 / 30));

@@ -294,7 +294,8 @@ export function createTurn(root, { shop, from, places, film, bar, start = () => 
     await leave(out);
     if (out && state === 'gone') await out.play();
     // The street you came from is still there: back to it, or it would have to be built again.
-    if (home) history.back(); else if (!out || state !== 'gone') a.click();
+    if (state !== 'gone' && !home) location.href = a.href; // no film back: the page slides, and this never hears itself click
+    else if (home) history.back(); else if (!out) a.click();
   }, true);
   addEventListener('pageshow', (e) => {
     if (!e.persisted || (state !== 'gone' && state !== 'back')) return;

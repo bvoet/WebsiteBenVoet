@@ -6,7 +6,7 @@
 // js/collection.js says what stands where and what is told about it.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
-import { clamp, createTurn, mix } from './turn.js?v=20261229p';
+import { clamp, createTurn, mix } from './turn.js?v=20261229q';
 import { take as filmed } from './through.js?v=20261229p';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
