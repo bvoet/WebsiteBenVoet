@@ -28,7 +28,7 @@ export function fit(n, w, h) {
   for (let cols = 1; cols <= Math.max(n, 1); cols++) {
     const rows = Math.ceil(Math.max(n, 1) / cols);
     const s = Math.min(w / (cols * STEP - 30), h / (rows * ROW), 200 / SIDE);
-    if (s > best.s + 1e-9) best = { s, cols, rows };
+    if (s >= best.s - 1e-9) best = { s, cols, rows }; // as big either way: next to each other
   }
   if (best.s < least) {
     const cols = Math.max(1, Math.floor((w / least + 30) / STEP + 1e-6));

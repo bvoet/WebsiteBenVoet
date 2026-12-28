@@ -17,7 +17,7 @@ import { apart, takeApart } from './gear-apart.js?v=20261226a';
 import { held, photo, pickUp, turns } from './gear-turn.js?v=20261228z';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
 import { createShelf, seed } from './record-shelf.js?v=20261230p';
-import { createWall } from './wish-wall.js?v=20261230p';
+import { createWall } from './wish-wall.js?v=20261230q';
 import { recordDeck } from './record-deck.js?v=20261230m';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261230l';
 
