@@ -134,7 +134,7 @@ logo, a pixel-art street, a gradient sky.
   album's sleeve (same-page view transition), chord diagrams pop in, the tuner's note jumps when
   it locks in tune, Kana's chart comes in as
   a wave, and on Collection the camera turns to the shelf and the records slide into it
-  (and round to the walnut cabinet across the aisle, where the wishlist stands, fronts to you),
+  (and one floor down, where you scroll to, the whole wishlist hangs on a lit wall, fronts to you),
   the artists' shelves come in as you reach them, the year blocks fall into their piles and the gear rises in. A third round (Dec 20): footer links draw
   their underline; Synth Lab's knobs turn to a loaded preset, the playing step lifts, the
   display flickers on and Panic shakes; a songbook track title flies into the sheet, chord

@@ -51,13 +51,16 @@ The walk (1.5 s) and the turn (1.2 s) are one camera path: it goes through the s
 - Under a film lower than the window lies the place's still in the same perspective (`.stage__ground`).
 - `DONE` and `DAWN` in `through.js` and `site.js` list the shops whose films were made in one movement: a shop's walk, turn and way out always change together. A page you didn't walk into opens straight at its tool; the tool pages' scripts are `blocking="render"`, so the room never flashes by.
 
-### The wishlist, Dec 28 2026 (Ben: another record cabinet with a record wishlist)
+### The wishlist, Dec 28 2026 (Ben: a cabinet across the aisle was too many clicks and took too long)
 
-Across the aisle from Collection's shelf stands the shop's own cabinet, dark walnut and green felt, with the records Ben doesn't have yet, their fronts to you. It is the second place (`wish`) of the shelf's camera in `js/record-shelf.js`: Wishlist and My records turn round between the two (`bay.go()`, `#wishlist` in the address), and leaving goes from there straight to the street (`back-wish`).
+One floor under Collection's shelf, on the same page: a lit wall with every record Ben doesn't have yet, its front to you, all at once. You scroll down to it through the floor (`#wishlist`; the Wishlist button scrolls there), so there is no film, no second place for the camera and no pages. `js/wish-wall.js`, `css/wish-wall.css`, `images/wall/`, rendered by `tools/street/wall.py` and cut up by `wallpack.py` (their millimetres are constants at the top of `wish-wall.js`).
 
-- Up to twelve on a board, over one another until you point at one (`fan()`), 24 to a page. Everything about a record in your hands is shared with the shelf.
+- `fit()` makes the sleeves as big as goes with all of them in one window; under 108 px (a quarter of a phone's width) the wall gets longer instead. `row.webp` is one board and repeats.
+- The render looks from infinity, so a board looks the same wherever it hangs. Covers are multiplied with `white.webp`, `black.webp` is their sheen.
+- A click takes one off the wall (one spring, like the shelf's). `#record` moves to right under wherever the record came from, the shelf or the wall; only one is out at a time.
+- Never bring back the cabinet, fanned-out overlapping sleeves or pages.
 - Its own table `wish` in the Worker, never a flag on `record`: the app, the numbers, the gaps and the Discogs import mustn't count them. Notes are private.
-- Signed in: Add to wishlist (under the shelf, and under every missing album in an artist's discography), Edit, and I have it now, which makes it a record and turns to the shelf.
+- Signed in: Add to wishlist (under the shelf, and under every missing album in an artist's discography), Edit, and I have it now, which makes it a record and goes up to the shelf.
 - Covers and discographies fill themselves in (`lookUp()` in `collection.js`, Dec 28 2026: Fill in discographies was far too slow): after adding a record or wish, and on a signed-in visit for what's still open. A cover needs MusicBrainz's album id, and Discogs is the key to it: the master picked in Find the album, or found by its search (`viaMaster()`), is looked up as a URL on MusicBrainz (`groupOf()`), which is exact and not shed like its searches; those are only the fallback. For a record its artist's albums follow (`lookFor()`). The button is for what wasn't found, with Gemini and the picks, and for older records whose artist is known but not their album.
 - Until our own cover is in, the page shows Discogs' picture (`shot` in `record-shelf.js`), only in that visit: it can't be read for colours (no CORS) and is never stored.
 - `mb()`: one request at a time, 1.1 s apart, also after a 503. Don't back off longer: when it's busy it turns away about half of all requests whatever you wait.

@@ -16,8 +16,9 @@
   <link rel="stylesheet" href="../css/site.css?v=20261229p" />
   <script src="../js/site.js?v=20261229q"></script>
   <link rel="stylesheet" href="../css/collection.css?v=20261230k" />
-  <link rel="stylesheet" href="../css/record-shelf.css?v=20261230k" />
-  <script type="module" src="../js/collection.js?v=20261230o" blocking="render"></script>
+  <link rel="stylesheet" href="../css/record-shelf.css?v=20261230p" />
+  <link rel="stylesheet" href="../css/wish-wall.css?v=20261230p" />
+  <script type="module" src="../js/collection.js?v=20261230p" blocking="render"></script>
 </head>
 <body class="t-collection">
   <header class="site-bar">
@@ -65,9 +66,19 @@
     </div>
     <div class="shelf-keys" data-owner hidden>
       <button class="pill" type="button" id="add-record">Add record</button>
-      <button class="pill" type="button" id="add-wish">Add to wishlist</button>
       <button class="pill" type="button" id="add-gear">Add gear</button>
     </div>
+    <section class="wall" id="wishlist" aria-labelledby="wish-h" hidden>
+      <header class="wall__head">
+        <div class="wall__title">
+          <h2 id="wish-h">The records I'm still after.</h2>
+          <p id="wish-sub"></p>
+        </div>
+        <button class="pill" type="button" id="add-wish" data-owner hidden>Add to wishlist</button>
+      </header>
+      <div class="wall__boards" role="group" aria-label="The wishlist. Use the arrow keys to go along the records and Enter to take one off the wall."></div>
+      <div class="wall__foot"></div>
+    </section>
     <section class="s s--record" id="record" aria-label="The record you took out" hidden>
       <div id="record-edit"></div>
       <div id="record-body"></div>

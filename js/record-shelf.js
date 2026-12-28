@@ -3,8 +3,7 @@
 // on every sleeve in it, are renders (tools/street/shelf.py, aisle.py); a spine is a piece of the
 // blank row by its millimetres, in the colour of its own cover, with its words as text. A record
 // comes out along its board and turns to its front, one spring back and forth.
-// Across the aisle is the shop's own cabinet with the wishlist, sleeves with their front to you: the
-// camera turns round to it (tools/street/aisle.py wfilm).
+// The wishlist hangs one floor down (js/wish-wall.js).
 // js/collection.js says what stands where and what is told about it.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
@@ -16,7 +15,6 @@ const base = new URL('../images/shelf/', import.meta.url);
 const V = '?v=3';
 const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const CASE = { d: 1950, x: -606, w: 1212, gap: 8, page: 24 }; // the cabinet's own: how far off you stand, how wide it is inside
 const px = (mm) => `calc(${mm}px * var(--s))`;
 
 function el(tag, cls, text) {
@@ -92,18 +90,15 @@ function words(r, t, high) {
 /**
  * root: the box it fills. cover(r, size): a cover's address. shot(r): another picture of it, shown until that
  * one is in, or ''. facts(r): what stands beside a record in
- * your hands. onOpen(r), onClose(), onArtist(name), onPage(), onPlace(): something changed.
+ * your hands. onOpen(r), onClose(), onArtist(name), onPage(): something changed.
  */
-export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpen, onClose, onArtist, onPage, onPlace }) {
+export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpen, onClose, onArtist, onPage }) {
   let geo = null;
   let s = 1; // pixels to a millimetre
   let list = []; // what stands on it, in order: { r } or a missing album { title, year }
   let faces = []; // the ones with their front to you
   let page = 0; // more than a bay holds: the next bay
   let items = []; // the ones in this bay: { key, r, node, row, x, y, t, face }
-  let wanted = []; // the wishlist
-  let wants = []; // the ones of it in the cabinet, items too
-  let leaf = 0; // more than it holds: its next page
   let marked = null; // ids the search found
   let turn = null; // the camera (js/turn.js)
   let named = true;
@@ -114,21 +109,15 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
   const view = el('div', 'shelf__view');
   const bay = el('div', 'shelf__bay');
   const stage = el('div', 'shelf__stage');
-  const chest = el('div', 'shelf__stage is-case is-off');
   const tag = el('div', 'shelf__tag');
   const scrim = el('div', 'shelf__scrim');
   const facts = el('div', 'shelf__facts');
   stage.setAttribute('role', 'group');
   stage.setAttribute('aria-label', 'Records on the shelf. Use the arrow keys to go along them and Enter to take one out.');
-  chest.setAttribute('role', 'group');
-  chest.setAttribute('aria-label', 'The wishlist. Use the arrow keys to go along the records and Enter to take one out.');
   stage.append(tag, scrim);
-  bay.append(stage, chest);
+  bay.append(stage);
   view.append(bay);
   root.prepend(view, facts);
-
-  const away = () => turn?.here === 'wish'; // at the cabinet across the aisle
-  const near_ = () => (away() ? wants : items);
 
   // ── Its size ──
   // The bay fills the window, and on a phone it's wider than that and you go along it.
@@ -171,14 +160,14 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     node.setAttribute('aria-label', `${plain(r.artist)}, ${plain(r.title)}`);
     const id = r.release_group_mbid;
     const early = !cards.has(id) && shot(r);
-    node.replaceChildren(...(it.want ? early ? [] : [blank(r)] : face ? [] : [words(r, it.t, geo.h)]));
-    const print = () => { node.style.setProperty('--cover', `url("${cover(r, 500)}")`); if (it.want) node.replaceChildren(); };
+    node.replaceChildren(...(face ? [] : [words(r, it.t, geo.h)]));
+    const print = () => { node.style.setProperty('--cover', `url("${cover(r, 500)}")`); };
     node.style.setProperty('--cover', early ? `url("${early}")` : 'none');
     const paper = PAPER[seed(r.id) % PAPER.length];
     const dye = (c) => { it.card = c.card; node.style.setProperty('--card', rgb(c.card)); node.style.setProperty('--ink', rgb(c.ink)); };
     it.has = cards.has(id);
     dye(cards.get(id) || { card: paper, ink: readable(paper) });
-    if (it.want ? it.has : face && id && !early) print();
+    if (face && id && !early) print();
     if (!id || it.has) return;
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -186,11 +175,11 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
       img.onerror = ok;
       img.onload = () => {
         cards.set(id, coloursOf(img));
-        if (it.r.release_group_mbid === id) { it.has = true; dye(cards.get(id)); if (it.want || early) print(); }
+        if (it.r.release_group_mbid === id) { it.has = true; dye(cards.get(id)); if (early) print(); }
         ok();
       };
     }));
-    img.src = cover(r, it.want ? 500 : 250); // a wish's title makes way for its cover at once
+    img.src = cover(r, 250);
   }
 
   function lay(move = true) {
@@ -261,63 +250,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     if (books.length && !books.some((it) => it.node.tabIndex === 0)) books[0].node.tabIndex = 0;
     names();
     mark(marked);
-    if (!away()) onPage?.(page, pages);
-  }
-
-  // ── The wishlist: up to twelve on a board, over one another until you point at one ──
-  function layCase() {
-    const pages = Math.max(1, Math.ceil(wanted.length / CASE.page));
-    leaf = clamp(leaf, 0, pages - 1);
-    const here = wanted.slice(leaf * CASE.page, (leaf + 1) * CASE.page);
-    const per = Math.max(3, Math.ceil(here.length / 2));
-    const old = new Map(wants.map((it) => [it.r.id, it]));
-    wants = here.map((r, i) => {
-      let it = old.get(r.id);
-      const fresh = !it;
-      if (fresh) {
-        const node = el('button', 'front');
-        node.type = 'button';
-        node.tabIndex = -1;
-        it = { key: `wish ${r.id}`, node, want: true, face: true, t: 5 };
-        node.it = it;
-      }
-      old.delete(r.id);
-      Object.assign(it, { r, row: Math.floor(i / per), nth: i % per, y: geo.rows[Math.floor(i / per)].y });
-      it.node.style.zIndex = it.nth + 1;
-      place(it.node, 0, 0, geo.h);
-      draw(it);
-      chest.append(it.node); // in reading order
-      if (fresh && away() && !reduce) it.node.animate([{ transform: `translate3d(0, ${500 * s}px, ${700 * s}px)` }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' });
-      return it;
-    });
-    for (const { node } of old.values()) {
-      node.tabIndex = -1;
-      if (!away() || reduce) { node.remove(); continue; }
-      node.style.pointerEvents = 'none';
-      node.animate([{ transform: 'none' }, { transform: `translate3d(0, ${900 * s}px, ${900 * s}px)` }], { duration: 420, easing: 'cubic-bezier(0.55, 0, 0.8, 0.4)', fill: 'forwards' }).onfinish = () => node.remove();
-    }
-    if (wants.length && !wants.some((it) => it.node.tabIndex === 0)) wants[0].node.tabIndex = 0;
-    fan(null);
-    mark(marked);
-    if (away()) onPage?.(leaf, pages);
-  }
-
-  /** Where they stand; the one you point at stands free, the others on its board move up for it. */
-  function fan(hot) {
-    for (const row of [0, 1]) {
-      const mine = wants.filter((it) => it.row === row);
-      const n = mine.length;
-      if (!n) continue;
-      const room = CASE.w - geo.h;
-      const loose = (CASE.w - 3 * geo.h) / 4;
-      const h = n > 3 && hot?.row === row && hot.nth < n - 1 ? hot.nth : -1;
-      const step = h < 0 ? room / (n - 1) : (room - geo.h - CASE.gap) / (n - 2);
-      mine.forEach((it, i) => {
-        it.x = CASE.x + (n <= 3 ? loose + i * (geo.h + loose) : h < 0 || i <= h ? i * step : (i - 1) * step + geo.h + CASE.gap);
-        it.node.style.translate = `${px(it.x)} ${px(-it.y)}`;
-        it.node.style.setProperty('--at', at(it.x, it.y));
-      });
-    }
+    onPage?.(page, pages);
   }
 
   // The artists' names on the edge of the board, under the first of their records, where they fit.
@@ -353,7 +286,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
   function mark(ids) {
     marked = ids;
     root.classList.toggle('has-marks', !!ids);
-    for (const it of [...items, ...wants]) it.node.classList.toggle('is-found', !!ids && !!it.r && ids.has(it.r.id));
+    for (const it of items) it.node.classList.toggle('is-found', !!ids && !!it.r && ids.has(it.r.id));
   }
 
   // ── Pointing ──
@@ -362,7 +295,6 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     if (near === it) return;
     near?.node.classList.remove('is-near');
     near = it;
-    if (away()) fan(it);
     tag.classList.toggle('is-on', !!it);
     if (!it) return;
     it.node.classList.add('is-near');
@@ -393,7 +325,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     Object.assign(facts.style, slim
       ? { left: '24px', right: '24px', width: 'auto', top: `${top + w + 30}px`, translate: 'none' }
       : { left: `${vw * 0.5 + w * 0.12 + 12}px`, right: 'auto', width: `${Math.min(460, vw * 0.5 - w * 0.12 - 40)}px`, top: `${cy}px`, translate: '0 -50%' });
-    return { x: ox + (cx - ox) / f - geo.h * s / 2, y: oy + (cy - oy) / f, z: (away() ? CASE.d : geo.d) * s * (1 - 1 / f) };
+    return { x: ox + (cx - ox) / f - geo.h * s / 2, y: oy + (cy - oy) / f, z: geo.d * s * (1 - 1 / f) };
   }
 
   function paint(p) {
@@ -451,9 +383,8 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     open = null;
     facts.replaceChildren();
     if (next) { show(next); return; }
-    if (mine) (it.node.isConnected ? it.node : near_()[0]?.node)?.focus({ preventScroll: true });
+    if (mine) (it.node.isConnected ? it.node : items[0]?.node)?.focus({ preventScroll: true });
     point(null);
-    if (it.want) fan(null);
     onClose();
   }
 
@@ -487,10 +418,8 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     if (!it.face) spine.append(words(r, it.t, geo.h));
     box.append(el('div', 'lp__back'), el('div', 'lp__edge is-top'), el('div', 'lp__edge is-foot'), spine, front);
     box.style.top = '0';
-    const free = near === it;
     point(null);
-    if (it.want && free) fan(it); // its place stays open
-    it.node.parentNode.append(tag, scrim, box);
+    stage.append(tag, scrim, box);
     const row = items.filter((n) => n.row === it.row && !n.face);
     const neighbours = it.face ? [] : row.slice(row.indexOf(it) + 1, row.indexOf(it) + 4);
     neighbours.forEach((n) => { n.node.style.transition = 'none'; });
@@ -513,14 +442,10 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
       else { open.next = id; run(0); }
       return true;
     }
-    if (away()) {
-      const k = wanted.findIndex((r) => r.id === id);
-      if (k >= 0 && Math.floor(k / CASE.page) !== leaf) { leaf = Math.floor(k / CASE.page); layCase(); }
-    }
-    const n = away() ? -1 : list.findIndex((e) => e.r?.id === id);
+    const n = list.findIndex((e) => e.r?.id === id);
     const per = slots().length;
     if (n >= 0 && Math.floor(n / per) !== page) { page = Math.floor(n / per); lay(false); }
-    const it = near_().find((x) => x.r?.id === id);
+    const it = items.find((x) => x.r?.id === id);
     if (!it) return false;
     if (view.scrollWidth > view.clientWidth) it.node.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
     take(it);
@@ -532,26 +457,12 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
   function landed(turned) {
     size();
     names();
-    (away() ? chest : stage).append(tag, scrim);
-    onPage?.(...(away() ? [leaf, Math.ceil(wanted.length / CASE.page)] : [page, Math.ceil(list.length / slots().length)]));
-    onPlace?.();
-    setTimeout(() => { if (!away()) turn.prepare('wish'); warm(); }, 3000);
+    onPage?.(page, Math.ceil(list.length / slots().length));
     // On a phone you land in the middle of the bay and go to where it starts.
     if (view.scrollWidth > view.clientWidth && turned) {
       view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
       setTimeout(() => { if (!open) view.scrollTo({ left: 0, behavior: 'smooth' }); }, 350);
     }
-  }
-  /** Draws the side behind you once, unseen: with the first drawing of two dozen covers the first turn stuttered. */
-  async function warm() {
-    const side = away() ? stage : chest;
-    await Promise.race([Promise.all(loads), sleep(4000)]);
-    if (reduce || open || !turn.there || !side.matches('.is-off')) return;
-    side.inert = true;
-    side.classList.add('is-warm');
-    await sleep(500);
-    side.classList.remove('is-warm');
-    side.inert = false;
   }
   /** What's in your hands goes back first, and a phone goes back to the middle. */
   async function leaving() {
@@ -559,14 +470,6 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     close();
     if (view.scrollWidth > view.clientWidth) view.scrollTo({ left: (view.scrollWidth - view.clientWidth) / 2, behavior: 'smooth' });
     for (let k = 0; k < 45 && (open?.p > 0.1 || k < (view.scrollWidth > view.clientWidth ? 20 : 0)); k++) await sleep(20);
-  }
-  /** Round to the other side of the aisle: 'shelf' or 'wish'. */
-  async function go(name) {
-    if (!turn.there) turn.land();
-    if (turn.here === name) return;
-    await leaving();
-    for (let k = 0; open && k < 60; k++) await sleep(16);
-    await turn.go(name);
   }
   function slideIn() {
     if (reduce) return;
@@ -580,7 +483,8 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     });
   }
 
-  for (const side of [stage, chest]) {
+  {
+    const side = stage;
     side.addEventListener('pointermove', (e) => { if (!open && e.pointerType === 'mouse') point(e.target.closest('.spine, .front')?.it || null); });
     side.addEventListener('pointerleave', () => { if (!open) point(null); });
     side.addEventListener('focusin', (e) => { if (!open && e.target.it && e.target.matches(':focus-visible')) point(e.target.it); });
@@ -595,7 +499,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     side.addEventListener('keydown', (e) => {
       const it = document.activeElement?.it;
       if (open || !it) return;
-      const books = near_().filter((n) => n.r);
+      const books = items.filter((n) => n.r);
       const i = books.indexOf(it);
       const next = { ArrowRight: () => books[i + 1], ArrowLeft: () => books[i - 1], Home: () => books[0], End: () => books.at(-1) }[e.key]?.()
         || (/^Arrow(Up|Down)$/.test(e.key) && books.filter((n) => n.row === it.row + (e.key === 'ArrowDown' ? 1 : -1)).sort((a, b) => Math.abs(a.x - it.x) - Math.abs(b.x - it.x))[0]);
@@ -614,7 +518,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     if (e.key === 'Escape' && open && !e.defaultPrevented && !document.body.classList.contains('is-locked')) { e.preventDefault(); close(); }
   });
   function focus(it) {
-    near_().forEach((n) => { if (n.r) n.node.tabIndex = n === it ? 0 : -1; });
+    items.forEach((n) => { if (n.r) n.node.tabIndex = n === it ? 0 : -1; });
     it.node.focus({ preventScroll: true });
     it.node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (it.node.matches(':focus-visible')) point(it);
@@ -631,16 +535,13 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     turn = createTurn(root, {
       shop: 'collection',
       from: { x: -2.375, z: 14.4, h: 1.6, yaw: 0, f: 900, shift: (700 * 0.52 - 448) / 1600 },
-      places: { shelf: { cam: { x: -1.36, z: 14.692, h: 1.435, yaw: 90, f: 3200 / 2.2, shift: 0.01 / 2.2 }, d: 2, geo: { w: geo.w, y0: geo.y0, y1: geo.y1, cy: 315 }, layer: stage, scale: () => s, rise },
-        wish: { cam: { x: -3.22, z: 14.692, h: 1.435, yaw: -90, f: (1600 * 1.95) / 2.2, shift: 0.01 / 2.2 }, d: CASE.d / 1000, geo: { w: geo.w, y0: geo.y0, y1: geo.y1, cy: 315 }, layer: chest, scale: () => s, rise } },
-      start: () => (location.hash === '#wishlist' ? 'wish' : 'shelf'),
+      places: { shelf: { cam: { x: -1.36, z: 14.692, h: 1.435, yaw: 90, f: 3200 / 2.2, shift: 0.01 / 2.2 }, d: 2, geo: { w: geo.w, y0: geo.y0, y1: geo.y1, cy: 315 }, layer: stage, scale: () => s, rise } },
       film: (name) => new URL(`${name}.mp4${filmed('collection') ? `?v=${filmed('collection')}` : V}`, base).href,
       bar: barHeight, landed, leaving,
       straight: () => location.hash.length > 1,
       settled,
-      still: (name) => Object.assign(new Image(), { src: new URL(name === 'wish' ? 'case.webp?v=1' : `plate.webp${V}`, base).href }).decode(),
+      still: () => Object.assign(new Image(), { src: new URL(`plate.webp${V}`, base).href }).decode(),
     });
-    layCase();
     size();
     turn.arrive();
   })();
@@ -663,13 +564,8 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     mark,
     show,
     close,
-    turnPage(by) { if (away()) { leaf += by; layCase(); } else { page += by; lay(); } },
-    /** Puts these in the cabinet across the aisle. */
-    wish(rows) { wanted = rows; if (geo) layCase(); },
-    go,
-    prepare: () => turn?.prepare(away() ? 'shelf' : 'wish'),
-    get place() { return away() ? 'wish' : 'shelf'; },
-    focusFirst() { const it = near_().find((n) => n.r && (!marked || marked.has(n.r.id))); if (it) focus(it); },
+    turnPage(by) { page += by; lay(); },
+    focusFirst() { const it = items.find((n) => n.r && (!marked || marked.has(n.r.id))); if (it) focus(it); return !!it; },
     /** The colour a record's spine has, once every cover is read (or 3 s went by). */
     colours: () => Promise.race([Promise.all(loads), sleep(3000)]).then(() => (r) => cards.get(r.release_group_mbid)?.card || PAPER[seed(r.id) % PAPER.length]),
     has: (id) => list.some((e) => e.r?.id === id) || faces.some((r) => r.id === id),
@@ -680,7 +576,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
       late(open.box.querySelector('.lp__front'), r);
     },
     get open() { return open && open.to ? open.it.r : null; },
-    get items() { return near_(); },
+    get items() { return items; },
     get landed() { return !!turn?.there; },
     get turn() { return turn; },
     get state() { return open; },
