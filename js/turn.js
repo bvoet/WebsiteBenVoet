@@ -2,7 +2,7 @@
 // back again when you leave (tools/street/aisle.py and stage.py film it). What the page draws
 // itself, the live layer, moves along in the camera's own perspective, so it never has to fade.
 
-import { cameIn, frame, glide, meet, OUT, pace, say, speed, take, takesOver, TB, uncover } from './through.js?v=20261229l';
+import { cameIn, frame, glide, meet, OUT, pace, say, speed, take, takesOver, TB, uncover } from './through.js?v=20261229p';
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -208,10 +208,10 @@ export function createTurn(root, { shop, from, places, film, bar, start = () => 
     for (let i = 0; i < 3; i++) await new Promise((ok) => requestAnimationFrame(ok));
     pose(0, room(), end_(to), reel, TB * glide(0));
     move(0, to);
-    const go_ = new Promise((ok) => frame.addEventListener('go', ok, { once: true }));
+    const go_ = new Promise((ok) => frame.addEventListener('go', (e) => ok(e.detail), { once: true }));
     say('ready');
-    await go_;
-    await play(reel, room(), end_(to), { moved: (t) => move(t, to) });
+    const rate = (await go_) || 1;
+    await play(reel, room(), end_(to), { rate, moved: (t) => move(t, to) });
     there(to, true);
     say('there');
   }
@@ -223,7 +223,7 @@ export function createTurn(root, { shop, from, places, film, bar, start = () => 
     const f = (now) => { const u = clamp((now - t0) / 380, 0, 1); scrollTo({ top: y * (1 - pace(u)), behavior: 'instant' }); if (u < 1) requestAnimationFrame(f); else ok(); };
     requestAnimationFrame(f);
   });
-  const under = () => [...document.querySelectorAll('main > *, main ~ :not(script)')].filter((n) => !n.contains(root) && !root.contains(n));
+  const under = () => [...document.querySelectorAll('main > *, main ~ :not(script, .inside)')].filter((n) => !n.contains(root) && !root.contains(n));
 
   /** Turns back to the room, with what's under the stage sliding off; out: the way on from there (js/way.js). */
   async function leave(out) {
@@ -277,7 +277,7 @@ export function createTurn(root, { shop, from, places, film, bar, start = () => 
   // The street you came from, if that's the page before this one, and the way out to it.
   const before = () => { const nav = window.navigation; return nav?.entries?.()[nav.currentEntry.index - 1]?.url?.split('#')[0]; };
   let outside = null;
-  const getOut = () => { if (!outside && !frame && !still_()) import('./way.js?v=20261229l').then((m) => { outside ??= m.createOut(shop.split('-')[0]); }).catch(() => {}); };
+  const getOut = () => { if (!outside && !frame && !still_()) import('./way.js?v=20261229p').then((m) => { outside ??= m.createOut(shop.split('-')[0]); }).catch(() => {}); };
   addEventListener('pointerover', (e) => { if (e.target.closest?.('.site-bar__home')) getOut(); }, { passive: true });
   // Out to the street or to the shop next door: first back to where you came in.
   addEventListener('click', async (e) => {
@@ -290,11 +290,11 @@ export function createTurn(root, { shop, from, places, film, bar, start = () => 
     document.getElementById('site-menu')?.hidePopover?.();
     if (!places[here].layer) await go(main);
     const home = a.matches('.site-bar__home') && before() === a.href;
-    const out = home && outside?.ready() ? outside : null;
+    const out = home ? (outside?.ready() ? outside : null) : a.wayOn?.(); // next door: js/shop-life.js
     await leave(out);
     if (out && state === 'gone') await out.play();
     // The street you came from is still there: back to it, or it would have to be built again.
-    if (home) history.back(); else a.click();
+    if (home) history.back(); else if (!out || state !== 'gone') a.click();
   }, true);
   addEventListener('pageshow', (e) => {
     if (!e.persisted || (state !== 'gone' && state !== 'back')) return;

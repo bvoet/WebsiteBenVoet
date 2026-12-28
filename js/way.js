@@ -1,8 +1,8 @@
 // The walk between the street and a shop's door, on whichever page plays it: js/street.js on your way
 // in, the tool's own page (js/turn.js) on your way out. That one goes on from the camera's turn without
 // a stop, and the street only takes over once the camera stands still.
-import { meet, OUT } from './through.js?v=20261229l';
-import { createWalkers } from './street-walkers.js?v=20261229l';
+import { meet, OUT } from './through.js?v=20261229p';
+import { createWalkers } from './street-walkers.js?v=20261229p';
 
 const W = 1600; // the film's columns
 const KEY = 'benvoet.street'; // the street as you left it

@@ -103,6 +103,8 @@ logo, a pixel-art street, a gradient sky.
   pointer, showers come over, signs run, lanterns and wires give in the wind, crows scatter,
   people and a bicycle cross in front of the shops. One big thing at a time in front, small things all over
   behind, each at its own pace. None of it with reduced motion.
+- **From the street to a tool, back, and to the shop next door is one camera move** (Dec 28 2026):
+  about three seconds, never a stop inside the door, and no page change while the camera moves.
 - **A page switch is one movement** (Dec 26 2026): the next tool is pushed in over this one. The
   way into a shop is one shot by the street's camera, through the opening door to the room the
   tool page has at its top, and the way out is that shot backwards; that room never moves or fades when the page takes over, only the

@@ -9,11 +9,11 @@
 
 import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
-import { comingIn, landed, OUT, take, uncover } from './through.js?v=20261229l';
-import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261229l';
+import { behind, comingIn, landed, OUT, take, uncover } from './through.js?v=20261229p';
+import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261229p';
 import { createStreetGL, STILL } from './street-gl.js?v=20261228i';
 import { createCat, LEDGE } from './street-cat.js?v=20261227a';
-import { createWalkers, walkCamera } from './street-walkers.js?v=20261229l';
+import { createWalkers, walkCamera } from './street-walkers.js?v=20261229p';
 
 const $ = (s, el = document) => el.querySelector(s);
 const street = $('#street');
@@ -136,12 +136,7 @@ async function start() {
     if (room?.sh === sh || sh === fuji || reduce || navigator.connection?.saveData) return;
     soon = setTimeout(() => {
       room?.el.remove();
-      const el = Object.assign(document.createElement('iframe'), { className: 'inside', src: sh.el.href, tabIndex: -1 });
-      el.setAttribute('aria-hidden', 'true');
-      const mine = room = { sh, el, ready: false };
-      el.addEventListener('ready', () => { mine.ready = true; }, { once: true });
-      document.body.append(el);
-      void el.offsetWidth; // has its size before its page asks for it
+      room = Object.assign(behind(sh.el.href), { sh });
     }, wait);
   };
   // The shops' pages, styles and modules (300 KB in all) are in the browser's cache before you point at one: a
@@ -235,16 +230,12 @@ async function start() {
     const on_ = () => {
       if (entering !== sh || gone) return;
       gone = turning = true;
-      const { el } = room;
-      const there = () => {
+      room.go(() => {
         if (entering !== sh) return;
         leftAt(sh.id);
         landed(sh.id);
         location.href = sh.el.href;
-      };
-      el.addEventListener('there', there, { once: true });
-      setTimeout(there, 5000);
-      el.dispatchEvent(new Event('go'));
+      });
     };
     walk.className = `walk ${skin(sh.id)}`;
     const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });

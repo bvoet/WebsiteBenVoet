@@ -39,7 +39,6 @@ a:hover { text-decoration: underline; }
 /* ── Nav: sits inside the site bar as its tool bar (site.css .tbar) ── */
 
 .nav { flex-wrap: nowrap; gap: 22px; }
-.walk { z-index: 29; } /* the way out goes under this page's bar (30) */
 .nav__title { font-weight: 600; font-size: 19px; letter-spacing: -0.02em; margin-right: auto; }
 .nav__link { color: var(--fg); opacity: 0.8; font-size: 13px; }
 .nav__link:hover { opacity: 1; text-decoration: none; }

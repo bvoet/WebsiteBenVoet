@@ -28,6 +28,27 @@ export const meet = () => Math.max(innerWidth * 0.4375, 420, innerHeight);
  */
 export const frame = (() => { try { return window.frameElement?.matches('.inside') ? window.frameElement : null; } catch { return null; } })();
 export const say = (what) => frame.dispatchEvent(new Event(what));
+/** Puts a tool's page behind this one, ready to go on where the walk ends. */
+export function behind(href, how = '') {
+  const el = Object.assign(document.createElement('iframe'), { className: `inside ${how}`, src: href, tabIndex: -1 });
+  el.setAttribute('aria-hidden', 'true');
+  const page = {
+    el,
+    ready: false,
+    /** Its camera turns on, that many times as fast; there: when it stands still. */
+    go(there, rate) {
+      let done = false;
+      const end = () => { if (!done) { done = true; there(); } };
+      el.addEventListener('there', end, { once: true });
+      setTimeout(end, 5000);
+      el.dispatchEvent(new CustomEvent('go', { detail: rate }));
+    },
+  };
+  el.addEventListener('ready', () => { page.ready = true; }, { once: true });
+  document.body.append(el);
+  void el.offsetWidth; // has its size before its page asks for it
+  return page;
+}
 const LANDED = 'benvoet.landed';
 /** The street hands over to the real page. */
 export const landed = (id) => { try { sessionStorage.setItem(LANDED, id); } catch { /* then it opens as any page */ } };

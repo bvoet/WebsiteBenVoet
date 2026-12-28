@@ -3,11 +3,11 @@
 // (images/street/room-<tool>.mp4, tools/street/rooms.py). And the shop next door is next door:
 // go there from the bar and you step out of one door and in at the other (door-<from>-<to>.mp4).
 
-import { comingIn, meet } from './through.js?v=20261229l';
+import { behind, comingIn, landed, meet, OUT } from './through.js?v=20261229p';
 
 const base = new URL('..', import.meta.url);
 const STREET = ['tuner', 'lab', 'songbook', 'collection', 'concerts', 'kana', 'tone', 'fretboard']; // as the shops stand
-const V = '?v=20261226w';
+const V = '?v=t1';
 const toolOf = (url) => { try { return new URL(url, base).pathname.match(/([^/]+)\/(?:index\.html)?$/)?.[1]; } catch { return null; } };
 const here = toolOf(location.href);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,61 +50,77 @@ const films = new Map(); // tool: its film, once somebody looks at the link
 const byDay = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 6.6 && h < 10.4; }; // the walk was filmed at dusk
 const nextDoor = (to) => !reduce && !byDay() && STREET.includes(here) && Math.abs(STREET.indexOf(to) - STREET.indexOf(here)) === 1;
 const linkOf = (e) => { const a = e.target.closest?.('.site-bar a[href]'); const to = a && toolOf(a.href); return to && nextDoor(to) ? [a, to] : null; };
+let page = null; // the page next door, waiting behind this one (js/through.js)
+let soon = 0;
 const ahead = (e) => {
   const link = linkOf(e);
-  if (!link || films.has(link[1]) || thrifty) return;
-  const film = video(new URL(`images/street/door-${here}-${link[1]}${small}.mp4${V}`, base).href);
-  films.set(link[1], film);
-  film.load();
+  if (!link || thrifty || leaving) return;
+  const [a, to] = link;
+  if (!films.has(to)) {
+    const film = video(new URL(`images/street/door-${here}-${to}${small}.mp4${V}`, base).href);
+    films.set(to, film);
+    film.load();
+  }
+  clearTimeout(soon);
+  if (page?.to !== to) soon = setTimeout(() => { page?.el.remove(); page = Object.assign(behind(a.href, 'is-next'), { to }); }, e.type === 'touchstart' ? 0 : 140);
 };
-for (const a of document.querySelectorAll('.site-bar a[href]')) if (nextDoor(toolOf(a.href))) a.dataset.door = '';
 let leaving = false;
 const skin = (id) => `t-${id === 'fretboard' ? 'fret' : id}`;
-async function through(to, href) {
-  leaving = true;
+/** Out through this door and in at the next: goes on from the camera's turn back (js/turn.js), and the page behind goes on from it. */
+function wayOn(to, href) {
   const film = films.get(to);
+  if (!(film?.readyState > 2)) return null; // not here yet: the pages slide, as they do further along the street
+  leaving = true;
   const box = Object.assign(document.createElement('div'), { className: `walk ${skin(here)}` });
   const reel = Object.assign(document.createElement('div'), { className: 'walk__reel' });
   Object.assign(film, { width: 1600, height: 900 });
   reel.append(film);
   box.append(reel);
-  const z = meet() / 700; // as both rooms have it (js/turn.js)
-  const mid = document.documentElement.clientWidth / 2;
-  const at = (u) => {
-    reel.style.transform = `translate(${mid - 800 * z}px, 0) scale(${z})`;
-    if (u > 0.5) box.className = `walk ${skin(to)}`;
-  };
-  at(0);
+  let cued = null;
   let gone = false;
-  const go = () => {
-    if (gone) return;
-    gone = true;
-    comingIn(to);
-    try { sessionStorage.setItem('benvoet.door', to); } catch { /* then it slides */ }
-    location.href = href;
+  const leave = () => { try { sessionStorage.setItem('benvoet.door', to); } catch { /* then it slides */ } location.href = href; };
+  const go = () => { if (!gone) { gone = true; comingIn(to); leave(); } }; // its page turns the camera itself
+  addEventListener('pageshow', (e) => { if (e.persisted) { box.remove(); page?.el.remove(); page = null; films.delete(to); leaving = false; } }, { once: true });
+  return {
+    lay() {
+      const z = meet() / 700; // as both rooms have it (js/turn.js)
+      reel.style.transform = `translate(${document.documentElement.clientWidth / 2 - 800 * z}px, 0) scale(${z})`;
+      box.style.opacity = 0.001; // drawn before it's wanted
+      document.body.append(box);
+    },
+    cue() { film.playbackRate = OUT; cued ??= film.play().then(() => true, () => false); },
+    async play() {
+      this.cue();
+      box.style.opacity = '';
+      if (!(await cued)) { go(); return; }
+      const step = () => {
+        if (!box.isConnected) return;
+        const u = Math.min(1, film.currentTime / (film.duration - 1 / 30));
+        if (u > 0.5) box.className = `walk ${skin(to)}`;
+        if (u > 0.1) page?.el.classList.add('is-on'); // under the film, so it's drawn by the time that goes
+        if (!gone && film.currentTime > film.duration - 0.09 && page?.to === to && page.ready) { gone = true; page.go(() => { landed(to); leave(); }, OUT); }
+        if (u === 1 && gone) { box.remove(); return; }
+        requestAnimationFrame(step);
+      };
+      step();
+      const late = () => (page?.to === to ? setTimeout(go, 2000) : go());
+      film.addEventListener('ended', late, { once: true });
+      setTimeout(late, 2600);
+    },
   };
-  document.body.append(box);
-  // It begins on the very room you're in; where the camera had turned to a stage it's back by now (js/turn.js).
-  if (!(await film.play().then(() => true, () => false))) { go(); return; }
-  const step = () => {
-    if (!box.isConnected) return;
-    at(Math.min(1, film.currentTime / (film.duration - 1 / 30)));
-    if (!film.ended) requestAnimationFrame(step);
-  };
-  step();
-  film.addEventListener('ended', go, { once: true });
-  setTimeout(go, 2600);
-  addEventListener('pageshow', (e) => { if (e.persisted) { box.remove(); films.delete(to); leaving = false; } }, { once: true });
 }
+for (const a of document.querySelectorAll('.site-bar a[href]')) if (nextDoor(toolOf(a.href))) { a.dataset.door = ''; a.wayOn = () => wayOn(toolOf(a.href), a.href); }
 for (const type of ['pointerover', 'touchstart', 'focusin']) addEventListener(type, ahead, { passive: true });
 addEventListener('click', (e) => {
   const link = linkOf(e);
   if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   if (leaving) { e.preventDefault(); return; }
-  if (!(films.get(link[1])?.readyState > 2)) return; // not here yet: the pages slide, as they do further along the street
+  const way = wayOn(link[1], link[0].href);
+  if (!way) return;
   e.preventDefault();
   document.getElementById('site-menu')?.hidePopover?.();
-  through(link[1], link[0].href);
+  way.lay();
+  way.play();
 });
 
 if (STREET.includes(here) && !reduce && !thrifty) setTimeout(() => { if (!document.body.matches('.is-at-stage')) room(); }, 1800); // unless the camera has turned to the tool
