@@ -51,12 +51,12 @@ The walk (1.5 s) and the turn (1.2 s) are one camera path: it goes through the s
 - Under a film lower than the window lies the place's still in the same perspective (`.stage__ground`).
 - `DONE` and `DAWN` in `through.js` and `site.js` list the shops whose films were made in one movement: a shop's walk, turn and way out always change together. A page you didn't walk into opens straight at its tool; the tool pages' scripts are `blocking="render"`, so the room never flashes by.
 
-### The wishlist, Dec 28 2026 (Ben: a cabinet across the aisle was too many clicks and took too long)
+### The wishlist, Dec 28–29 2026 (Ben: a cabinet across the aisle was too many clicks; dark floor/LED wall replaced by the shop's light plaster wall)
 
-One floor under Collection's shelf, on the same page: a lit wall with every record Ben doesn't have yet, its front to you, all at once. You scroll down to it through the floor (`#wishlist`; the Wishlist button scrolls there), so there is no film, no second place for the camera and no pages. `js/wish-wall.js`, `css/wish-wall.css`, `images/wall/`, rendered by `tools/street/wall.py` and cut up by `wallpack.py` (their millimetres are constants at the top of `wish-wall.js`).
+Under Collection's shelf, on the same page: the shop's light warm plaster (`plastered_wall_04`) and honey-oak display ledges (`shelfw`, matching `images/shelf/plate.webp` and `in-collection.webp`), with every record Ben doesn't have yet face out, all at once (`#wishlist`; the Wishlist button scrolls there). `js/wish-wall.js`, `css/wish-wall.css`, `images/wall/`, rendered by `tools/street/wall.py` and cut up by `wallpack.py` (their millimetres are constants at the top of `wish-wall.js`).
 
-- `fit()` makes the sleeves as big as goes with all of them in one window; under 108 px (a quarter of a phone's width) the wall gets longer instead. `row.webp` is one board and repeats.
-- The render looks from infinity, so a board looks the same wherever it hangs. Covers are multiplied with `white.webp`, `black.webp` is their sheen.
+- `fit()` lays generous sleeves that scroll naturally instead of shrinking to stamps: up to 6 across on desktop (~195–210 px), 3 on phones (~111 px, 2 under 340 px). `row.webp` holds two ledges and repeats seamlessly under soft overhead sun lamps (no LED strips under the rails); `head.webp` and `foot.webp` carry the oak cornice and baseboard trims.
+- The render looks 4° down from infinity, so every ledge looks the same wherever it hangs. Covers are multiplied with `white.webp` (clean warm-white cardboard, zero edge bevel) and `black.webp` adds subtle paper sheen without lifting dark covers. Each sleeve sits slightly tilted (`--tilt`).
 - A click takes one off the wall (one spring, like the shelf's). `#record` moves to right under wherever the record came from, the shelf or the wall; only one is out at a time.
 - Never bring back the cabinet, fanned-out overlapping sleeves or pages.
 - Its own table `wish` in the Worker, never a flag on `record`: the app, the numbers, the gaps and the Discogs import mustn't count them. Notes are private.

@@ -1,41 +1,54 @@
-/* The wishlist's wall, one floor under the shelf (js/wish-wall.js). Everything on it is in the
-   millimetres of tools/street/wall.py times --s. */
-.wall { position: relative; display: flex; flex-direction: column; overflow: clip; background: #1d150e; }
-/* The floor you come down through, cut open, with what the wall is on it. */
-.wall__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: max(84px, calc(243.5px * var(--s))); padding: 14px var(--side, 22px); color: #f6eedd; background: linear-gradient(rgb(10 6 3 / 0.55), rgb(10 6 3 / 0.3) 70%, transparent), url('../images/wall/head.webp?v=1') 50% 0 / auto 100% repeat-x #0b0705; }
+/* The wishlist display wall under the shelf (js/wish-wall.js): the shop's light plaster and
+   honey-oak ledges, in the millimetres of tools/street/wall.py times --s. */
+.wall { position: relative; display: flex; flex-direction: column; overflow: clip; background: #9e968c; }
+.wall__head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  min-height: max(100px, calc(237.78px * var(--s)));
+  padding: max(28px, calc(56px * var(--s))) var(--side, 32px) 14px;
+  color: #1c150e;
+  background: url('../images/wall/head.webp?v=2') 50% 0 / calc(4260px * var(--s)) calc(237.78px * var(--s)) repeat-x #9e968c;
+}
 .wall[hidden] { display: none; }
 .wall__title { flex: 1 1 260px; min-width: 0; }
-.wall__title h2 { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
-.wall__title p { color: #dccfb6; font-size: 15px; line-height: 1.35; }
-.wall__boards { position: relative; flex: none; background: url('../images/wall/row.webp?v=1') 50% 0 / calc(4800px * var(--s)) calc(347.06px * var(--s)); }
-.wall__foot { flex: 1 0 40px; background: linear-gradient(transparent, var(--ground)), url('../images/wall/foot.webp?v=1') 50% 0 / calc(4800px * var(--s)) calc(229.4px * var(--s)) repeat-x var(--ground); }
+.wall__title h2 { font-size: clamp(20px, 2.2vw, 28px); font-weight: 700; line-height: 1.15; letter-spacing: -0.025em; color: #1c150e; }
+.wall__title p { margin-top: 2px; color: #2e261d; font-size: 15px; line-height: 1.35; }
+.wall__boards { position: relative; flex: none; background: url('../images/wall/row.webp?v=2') 50% 0 / calc(4260px * var(--s)) calc(754.44px * var(--s)); }
+.wall__foot {
+  flex: none; height: max(44px, calc(111.11px * var(--s)));
+  background: url('../images/wall/foot.webp?v=2') 50% 100% / calc(4260px * var(--s)) calc(111.11px * var(--s)) repeat-x #9b9389;
+}
 
 .wall__lp {
-  position: absolute; top: 0; left: 0; width: calc(315px * var(--s)); height: calc(307px * var(--s)); padding: 0; border: 0; border-radius: 1px; color: #f6f0e2; cursor: pointer; overflow: hidden;
-  background-color: var(--card); background-image: url('../images/wall/black.webp?v=1'), url('../images/wall/white.webp?v=1'), var(--cover, none);
+  position: absolute; top: 0; left: 0; width: calc(315px * var(--s)); height: calc(305px * var(--s)); padding: 0; border: 0; border-radius: 1px; color: #f6f0e2; cursor: pointer; overflow: hidden;
+  background-color: var(--card); background-image: url('../images/wall/black.webp?v=2'), url('../images/wall/white.webp?v=2'), var(--cover, none);
   background-size: calc(3780px * var(--s)) 100%, calc(3780px * var(--s)) 100%, 100% auto; background-position: calc(-315px * var(--nth) * var(--s)) 0, calc(-315px * var(--nth) * var(--s)) 0, 0 0; background-repeat: no-repeat; background-blend-mode: screen, multiply, normal;
-  box-shadow: 0 calc(6px * var(--s)) calc(26px * var(--s)) calc(3px * var(--s)) rgb(12 6 2 / 0.75);
-  transition: translate 0.55s cubic-bezier(0.23, 1, 0.32, 1), transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), filter 0.3s; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  rotate: var(--tilt, 0deg);
+  box-shadow: 0 calc(2px * var(--s)) calc(4px * var(--s)) rgb(32 22 12 / 0.28), calc(3px * var(--s)) calc(8px * var(--s)) calc(14px * var(--s)) rgb(28 18 10 / 0.22);
+  transition: translate 0.55s cubic-bezier(0.23, 1, 0.32, 1), transform 0.28s cubic-bezier(0.23, 1, 0.32, 1), rotate 0.28s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.28s cubic-bezier(0.23, 1, 0.32, 1), filter 0.28s;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-.wall__lp.is-near { z-index: 2; transform: translateY(calc(-9px * var(--s))) scale(1.07); filter: brightness(1.14); }
-.wall__lp:active { transform: scale(0.98); transition-duration: 0.55s, 0.1s, 0.3s; }
-.wall__lp:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.wall__lp.is-near {
+  z-index: 2; rotate: 0deg; transform: translateY(calc(-10px * var(--s))) scale(1.045);
+  box-shadow: 0 calc(10px * var(--s)) calc(22px * var(--s)) rgb(24 16 8 / 0.34);
+}
+.wall__lp:active { transform: translateY(calc(-4px * var(--s))) scale(0.985); transition-duration: 0.55s, 0.1s, 0.1s, 0.1s, 0.28s; }
+.wall__lp:focus-visible { outline: 2px solid #1c150e; outline-offset: 3px; rotate: 0deg; }
 .wall__lp.is-out { visibility: hidden; }
-.wall.has-marks .wall__lp { filter: brightness(0.34); }
-.wall.has-marks .wall__lp.is-found { z-index: 1; filter: brightness(1.12); }
+.wall.has-marks .wall__lp { filter: brightness(0.45) saturate(0.45); }
+.wall.has-marks .wall__lp.is-found { z-index: 1; filter: none; transform: translateY(calc(-6px * var(--s))) scale(1.03); }
 .wall .shelf__tag { z-index: 4; }
 
 .wall__blank { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 8%; font: 700 max(9px, calc(33px * var(--s)))/1.08 Archivo, sans-serif; text-align: left; overflow-wrap: anywhere; overflow: hidden; }
 .wall__blank small { font-size: 0.72em; font-weight: 500; }
 
-.wall__scrim { position: absolute; inset: 0; z-index: 5; background: radial-gradient(90% 120% at 50% 45%, rgb(10 5 2 / 0.72), rgb(10 5 2 / 0.9)); opacity: 0; pointer-events: none; }
+.wall__scrim { position: absolute; inset: 0; z-index: 5; background: radial-gradient(90% 120% at 50% 45%, rgb(14 10 7 / 0.8), rgb(10 7 5 / 0.92)); opacity: 0; pointer-events: none; }
 .wall.is-open .wall__scrim { pointer-events: auto; }
 .wall__held { position: absolute; top: 0; left: 0; z-index: 6; color: #f6f0e2; background: url('../images/shelf/front.webp?v=2') 0 0 / 100% 100%, var(--cover, none) 0 0 / 100% 100% var(--card); background-blend-mode: multiply, normal; box-shadow: 0 calc(34px * var(--lift, 0)) calc(70px * var(--lift, 0)) rgb(0 0 0 / 0.6); transform-origin: 0 0; pointer-events: none; }
 .wall__held .wall__blank { font-size: clamp(24px, 3vw, 44px); }
 
 @media (max-width: 760px) {
-  .wall__head { padding-block: 12px; }
-  .wall__title h2 { font-size: 17px; }
+  .wall__head { padding-top: max(22px, calc(56px * var(--s))); padding-bottom: 10px; }
+  .wall__title h2 { font-size: 18px; }
   .wall__title p { font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .wall__lp { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .wall__lp { transition: none; rotate: 0deg; } }

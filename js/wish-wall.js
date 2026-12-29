@@ -1,13 +1,13 @@
-// The wishlist (collection/): every record Ben is still after with its front to you, on a lit wall one
-// floor under his shelf. You scroll down to it, through the floor. The wall and the light on every sleeve
-// are renders (tools/street/wall.py, wallpack.py): a board of it goes on for ever, so there are as many as
-// the wishes need, and they are as big as fits with all of them in the window at once.
+// The wishlist (collection/): every record Ben is still after, face out on the shop's light plaster
+// and honey-oak display wall under the shelf. The wall and the light on every sleeve are rendered in
+// Blender (tools/street/wall.py, wallpack.py); rows repeat seamlessly as far as the list goes, with
+// generous sleeves that scroll naturally instead of shrinking to stamps.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
 import { seed } from './record-shelf.js?v=20261230p';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const [W, HEAD, ROW, FOOT, STEP, SIDE, TOP, TALL] = [4800, 243.5, 347.06, 229.4, 345, 315, 3.5, 307]; // millimetres, as wallpack.py says
+const [W, HEAD, ROW, FOOT, STEP, SIDE, TOP, TALL] = [4260, 237.78, 377.22, 111.11, 355, 315, 6.67, 305.0]; // millimetres, from wallpack.py
 const PAPER = ['#463e36', '#2a3442', '#5c2e26', '#3a4638']; // no cover: a plain sleeve
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -21,20 +21,16 @@ function el(tag, cls, text) {
   return n;
 }
 
-/** How many next to each other, on how many boards, and how many pixels a millimetre gets, with n of them in w by h. */
+/** How many sleeves sit across each ledge and the px/mm scale for n wishes inside width w. */
 export function fit(n, w, h) {
-  const least = Math.min(108, w / 4.35) / SIDE; // smaller than this you can't tell them apart: then the wall gets longer
-  let best = { s: 0 };
-  for (let cols = 1; cols <= Math.max(n, 1); cols++) {
-    const rows = Math.ceil(Math.max(n, 1) / cols);
-    const s = Math.min(w / (cols * STEP - 30), h / (rows * ROW), 200 / SIDE);
-    if (s >= best.s - 1e-9) best = { s, cols, rows }; // as big either way: next to each other
-  }
-  if (best.s < least) {
-    const cols = Math.max(1, Math.floor((w / least + 30) / STEP + 1e-6));
-    best = { s: least, cols, rows: Math.ceil(n / cols) };
-  }
-  return best;
+  const count = Math.max(n, 1);
+  const span = Math.min(w, 1340);
+  const gap = STEP - SIDE;
+  const cols = w < 720
+    ? Math.min(count, w < 340 ? 2 : 3)
+    : Math.max(2, Math.min(count, 6, Math.round((span + gap * 0.62) / 222)));
+  const s = Math.min(span / (cols * STEP - gap), 215 / SIDE);
+  return { s, cols, rows: Math.ceil(count / cols) };
 }
 
 /** cover(r, size), shot(r), facts(r): as in record-shelf.js. onOpen(r), onClose(): one is in your hands, or back. */
@@ -47,7 +43,7 @@ export function createWall(root, { cover, shot, facts: factsOf, onOpen, onClose 
   root.append(scrim, facts);
   let rows = []; // the wishes
   let items = []; // { r, node, x, y, col, row } in pixels
-  let s = 0.4;
+  let s = 0.55;
   let grid = { cols: 1, rows: 1 };
   let open = null; // { it, box, p, v, to, id, from, go }
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -68,7 +64,7 @@ export function createWall(root, { cover, shot, facts: factsOf, onOpen, onClose 
     node.setAttribute('aria-label', `${plain(r.artist)}, ${plain(r.title)}`);
     node.style.setProperty('--card', PAPER[seed(r.id) % PAPER.length]);
     const early = shot(r);
-    const url = src(r, SIDE * s * devicePixelRatio > 330 ? 500 : 250);
+    const url = src(r, SIDE * s * devicePixelRatio > 240 ? 500 : 250);
     if (early) node.style.setProperty('--cover', `url("${early}")`);
     else node.style.removeProperty('--cover');
     node.replaceChildren(...(early ? [] : [blank(r)]));
@@ -81,17 +77,16 @@ export function createWall(root, { cover, shot, facts: factsOf, onOpen, onClose 
 
   function lay(again = true) {
     const w = root.clientWidth;
-    const pad = w < 760 ? 10 : 26;
+    const pad = w < 760 ? 14 : 32;
     const high = innerHeight - bar();
-    const head = root.querySelector('.wall__head').offsetHeight;
-    grid = fit(rows.length, w - 2 * pad, high - Math.max(head, 84) - 40);
+    grid = fit(rows.length, w - 2 * pad, high);
     s = grid.s;
     root.style.setProperty('--s', s);
-    if (again) { lay(false); return; } // the head is as high as the wall's scale makes it
-    const many = Math.max(grid.rows, Math.floor((high - head - 40) / (ROW * s))); // boards left over stay empty
+    if (again) { lay(false); return; } // head height settles after --s updates
+    const many = Math.max(grid.rows, 1);
     boards.style.height = `${many * ROW * s}px`;
-    root.style.minHeight = `${high}px`;
-    const x0 = (w - (grid.cols * STEP - 30) * s) / 2;
+    root.style.minHeight = rows.length ? '' : `${Math.min(high, 360)}px`;
+    const x0 = (w - (grid.cols * STEP - (STEP - SIDE)) * s) / 2;
     root.style.setProperty('--side', `${Math.max(pad, rows.length ? x0 : 0)}px`);
     items.forEach((it, i) => {
       it.col = i % grid.cols;
@@ -100,6 +95,7 @@ export function createWall(root, { cover, shot, facts: factsOf, onOpen, onClose 
       it.y = (it.row * ROW + TOP) * s;
       it.node.style.translate = `${it.x}px ${it.y}px`;
       it.node.style.setProperty('--nth', (it.col + it.row * 5) % 12);
+      it.node.style.setProperty('--tilt', `${(((seed(it.r.id) % 11) - 5) * 0.1).toFixed(2)}deg`);
     });
   }
 
@@ -170,7 +166,7 @@ export function createWall(root, { cover, shot, facts: factsOf, onOpen, onClose 
     const k = mix((SIDE * s) / go.w, 1, t);
     const x = mix(it.x, go.x, t);
     const y = mix(it.y + boards.offsetTop, go.y, t) - Math.sin(Math.PI * t) * 26; // over the lip, not through it
-    box.style.transform = `translate(${x}px, ${y}px) scale(${k}) perspective(1400px) rotateX(${8 * (1 - t) + tilt.y * t}deg) rotateY(${tilt.x * t}deg)`;
+    box.style.transform = `translate(${x}px, ${y}px) scale(${k}) perspective(1400px) rotateX(${7 * (1 - t) + tilt.y * t}deg) rotateY(${tilt.x * t}deg)`;
     box.style.setProperty('--lift', t);
     scrim.style.opacity = smooth(p / 0.8);
     facts.style.opacity = smooth((p - 0.7) / 0.3);
@@ -231,7 +227,7 @@ export function createWall(root, { cover, shot, facts: factsOf, onOpen, onClose 
     if (!it.node.style.getPropertyValue('--cover')) box.append(blank(r));
     late(box, r);
     point(null);
-    // Where you look: the whole wall, or as much of a long one as the window holds.
+    // Anchor the open view inside the visible wall segment.
     const at = root.getBoundingClientRect();
     const top = clamp(bar() - at.top, 0, Math.max(0, at.height - innerHeight + bar()));
     const y = scrollY + at.top + top - bar();
