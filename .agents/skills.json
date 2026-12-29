@@ -1,5 +1,14 @@
 {
   "entries": [
-    { "path": ".claude/skills" }
+    {
+      "path": ".claude/skills",
+      "exclude": [
+        "ask-emil",
+        "learn-taste",
+        "pick-ui-library",
+        "prototype",
+        "review-animations"
+      ]
+    }
   ]
 }
