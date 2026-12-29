@@ -23,7 +23,7 @@ Known to be out of date, don't follow:
 - `DESIGN.md`: the record globe and wall in the motion list are gone.
 - `README.md`: links to ARCHITECTURE and CLAUDE in the root; they are in `.claude/`.
 
-`.claude/skills/<name>/SKILL.md` holds design and animation guides (on Ben's PC only, not in git). They don't load by themselves in your tool; read one by path when it fits, e.g. `animate`, `apple-design`, `mobile-native`, `break-ui`, `playwright-cli`. The rules in this file win over a skill.
+**Skills.** Design and animation guides, in `.claude/skills/` and `.agents/skills/` (on Ben's PC only, not in git; `.agents/skills.json` points to the first folder). Ben wants these used on every task: `ponytail` (smallest complete change), `frontend-design`, `apple-design`, `scrolltide-ai-studio` (its scroll ideas, not its stack) and `antialgorithm`. When it fits: `impeccable` for UI work, `animate` and `choreograph` for motion, `animation-performance` for jank, `mobile-native` and `gestures` for touch, `break-ui` for edge cases, `playwright-cli` for checking. The rules in this file win over a skill: ignore advice to add a library, a framework or a fade.
 
 ## Working with Ben
 

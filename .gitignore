@@ -1,5 +1,6 @@
 # Local tooling and scratch output
 .claude/skills/
+.agents/skills/
 .claude/settings.local.json
 .playwright-cli/
 .impeccable/review/
