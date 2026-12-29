@@ -11,7 +11,7 @@ import { AudioEngine } from './engine/audio-engine.js';
 import { createGuitar } from './guitar-pluck.js?v=20261224a';
 import { behind, comingIn, landed, OUT, take, uncover } from './through.js?v=20261229p';
 import { cameOut, keepStreet, outFilm, wayOf } from './way.js?v=20261229p';
-import { createStreetGL, STILL } from './street-gl.js?v=20261228i';
+import { createStreetGL, STILL } from './street-gl.js?v=20261230u';
 import { createCat, LEDGE } from './street-cat.js?v=20261227a';
 import { createWalkers, walkCamera } from './street-walkers.js?v=20261229p';
 
@@ -1131,7 +1131,8 @@ async function start() {
   const state = async (name, rows) => {
     if (has[name] !== undefined || !gl) return;
     has[name] = false;
-    try { gl?.setState(name, await bitmap(`${name}${size}.avif`), rows); has[name] = true; } catch (err) { console.warn(err); }
+    const v = name === 'shut' ? '?v=20261230u' : '';
+    try { gl?.setState(name, await bitmap(`${name}${size}.avif${v}`), rows); has[name] = true; } catch (err) { console.warn(err); }
     if (name === 'shut') canShut = has.shut;
     if (name === 'dawn') canDawn = has.dawn;
     wake();

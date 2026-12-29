@@ -67,7 +67,8 @@ vec4 rolled(vec2 p, float d) {
   for (int i = 0; i < 7; i++) {
     vec4 a = gate[i * 2], b = gate[i * 2 + 1]; float f = (p.x - a.x) / (a.y - a.x); if (roll[i] <= 0. || f < 0. || f > 1.) continue;
     float top = mix(b.x, b.y, f), h = mix(b.z, b.w, f) - top, v = (p.y - top) / h; if (v < -.1 || v > 1.01) continue;
-    float at = mix(a.z, a.w, f); if (d > at + .006 || v < 0.) return vec4(p, smoothstep(0., .5, roll[i]), at); // what stands in front of it, and the box it rolls out of
+    float at = mix(a.z, a.w, f); if (d > at + .006) continue; // what stands in front of the shutter stays put
+    if (v < 0.) return vec4(p, smoothstep(0., .5, roll[i]), at); // the box it rolls out of
     if (v > roll[i]) return vec4(0.);
     return vec4(p.x, p.y + (1. - roll[i]) * h, 1., at);
   }

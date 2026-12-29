@@ -78,8 +78,23 @@ def shutters():
         if m.node_tree and m.get('grp', 9) in (1, 2, 3, 4, 6, 7, 8):
             for n in m.node_tree.nodes:
                 if n.name.startswith('GAIN'): n.outputs[0].default_value = 0
-    for o in list(S.objects):   # the cloths are taken in, and so is what stands on the pavement for sale
-        if str(o.get('cl', '')).startswith('noren'): o.hide_render = True
+    for o in list(S.objects):   # hide cloths and foreground props so scrolling shut.avif never drags them up with the slats
+        nm = o.name
+        if nm.startswith('noren') or str(o.get('cl', '')).startswith('noren'): o.hide_render = True
+        elif o.get('cl') == 1 and nm != 'full': o.hide_render = True
+        elif nm in ('street_lamp_01.001', 'lantern', 'polec', 'town'): o.hide_render = True
+    bm_obj = bpy.data.objects.get('blackm')
+    if bm_obj and bm_obj.type == 'MESH':   # strip Kana's hanging lantern caps and wire (in memory only)
+        import bmesh
+        mw = bm_obj.matrix_world
+        bm = bmesh.new()
+        bm.from_mesh(bm_obj.data)
+        gone = [f for f in bm.faces if all(3.75 <= (mw @ v.co).x <= 4.20 and 13.30 <= (mw @ v.co).y <= 13.70 and 1.55 <= (mw @ v.co).z <= 2.40 for v in f.verts)]
+        if gone:
+            bmesh.ops.delete(bm, geom=gone, context='FACES')
+            bm.to_mesh(bm_obj.data)
+            bm_obj.data.update()
+        bm.free()
 
 def morning():
     """Seven o'clock: a low sun from behind you, the photographed sky in its morning colours, the neon off and the shops' own lamps on."""
