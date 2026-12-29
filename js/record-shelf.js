@@ -328,41 +328,65 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, wishF
   }
 
   function paint(p) {
-    const { b, it, box, neighbours } = open;
+    p = clamp(p, 0, 1);
+    const { b, it, box, front, back, top, foot, shades, cubby, neighbours } = open;
     const go = open.goal ||= target(b);
     const x0 = (it.x + (it.face ? 0 : it.t / 2) + geo.w / 2) * s;
     const y0 = (geo.y1 - it.y - geo.h / 2) * s;
     const pull = smooth(p / 0.45);
-    const turn_ = smooth((p - 0.34) / 0.66);
-    const z = mix(pull * (it.face ? 60 : 345) * s, go.z, turn_);
+    const turn_ = it.face ? smooth(p) : smooth((p - 0.38) / 0.62);
+    const z = it.face ? mix(-(it.t / 2) * s, go.z, turn_) : mix(pull * 345 * s, go.z, turn_);
     const deg = (it.face ? 0 : 90 * (1 - turn_)) + tilt.x * turn_;
     box.style.transform = `translate3d(${mix(x0, go.x, turn_)}px, ${mix(y0, go.y, turn_) - geo.h * s / 2}px, ${z}px) rotateX(${tilt.y * turn_}deg) rotateY(${deg}deg)`;
-    box.style.setProperty('--dim', (0.62 * Math.sin(clamp(deg, 0, 90) * Math.PI / 180)).toFixed(3));
+    const rad = clamp(deg, 0, 90) * Math.PI / 180;
+    const dim = (0.62 * Math.sin(rad)).toFixed(3);
+    for (const sh of shades) sh.style.opacity = dim;
+    if (cubby) cubby.style.opacity = (1 - pull).toFixed(3);
+    if (!it.face) {
+      const sin = Math.sin(rad);
+      const cos = Math.cos(rad);
+      const clip = (dz) => (sin > 0.01 ? clamp(1 - (z + dz) / (geo.h * s * sin), 0, 1) * 100 : 0);
+      const hf = clip((it.t * s / 2) * cos);
+      const hb = clip(-(it.t * s / 2) * cos);
+      const he = clip(0);
+      front.style.clipPath = hf > 0.05 ? `inset(0 ${hf.toFixed(2)}% 0 0)` : '';
+      back.style.clipPath = hb > 0.05 ? `inset(0 0 0 ${hb.toFixed(2)}%)` : '';
+      const ec = he > 0.05 ? `inset(0 ${he.toFixed(2)}% 0 0)` : '';
+      top.style.clipPath = ec;
+      foot.style.clipPath = ec;
+    }
     b.scrim.style.opacity = smooth((p - 0.1) / 0.7);
     facts.style.opacity = smooth((p - 0.74) / 0.26);
-    const lean = smooth((p - 0.2) / 0.3) * Math.asin(it.t / geo.h) * 180 / Math.PI;
+    const lean = smooth((p - 0.18) / 0.28) * Math.asin(it.t / geo.h) * 180 / Math.PI;
     neighbours.forEach((n, k) => { n.node.style.transform = lean > 0.01 ? `rotate(${-lean * [1, 0.55, 0.24][k]}deg)` : ''; });
   }
 
   function run(to) {
     open.to = to;
+    root.classList.toggle('is-open', !!to);
+    root.classList.toggle('is-closing', !to);
+    root.classList.toggle('is-swap', !to && !!open.next);
+    if (!to) { tilt.tx = 0; tilt.ty = 0; }
     if (reduce) { open.p = to; paint(to); if (!to) done(); return; }
     if (open.id) return;
     let last = performance.now();
-    const w = 2 * Math.PI / 0.95;
     const step = (now) => {
-      let dt = Math.min(0.05, (now - last) / 1000);
+      const fdt = Math.min(0.05, (now - last) / 1000);
+      let dt = fdt;
       last = now;
+      const w = 2 * Math.PI / (open.to ? 0.95 : 0.5);
       for (; dt > 0; dt -= 1 / 240) {
         const h = Math.min(dt, 1 / 240);
         open.v += (w * w * (open.to - open.p) - 2 * w * open.v) * h;
-        open.v = clamp(open.v, -1.5, 1.5);
+        open.v = clamp(open.v, -2.4, 1.5);
         open.p += open.v * h;
+        if (open.p < 0) { open.p = 0; if (open.v < 0) open.v = 0; }
       }
       const more = Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.02;
-      tilt.x += (tilt.tx - tilt.x) * 0.12;
-      tilt.y += (tilt.ty - tilt.y) * 0.12;
-      const still = Math.abs(open.to - open.p) < 0.0008 && Math.abs(open.v) < 0.004;
+      const tk = 1 - Math.exp(-12 * fdt);
+      tilt.x += (tilt.tx - tilt.x) * tk;
+      tilt.y += (tilt.ty - tilt.y) * tk;
+      const still = open.to ? (Math.abs(1 - open.p) < 0.0008 && Math.abs(open.v) < 0.004) : (open.p <= 0.012 && open.v <= 0);
       if (still) { open.p = open.to; open.v = 0; }
       paint(open.p);
       if (still && !open.to) return done();
@@ -372,12 +396,14 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, wishF
   }
 
   function done() {
+    if (open.id) cancelAnimationFrame(open.id);
     const { b, it, box, neighbours, next } = open;
     it.node.classList.remove('is-out');
     box.remove();
-    neighbours.forEach((n) => { n.node.style.transition = ''; });
+    neighbours.forEach((n) => { n.node.style.transform = ''; n.node.style.transition = ''; });
     b.scrim.style.opacity = '';
-    root.classList.remove('is-open');
+    facts.style.opacity = '';
+    root.classList.remove('is-open', 'is-closing', 'is-swap');
     const mine = facts.contains(document.activeElement) || document.activeElement === document.body;
     open = null;
     facts.replaceChildren();
@@ -410,11 +436,19 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, wishF
     if (it.has) dress(front, cover(r, 250), cover(r, 500));
     else if (shot(r)) dress(front, shot(r));
     else front.append(blank(r));
-    front.append(el('div', 'lp__shade'));
+    const frontShade = el('div', 'lp__shade');
+    const backShade = el('div', 'lp__shade');
+    const cubby = it.face ? el('div', 'lp__cubby') : null;
+    if (cubby) front.append(cubby);
+    front.append(frontShade);
     late(front, r);
+    const back = el('div', 'lp__back');
+    back.append(backShade);
+    const top = el('div', 'lp__edge is-top');
+    const foot = el('div', 'lp__edge is-foot');
     const spine = el('div', 'spine');
     if (!it.face) spine.append(words(r, it.t, geo.h));
-    box.append(el('div', 'lp__back'), el('div', 'lp__edge is-top'), el('div', 'lp__edge is-foot'), spine, front);
+    box.append(back, top, foot, spine, front);
     box.style.top = '0';
     point(b, null);
     b.stage.append(b.tag, b.scrim, box);
@@ -423,7 +457,8 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, wishF
     neighbours.forEach((n) => { n.node.style.transition = 'none'; });
     facts.replaceChildren(...(b.id === 'wish' && wishFacts ? wishFacts(r) : factsOf(r)));
     Object.assign(tilt, { x: 0, y: 0, tx: 0, ty: 0 });
-    open = { b, it, box, neighbours, p: 0, v: 0, to: 1, id: 0 };
+    open = { b, it, box, front, back, top, foot, shades: [frontShade, backShade], cubby, neighbours, p: 0, v: 0, to: 1, id: 0, next: null };
+    root.classList.remove('is-closing', 'is-swap');
     root.classList.add('is-open');
     paint(0);
     it.node.classList.add('is-out');
@@ -436,7 +471,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, wishF
     await ready;
     if (open) {
       close();
-      for (let k = 0; k < 45 && open?.p > 0.08; k++) await sleep(20);
+      for (let k = 0; k < 45 && open; k++) await sleep(20);
     }
     if (view.scrollWidth > view.clientWidth) view.scrollTo({ left: 0, behavior: 'instant' });
     return turn.go(name);
@@ -504,7 +539,18 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, wishF
     side.addEventListener('focusout', () => { if (!open) point(b, null); });
     side.addEventListener('click', (e) => {
       if (e.target.closest('.shelf__name')) return;
-      if (open) { open.next = null; run(open.to ? 0 : 1); return; }
+      if (open) {
+        if (open.to) { open.next = null; run(0); return; }
+        if (e.target.closest('.lp')) { open.next = null; run(1); return; }
+        const it = e.target.closest('.spine, .front')?.it;
+        if (it === open.it) { open.next = null; run(1); return; }
+        if (it?.r) {
+          open.next = { place: b.id, id: it.r.id };
+          if (open.p < 0.15) done();
+          else root.classList.add('is-swap');
+        }
+        return;
+      }
       const it = e.target.closest('.spine, .front')?.it;
       if (it?.r) take(b, it);
       else if (it) point(b, it);

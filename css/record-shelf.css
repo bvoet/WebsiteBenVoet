@@ -10,7 +10,7 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .is-landed .shelf__view { visibility: visible; }
 .is-filming :is(.shelf__view, .shelf__bay) { overflow: visible; }
 .shelf__view::-webkit-scrollbar { display: none; }
-.is-open .shelf__view { overflow: hidden; }
+:is(.is-open, .is-closing) .shelf__view { overflow: hidden; }
 .shelf__bay { position: relative; width: var(--bay); height: 100%; overflow: clip; }
 .shelf__stage {
   --plate-img: url('../images/shelf/plate.webp?v=3');
@@ -90,12 +90,21 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .lp__edge { left: 0; width: calc(315px * var(--s)); height: var(--t); background: #55493a; }
 .lp__edge.is-top { top: calc(var(--t) / -2); transform: rotateX(90deg); }
 .lp__edge.is-foot { bottom: calc(var(--t) / -2); transform: rotateX(-90deg); background: #1b140d; }
-.lp__shade { position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); }
+.lp__shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.lp__cubby {
+  position: absolute; inset: 0; pointer-events: none;
+  background-color: var(--card);
+  background-image: var(--black-img), var(--white-img), var(--big, none), var(--cover, none);
+  background-size: calc(1228px * var(--s)) calc(687px * var(--s)), calc(1228px * var(--s)) calc(687px * var(--s)), 100% 100%, 100% 100%;
+  background-position: var(--at), var(--at), 0 0, 0 0;
+  background-blend-mode: screen, multiply, normal, normal;
+}
 .lp__blank { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 7%; color: var(--ink); font: 700 calc(27px * var(--s))/1.05 Archivo, sans-serif; text-align: left; overflow-wrap: anywhere; }
 .lp__blank span { font-size: 0.6em; font-weight: 500; }
 
 .shelf__facts { position: absolute; z-index: 7; color: #f6eedd; pointer-events: none; visibility: hidden; }
 .is-open .shelf__facts { visibility: visible; pointer-events: auto; }
+.is-closing .shelf__facts { visibility: visible; pointer-events: none; }
 .lpf__artist { color: #d9ccb4; font-size: 17px; line-height: 1.4; text-align: left; text-decoration: underline; text-decoration-color: rgb(217 204 180 / 0.4); text-underline-offset: 4px; }
 .lpf__artist--plain { text-decoration: none; }
 .lpf__title { margin: 4px 0 20px; font-size: clamp(26px, 3.2vw, 46px); font-weight: 700; line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
@@ -103,8 +112,9 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .shelf__facts dt { color: #cdbfa5; }
 
 /* What the bay is, on the wood under it. */
-.shelf__panel { position: absolute; inset: auto 0 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: calc(92px * var(--s, 1)); padding: 22px max(22px, 50% - 604px * var(--s, 1)) 8px; background: linear-gradient(transparent, rgb(14 8 4 / 0.72) 45%, var(--ground)); color: #f6eedd; visibility: hidden; transform: translateY(100%); transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.45s; }
-.is-landed:not(.is-open) .shelf__panel { transform: none; visibility: visible; transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
+.shelf__panel { position: absolute; inset: auto 0 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: calc(92px * var(--s, 1)); padding: 22px max(22px, 50% - 604px * var(--s, 1)) 8px; background: linear-gradient(transparent, rgb(14 8 4 / 0.72) 45%, var(--ground)); color: #f6eedd; visibility: hidden; transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.35s; }
+.is-landed:not(.is-open, .is-swap) .shelf__panel { transform: none; visibility: visible; transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1); }
+.is-landed.is-closing:not(.is-swap) .shelf__panel { transition-delay: 0.2s; }
 .shelf__title { flex: 1 1 0; min-width: 0; }
 .shelf__title h1 { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 .shelf__title p { color: #dccfb6; font-size: 15px; line-height: 1.35; }
@@ -121,4 +131,4 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
   .shelf__facts .facts dd { font-size: 15px; }
   .shelf__facts .rec__keys { margin-top: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .spine { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .spine, .shelf__panel { transition: none; } }
