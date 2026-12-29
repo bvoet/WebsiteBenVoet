@@ -4,7 +4,7 @@
 // it and, further down the page, a player and its artist's studio albums, missing ones greyed out. Each
 // artist gets a stretch of shelf with gaps for the studio albums that aren't there, the years
 // are piles of blocks in the covers' colours, and the gear is drawn. Signed in, everything is
-// editable: records, the wishlist (its own wall, one floor under the shelf), gear with its maintenance log and known problems. The Worker validates
+// editable: records, the wishlist (its own spine bay down the left wall of the shop), gear with its maintenance log and known problems. The Worker validates
 // every field again; everything it returns goes into the page through textContent.
 // Discographies come from MusicBrainz, looked up from this browser (MusicBrainz, like Discogs,
 // throttles the Worker's shared Cloudflare IPs) and stored by the Worker; covers come from the
@@ -16,8 +16,7 @@ import { gearArt } from './gear-art.js?v=20261226a';
 import { apart, takeApart } from './gear-apart.js?v=20261226a';
 import { held, photo, pickUp, turns } from './gear-turn.js?v=20261228z';
 import { coverColour, wallOrder } from './cover-colour.js?v=20261224b';
-import { createShelf, seed } from './record-shelf.js?v=20261230p';
-import { createWall } from './wish-wall.js?v=20261230r';
+import { createShelf, seed } from './record-shelf.js?v=20261230s';
 import { recordDeck } from './record-deck.js?v=20261230m';
 import { fromSearch } from '../workers/collection/discogs.js?v=20261230l';
 
@@ -1229,6 +1228,7 @@ let shelf = () => ''; // the artist a record is filed under
 let order = []; // the records in shelf order
 let by = 'artist'; // or 'colour'
 let only = null; // the one artist on the shelf, with a gap for every studio album that isn't there
+let onlyWish = null; // the one artist shown inside the wishlist bay
 
 function shelfOrder(records) {
   return records.sort((a, b) => sortArtist(shelf(a)).localeCompare(sortArtist(shelf(b)))
@@ -1246,14 +1246,13 @@ function renderRecords() {
   const byName = (a, b) => sortArtist(a).localeCompare(sortArtist(b));
   $('artist-names').replaceChildren(...[...new Set(all.map((r) => r.artist))].sort(byName).map((a) => el('option', { value: a })));
   $('genres').replaceChildren(...[...new Set(all.map((r) => r.genre).filter(Boolean))].sort().map((g) => el('option', { value: g })));
-  hang();
   arrange();
   renderArtists(all);
   renderStats(all);
-  const out = bay.open || wall.open;
+  const out = bay.open;
   if (out) {
     const r = [...all, ...live(data.wish)].find((x) => x.id === out.id);
-    if (r) { bay.refresh(r); wall.refresh(r); fillRecord(r); } else { bay.close(); wall.close(); }
+    if (r) { bay.refresh(r); fillRecord(r); } else bay.close();
   }
 }
 
@@ -1271,21 +1270,17 @@ function heroText(all) {
 }
 
 const pictures = { cover: (r, size) => COVER(r.release_group_mbid, size), shot: (r) => picked.get(r.id)?.cover || '' };
-// One in your hands at a time, from the shelf or off the wall; what goes with it stands right under where it came from.
-const back = () => { if (bay.open || wall.open) return; $('record').hidden = true; $('record-body').replaceChildren(); $('record-edit').replaceChildren(); };
-const wall = createWall($('wishlist'), {
-  ...pictures,
-  facts: wishFacts,
-  onOpen: (r) => { bay.close(); $('wishlist').after($('record')); fillRecord(r); },
-  onClose: back,
-});
+// One record in your hands at a time, from either bay.
+const back = () => { if (bay.open) return; $('record').hidden = true; $('record-body').replaceChildren(); $('record-edit').replaceChildren(); };
 const bay = createShelf($('shelf'), {
   ...pictures,
   artistOf: (r) => shelf(r),
   facts: recordFacts,
-  onOpen: (r) => { wall.close(); $('wishlist').before($('record')); fillRecord(r); },
+  wishFacts,
+  onOpen: (r) => fillRecord(r),
   onClose: back,
-  onArtist: showArtist,
+  onArtist: (name, place) => (place === 'wish' ? showWishArtist(name) : showArtist(name)),
+  onPlace: () => updatePanel(),
   onPage: (page, pages) => {
     $('more-shelf').hidden = pages < 2;
     $('more-shelf').textContent = page + 1 < pages ? 'Next shelf' : 'First shelf';
@@ -1293,63 +1288,89 @@ const bay = createShelf($('shelf'), {
   },
 });
 
-let hung = false;
-/** Every wish on the wall under the shelf. */
-function hang() {
-  const all = wishes();
-  $('wishlist').hidden = $('to-wish').hidden = loadFailed || (!all.length && !owner);
-  $('wish-sub').textContent = all.length ? `${all.length} ${all.length === 1 ? 'record' : 'records'}, the newest first.` : 'Nothing on it yet.';
-  if ($('wishlist').hidden) return;
-  wall.set(all);
-  if (location.hash !== '#wishlist' || hung) return;
-  hung = true; // the browser looked for it before it was there
-  const down = () => { if (!bay.landed) setTimeout(down, 50); else if (scrollY < innerHeight) $('wishlist').scrollIntoView({ behavior: 'instant' }); };
-  down();
+const wishSub = (list) => (list.length ? `${list.length} ${list.length === 1 ? 'record' : 'records'}, waiting to be found.` : 'Nothing on the wishlist yet.');
+
+function updatePanel() {
+  const all = live(data.record);
+  const allW = wishes();
+  const inWish = bay.place === 'wish';
+  const q = $('f-q').value.trim().toLocaleLowerCase();
+  const found = q ? all.filter((r) => matches(r, q)) : [];
+  const wanted = q ? allW.filter((r) => matches(r, q)) : [];
+  const one = !inWish && only && artistShelves(all).find((a) => a.name === only);
+  const oneW = inWish && onlyWish ? allW.filter((w) => shelf(w) === onlyWish) : null;
+  if (!one) only = null;
+  if (inWish && onlyWish && !oneW.length) onlyWish = null;
+
+  $('to-wish').hidden = loadFailed || (!allW.length && !owner && !inWish);
+  $('to-wish').textContent = inWish ? 'My shelf' : 'Wishlist';
+  $('retry').hidden = !loadFailed;
+  $('all-records').hidden = inWish ? !onlyWish : !one;
+  $('all-records').textContent = inWish ? 'All wishes' : 'All records';
+  $('view').hidden = (inWish ? allW.length < 2 || !!onlyWish : all.length < 2 || !!one);
+  $('v-artist').setAttribute('aria-pressed', String(by === 'artist'));
+  $('v-colour').setAttribute('aria-pressed', String(by === 'colour'));
+  $('shelf-title').textContent = inWish ? "The records I'm still after." : 'The records on my shelf.';
+
+  const say = $('hero-sub');
+  if (inWish) {
+    if (onlyWish) say.replaceChildren(el('b', { text: onlyWish }), `, ${oneW.length} ${oneW.length === 1 ? 'wish' : 'wishes'}`);
+    else if (q) say.textContent = `${!wanted.length ? 'Nothing here matches' : wanted.length === 1 ? '1 wish matches' : `${wanted.length} wishes match`} “${$('f-q').value.trim()}”${found.length ? `, ${found.length} on your shelf` : ''}.`;
+    else say.textContent = loadFailed ? "Can't reach the collection right now. Check the connection and try again." : wishSub(allW);
+    return;
+  }
+  if (one) say.replaceChildren(el('b', { text: one.name }), one.of ? `, ${one.have} of ${one.of} studio albums` : `, ${one.recs.length} ${one.recs.length === 1 ? 'record' : 'records'}`);
+  else if (q) say.textContent = `${!found.length ? 'Nothing here matches' : found.length === 1 ? '1 record matches' : `${found.length} records match`} “${$('f-q').value.trim()}”${wanted.length ? `, ${wanted.length} on the wishlist` : ''}.`;
+  else say.replaceChildren(...heroText(all));
 }
 
-/** Puts the records on the shelf the way it was asked for. first: from its beginning again. */
+/** Puts both bays in order (owned records in Bay 1, wishlist in Bay 2). */
 let turnNo = 0;
 async function arrange(first = false) {
   const turn = ++turnNo;
   try { await bay.ready; } catch { $('hero-sub').textContent = "The shelf didn't load. Reload the page to try again."; return; }
   if (turn !== turnNo) return;
   const all = live(data.record);
+  const allW = wishes();
   const q = $('f-q').value.trim().toLocaleLowerCase();
   order = shelfOrder([...all]);
+  const wOrder = shelfOrder([...allW]);
   const found = q && order.filter((r) => matches(r, q));
-  const wanted = q ? wishes().filter((r) => matches(r, q)) : [];
-  wall.mark(q ? new Set(wanted.map((r) => r.id)) : null);
+  const wanted = q && wOrder.filter((r) => matches(r, q));
   const one = only && artistShelves(all).find((a) => a.name === only);
   if (!one) only = null;
-  $('retry').hidden = !loadFailed;
-  $('all-records').hidden = !only;
-  $('view').hidden = all.length < 2 || !!only;
-  $('v-artist').setAttribute('aria-pressed', String(by === 'artist'));
-  $('v-colour').setAttribute('aria-pressed', String(by === 'colour'));
-  const say = $('hero-sub');
-  if (one) say.replaceChildren(el('b', { text: one.name }), one.of ? `, ${one.have} of ${one.of} studio albums` : `, ${one.recs.length} ${one.recs.length === 1 ? 'record' : 'records'}`);
-  else if (q) say.textContent = `${!found.length ? 'Nothing here matches' : found.length === 1 ? '1 record matches' : `${found.length} records match`} “${$('f-q').value.trim()}”${wanted.length ? `, ${wanted.length} on the wishlist` : ''}.`;
-  else say.replaceChildren(...heroText(all));
+  if (onlyWish && !allW.some((w) => shelf(w) === onlyWish)) onlyWish = null;
+  updatePanel();
+
+  const day = Math.floor(Date.now() / 864e5);
+  const pickFronts = (list) => (list.length > 12 ? list.filter((r) => r.release_group_mbid).sort((a, b) => seed(a.id + day) - seed(b.id + day)).slice(0, 2) : []);
+
+  const fronts = one ? [] : pickFronts(order);
+  const wFronts = onlyWish ? [] : pickFronts(wOrder);
+  let row = one ? null : order.filter((r) => !fronts.includes(r));
+  let wRow = onlyWish ? wOrder.filter((w) => shelf(w) === onlyWish) : wOrder.filter((r) => !wFronts.includes(r));
+  if (row && q && row.length > 125) row = found.filter((r) => !fronts.includes(r));
+  if (q && wRow.length > 125) wRow = wanted.filter((r) => !wFronts.includes(r));
+
+  if (by === 'colour') {
+    if (one) bay.set(one.row.map(({ r, title, year }) => (r ? { r } : { title, year })), [], { names: false, first });
+    else bay.set(row.map((r) => ({ r })), fronts, { names: false });
+    bay.setWish(wRow.map((r) => ({ r })), wFronts, { names: false });
+    const card = await bay.colours();
+    if (turn !== turnNo) return;
+    if (row) row = wallOrder(row, (r) => coverColour([...card(r), 255]), row.map(() => 1));
+    wRow = wallOrder(wRow, (r) => coverColour([...card(r), 255]), wRow.map(() => 1));
+  }
 
   if (one) {
     bay.set(one.row.map(({ r, title, year }) => (r ? { r } : { title, year })), [], { names: false, first });
     bay.mark(null);
-    return;
+  } else {
+    bay.set(row.map((r) => ({ r })), fronts, { names: by === 'artist', first });
+    bay.mark(q ? new Set(found.map((r) => r.id)) : null);
   }
-  // Two stand with their front to you, others every day; never one without a cover.
-  const day = Math.floor(Date.now() / 864e5);
-  const fronts = order.length > 12 ? order.filter((r) => r.release_group_mbid).sort((a, b) => seed(a.id + day) - seed(b.id + day)).slice(0, 2) : [];
-  let row = order.filter((r) => !fronts.includes(r));
-  if (q && row.length > 125) row = found.filter((r) => !fronts.includes(r)); // more than one shelf: what's found comes together
-  if (by === 'colour') {
-    // Their colours come off their covers, so they have to have stood there once.
-    bay.set(row.map((r) => ({ r })), fronts, { names: false });
-    const card = await bay.colours();
-    if (turn !== turnNo) return;
-    row = wallOrder(row, (r) => coverColour([...card(r), 255]), row.map(() => 1));
-  }
-  bay.set(row.map((r) => ({ r })), fronts, { names: by === 'artist', first });
-  bay.mark(q ? new Set(found.map((r) => r.id)) : null);
+  bay.setWish(wRow.map((r) => ({ r })), wFronts, { names: by === 'artist' && !onlyWish, first });
+  bay.markWish(q && !onlyWish ? new Set(wanted.map((r) => r.id)) : null);
 }
 
 const colours = new Map(); // release group → its colour
@@ -1463,9 +1484,21 @@ const toTop = () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
 
 async function showArtist(name) {
   bay.close();
-  wall.close();
   $('f-q').value = '';
   only = name;
+  toTop();
+  if (bay.place !== 'shelf') {
+    history.replaceState(null, '', location.pathname + location.search);
+    await bay.go('shelf');
+  }
+  arrange(true);
+  $('all-records').focus({ preventScroll: true });
+}
+
+async function showWishArtist(name) {
+  bay.close();
+  $('f-q').value = '';
+  onlyWish = name;
   toTop();
   arrange(true);
   $('all-records').focus({ preventScroll: true });
@@ -1716,7 +1749,10 @@ function recordFacts(r) {
 const wishes = () => live(data.wish).sort((a, b) => b.created_at - a.created_at);
 const isWish = (r) => data.wish.some((x) => x.id === r.id);
 
-const openWish = (w) => wall.show(w.id);
+const openWish = (w) => {
+  history.replaceState(null, '', '#wishlist');
+  return bay.showWish(w.id);
+};
 
 function wishFacts(w) {
   const facts = [['Released', w.year], ['Genre', w.genre]].filter(([, v]) => v);
@@ -1727,17 +1763,18 @@ function wishFacts(w) {
       facts.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: String(v) }))),
       owner && w.notes ? el('div', { class: 'facts__wide' }, el('dt', { text: 'Notes' }), el('dd', { text: w.notes })) : null) : null,
     el('div', { class: 'rec__keys' },
-      el('button', { class: 'pill', type: 'button', text: 'Put it back', onclick: () => wall.close() }),
+      el('button', { class: 'pill', type: 'button', text: 'Put it back', onclick: () => bay.close() }),
       owner ? el('button', { class: 'pill pill--quiet', type: 'button', text: 'I have it now', onclick: () => gotIt(w) }) : null,
       owner ? el('button', { class: 'pill pill--quiet', type: 'button', text: 'Edit', onclick: () => { openForm($('record-edit'), 'wish', w, false); $('record').scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }); } }) : null,
       owner && !w.is_public ? el('span', { class: 'tag', text: 'Private' }) : null),
   ].filter(Boolean);
 }
 
-// Found: it becomes a record, leaves the wishlist, and you go up to the shelf with it.
+// Found: it becomes a record, leaves the wishlist, and glides back to Bay 1.
 function gotIt(w) {
   const { artist, title, year, genre, artist_mbid, release_group_mbid, is_public } = w;
   sheetForm('Add it to the shelf', 'record', { id: crypto.randomUUID(), format: 'vinyl', artist, title, year, genre, artist_mbid, release_group_mbid, is_public }, async () => {
+    history.replaceState(null, '', location.pathname + location.search);
     const err = await remove('wish', w.id);
     if (err) setStatus(`It's on the shelf, but still on the wishlist too. ${err}`);
   });
@@ -1822,7 +1859,7 @@ function wishKey(d, g) {
     const err = await save('wish', { id: crypto.randomUUID(), artist: d.name, title: g.title, year: yearOf(g), artist_mbid: d.id, release_group_mbid: g.id, is_public: 1 });
     if (err) { key.textContent = err; key.disabled = false; return; }
     key.replaceWith(el('span', { class: 'kind', text: 'On the wishlist' }));
-    hang();
+    arrange();
   });
   return key;
 }
@@ -1908,7 +1945,7 @@ function wire() {
   document.body.append(el('datalist', { id: 'artist-names' }), el('datalist', { id: 'genres' }));
   $('v-artist').addEventListener('click', () => { by = 'artist'; bay.close(); arrange(); });
   $('v-colour').addEventListener('click', () => { by = 'colour'; bay.close(); arrange(); });
-  $('all-records').addEventListener('click', () => { only = null; bay.close(); arrange(true); });
+  $('all-records').addEventListener('click', () => { if (bay.place === 'wish') onlyWish = null; else only = null; bay.close(); arrange(true); });
   wireSheet();
 
   $('sign-in').addEventListener('click', openLogin);
@@ -1925,23 +1962,39 @@ function wire() {
   $('add-gear').addEventListener('click', () => sheetForm('Add gear', 'gear', { id: crypto.randomUUID(), category: 'guitar', is_public: 0 }));
   $('add-record').addEventListener('click', () => sheetForm('Add a record', 'record', { id: crypto.randomUUID(), format: 'vinyl', is_public: 1 }));
   $('add-wish').addEventListener('click', () => sheetForm('Add to the wishlist', 'wish', { id: crypto.randomUUID(), is_public: 1 }));
-  $('to-wish').addEventListener('click', () => $('wishlist').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }));
+  $('to-wish').addEventListener('click', async () => {
+    const next = bay.place === 'wish' ? 'shelf' : 'wish';
+    history.replaceState(null, '', next === 'wish' ? '#wishlist' : location.pathname + location.search);
+    toTop();
+    await bay.go(next);
+    updatePanel();
+  });
+  addEventListener('hashchange', () => {
+    const next = location.hash === '#wishlist' ? 'wish' : 'shelf';
+    if (bay.place !== next) bay.go(next).then(updatePanel);
+  });
   $('fill-in').addEventListener('click', fillIn);
 
   let searchT = 0;
   $('f-q').addEventListener('input', () => {
     clearTimeout(searchT);
     searchT = setTimeout(() => {
-      const { top, bottom } = $('wishlist').getBoundingClientRect();
-      if (scrollY > 80 && !(top < innerHeight / 2 && bottom > innerHeight / 2)) toTop(); // at the wall you see what it finds there
+      if (scrollY > 80) toTop();
       only = null;
+      onlyWish = null;
       bay.close();
-      wall.close();
       arrange();
     }, 120);
   });
-  $('f-q').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); if ($('wishlist').getBoundingClientRect().top < innerHeight / 2) wall.focusFirst() || bay.focusFirst(); else bay.focusFirst() || wall.focusFirst(); }
+  $('f-q').addEventListener('keydown', async (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!bay.focusFirst()) {
+        const other = bay.place === 'wish' ? 'shelf' : 'wish';
+        await bay.go(other);
+        bay.focusFirst(other);
+      }
+    }
     if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.target.value = ''; arrange(); }
   });
 
@@ -1960,8 +2013,9 @@ function wire() {
 
   // For checks: window.collectionLab.open(i) takes the i-th record off the shelf.
   window.collectionLab = {
-    get order() { return order; }, bay, wall,
+    get order() { return order; }, bay,
     open: (i) => openRecord(order[i]), close: () => bay.close(),
+    go: (place) => bay.go(place),
     get apart() { return apart(); },
   };
 }

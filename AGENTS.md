@@ -78,7 +78,7 @@ Every page loads `css/site.css` and `js/site.js` first. `body.t-<name>` sets the
 | Fretboard `/fretboard/` | `t-fret` | `css/tools.css`, `css/fretboard.css` | `js/fretboard.js` | none |
 | Kana `/kana/` | `t-kana` | `css/tools.css`, `css/kana.css` | `js/kana.js` | none |
 | Tone Match `/tone/` | `t-tone` | `css/tools.css`, `css/tone.css` | `js/tone.js` | Worker tone |
-| Collection `/collection/` | `t-collection` | `css/collection.css`, `css/record-shelf.css`, `css/wish-wall.css` | `js/collection.js` | Worker collection |
+| Collection `/collection/` | `t-collection` | `css/collection.css`, `css/record-shelf.css` | `js/collection.js` | Worker collection |
 | Concerts `/concerts/` | `t-concerts` | `css/concerts.css` | `js/concerts.js` | Worker concerts |
 
 What each one does:
@@ -90,7 +90,7 @@ What each one does:
 - **Fretboard:** scales and chords on Ben's own Thinline, in any tuning; notes ring and bend.
 - **Kana:** chart, drill, quiz, words, writing with a brush, stroke order.
 - **Tone Match:** Gemini gives settings for a Mustang Micro Plus and a Valeton GP-200; the page can play them roughly and send them to the unit over USB or Bluetooth.
-- **Collection:** Ben's records on a shelf, spine out; the wishlist on a lit wall under it (`js/wish-wall.js`); discographies, numbers, and his gear, with two guitars you can turn round. Signed in he edits everything there.
+- **Collection:** Ben's records on a shelf, spine out; the wishlist in a second spine bay further down the left wall of the shop (click **Wishlist** to glide there, **My shelf** to glide back); discographies, numbers, and his gear, with two guitars you can turn round. Signed in he edits everything there.
 - **Concerts:** every concert he went to, as a printed bill on the wall.
 
 ### Shared parts
@@ -170,7 +170,7 @@ Scripts that need no browser, for what you changed:
 | `node workers/collection/check-discogs.mjs` | Discogs mapping |
 | `node workers/collection/check.mjs` | The collection API; needs `wrangler dev` running, see its README |
 
-Hooks for the browser console: `window.streetLab` (`hour(h)`, `rain()`, `snow()`, `cut()`, `train()`, `climb()`), `window.synthLab`, `window.tunerLab` (`testTone(freq)`), `window.fretboardLab`, `window.kanaLab`, `window.toneLab` (`render(json)`, `dryRun()`), `window.collectionLab` (`open(i)`, `close()`).
+Hooks for the browser console: `window.streetLab` (`hour(h)`, `rain()`, `snow()`, `cut()`, `train()`, `climb()`), `window.synthLab`, `window.tunerLab` (`testTone(freq)`), `window.fretboardLab`, `window.kanaLab`, `window.toneLab` (`render(json)`, `dryRun()`), `window.collectionLab` (`open(i)`, `close()`, `go(place)`).
 
 Sound can't be heard here, so measure it. For Synth Lab: `synthLab.switchTo(id)` for `sl1 fm2 ad3 wt4 dr5 vc6`, `synth.noteOn(60)`, read the analyser's level (not zero), `synth.noteOff(60)`, wait for the release, then `synth.activeVoices === 0` and silence.
 

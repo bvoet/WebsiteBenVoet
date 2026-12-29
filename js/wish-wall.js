@@ -4,7 +4,7 @@
 // generous sleeves that scroll naturally instead of shrinking to stamps.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
-import { seed } from './record-shelf.js?v=20261230p';
+import { seed } from './record-shelf.js?v=20261230s';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const [W, HEAD, ROW, FOOT, STEP, SIDE, TOP, TALL] = [4260, 237.78, 377.22, 111.11, 355, 315, 6.67, 305.0]; // millimetres, from wallpack.py

@@ -1,10 +1,9 @@
-// The records on the shelf in the shop, spine out (collection/). The camera turns from the room you
-// come into to the bay (images/shelf/turn.mp4) and the records slide into it. The bay, and the light
-// on every sleeve in it, are renders (tools/street/shelf.py, aisle.py); a spine is a piece of the
-// blank row by its millimetres, in the colour of its own cover, with its words as text. A record
-// comes out along its board and turns to its front, one spring back and forth.
-// The wishlist hangs one floor down (js/wish-wall.js).
-// js/collection.js says what stands where and what is told about it.
+// Two bays along the record shop's left wall (collection/), both spine out: Ben's owned records
+// (Bay 1) and his wishlist (Bay 2). The camera turns from the room you come into to Bay 1
+// (images/shelf/turn.mp4), glides right along the wall to Bay 2 (wish.mp4 / wish-back.mp4), and
+// returns to the room when leaving. Renders live in tools/street/shelf.py and aisle.py; a spine
+// is a piece of its bay's blank row multiplied by its cover's left-edge colour, with text on top.
+// One record pulls out at a time and turns to its front on a spring.
 
 import { plain } from '../workers/collection/match.js?v=20261217c';
 import { clamp, createTurn, mix } from './turn.js?v=20261230k';
@@ -13,6 +12,7 @@ import { take as filmed } from './through.js?v=20261229p';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const base = new URL('../images/shelf/', import.meta.url);
 const V = '?v=3';
+const WV = '?v=w1';
 const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const px = (mm) => `calc(${mm}px * var(--s))`;
@@ -47,7 +47,6 @@ function coloursOf(img) {
   for (let y = 3; y < n - 3; y++) for (const x of [1, 2]) edge.push(at(x, y));
   const mid = (k) => edge.map((p) => p[k]).sort((a, b) => a - b)[edge.length >> 1];
   const card = [mid(0), mid(1), mid(2)];
-  // The words get a colour that is on the cover too, if one of them reads.
   const bins = new Map();
   for (let i = 0; i < d.length; i += 4) {
     const p = [d[i], d[i + 1], d[i + 2]];
@@ -88,44 +87,48 @@ function words(r, t, high) {
 }
 
 /**
- * root: the box it fills. cover(r, size): a cover's address. shot(r): another picture of it, shown until that
- * one is in, or ''. facts(r): what stands beside a record in
- * your hands. onOpen(r), onClose(), onArtist(name), onPage(): something changed.
+ * root: the box it fills. cover(r, size): a cover's address. shot(r): temporary picture until cover loads.
+ * facts(r), wishFacts(r): what stands beside an open owned or wanted record.
+ * onOpen(r), onClose(), onArtist(name, place), onPage(page, pages), onPlace(place).
  */
-export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpen, onClose, onArtist, onPage }) {
+export function createShelf(root, { cover, shot, artistOf, facts: factsOf, wishFacts, onOpen, onClose, onArtist, onPage, onPlace }) {
   let geo = null;
   let s = 1; // pixels to a millimetre
-  let list = []; // what stands on it, in order: { r } or a missing album { title, year }
-  let faces = []; // the ones with their front to you
-  let page = 0; // more than a bay holds: the next bay
-  let items = []; // the ones in this bay: { key, r, node, row, x, y, t, face }
-  let marked = null; // ids the search found
   let turn = null; // the camera (js/turn.js)
-  let named = true;
-  const kept = new Map(); // key → item, across layouts
   const cards = new Map(); // album → its spine's colour
   const loads = [];
 
   const view = el('div', 'shelf__view');
-  const bay = el('div', 'shelf__bay');
-  const stage = el('div', 'shelf__stage');
-  const tag = el('div', 'shelf__tag');
-  const scrim = el('div', 'shelf__scrim');
+  const bayEl = el('div', 'shelf__bay');
   const facts = el('div', 'shelf__facts');
-  stage.setAttribute('role', 'group');
-  stage.setAttribute('aria-label', 'Records on the shelf. Use the arrow keys to go along them and Enter to take one out.');
-  stage.append(tag, scrim);
-  bay.append(stage);
-  view.append(bay);
+
+  function makeBay(id, ariaLabel, extraCls = '') {
+    const stage = el('div', `shelf__stage${extraCls ? ` ${extraCls}` : ''}`);
+    const tag = el('div', 'shelf__tag');
+    const scrim = el('div', 'shelf__scrim');
+    stage.setAttribute('role', 'group');
+    stage.setAttribute('aria-label', ariaLabel);
+    stage.append(tag, scrim);
+    bayEl.append(stage);
+    return { id, stage, tag, scrim, list: [], faces: [], page: 0, items: [], kept: new Map(), marked: null, named: true, near: null };
+  }
+
+  const bays = {
+    shelf: makeBay('shelf', 'Records on the shelf. Use the arrow keys to go along them and Enter to take one out.'),
+    wish: makeBay('wish', 'Wishlist records. Use the arrow keys to go along them and Enter to take one out.', 'shelf__stage--wish'),
+  };
+  bays.wish.stage.classList.add('is-off');
+  const active = () => bays[turn?.here === 'wish' ? 'wish' : 'shelf'];
+
+  view.append(bayEl);
   root.prepend(view, facts);
 
   // ── Its size ──
   // The bay fills the window, and on a phone it's wider than that and you go along it.
   let width = 0;
   const barHeight = () => document.querySelector('.site-bar')?.offsetHeight || 0;
-  const rise = () => Math.min(barHeight(), 62 * s); // as far as it goes under the bar without losing the tops of the sleeves
+  const rise = () => Math.min(barHeight(), 62 * s);
   function size() {
-    // A phone's address bar coming and going changes nothing.
     if (width === root.clientWidth && matchMedia('(pointer: coarse)').matches) return;
     width = root.clientWidth;
     s = Math.max(0.86, Math.min((width + 24) / 1276, innerHeight / (geo.y1 - geo.y0)));
@@ -133,7 +136,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     root.style.setProperty('--hgt', `${Math.ceil((geo.y1 - geo.y0) * s)}px`);
     root.style.setProperty('--bay', `${Math.max(width, 1252 * s)}px`);
     root.style.setProperty('--up', `${turn?.there ? rise() : barHeight()}px`);
-    names();
+    for (const b of Object.values(bays)) names(b);
     if (open) { open.goal = null; paint(open.p); }
   }
 
@@ -149,6 +152,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
   // ── What stands where ──
   const slots = () => geo.rows.flatMap((row, k) => row.slots.map(([x, t]) => ({ row: k, x, y: row.y, t: t + 0.5 })));
   const keyOf = (e) => (e.r ? e.r.id : `gap ${e.title} ${e.year}`);
+  const pagesOf = (b) => Math.max(1, Math.ceil(b.list.length / slots().length));
 
   function draw(it) {
     const { r, face } = it;
@@ -182,53 +186,51 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     img.src = cover(r, 250);
   }
 
-  function lay(move = true) {
+  function lay(b, move = true) {
     const spots = slots();
-    const pages = Math.max(1, Math.ceil(list.length / spots.length));
-    page = clamp(page, 0, pages - 1);
-    const here = list.slice(page * spots.length, (page + 1) * spots.length);
+    const pages = pagesOf(b);
+    b.page = clamp(b.page, 0, pages - 1);
+    const here = b.list.slice(b.page * spots.length, (b.page + 1) * spots.length);
     const next = here.map((e, i) => ({ ...e, ...spots[i], face: false }));
-    const fronts = faces.map((r, k) => ({ r, row: k, x: geo.face, y: geo.rows[k].y, t: 5, face: true }));
-    const was = new Map(items.map((it) => [it.key, { x: it.x, y: it.y }]));
-    const glide = move && turn?.there && !reduce && !open;
-    items = [...next, ...fronts].map((e) => {
+    const fronts = b.faces.map((r, k) => ({ r, row: k, x: geo.face, y: geo.rows[k].y, t: 5, face: true }));
+    const was = new Map(b.items.map((it) => [it.key, { x: it.x, y: it.y }]));
+    const glide = move && turn?.there && turn.here === b.id && !reduce && !open;
+    b.items = [...next, ...fronts].map((e) => {
       const key = keyOf(e) + (e.face ? ' front' : '');
-      let it = kept.get(key);
+      let it = b.kept.get(key);
       if (!it) {
         const node = el(e.r ? 'button' : 'div', e.face ? 'front' : e.r ? 'spine' : 'spine is-gap');
         if (e.r) { node.type = 'button'; node.tabIndex = -1; } else node.setAttribute('aria-hidden', 'true');
         it = { key, node };
         node.it = it;
-        kept.set(key, it);
+        b.kept.set(key, it);
       }
       Object.assign(it, e);
       place(it.node, it.x, it.y, it.face ? geo.h : it.t);
       draw(it);
-      if (!it.node.isConnected) stage.append(it.node);
+      if (!it.node.isConnected) b.stage.append(it.node);
       return it;
     });
-    // In reading order for whoever goes along them without a mouse.
-    items.sort((a, b) => a.row - b.row || a.x - b.x);
+    b.items.sort((a, c) => a.row - c.row || a.x - c.x);
     const held = document.activeElement;
     let after = null;
-    for (const { node } of items.toReversed()) { if (node.nextSibling !== after || !after) stage.insertBefore(node, after); after = node; }
+    for (const { node } of b.items.toReversed()) { if (node.nextSibling !== after || !after) b.stage.insertBefore(node, after); after = node; }
     if (held?.it && held.isConnected && held !== document.activeElement) held.focus({ preventScroll: true });
-    const stay = new Set(items.map((it) => it.key));
-    for (const [key, it] of kept) {
+    const stay = new Set(b.items.map((it) => it.key));
+    for (const [key, it] of b.kept) {
       if (stay.has(key)) continue;
-      kept.delete(key);
+      b.kept.delete(key);
       if (!glide || !was.has(key)) { it.node.remove(); continue; }
       it.node.style.pointerEvents = 'none';
       it.node.animate([{ transform: 'none', opacity: 1 }, { transform: `translateZ(${160 * s}px)`, opacity: 0 }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }).onfinish = () => it.node.remove();
     }
-    if (glide) items.forEach((it, i) => {
+    if (glide) b.items.forEach((it, i) => {
       const a = was.get(it.key);
       const dx = a && (a.x - it.x) * s;
       const dy = a && (it.y - a.y) * s;
       if (a && !dx && !dy) return;
       const delay = i * 2.5;
       if (!a) { it.node.animate([{ transform: `translateZ(${200 * s}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, delay: 180 + delay, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' }); return; }
-      // Out of the row, along to its new place, and in again.
       const z = (70 + (i % 5) * 16) * s;
       it.node.animate([
         { transform: `translate3d(${dx}px, ${dy}px, 0)`, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
@@ -237,30 +239,30 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
         { transform: 'none' },
       ], { duration: 950, delay, fill: 'backwards' });
     });
-    stage.querySelectorAll('.shelf__dark').forEach((n) => n.remove());
+    b.stage.querySelectorAll('.shelf__dark').forEach((n) => n.remove());
     geo.rows.forEach((row, k) => {
-      const mine = items.filter((it) => it.row === k && !it.face);
+      const mine = b.items.filter((it) => it.row === k && !it.face);
       if (!mine.length) return;
       const dark = el('div', 'shelf__dark');
       dark.dataset.row = k;
       place(dark, mine[0].x, row.y, mine.at(-1).x + mine.at(-1).t - mine[0].x);
-      stage.prepend(dark);
+      b.stage.prepend(dark);
     });
-    const books = items.filter((it) => it.r);
+    const books = b.items.filter((it) => it.r);
     if (books.length && !books.some((it) => it.node.tabIndex === 0)) books[0].node.tabIndex = 0;
-    names();
-    mark(marked);
-    onPage?.(page, pages);
+    names(b);
+    mark(b, b.marked);
+    if (active() === b) onPage?.(b.page, pages);
   }
 
   // The artists' names on the edge of the board, under the first of their records, where they fit.
-  function names() {
-    stage.querySelectorAll('.shelf__name').forEach((n) => n.remove());
-    if (!named) return;
+  function names(b) {
+    b.stage.querySelectorAll('.shelf__name').forEach((n) => n.remove());
+    if (!b.named) return;
     const fs = Math.max(11, 12.5 * s);
     ruler.font = `600 ${fs}px Archivo`;
     for (const k of geo.rows.keys()) {
-      const row = items.filter((it) => it.row === k && it.r && !it.face);
+      const row = b.items.filter((it) => it.row === k && it.r && !it.face);
       for (let i = 0; i < row.length;) {
         const name = artistOf(row[i].r);
         let j = i;
@@ -270,56 +272,53 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
         const text = [name, bare, bare.split(/\s+/).length > 2 ? bare.split(/\s+/).map((x) => x[0]).join('').toUpperCase() : bare.split(/\s+/).at(-1)]
           .find((x) => ruler.measureText(x).width + 14 <= room);
         if (text && j > i) {
-          const b = el('button', 'shelf__name', text);
-          b.type = 'button';
-          b.setAttribute('aria-label', `Only ${name}`);
-          b.onclick = () => onArtist(name);
-          Object.assign(b.style, { left: px(row[i].x + geo.w / 2 + 1), top: px(geo.y1 - row[i].y + 2), fontSize: `${fs}px` });
-          stage.append(b);
+          const btn = el('button', 'shelf__name', text);
+          btn.type = 'button';
+          btn.setAttribute('aria-label', `Only ${name}`);
+          btn.onclick = () => onArtist(name, b.id);
+          Object.assign(btn.style, { left: px(row[i].x + geo.w / 2 + 1), top: px(geo.y1 - row[i].y + 2), fontSize: `${fs}px` });
+          b.stage.append(btn);
         }
         i = j + 1;
       }
     }
   }
 
-  /** ids: what a search found, a little out of the row; the rest goes back into the dark. */
-  function mark(ids) {
-    marked = ids;
-    root.classList.toggle('has-marks', !!ids);
-    for (const it of items) it.node.classList.toggle('is-found', !!ids && !!it.r && ids.has(it.r.id));
+  function mark(b, ids) {
+    b.marked = ids;
+    b.stage.classList.toggle('has-marks', !!ids);
+    for (const it of b.items) it.node.classList.toggle('is-found', !!ids && !!it.r && ids.has(it.r.id));
   }
 
   // ── Pointing ──
-  let near = null;
-  function point(it) {
-    if (near === it) return;
-    near?.node.classList.remove('is-near');
-    near = it;
-    tag.classList.toggle('is-on', !!it);
+  function point(b, it) {
+    if (b.near === it) return;
+    b.near?.node.classList.remove('is-near');
+    b.near = it;
+    b.tag.classList.toggle('is-on', !!it);
     if (!it) return;
     it.node.classList.add('is-near');
-    tag.replaceChildren(document.createTextNode(it.r ? plain(it.r.title) : `Missing: ${plain(it.title)}`), el('span', '', it.r ? plain(it.r.artist) + (it.r.is_public === 0 ? ', private' : '') : it.year < 9999 ? it.year : ''));
+    b.tag.replaceChildren(document.createTextNode(it.r ? plain(it.r.title) : `Missing: ${plain(it.title)}`), el('span', '', it.r ? plain(it.r.artist) + (it.r.is_public === 0 ? ', private' : '') : it.year < 9999 ? it.year : ''));
     const mid = (it.x + (it.face ? geo.h : it.t) / 2 + geo.w / 2) * s;
-    const lo = view.scrollLeft - stage.offsetLeft + 12;
+    const lo = view.scrollLeft - b.stage.offsetLeft + 12;
     const hi = lo + view.clientWidth - 24;
-    tag.style.left = `${clamp(mid - tag.offsetWidth / 2, lo, hi - tag.offsetWidth)}px`;
-    tag.style.top = `${Math.max(56, (geo.y1 - it.y - geo.h) * s - tag.offsetHeight - 8)}px`;
+    b.tag.style.left = `${clamp(mid - b.tag.offsetWidth / 2, lo, hi - b.tag.offsetWidth)}px`;
+    b.tag.style.top = `${Math.max(56, (geo.y1 - it.y - geo.h) * s - b.tag.offsetHeight - 8)}px`;
   }
 
   // ── Taking one out: along its board until it is clear, then round to its front ──
-  let open = null; // { it, box, p, v, to, id }
+  let open = null; // { b, it, box, neighbours, p, v, to, id, next }
   const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
 
-  function target() {
+  function target(b) {
     const vw = root.clientWidth;
     const vh = Math.min(innerHeight, root.clientHeight);
     const top = rise();
     const slim = vw < 760;
     const w = slim ? Math.min(vw - 72, (vh - top) * 0.46) : Math.min(vw * 0.4, (vh - top) * 0.74, 640);
     const f = w / (geo.h * s);
-    const cx = view.scrollLeft - stage.offsetLeft + (slim ? vw / 2 : vw * 0.5 - w * 0.52);
+    const cx = view.scrollLeft - b.stage.offsetLeft + (slim ? vw / 2 : vw * 0.5 - w * 0.52);
     const cy = slim ? top + 14 + w / 2 : top + (vh - top) * 0.48;
-    // Where that is on the stage, undoing the camera.
     const ox = geo.w / 2 * s;
     const oy = (geo.y1 - geo.cy) * s;
     Object.assign(facts.style, slim
@@ -329,19 +328,18 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
   }
 
   function paint(p) {
-    const { it, box, neighbours } = open;
-    const go = open.goal ||= target();
+    const { b, it, box, neighbours } = open;
+    const go = open.goal ||= target(b);
     const x0 = (it.x + (it.face ? 0 : it.t / 2) + geo.w / 2) * s;
     const y0 = (geo.y1 - it.y - geo.h / 2) * s;
     const pull = smooth(p / 0.45);
-    const turn = smooth((p - 0.34) / 0.66);
-    const z = mix(pull * (it.face ? 60 : 345) * s, go.z, turn);
-    const deg = (it.face ? 0 : 90 * (1 - turn)) + tilt.x * turn;
-    box.style.transform = `translate3d(${mix(x0, go.x, turn)}px, ${mix(y0, go.y, turn) - geo.h * s / 2}px, ${z}px) rotateX(${tilt.y * turn}deg) rotateY(${deg}deg)`;
+    const turn_ = smooth((p - 0.34) / 0.66);
+    const z = mix(pull * (it.face ? 60 : 345) * s, go.z, turn_);
+    const deg = (it.face ? 0 : 90 * (1 - turn_)) + tilt.x * turn_;
+    box.style.transform = `translate3d(${mix(x0, go.x, turn_)}px, ${mix(y0, go.y, turn_) - geo.h * s / 2}px, ${z}px) rotateX(${tilt.y * turn_}deg) rotateY(${deg}deg)`;
     box.style.setProperty('--dim', (0.62 * Math.sin(clamp(deg, 0, 90) * Math.PI / 180)).toFixed(3));
-    scrim.style.opacity = smooth((p - 0.1) / 0.7);
+    b.scrim.style.opacity = smooth((p - 0.1) / 0.7);
     facts.style.opacity = smooth((p - 0.74) / 0.26);
-    // The next ones fall into the gap, as far as it is wide.
     const lean = smooth((p - 0.2) / 0.3) * Math.asin(it.t / geo.h) * 180 / Math.PI;
     neighbours.forEach((n, k) => { n.node.style.transform = lean > 0.01 ? `rotate(${-lean * [1, 0.55, 0.24][k]}deg)` : ''; });
   }
@@ -358,7 +356,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
       for (; dt > 0; dt -= 1 / 240) {
         const h = Math.min(dt, 1 / 240);
         open.v += (w * w * (open.to - open.p) - 2 * w * open.v) * h;
-        open.v = clamp(open.v, -1.5, 1.5); // the first centimetres aren't a jerk
+        open.v = clamp(open.v, -1.5, 1.5);
         open.p += open.v * h;
       }
       const more = Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.02;
@@ -374,17 +372,18 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
   }
 
   function done() {
-    const { it, box, neighbours, next } = open;
+    const { b, it, box, neighbours, next } = open;
     it.node.classList.remove('is-out');
     box.remove();
     neighbours.forEach((n) => { n.node.style.transition = ''; });
+    b.scrim.style.opacity = '';
     root.classList.remove('is-open');
     const mine = facts.contains(document.activeElement) || document.activeElement === document.body;
     open = null;
     facts.replaceChildren();
-    if (next) { show(next); return; }
-    if (mine) (it.node.isConnected ? it.node : items[0]?.node)?.focus({ preventScroll: true });
-    point(null);
+    if (next) { showIn(next.place, next.id); return; }
+    if (mine) (it.node.isConnected ? it.node : b.items[0]?.node)?.focus({ preventScroll: true });
+    point(b, null);
     onClose();
   }
 
@@ -394,7 +393,6 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     front.querySelector('.lp__blank')?.remove();
   };
 
-  // Its cover comes in while it's out.
   const late = (front, r) => {
     const src = r.release_group_mbid ? cover(r, 500) : shot(r);
     if (!src || front.style.getPropertyValue('--big').includes(src)) return;
@@ -403,7 +401,7 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     img.decode().then(() => dress(front, src), () => {});
   };
 
-  function take(it) {
+  function take(b, it) {
     const { r } = it;
     const box = el('div', 'lp');
     box.style.setProperty('--t', px(it.t));
@@ -418,94 +416,109 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     if (!it.face) spine.append(words(r, it.t, geo.h));
     box.append(el('div', 'lp__back'), el('div', 'lp__edge is-top'), el('div', 'lp__edge is-foot'), spine, front);
     box.style.top = '0';
-    point(null);
-    stage.append(tag, scrim, box);
-    const row = items.filter((n) => n.row === it.row && !n.face);
+    point(b, null);
+    b.stage.append(b.tag, b.scrim, box);
+    const row = b.items.filter((n) => n.row === it.row && !n.face);
     const neighbours = it.face ? [] : row.slice(row.indexOf(it) + 1, row.indexOf(it) + 4);
     neighbours.forEach((n) => { n.node.style.transition = 'none'; });
-    facts.replaceChildren(...factsOf(r));
+    facts.replaceChildren(...(b.id === 'wish' && wishFacts ? wishFacts(r) : factsOf(r)));
     Object.assign(tilt, { x: 0, y: 0, tx: 0, ty: 0 });
-    open = { it, box, neighbours, p: 0, v: 0, to: 1, id: 0 };
+    open = { b, it, box, neighbours, p: 0, v: 0, to: 1, id: 0 };
     root.classList.add('is-open');
     paint(0);
     it.node.classList.add('is-out');
     run(1);
     facts.querySelector('button.pill')?.focus({ preventScroll: true });
-    onOpen(r);
+    onOpen(r, b.id);
   }
 
-  /** Takes a record out, wherever it stands; the one in your hands goes back first. */
-  function show(id) {
-    if (!turn.there) turn.land();
+  async function go(name) {
+    await ready;
     if (open) {
-      if (open.it.r.id === id) run(1);
-      else { open.next = id; run(0); }
+      close();
+      for (let k = 0; k < 45 && open?.p > 0.08; k++) await sleep(20);
+    }
+    if (view.scrollWidth > view.clientWidth) view.scrollTo({ left: 0, behavior: 'instant' });
+    return turn.go(name);
+  }
+
+  async function showIn(place, id) {
+    await ready;
+    if (!turn.there) turn.land();
+    if (turn.here !== place) {
+      const ok = await go(place);
+      if (!ok) return false;
+    }
+    const b = bays[place];
+    if (open) {
+      if (open.b === b && open.it.r.id === id) run(1);
+      else { open.next = { place, id }; run(0); }
       return true;
     }
-    const n = list.findIndex((e) => e.r?.id === id);
+    const n = b.list.findIndex((e) => e.r?.id === id);
     const per = slots().length;
-    if (n >= 0 && Math.floor(n / per) !== page) { page = Math.floor(n / per); lay(false); }
-    const it = items.find((x) => x.r?.id === id);
+    if (n >= 0 && Math.floor(n / per) !== b.page) { b.page = Math.floor(n / per); lay(b, false); }
+    const it = b.items.find((x) => x.r?.id === id);
     if (!it) return false;
     if (view.scrollWidth > view.clientWidth) it.node.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
-    take(it);
+    take(b, it);
     return true;
   }
   const close = () => { if (open) { open.next = null; run(0); } };
 
-  // ── The camera turns from the room to the shelf, and back when you leave ──
-  function landed(turned) {
+  // ── The camera turns from the room to a bay, glides between bays, and returns when leaving ──
+  function landed(turned, name) {
     size();
-    names();
-    onPage?.(page, Math.ceil(list.length / slots().length));
-    // On a phone you land in the middle of the bay and go to where it starts.
+    const b = bays[name] || bays.shelf;
+    names(b);
+    onPlace?.(name);
+    onPage?.(b.page, pagesOf(b));
     if (view.scrollWidth > view.clientWidth && turned) {
       view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
       setTimeout(() => { if (!open) view.scrollTo({ left: 0, behavior: 'smooth' }); }, 350);
     }
+    setTimeout(() => { if (turn?.here === name) turn.prepare(name === 'wish' ? 'shelf' : 'wish'); }, 300);
   }
-  /** What's in your hands goes back first, and a phone goes back to the middle. */
   async function leaving() {
-    point(null);
+    point(active(), null);
     close();
     if (view.scrollWidth > view.clientWidth) view.scrollTo({ left: (view.scrollWidth - view.clientWidth) / 2, behavior: 'smooth' });
     for (let k = 0; k < 45 && (open?.p > 0.1 || k < (view.scrollWidth > view.clientWidth ? 20 : 0)); k++) await sleep(20);
   }
-  function slideIn() {
+  function slideIn(b) {
     if (reduce) return;
-    items.forEach((it, i) => it.node.animate([{ transform: `translateZ(${420 * s}px)` }, { transform: 'none' }],
+    b.items.forEach((it, i) => it.node.animate([{ transform: `translateZ(${420 * s}px)` }, { transform: 'none' }],
       { duration: 620, delay: 60 + i * 5, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' }));
-    // The dark behind them comes along with them.
-    stage.querySelectorAll('.shelf__dark').forEach((n) => {
-      const mine = items.filter((it) => `${it.row}` === n.dataset.row && !it.face);
-      const start = items.indexOf(mine[0]);
+    b.stage.querySelectorAll('.shelf__dark').forEach((n) => {
+      const mine = b.items.filter((it) => `${it.row}` === n.dataset.row && !it.face);
+      const start = b.items.indexOf(mine[0]);
       n.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 -20px 0 0)' }], { duration: 200 + mine.length * 5, delay: 160 + start * 5, fill: 'backwards' });
     });
   }
 
-  {
-    const side = stage;
-    side.addEventListener('pointermove', (e) => { if (!open && e.pointerType === 'mouse') point(e.target.closest('.spine, .front')?.it || null); });
-    side.addEventListener('pointerleave', () => { if (!open) point(null); });
-    side.addEventListener('focusin', (e) => { if (!open && e.target.it && e.target.matches(':focus-visible')) point(e.target.it); });
-    side.addEventListener('focusout', () => { if (!open) point(null); });
+  for (const b of Object.values(bays)) {
+    const side = b.stage;
+    side.addEventListener('pointermove', (e) => { if (!open && e.pointerType === 'mouse' && active() === b) point(b, e.target.closest('.spine, .front')?.it || null); });
+    side.addEventListener('pointerleave', () => { if (!open) point(b, null); });
+    side.addEventListener('focusin', (e) => { if (!open && e.target.it && e.target.matches(':focus-visible')) point(b, e.target.it); });
+    side.addEventListener('focusout', () => { if (!open) point(b, null); });
     side.addEventListener('click', (e) => {
       if (e.target.closest('.shelf__name')) return;
-      if (open) { open.next = null; run(open.to ? 0 : 1); return; } // again on its way back: out once more
+      if (open) { open.next = null; run(open.to ? 0 : 1); return; }
       const it = e.target.closest('.spine, .front')?.it;
-      if (it?.r) take(it);
-      else if (it) point(it); // a missing one says its name to a finger too
+      if (it?.r) take(b, it);
+      else if (it) point(b, it);
     });
     side.addEventListener('keydown', (e) => {
       const it = document.activeElement?.it;
       if (open || !it) return;
-      const books = items.filter((n) => n.r);
+      const books = b.items.filter((n) => n.r);
       const i = books.indexOf(it);
       const next = { ArrowRight: () => books[i + 1], ArrowLeft: () => books[i - 1], Home: () => books[0], End: () => books.at(-1) }[e.key]?.()
-        || (/^Arrow(Up|Down)$/.test(e.key) && books.filter((n) => n.row === it.row + (e.key === 'ArrowDown' ? 1 : -1)).sort((a, b) => Math.abs(a.x - it.x) - Math.abs(b.x - it.x))[0]);
+        || (/^Arrow(Up|Down)$/.test(e.key) && books.filter((n) => n.row === it.row + (e.key === 'ArrowDown' ? 1 : -1)).sort((a, c) => Math.abs(a.x - it.x) - Math.abs(c.x - it.x))[0]);
       if (!next) return;
       e.preventDefault();
-      focus(next);
+      focus(b, next);
     });
   }
   root.addEventListener('pointermove', (e) => {
@@ -517,16 +530,16 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && open && !e.defaultPrevented && !document.body.classList.contains('is-locked')) { e.preventDefault(); close(); }
   });
-  function focus(it) {
-    items.forEach((n) => { if (n.r) n.node.tabIndex = n === it ? 0 : -1; });
+  function focus(b, it) {
+    b.items.forEach((n) => { if (n.r) n.node.tabIndex = n === it ? 0 : -1; });
     it.node.focus({ preventScroll: true });
     it.node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (it.node.matches(':focus-visible')) point(it);
+    if (it.node.matches(':focus-visible')) point(b, it);
   }
   addEventListener('resize', () => { if (geo) size(); });
 
   let first_ = () => {};
-  const settled = new Promise((ok) => { first_ = ok; }); // the records stand there
+  const settled = new Promise((ok) => { first_ = ok; });
   const ready = (async () => {
     [geo] = await Promise.all([
       fetch(new URL(`shelf.json${V}`, base)).then((r) => { if (!r.ok) throw new Error('shelf'); return r.json(); }),
@@ -535,48 +548,63 @@ export function createShelf(root, { cover, shot, artistOf, facts: factsOf, onOpe
     turn = createTurn(root, {
       shop: 'collection',
       from: { x: -2.375, z: 14.4, h: 1.6, yaw: 0, f: 900, shift: (700 * 0.52 - 448) / 1600 },
-      places: { shelf: { cam: { x: -1.36, z: 14.692, h: 1.435, yaw: 90, f: 3200 / 2.2, shift: 0.01 / 2.2 }, d: 2, geo: { w: geo.w, y0: geo.y0, y1: geo.y1, cy: 315 }, layer: stage, scale: () => s, rise } },
-      film: (name) => new URL(`${name}.mp4${filmed('collection') ? `?v=${filmed('collection')}` : V}`, base).href,
+      places: {
+        shelf: { cam: { x: -1.36, z: 14.692, h: 1.435, yaw: 90, f: 3200 / 2.2, shift: 0.01 / 2.2 }, d: 2, geo: { w: geo.w, y0: geo.y0, y1: geo.y1, cy: 315 }, layer: bays.shelf.stage, scale: () => s, rise },
+        wish: { cam: { x: -1.68, z: 17.02, h: 1.435, yaw: 90, f: 2688 / 2.2, shift: 0.01 / 2.2 }, d: 1.68, geo: { w: geo.w, y0: geo.y0, y1: geo.y1, cy: 315 }, layer: bays.wish.stage, scale: () => s, rise },
+      },
+      start: () => (location.hash === '#wishlist' ? 'wish' : 'shelf'),
+      film: (name) => new URL(`${name}.mp4${/^(turn|back)(-s)?$/.test(name) ? (filmed('collection') ? `?v=${filmed('collection')}` : V) : WV}`, base).href,
       bar: barHeight, landed, leaving,
       straight: () => location.hash.length > 1,
       settled,
-      still: () => Object.assign(new Image(), { src: new URL(`plate.webp${V}`, base).href }).decode(),
+      still: (name) => Object.assign(new Image(), { src: new URL(name === 'wish' ? 'wish-plate.webp?v=1' : `plate.webp${V}`, base).href }).decode(),
     });
     size();
     turn.arrive();
   })();
 
+  function setBay(b, entries, fronts = [], { names: n = true, first = false } = {}) {
+    const empty = !b.items.length;
+    b.list = entries;
+    b.faces = fronts;
+    b.named = n;
+    if (first) b.page = 0;
+    b.stage.classList.toggle('has-gaps', entries.some((e) => !e.r));
+    lay(b);
+    if (first && !open && active() === b) view.scrollTo({ left: 0, behavior: reduce ? 'auto' : 'smooth' });
+    if (b === bays.shelf) first_();
+    if (empty && turn?.there && turn.here === b.id) slideIn(b);
+  }
+
   return {
     ready,
-    /** Puts these on the shelf. entries: { r } or { title, year } for one that's missing. */
-    set(entries, fronts = [], { names: n = true, first = false } = {}) {
-      const empty = !items.length;
-      list = entries;
-      faces = fronts;
-      named = n;
-      if (first) page = 0;
-      root.classList.toggle('has-gaps', entries.some((e) => !e.r));
-      lay();
-      if (first && !open) view.scrollTo({ left: 0, behavior: reduce ? 'auto' : 'smooth' });
-      first_();
-      if (empty && turn?.there) slideIn(); // late: else they stand there as the camera turns
-    },
-    mark,
-    show,
+    set: (entries, fronts, opts) => setBay(bays.shelf, entries, fronts, opts),
+    setWish: (entries, fronts, opts) => setBay(bays.wish, entries, fronts, opts),
+    mark: (ids) => mark(bays.shelf, ids),
+    markWish: (ids) => mark(bays.wish, ids),
+    go,
+    show: (id) => showIn('shelf', id),
+    showWish: (id) => showIn('wish', id),
     close,
-    turnPage(by) { page += by; lay(); },
-    focusFirst() { const it = items.find((n) => n.r && (!marked || marked.has(n.r.id))); if (it) focus(it); return !!it; },
-    /** The colour a record's spine has, once every cover is read (or 3 s went by). */
+    turnPage(by) { const b = active(); b.page += by; lay(b); },
+    focusFirst(place = active().id) {
+      const b = bays[place];
+      const it = b.items.find((n) => n.r && (!b.marked || b.marked.has(n.r.id)));
+      if (it) focus(b, it);
+      return !!it;
+    },
     colours: () => Promise.race([Promise.all(loads), sleep(3000)]).then(() => (r) => cards.get(r.release_group_mbid)?.card || PAPER[seed(r.id) % PAPER.length]),
-    has: (id) => list.some((e) => e.r?.id === id) || faces.some((r) => r.id === id),
+    has: (id) => Object.values(bays).some((b) => b.list.some((e) => e.r?.id === id) || b.faces.some((r) => r.id === id)),
     refresh(r) {
       if (open?.it.r.id !== r.id) return;
       open.it.r = r;
-      facts.replaceChildren(...factsOf(r));
+      facts.replaceChildren(...(open.b.id === 'wish' && wishFacts ? wishFacts(r) : factsOf(r)));
       late(open.box.querySelector('.lp__front'), r);
     },
     get open() { return open && open.to ? open.it.r : null; },
-    get items() { return items; },
+    get place() { return turn?.here || (location.hash === '#wishlist' ? 'wish' : 'shelf'); },
+    get items() { return bays.shelf.items; },
+    get wishItems() { return bays.wish.items; },
     get landed() { return !!turn?.there; },
     get turn() { return turn; },
     get state() { return open; },

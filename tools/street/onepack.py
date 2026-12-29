@@ -25,8 +25,10 @@ for w in AA[2].split(','):
         e = load(str(x)); k = min(1, max(0, (f / (n - 1) - .7) / .26)); k = k * k * (3 - 2 * k)
         if WHAT == 'dawn' and k: e = e * (1 - k) + load(str(W / f'out/one/{x.name}')) * k   # indoors the evening's lamps come up: the turn has only those
         d = develop(e, 1.2 + (IN - 1.2) * u if WHAT in ('walk', 'dawn') else IN, 900)
-        if WHAT == 'wish' and w == 'w' and f < 12:   # starts in the light of the shelf's still, which it takes over from
-            if not f: p = load(str(R / 'shelf/plate.webp'))[..., :3]; H, Z = d.shape[:2]; k = p.shape[1] / Z; p = p[(np.arange(H) * k - (H * k - p.shape[0]) / 2).clip(0, p.shape[0] - 1).astype(int)][:, (np.arange(Z) * k).astype(int)]; lit = (blur(p, 30) / blur(d, 30).clip(.02)).clip(.8, 1.4)
-            g = f / 12; d = (d * (1 + (lit - 1) * (1 - g * g * (3 - 2 * g)))).clip(0, 1)
+        if WHAT == 'wish' and w == 'w' and (f < 12 or f >= n - 12):   # starts and ends in the light of each bay's still
+            ref = 'shelf/plate.webp' if f < 12 else 'shelf/wish-plate.webp'
+            if f in (0, n - 12):
+                p = load(str(R / ref))[..., :3]; H, Z = d.shape[:2]; k = p.shape[1] / Z; p = p[(np.arange(H) * k - (H * k - p.shape[0]) / 2).clip(0, p.shape[0] - 1).astype(int)][:, (np.arange(Z) * k).astype(int)]; lit = (blur(p, 30) / blur(d, 30).clip(.02)).clip(.8, 1.4)
+            g = (f / 12) if f < 12 else ((n - 1 - f) / 11); d = (d * (1 + (lit - 1) * (1 - g * g * (3 - 2 * g)))).clip(0, 1)
         save(d, str(q))
     tall = 700 if WHAT in ('turn', 'wish') else 900; to[0] and clip(names, to[0], tall); clip(names[::-1], to[1], tall)

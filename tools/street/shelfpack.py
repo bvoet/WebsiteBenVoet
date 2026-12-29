@@ -13,6 +13,10 @@ if 'stills' in WANT:
     for n in ('white', 'black'): webp(develop(load(str(W / f'out/aisle/{n}.exr')), EXPO, 1936)[y0:y1, x0:x1], n, 78)
     f = load(str(W / 'out/shelf/front.png')); a = np.argwhere(f[..., 3] > .5); (u0, v0), (u1, v1) = a.min(0) + 2, a.max(0) - 1; b = oiio.ImageBufAlgo.resize(oiio.ImageBuf(np.ascontiguousarray(f[u0:u1, v0:v1, :3])), roi=oiio.ROI(0, 900, 0, 900, 0, 1, 0, 3)); webp(np.clip(b.get_pixels(oiio.FLOAT), 0, 1), 'front', 74)
     j.update(d=2000, blank=[j['inx'], 687]); json.dump(j, open(T / 'shelf.json', 'w'), separators=(',', ':'))
+if 'wish' in WANT:   # Bay 2 (wishlist): out/aisle/{wplate,wwhite,wblack}.exr
+    j = json.load(open(W / 'out/shelf/shelf.json')); s = develop(load(str(W / 'out/aisle/wplate.exr')), EXPO, 1936); k = s.shape[1] / j['w']; webp(s, 'wish-plate', 74)
+    x0, y0, x1, y1 = (round(v * k) for v in (j['w'] / 2 - j['inx'], j['y1'] - 687, j['w'] / 2 + j['inx'], j['y1']))
+    for n in ('white', 'black'): webp(develop(load(str(W / f'out/aisle/w{n}.exr')), EXPO, 1936)[y0:y1, x0:x1], f'wish-{n}', 78)
 if 'case' in WANT:   # the wishlist's cabinet: out/aisle/{wplate,wwhite,wblack}.exr
     j = json.load(open(W / 'out/shelf/shelf.json')); s = develop(load(str(W / 'out/aisle/wplate.exr')), EXPO, 1936); k = s.shape[1] / j['w']; webp(s, 'case', 74)
     x0, y0, x1, y1 = (round(v * k) for v in (j['w'] / 2 - j['inx'], j['y1'] - 687, j['w'] / 2 + j['inx'], j['y1']))

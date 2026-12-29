@@ -1,7 +1,8 @@
-/* The records on a shelf (js/record-shelf.js). Everything on the stage is in the millimetres of
-   tools/street/shelf.py times --s, so it lies exactly on the rendered bay. */
+/* The records on the two bays in the shop (js/record-shelf.js): Bay 1 (owned) and Bay 2 (wishlist).
+   Everything on each stage is in the millimetres of tools/street/shelf.py times --s, so it lies
+   exactly on its rendered bay. */
 /* You come in on the room (css/site.css draws it at the top of the page), the camera turns to the
-   shelf, and from then on the shelf is the top of the page. */
+   bay, and from then on the active bay is the top of the page. */
 body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .shelf { position: relative; height: var(--shop-h); margin-top: calc(-1 * var(--up, var(--bar-space))); overflow: hidden; }
 .shelf.is-landed { height: var(--hgt); background: #140c07; }
@@ -11,16 +12,29 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .shelf__view::-webkit-scrollbar { display: none; }
 .is-open .shelf__view { overflow: hidden; }
 .shelf__bay { position: relative; width: var(--bay); height: 100%; overflow: clip; }
-.shelf__stage { position: absolute; top: 0; left: 50%; width: calc(2200px * var(--s)); height: calc(880px * var(--s)); margin-left: calc(-1100px * var(--s)); perspective: calc(2000px * var(--s)); perspective-origin: 50% calc(450px * var(--s)); background: 0 0 / 100% 100%; transform-origin: 0 0; }
-.is-landed .shelf__stage { background-image: url('../images/shelf/plate.webp?v=3'); }
+.shelf__stage {
+  --plate-img: url('../images/shelf/plate.webp?v=3');
+  --white-img: url('../images/shelf/white.webp?v=2');
+  --black-img: url('../images/shelf/black.webp?v=2');
+  position: absolute; top: 0; left: 50%; width: calc(2200px * var(--s)); height: calc(880px * var(--s)); margin-left: calc(-1100px * var(--s));
+  perspective: calc(2000px * var(--s)); perspective-origin: 50% calc(450px * var(--s));
+  background: 0 0 / 100% 100%; transform-origin: 0 0;
+}
+.shelf__stage--wish {
+  --plate-img: url('../images/shelf/wish-plate.webp?v=1');
+  --white-img: url('../images/shelf/wish-white.webp?v=1');
+  --black-img: url('../images/shelf/wish-black.webp?v=1');
+}
+.shelf__stage.is-off { visibility: hidden; pointer-events: none; }
+.is-landed .shelf__stage:not(.is-off) { background-image: var(--plate-img); visibility: visible; }
 /* Under the bar and at the foot it goes down into the page. */
-.is-landed .shelf__stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.62), transparent calc(74px * var(--s))), linear-gradient(90deg, rgb(12 6 3 / 0.42), transparent 21%, transparent 79%, rgb(12 6 3 / 0.5)); }
+.is-landed .shelf__stage:not(.is-off)::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(12 6 3 / 0.62), transparent calc(74px * var(--s))), linear-gradient(90deg, rgb(12 6 3 / 0.42), transparent 21%, transparent 79%, rgb(12 6 3 / 0.5)); }
 
 .shelf__dark { position: absolute; background: linear-gradient(#070402, #0d0704 60%, #120a05); box-shadow: 6px 0 16px 4px rgb(8 4 2 / 0.7); }
 
 .spine, .front {
   position: absolute; padding: 0; border: 0; border-radius: 0; color: var(--ink); cursor: pointer;
-  background-color: var(--card); background-image: url('../images/shelf/black.webp?v=2'), url('../images/shelf/white.webp?v=2');
+  background-color: var(--card); background-image: var(--black-img), var(--white-img);
   background-size: calc(1228px * var(--s)) calc(687px * var(--s)); background-position: var(--at); background-blend-mode: screen, multiply;
   -webkit-tap-highlight-color: transparent; touch-action: pan-x pan-y;
 }
@@ -44,19 +58,19 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .spine.is-gap span { position: absolute; inset: 28% 0 5%; display: flex; align-items: center; justify-content: flex-start; writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 500 max(7px, calc(7.4px * var(--s)))/1 Archivo, sans-serif; }
 .spine.is-gap.is-near { filter: brightness(1); }
 
-.has-gaps .shelf__dark { opacity: 0.55; } /* you look past them, to the back of the shelf */
+.shelf__stage.has-gaps .shelf__dark { opacity: 0.55; } /* you look past them, to the back of the shelf */
 
 /* A search brings what it finds out of the row. */
-.has-marks :is(.spine, .front) { filter: brightness(0.38); }
-.has-marks .is-found { z-index: 2; filter: brightness(1.12); transform: translateZ(calc(52px * var(--s))); }
-.has-marks .front.is-found { transform: none; }
-.has-marks .shelf__name { opacity: 0.4; }
+.shelf__stage.has-marks :is(.spine, .front) { filter: brightness(0.38); }
+.shelf__stage.has-marks .is-found { z-index: 2; filter: brightness(1.12); transform: translateZ(calc(52px * var(--s))); }
+.shelf__stage.has-marks .front.is-found { transform: none; }
+.shelf__stage.has-marks .shelf__name { opacity: 0.4; }
 
 /* The artists' names on the edge of the board. */
 .shelf__name { position: absolute; z-index: 1; height: calc(18px * var(--s)); padding: 0 6px; border: 0; border-radius: 1px; color: #1c150d; background: #efe4cb; box-shadow: 0 1px 2px rgb(0 0 0 / 0.5); font-family: Archivo, sans-serif; font-weight: 600; line-height: 1; letter-spacing: 0; white-space: nowrap; cursor: pointer; touch-action: pan-x pan-y; }
 .shelf__name::after { content: ''; position: absolute; inset: -4px 0 -14px; } /* easier to hit */
 
-.front { background-image: url('../images/shelf/black.webp?v=2'), url('../images/shelf/white.webp?v=2'), var(--cover, none); background-size: calc(1228px * var(--s)) calc(687px * var(--s)), calc(1228px * var(--s)) calc(687px * var(--s)), 100% 100%; background-position: var(--at), var(--at), 0 0; background-blend-mode: screen, multiply, normal; }
+.front { background-image: var(--black-img), var(--white-img), var(--cover, none); background-size: calc(1228px * var(--s)) calc(687px * var(--s)), calc(1228px * var(--s)) calc(687px * var(--s)), 100% 100%; background-position: var(--at), var(--at), 0 0; background-blend-mode: screen, multiply, normal; }
 
 /* What it is, over the row you point at. */
 .shelf__tag { position: absolute; z-index: 4; padding: 7px 12px 8px; border-radius: 4px; color: #1c150d; background: #f3ead6; box-shadow: 0 6px 18px rgb(0 0 0 / 0.5); font: 600 13px/1.25 var(--font); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s; }
@@ -88,14 +102,14 @@ body.t-collection .site-bar.site-bar { margin-bottom: 0; z-index: 30; }
 .shelf__facts .facts { border-color: rgb(246 238 221 / 0.22); }
 .shelf__facts dt { color: #cdbfa5; }
 
-/* What the shelf is, on the wood under it. */
+/* What the bay is, on the wood under it. */
 .shelf__panel { position: absolute; inset: auto 0 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: calc(92px * var(--s, 1)); padding: 22px max(22px, 50% - 604px * var(--s, 1)) 8px; background: linear-gradient(transparent, rgb(14 8 4 / 0.72) 45%, var(--ground)); color: #f6eedd; visibility: hidden; transform: translateY(100%); transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.45s; }
 .is-landed:not(.is-open) .shelf__panel { transform: none; visibility: visible; transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
 .shelf__title { flex: 1 1 0; min-width: 0; }
 .shelf__title h1 { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 .shelf__title p { color: #dccfb6; font-size: 15px; line-height: 1.35; }
 .shelf__title b { color: #f6eedd; font-weight: 600; }
-.shelf-keys { display: flex; justify-content: center; gap: 10px; margin-top: 22px; }
+.shelf-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
 
 @media (max-width: 760px) {
   .shelf__panel { flex-wrap: wrap; align-content: end; gap: 6px 8px; padding: 26px 18px 0; }
