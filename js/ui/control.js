@@ -110,6 +110,10 @@ export class Control {
     this.handle.setAttribute('aria-valuetext', this.text);
   }
 
+  _stopAnim() {
+    for (const el of [this.rotor, this.thumb]) el?.getAnimations().forEach((a) => a.cancel());
+  }
+
   _bind(h) {
     let startY = 0;
     let startNorm = 0;
@@ -118,6 +122,7 @@ export class Control {
     h.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
+      this._stopAnim();
       h.focus({ preventScroll: true });
       h.setPointerCapture(e.pointerId);
       dragging = true;
@@ -142,6 +147,7 @@ export class Control {
     h.addEventListener('lostpointercapture', end);
 
     h.addEventListener('dblclick', () => {
+      this._stopAnim();
       this.set(this.def.def);
       this.onTouch?.(this);
     });
@@ -150,6 +156,7 @@ export class Control {
       'wheel',
       (e) => {
         e.preventDefault();
+        this._stopAnim();
         const dir = e.deltaY < 0 ? 1 : -1;
         this._nudge(dir, e.shiftKey ? 0.2 : 1);
       },
@@ -161,16 +168,20 @@ export class Control {
       switch (e.key) {
         case 'ArrowUp':
         case 'ArrowRight':
+          this._stopAnim();
           this._nudge(1, coarse);
           break;
         case 'ArrowDown':
         case 'ArrowLeft':
+          this._stopAnim();
           this._nudge(-1, coarse);
           break;
         case 'Home':
+          this._stopAnim();
           this._setNorm(0);
           break;
         case 'End':
+          this._stopAnim();
           this._setNorm(1);
           break;
         default:

@@ -346,6 +346,288 @@ function previous(p) {
   return out.mustang.length || out.gp200.length ? JSON.stringify(out) : '';
 }
 
+const SYNTH_SHAPES = ['sine', 'triangle', 'saw', 'square', 'pulse', 'organ', 'formant'];
+
+const SYNTH_VOICE = {
+  voiceMode: ['poly', 'mono'],
+  glide: [0, 2],
+  velocity: [0, 1],
+};
+
+const SYNTH_FX = {
+  drive: [0, 1],
+  delayTime: [0.02, 1.5],
+  delayFeedback: [0, 0.92],
+  delayMix: [0, 1],
+  reverbSize: [0.3, 8],
+  reverbMix: [0, 1],
+  volume: [0, 1],
+};
+
+const HARM_PARAMS = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`h${i + 1}`, [0, 1]]));
+
+export const SYNTHS = {
+  sl1: {
+    model: 'SL-1',
+    name: 'Subtractive',
+    role: 'Analog subtractive synth for leads, brass, pads, strings, synth bass, plucks, and classic 70s/80s analog tones',
+    params: {
+      osc1Wave: ['sawtooth', 'square', 'triangle', 'sine'],
+      osc1Oct: [-2, 2],
+      osc2Wave: ['sawtooth', 'square', 'triangle', 'sine'],
+      osc2Oct: [-2, 2],
+      osc2Semi: [-12, 12],
+      osc2Fine: [-50, 50],
+      osc1Level: [0, 1],
+      osc2Level: [0, 1],
+      noiseLevel: [0, 1],
+      filterType: ['lowpass', 'highpass', 'bandpass'],
+      filterSlope: ['12', '24'],
+      cutoff: [30, 18000],
+      resonance: [0, 1],
+      envAmount: [-1, 1],
+      keyTrack: [0, 1],
+      fAttack: [0.001, 8],
+      fDecay: [0.005, 8],
+      fSustain: [0, 1],
+      fRelease: [0.005, 10],
+      aAttack: [0.001, 8],
+      aDecay: [0.005, 8],
+      aSustain: [0, 1],
+      aRelease: [0.005, 10],
+      lfoWave: ['sine', 'triangle', 'sawtooth', 'square'],
+      lfoRate: [0.05, 25],
+      lfoPitch: [0, 1],
+      lfoFilter: [0, 1],
+      lfoAmp: [0, 1],
+      ...SYNTH_VOICE,
+      ...SYNTH_FX,
+    },
+  },
+  fm2: {
+    model: 'FM-2',
+    name: 'FM',
+    role: '3-operator FM synth for DX7 electric pianos, glassy keys, bells, marimbas, FM slap bass, chimes, and metallic/percussive 80s tones',
+    params: {
+      algorithm: ['stack', 'parallel'],
+      carWave: ['sine', 'triangle'],
+      carOct: [-2, 2],
+      m1Ratio: [0.5, 16],
+      m1Fine: [-100, 100],
+      m1Index: [0, 12],
+      m2Ratio: [0.5, 16],
+      m2Fine: [-100, 100],
+      m2Index: [0, 12],
+      mAttack: [0.001, 8],
+      mDecay: [0.005, 8],
+      mSustain: [0, 1],
+      mRelease: [0.005, 10],
+      aAttack: [0.001, 8],
+      aDecay: [0.005, 8],
+      aSustain: [0, 1],
+      aRelease: [0.005, 10],
+      velIndex: [0, 1],
+      vibRate: [0.1, 12],
+      vibDepth: [0, 1],
+      ...SYNTH_VOICE,
+      ...SYNTH_FX,
+    },
+  },
+  ad3: {
+    model: 'AD-3',
+    name: 'Additive',
+    role: "16-harmonic additive drawbar organ for Hammond B3, Vox Continental, Farfisa, gospel/rock/jazz organs (set octave: -1 so h1=16', h2=8', h3=5⅓', h4=4', h6=2⅔', h8=2', h10=1⅗', h12=1⅓', h16=1')",
+    params: {
+      ...HARM_PARAMS,
+      octave: [-2, 2],
+      tone: [300, 18000],
+      chorus: [0, 1],
+      percHarm: ['off', '2nd', '3rd'],
+      percDecay: [0.05, 1.5],
+      percLevel: [0, 1],
+      rotary: ['off', 'slow', 'fast'],
+      rotaryDepth: [0, 1],
+      aAttack: [0.001, 8],
+      aDecay: [0.005, 8],
+      aSustain: [0, 1],
+      aRelease: [0.005, 10],
+      ...SYNTH_VOICE,
+      ...SYNTH_FX,
+    },
+  },
+  wt4: {
+    model: 'WT-4',
+    name: 'Wavetable',
+    role: 'Dual-waveform morphing wavetable synth for evolving, digital, crystalline, airy, vocal/formant, and modern textured pads or leads',
+    params: {
+      waveA: 'wave',
+      waveB: 'wave',
+      octave: [-2, 2],
+      detune: [-50, 50],
+      morph: [0, 1],
+      morphEnv: [-1, 1],
+      morphLfoRate: [0.05, 15],
+      morphLfoDepth: [0, 0.5],
+      mAttack: [0.001, 8],
+      mDecay: [0.005, 8],
+      mSustain: [0, 1],
+      mRelease: [0.005, 10],
+      cutoff: [60, 18000],
+      resonance: [0, 1],
+      aAttack: [0.001, 8],
+      aDecay: [0.005, 8],
+      aSustain: [0, 1],
+      aRelease: [0.005, 10],
+      ...SYNTH_VOICE,
+      ...SYNTH_FX,
+    },
+  },
+  dr5: {
+    model: 'DR-5',
+    name: 'Drums',
+    role: 'ONLY when the user specifically asks for drums, a drum machine, a beat, or a drum kit (808/909/electronic kit)',
+    params: {
+      kickTune: [30, 110],
+      kickPunch: [0, 1],
+      kickDecay: [0.08, 2],
+      kickLevel: [0, 1],
+      snareTune: [120, 400],
+      snareSnappy: [0, 1],
+      snareDecay: [0.05, 0.8],
+      snareLevel: [0, 1],
+      clapTone: [600, 3000],
+      clapDecay: [0.05, 1],
+      clapLevel: [0, 1],
+      tomTune: [60, 250],
+      tomDecay: [0.08, 1.5],
+      tomLevel: [0, 1],
+      hatTone: [4000, 14000],
+      hatDecayC: [0.02, 0.25],
+      hatDecayO: [0.1, 1.5],
+      hatLevel: [0, 1],
+      cymDecay: [0.4, 4],
+      cymLevel: [0, 1],
+      percTune: [0.6, 1.6],
+      rimLevel: [0, 1],
+      cowLevel: [0, 1],
+      shakerLevel: [0, 1],
+      ...SYNTH_FX,
+    },
+  },
+  vc6: {
+    model: 'VC-6',
+    name: 'Vocoder',
+    role: 'ONLY when the user specifically asks for a vocoder or robot/talk-box voice sound',
+    params: {
+      saw: [0, 1],
+      detune: [0, 40],
+      sub: [0, 1],
+      noise: [0, 1],
+      sibilance: [0, 1],
+      bands: ['8', '16', '32'],
+      formant: [-12, 12],
+      width: [0.5, 2],
+      response: [0.003, 0.25],
+      presence: [0, 1],
+      inputGain: [0.25, 8],
+      talkRate: [0.1, 6],
+      aAttack: [0.001, 8],
+      aDecay: [0.005, 8],
+      aSustain: [0, 1],
+      aRelease: [0.005, 10],
+      ...SYNTH_VOICE,
+      ...SYNTH_FX,
+    },
+  },
+};
+
+const SYNTH_SCHEMA = {
+  type: 'object',
+  properties: {
+    synth: { type: 'string', enum: Object.keys(SYNTHS) },
+    name: { type: 'string' },
+    note: { type: 'string' },
+    params: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { key: { type: 'string' }, value: { type: 'string' } },
+        required: ['key', 'value'],
+      },
+    },
+  },
+  required: ['synth', 'name', 'note', 'params'],
+};
+
+function synthCatalog(locked) {
+  const ids = locked ? [locked] : Object.keys(SYNTHS);
+  return ids.map((id) => {
+    const s = SYNTHS[id];
+    const params = Object.entries(s.params).map(([k, spec]) => {
+      if (spec === 'wave') return `${k}: one of ${SYNTH_SHAPES.join('|')}`;
+      if (typeof spec[0] === 'string') return `${k}: one of ${spec.join('|')}`;
+      return `${k}: ${spec[0]}..${spec[1]}`;
+    }).join(', ');
+    return `${id} (${s.model} ${s.name}) — ${s.role}\n  params: ${params}`;
+  }).join('\n');
+}
+
+function synthPrompt(q, locked) {
+  const pickRule = locked
+    ? `You MUST use synth "${locked}" and translate the requested tone as closely as possible onto its parameters.`
+    : 'Pick the single best-fitting synth id from the list below for the iconic sound of the request. Use dr5 only for drums/beats and vc6 only for vocoder/robot voice.';
+  return `You are an experienced synthesizer programmer. Create a playable patch that recreates this song's signature synth/keyboard/drum tone or described sound: "${q}".
+
+${pickRule}
+
+Available synth${locked ? '' : 's'} and exact parameter keys/bounds:
+${synthCatalog(locked)}
+
+Rules:
+- "synth": the exact id string (${locked ? `"${locked}"` : 'sl1, fm2, ad3, wt4, dr5, or vc6'}).
+- "name": concise patch name, at most 24 characters, plain text (for example "Jump Brass" or "Doors Organ").
+- "note": one short plain-English line describing how the patch shapes the tone, at most 80 characters. No markdown.
+- "params": array of { "key", "value" } using ONLY the exact keys listed for the chosen synth.
+  - Numeric parameters: plain decimal string strictly inside [min, max] (for example "0.75" or "2400").
+  - Select parameters: exact listed option string (for example "sawtooth", "12", "fast").
+  - Wave parameters (waveA, waveB on wt4): one of ${SYNTH_SHAPES.join(', ')}.
+- Make sure the patch is clearly audible and well balanced: set volume between 0.7 and 0.85, keep oscillator/harmonic/level controls high enough to hear, and pick sensible ADSR envelope times (in seconds).
+- For SL-1: avoid setting cutoff below 150 Hz without filter envAmount.
+- For AD-3: classic Hammond tones use octave -1 and rich drawbar combinations across h1..h16.
+- For FM-2: use musical operator ratios (0.5, 1, 2, 3, 4, 7, etc.) and keep m1Index moderate so it sounds musical.`;
+}
+
+function cleanSynth(raw, locked) {
+  const id = locked || (raw && typeof raw.synth === 'string' && raw.synth in SYNTHS ? raw.synth : '');
+  if (!id) throw new Error('Gemini returned unknown synth');
+  const specs = SYNTHS[id].params;
+  const patch = {};
+  const list = Array.isArray(raw?.params) ? raw.params.slice(0, 60) : [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const k = typeof item.key === 'string' ? item.key.trim() : '';
+    if (!(k in specs)) continue;
+    const spec = specs[k];
+    const v = item.value;
+    if (spec === 'wave') {
+      if (typeof v === 'string' && SYNTH_SHAPES.includes(v.trim())) patch[k] = v.trim();
+    } else if (typeof spec[0] === 'string') {
+      const sv = typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
+      if (spec.includes(sv)) patch[k] = sv;
+    } else {
+      const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.trim()) : NaN;
+      if (Number.isFinite(n)) patch[k] = Math.min(spec[1], Math.max(spec[0], n));
+    }
+  }
+  const cleanText = (val, max, fallback = '') => (typeof val === 'string' ? val.trim().replace(/\s+/g, ' ').slice(0, max) : fallback) || fallback;
+  return {
+    synth: id,
+    name: cleanText(raw?.name, 28, 'Matched patch'),
+    note: cleanText(raw?.note, 90, ''),
+    patch,
+  };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin') || '';
@@ -362,6 +644,31 @@ export default {
       return json({ error: 'input' }, 400, cors);
     }
     const q = typeof body.q === 'string' ? body.q.trim().replace(/\s+/g, ' ') : '';
+
+    if (new URL(request.url).pathname === '/synth') {
+      const locked = typeof body.synth === 'string' ? body.synth.trim() : '';
+      if (q.length < 2 || q.length > 200 || (locked && !(locked in SYNTHS))) return json({ error: 'input' }, 400, cors);
+      const cache = caches.default;
+      const key = new Request(`https://tone.internal/synth/v1/${await hash(`${locked}|${q.toLowerCase()}`)}`);
+      const hit = await cache.match(key);
+      if (hit) return json(await hit.json(), 200, cors);
+
+      let data;
+      try {
+        data = cleanSynth(await ask(env, synthPrompt(q, locked), SYNTH_SCHEMA), locked);
+      } catch (err) {
+        const msg = String(err.message || err);
+        const status = /\b429\b/.test(msg) ? 429 : 502;
+        return json({ error: status === 429 ? 'quota' : 'upstream', detail: msg.slice(0, 160) }, status, cors);
+      }
+
+      const stored = new Response(JSON.stringify(data), {
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_DAYS * 86400}` },
+      });
+      ctx.waitUntil(cache.put(key, stored));
+      return json(data, 200, cors);
+    }
+
     const g = typeof body.guitar === 'string' ? body.guitar : '';
     if (q.length < 2 || q.length > 200 || !(g in GUITARS)) return json({ error: 'input' }, 400, cors);
     // Optional: feedback on an earlier answer, sent back with it.

@@ -333,6 +333,10 @@ input {
   color: #ff6961;
 }
 
+.hw-btn--match {
+  color: var(--line-ink);
+}
+
 .hw-btn.is-confirm {
   background: var(--accent);
   color: var(--on-accent);
@@ -394,6 +398,90 @@ input {
   background: var(--paper-2);
   color: var(--ink);
   font: 500 14px var(--font);
+}
+
+.match-form {
+  position: absolute;
+  inset: -4px 0 -4px auto;
+  z-index: 6;
+  width: max(100%, 340px);
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #141517;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 12px 26px rgb(0 0 0 / 0.7);
+}
+
+.match-form[hidden] {
+  display: none;
+}
+
+.match-form__row {
+  display: flex;
+  gap: 5px;
+}
+
+.match-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: 500 14px var(--font);
+}
+
+.match-form__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.match-lock {
+  flex: none;
+}
+
+.match-lock.is-on {
+  background: var(--thumb);
+  color: #fff;
+}
+
+.match-form__hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.match-form__hint.is-error {
+  color: #ff8a70;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rig.is-matching .knob__body {
+    animation: match-hunt 1.2s ease-in-out infinite alternate;
+  }
+  .rig.is-matching .ctl:nth-child(2n) .knob__body {
+    animation-delay: -0.45s;
+  }
+  .rig.is-matching .ctl:nth-child(3n) .knob__body {
+    animation-delay: -0.85s;
+  }
+}
+
+@keyframes match-hunt {
+  from { rotate: -14deg; }
+  to { rotate: 14deg; }
 }
 
 .utils {
@@ -482,9 +570,13 @@ input {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  min-width: 56px;
+  min-width: 58px;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.ctl--lg {
+  min-width: 76px;
 }
 
 .ctl__label {
@@ -495,6 +587,10 @@ input {
 }
 
 .ctl__readout {
+  display: flex;
+  justify-content: center;
+  width: 0;
+  min-width: 100%;
   min-height: 16px;
   font-size: 12px;
   line-height: 16px;
@@ -586,7 +682,7 @@ input {
 /* Fader */
 
 .ctl--fader {
-  min-width: 34px;
+  min-width: 38px;
 }
 
 .fader {
@@ -646,7 +742,7 @@ input {
 /* Performance wheels (pitch/mod) */
 
 .ctl--wheel {
-  min-width: 40px;
+  min-width: 48px;
 }
 
 .ctl--wheel .fader {
@@ -907,7 +1003,7 @@ kbd {
 }
 
 .ctl--sm {
-  min-width: 48px;
+  min-width: 50px;
 }
 
 .hw-btn--tiny {
@@ -1328,6 +1424,8 @@ kbd {
   .topbar { gap: 12px; padding: 16px 12px 12px; }
   .brand__model { font-size: 44px; }
   .brand__sub { font-size: 13px; }
+  .presetbar__row { flex-wrap: wrap; }
+  .match-form { width: min(340px, calc(100vw - 24px)); }
   .hw-select { width: 118px; }
   .lcd { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 196px; }
   .lcd__row--big { font-size: 22px; }

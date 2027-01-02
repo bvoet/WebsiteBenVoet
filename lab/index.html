@@ -14,8 +14,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&amp;display=swap" />
   <link rel="stylesheet" href="../css/site.css?v=20261229p" />
   <script src="../js/site.js?v=20261229q"></script>
-  <link rel="stylesheet" href="../css/synthlab.css?v=20261228x" />
-  <script type="module" src="../js/main.js?v=20261230k" blocking="render"></script>
+  <link rel="stylesheet" href="../css/synthlab.css?v=20270102a" />
+  <script type="module" src="../js/main.js?v=20270102a" blocking="render"></script>
 </head>
 <body class="t-lab">
   <header class="site-bar">
@@ -77,6 +77,7 @@
                   <button type="button" class="hw-btn hw-btn--sq" id="preset-next" aria-label="Next preset"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
                 </div>
                 <div class="presetbar__row">
+                  <button type="button" class="hw-btn hw-btn--match" id="match-open" aria-expanded="false" aria-controls="match-form" title="Match a song's synth tone with AI">Match</button>
                   <button type="button" class="hw-btn" id="preset-save">Save</button>
                   <button type="button" class="hw-btn" id="preset-del" hidden>Del</button>
                   <button type="button" class="hw-btn" id="share" title="Copy a link to this patch">Share</button>
@@ -85,6 +86,17 @@
                   <input id="save-name" type="text" maxlength="32" aria-label="Preset name" autocomplete="off" />
                   <button type="submit" class="hw-btn">OK</button>
                   <button type="button" class="hw-btn" id="save-cancel" aria-label="Cancel">✕</button>
+                </form>
+                <form id="match-form" class="match-form" hidden>
+                  <div class="match-form__row">
+                    <input id="match-q" type="text" maxlength="200" placeholder="Song or synth tone…" aria-label="Song or synth tone" autocomplete="off" />
+                    <button type="submit" class="hw-btn hw-btn--match" id="match-go">Go</button>
+                    <button type="button" class="hw-btn hw-btn--sq" id="match-cancel" aria-label="Cancel">✕</button>
+                  </div>
+                  <div class="match-form__foot">
+                    <button type="button" class="hw-btn hw-btn--tiny match-lock" id="match-lock" aria-pressed="false" title="Lock to the current synth instead of picking automatically">Any synth</button>
+                    <span class="match-form__hint" id="match-hint" role="status" aria-live="polite"></span>
+                  </div>
                 </form>
               </div>
           </div>
@@ -125,6 +137,10 @@
     <div>
       <h2>Tweak</h2>
       <p>Drag knobs up and down, <kbd>Shift</kbd> for fine control; the scroll wheel works too. Double-click resets a control.</p>
+    </div>
+    <div>
+      <h2>Match</h2>
+      <p>Press Match in Program and type a song to pick a synth and dial its controls to the tone.</p>
     </div>
     <div>
       <h2>Sequence</h2>

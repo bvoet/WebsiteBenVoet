@@ -84,7 +84,7 @@ Every page loads `css/site.css` and `js/site.js` first. `body.t-<name>` sets the
 What each one does:
 
 - **Street:** ten light images are added up in WebGL with a dial per shop, plus a film of the passers-by, a train, crows, a cat, weather and the visitor's own time of day. Clicking a shop walks you in. The wires are strings you can strum; the record Ben is listening to can be thrown.
-- **Synth Lab:** six instruments (SL-1 subtractive, FM-2, AD-3 organ, WT-4 wavetable, DR-5 drums, VC-6 vocoder), a sequencer, arpeggiator, presets, share links, MIDI and guitar input.
+- **Synth Lab:** six instruments (SL-1 subtractive, FM-2, AD-3 organ, WT-4 wavetable, DR-5 drums, VC-6 vocoder), a sequencer, arpeggiator, presets, share links, MIDI, guitar input, and Program-bay AI song Match (`POST /synth` on `workers/tone/`, with a lock toggle to stay on the current synth).
 - **Songbook:** chords, tabs and lyrics for about 1,490 Neil Young and Bob Dylan songs, on one page with an artist switch. Diagrams and tabs can be played; transpose.
 - **Tuner:** needle tuner, reference tones, tune by ear. The mic never goes to the speakers and is released when the tab is hidden.
 - **Fretboard:** scales and chords on Ben's own Thinline, in any tuning; notes ring and bend.

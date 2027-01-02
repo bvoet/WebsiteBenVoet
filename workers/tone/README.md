@@ -81,3 +81,17 @@ when the free quota is used up, `502 { "error": "upstream" }` otherwise.
 Only requests from benvoet.be, bvoet.github.io and the local dev server on port 8000 are
 answered. Identical questions are cached for 7 days, but only if the Worker runs on a
 custom domain (Cloudflare skips the cache on `*.workers.dev`).
+
+## Synth Lab route (`POST /synth`)
+
+`POST /synth` takes `{ "q": "Van Halen - Jump", "synth": "" }` (`q` is 2–200 characters;
+`synth` is `""` to auto-pick from `sl1 fm2 ad3 wt4 dr5 vc6`, or one of those ids to lock
+to it). It reuses `GEMINI_API_KEY`, the same models, CORS list, and error codes, and
+answers:
+
+```json
+{ "synth": "sl1", "name": "Jump Brass", "note": "...", "patch": { "cutoff": 4200 } }
+```
+
+`SYNTHS` in `worker.js` mirrors `js/synths/*.js`; `node workers/tone/check.mjs` verifies
+every key, select option, wave shape, and numeric bound matches.

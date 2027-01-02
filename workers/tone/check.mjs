@@ -62,4 +62,97 @@ r = await w.fetch(req({ q: 'Fallback', guitar: '' }), env, ctx);
 assert.equal(r.status, 200); assert.equal((await r.json()).title, 'F'); assert.deepEqual(tried, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
 globalThis.fetch = async () => new Response(JSON.stringify({ status: 'incomplete', steps: [] }));
 r = await w.fetch(req({ q: 'Third one', guitar: '' }), env, ctx); assert.equal(r.status, 502);
+
+// /synth: SYNTHS must match every synth's PARAMS keys, bounds, selects, and wavetable SHAPES.
+const { SYNTHS } = mod;
+const synthFiles = {
+  sl1: await import('../../js/synths/subtractive.js'),
+  fm2: await import('../../js/synths/fm.js'),
+  ad3: await import('../../js/synths/additive.js'),
+  wt4: await import('../../js/synths/wavetable.js'),
+  dr5: await import('../../js/synths/drums.js'),
+  vc6: await import('../../js/synths/vocoder.js'),
+};
+const shapeNames = Object.keys(synthFiles.wt4.SHAPES);
+for (const [id, sMod] of Object.entries(synthFiles)) {
+  const actual = Object.keys(sMod.PARAMS).sort();
+  const declared = Object.keys(SYNTHS[id].params).sort();
+  assert.deepEqual(declared, actual, `SYNTHS.${id} param keys differ from js/synths`);
+  for (const [k, def] of Object.entries(sMod.PARAMS)) {
+    const spec = SYNTHS[id].params[k];
+    if (def.type === 'select') assert.deepEqual(spec, def.options, `${id}.${k} select options differ`);
+    else if (def.type === 'wave') assert.equal(spec, 'wave', `${id}.${k} should be wave`);
+    else assert.deepEqual(spec, [def.min, def.max], `${id}.${k} bounds differ`);
+  }
+}
+assert.deepEqual(shapeNames, ['sine', 'triangle', 'saw', 'square', 'pulse', 'organ', 'formant']);
+
+const sreq = (body, origin = 'https://benvoet.be') => new Request('https://w.dev/synth', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+r = await w.fetch(sreq({ q: 'Van Halen Jump', synth: '' }, 'https://evil.example'), env, ctx); assert.equal(r.status, 403);
+r = await w.fetch(sreq({ q: 'x', synth: '' }), env, ctx); assert.equal(r.status, 400);
+r = await w.fetch(sreq({ q: 'a'.repeat(201), synth: '' }), env, ctx); assert.equal(r.status, 400);
+r = await w.fetch(sreq({ q: 'Jump', synth: 'invalid' }), env, ctx); assert.equal(r.status, 400);
+
+globalThis.fetch = async (url, init) => {
+  sent = JSON.parse(init.body);
+  return new Response(JSON.stringify({
+    status: 'completed',
+    steps: [{
+      type: 'model_output',
+      content: [{
+        type: 'text',
+        text: JSON.stringify({
+          synth: 'wt4',
+          name: '  Glass  Pad  ',
+          note: 'Warm morphing pad',
+          params: [
+            { key: 'waveA', value: 'organ' },
+            { key: 'waveB', value: 'bogus_wave' },
+            { key: 'cutoff', value: '999999' },
+            { key: 'voiceMode', value: 'poly' },
+            { key: 'unknownKey', value: '1' },
+          ],
+        }),
+      }],
+    }],
+  }));
+};
+r = await w.fetch(sreq({ q: 'Airy  glass pad', synth: '' }), env, ctx);
+assert.equal(r.status, 200);
+assert.match(sent.input, /sl1 \(SL-1 Subtractive\)/);
+assert.match(sent.input, /vc6 \(VC-6 Vocoder\)/);
+assert.deepEqual(await r.json(), {
+  synth: 'wt4',
+  name: 'Glass Pad',
+  note: 'Warm morphing pad',
+  patch: { waveA: 'organ', cutoff: 18000, voiceMode: 'poly' },
+});
+
+// Locked mode targets only the requested synth and forces its id.
+globalThis.fetch = async (url, init) => {
+  sent = JSON.parse(init.body);
+  return new Response(JSON.stringify({
+    status: 'completed',
+    steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify({ synth: 'sl1', name: 'FM Jump', note: 'Bright FM brass', params: [{ key: 'm1Index', value: '4.5' }, { key: 'algorithm', value: 'parallel' }] }) }] }],
+  }));
+};
+r = await w.fetch(sreq({ q: 'Van Halen Jump', synth: 'fm2' }), env, ctx);
+assert.equal(r.status, 200);
+assert.match(sent.input, /MUST use synth "fm2"/);
+assert.doesNotMatch(sent.input, /dr5 \(DR-5 Drums\)/);
+assert.deepEqual(await r.json(), { synth: 'fm2', name: 'FM Jump', note: 'Bright FM brass', patch: { m1Index: 4.5, algorithm: 'parallel' } });
+
+globalThis.fetch = async () => new Response('quota', { status: 429 });
+r = await w.fetch(sreq({ q: 'Synth quota', synth: '' }), env, ctx); assert.equal(r.status, 429); assert.equal((await r.json()).error, 'quota');
+
+const sTried = [];
+globalThis.fetch = async (url, init) => {
+  sTried.push(JSON.parse(init.body).model);
+  return sTried.length === 1 ? new Response('busy', { status: 503 }) : new Response(JSON.stringify({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"synth":"ad3","name":"Doors","note":"Combo organ","params":[{"key":"octave","value":"-1"}]}' }] }] }));
+};
+r = await w.fetch(sreq({ q: 'Light My Fire', synth: '' }), env, ctx);
+assert.equal(r.status, 200); assert.equal((await r.json()).synth, 'ad3'); assert.deepEqual(sTried, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+
+globalThis.fetch = async () => new Response(JSON.stringify({ status: 'incomplete', steps: [] }));
+r = await w.fetch(sreq({ q: 'Synth incomplete', synth: '' }), env, ctx); assert.equal(r.status, 502);
 console.log('worker checks passed');

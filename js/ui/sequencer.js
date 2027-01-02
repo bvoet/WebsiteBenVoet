@@ -3,7 +3,7 @@
 // Melodic tracks: 16 steps, each with gate, note (drag / wheel / step-record),
 // accent and slide. Drum tracks: a 12-row grid (click cycles off → on → accent).
 
-import { Control } from './control.js';
+import { Control } from './control.js?v=20270102a';
 import { Selector } from './selector.js';
 import { noteName, fmt } from './format.js';
 import { STEPS, DRUM_BASE, ARP_RATES, emptyDrums, emptyMelodic } from '../seq/transport.js';

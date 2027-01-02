@@ -1,7 +1,8 @@
 import { AudioEngine } from './engine/audio-engine.js';
 import { INSTRUMENTS, byId } from './synths/index.js?v=20261220a';
 import { FX_LAYOUT, defaultParams, sanitizePatch, diffPatch } from './synths/params.js';
-import { Control } from './ui/control.js';
+import { SHAPES } from './synths/wavetable.js';
+import { Control } from './ui/control.js?v=20270102a';
 import { Selector } from './ui/selector.js';
 import { WaveEditor } from './ui/wave-editor.js';
 import { PianoKeyboard, ComputerKeys } from './ui/keyboard.js';
@@ -11,7 +12,7 @@ import { along } from './ui/along.js?v=20261228a';
 import { createStage } from './turn.js?v=20261230k';
 import { midiSupported, connectMidi } from './ui/midi.js';
 import { connectGuitar, listInputs, openInput } from './ui/guitar.js?v=20261220a';
-import { SequencerPanel } from './ui/sequencer.js';
+import { SequencerPanel } from './ui/sequencer.js?v=20270102a';
 import { Transport, sanitizePattern, emptyDrums, emptyMelodic, patternIsEmpty } from './seq/transport.js';
 import {
   loadUserPresets, saveUserPresets, encodeShare, decodeShare,
@@ -20,6 +21,7 @@ import {
 import { noteName } from './ui/format.js';
 
 const $ = (sel) => document.querySelector(sel);
+const MATCH_URL = 'https://benvoet-tone.voetben.workers.dev/synth';
 
 const engine = new AudioEngine();
 
@@ -161,6 +163,7 @@ function switchInstrument(id, { keepHash = false } = {}) {
   uiState.voices = cur.synth.activeVoices;
   renderPresetList();
   renderPresetName();
+  renderMatchLock();
   piano.setLabels(cur.def.drums ? (n) => cur.def.KIT[n % 12].short : null);
   buildPanel();
   seq.setInstrument(cur.def);
@@ -734,20 +737,42 @@ function renderPresetList(selectValue = 'f:0') {
   $('#preset-del').hidden = !presetSel.value.startsWith('u:');
 }
 
-function applyPatch(patch, name) {
-  const p = sanitizePatch(cur.def.PARAMS, patch);
+function applyPatch(patch, name, { flashText = null, stagger = false, baseDelay = 0 } = {}) {
+  const raw = patch && typeof patch === 'object' ? { ...patch } : {};
+  for (const [k, d] of Object.entries(cur.def.PARAMS)) {
+    if (d.type === 'wave' && typeof raw[k] === 'string' && SHAPES[raw[k]]) raw[k] = SHAPES[raw[k]];
+  }
+  const p = sanitizePatch(cur.def.PARAMS, raw);
   cur.synth.load(p);
+  let moved = 0;
   for (const [k, ctl] of controls) {
-    // The sound changes at once; the knobs turn to their new places so you see what moved.
-    const from = ctl.rotor?.style.transform;
+    // The sound changes at once; the knobs and faders sweep to their new places so you see what moved.
+    const oldNorm = ctl.norm;
+    const fromRot = ctl.rotor?.style.transform;
+    ctl._stopAnim?.();
     ctl.set(p[k], false);
-    const to = ctl.rotor?.style.transform;
-    if (from && to !== from && !REDUCE) ctl.rotor.animate([{ transform: from }, { transform: to }], { duration: 520, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    if (!REDUCE) {
+      const delay = baseDelay + (stagger ? Math.min(moved * 12, 220) : 0);
+      const ease = { duration: 520, delay, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' };
+      const toRot = ctl.rotor?.style.transform;
+      if (ctl.rotor && fromRot && toRot !== fromRot) {
+        ctl.rotor.animate([{ transform: fromRot }, { transform: toRot }], ease);
+        moved++;
+      } else if (ctl.thumb && oldNorm != null && Math.abs(ctl.norm - oldNorm) > 0.002) {
+        const thumbH = parseFloat(getComputedStyle(ctl.handle).getPropertyValue('--thumb-h')) || 32;
+        const track = Math.max(0, ctl.handle.clientHeight - thumbH);
+        const dy = (ctl.norm - oldNorm) * track;
+        if (Math.abs(dy) > 0.5) {
+          ctl.thumb.animate([{ transform: `translateY(${dy.toFixed(1)}px)` }, { transform: 'translateY(0)' }], ease);
+          moved++;
+        }
+      }
+    }
   }
   cur.presetName = name;
   cur.modified = false;
   renderPresetName();
-  flash(`LOAD ${name}`);
+  flash(flashText || `LOAD ${name}`);
 }
 
 function selectPreset(value) {
@@ -779,7 +804,132 @@ $('#preset-next').addEventListener('click', () => stepPreset(1));
 // Save (inline name field, no modal dialogs)
 const saveForm = $('#save-form');
 const saveName = $('#save-name');
+// Match (inline song search, powered by workers/tone/ /synth)
+const matchOpen = $('#match-open');
+const matchForm = $('#match-form');
+const matchInput = $('#match-q');
+const matchGo = $('#match-go');
+const matchCancel = $('#match-cancel');
+const matchLockBtn = $('#match-lock');
+const matchHint = $('#match-hint');
+let matchLocked = false;
+let matchCtrl = null;
+
+function renderMatchLock() {
+  if (!matchLockBtn || !cur) return;
+  matchLockBtn.textContent = matchLocked ? `${cur.def.model} only` : 'Any synth';
+  matchLockBtn.classList.toggle('is-on', matchLocked);
+  matchLockBtn.setAttribute('aria-pressed', String(matchLocked));
+}
+
+function setMatchHint(msg, isError = false) {
+  matchHint.textContent = msg;
+  matchHint.classList.toggle('is-error', isError);
+}
+
+function openMatch() {
+  saveForm.hidden = true;
+  releaseHeld();
+  matchForm.hidden = false;
+  matchOpen.setAttribute('aria-expanded', 'true');
+  setMatchHint('');
+  renderMatchLock();
+  matchInput.focus();
+  matchInput.select();
+}
+
+function closeMatch(abort = true) {
+  if (abort && matchCtrl) {
+    matchCtrl.abort();
+    matchCtrl = null;
+  }
+  $('#rig').classList.remove('is-matching');
+  matchGo.disabled = false;
+  matchGo.textContent = 'Go';
+  matchForm.hidden = true;
+  matchOpen.setAttribute('aria-expanded', 'false');
+  matchInput.blur();
+}
+
+function applyMatchResult(data) {
+  if (!data || typeof data !== 'object' || !byId(data.synth)) return;
+  const target = matchLocked ? cur.def.id : data.synth;
+  const switched = target !== cur.def.id;
+  if (switched) switchInstrument(target);
+  cur.selected = null;
+  $('#preset-del').hidden = true;
+  history.replaceState(null, '', location.pathname + location.search);
+  const name = (typeof data.name === 'string' && data.name.trim().slice(0, 32)) || 'Matched patch';
+  const note = typeof data.note === 'string' ? data.note.trim().slice(0, 90) : '';
+  applyPatch(data.patch, name, {
+    flashText: note || `MATCH ${name}`,
+    stagger: true,
+    baseDelay: switched ? 480 : 0,
+  });
+}
+
+matchOpen.addEventListener('click', () => (matchForm.hidden ? openMatch() : closeMatch(true)));
+matchCancel.addEventListener('click', () => closeMatch(true));
+matchLockBtn.addEventListener('click', () => {
+  matchLocked = !matchLocked;
+  renderMatchLock();
+  matchInput.focus();
+});
+matchForm.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeMatch(true);
+  }
+});
+matchForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = matchInput.value.trim().replace(/\s+/g, ' ');
+  if (q.length < 2) {
+    setMatchHint('Enter a song or tone', true);
+    matchInput.focus();
+    return;
+  }
+  matchCtrl?.abort();
+  const ctrl = new AbortController();
+  matchCtrl = ctrl;
+  matchGo.disabled = true;
+  matchGo.textContent = '…';
+  $('#rig').classList.add('is-matching');
+  setMatchHint('Matching tone…');
+  flash('MATCHING…');
+  try {
+    const res = await fetch(MATCH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q, synth: matchLocked ? cur.def.id : '' }),
+      signal: ctrl.signal,
+    });
+    const data = await res.json().catch(() => null);
+    if (ctrl.signal.aborted) return;
+    if (!res.ok) {
+      setMatchHint(res.status === 429 ? 'Daily AI limit reached — try again later.' : 'Could not match tone — try again.', true);
+      flash('MATCH FAILED');
+      return;
+    }
+    matchCtrl = null;
+    closeMatch(false);
+    applyMatchResult(data);
+  } catch (err) {
+    if (err?.name === 'AbortError' || ctrl.signal.aborted) return;
+    setMatchHint('Could not match tone — try again.', true);
+    flash('MATCH FAILED');
+  } finally {
+    if (matchCtrl === ctrl) {
+      matchCtrl = null;
+      $('#rig').classList.remove('is-matching');
+      matchGo.disabled = false;
+      matchGo.textContent = 'Go';
+    }
+  }
+});
+
 $('#preset-save').addEventListener('click', () => {
+  if (!matchForm.hidden) closeMatch(true);
   saveForm.hidden = false;
   saveName.value = cur.presetName;
   saveName.focus();
@@ -876,6 +1026,7 @@ window.synthLab = {
     return cur.def.id;
   },
   switchTo: switchInstrument,
+  applyMatch: applyMatchResult,
   instruments,
   // A test tone through the guitar input's detector; null stops it.
   testGuitar(freq) {
