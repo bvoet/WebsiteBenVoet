@@ -73,6 +73,11 @@ street) is what the film is matched with: delete `out/match.npz` after a new one
 Then, with ordinary Python and Pillow: `python work/publish.py <repo>`. Bump the images' `?v=`
 afterwards (`js/street.js`, `index.html`, `css/site.css`).
 
+Once a film is live, delete its loose frames (the numbered `.exr` and `.png` series in the folders of
+`work/out`) and the `.blend1` back-ups: they had grown to 42 GB. Keep the `.blend` scenes, what lies
+directly in `work/out`, and the stills (`plate*`, `white`, `black`). The frames of every film up to
+Jan 2 2027 are gone, so packing one of those again means rendering it again.
+
 Units are metres: x to the right, y up, z away from you, the row of shops at z = 14.
 
 ## What it's made with
