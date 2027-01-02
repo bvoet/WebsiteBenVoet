@@ -97,28 +97,37 @@ globalThis.fetch = async (url, init) => {
   sent = JSON.parse(init.body);
   return new Response(JSON.stringify({
     status: 'completed',
-    steps: [{
-      type: 'model_output',
-      content: [{
-        type: 'text',
-        text: JSON.stringify({
-          synth: 'wt4',
-          name: '  Glass  Pad  ',
-          note: 'Warm morphing pad',
-          params: [
-            { key: 'waveA', value: 'organ' },
-            { key: 'waveB', value: 'bogus_wave' },
-            { key: 'cutoff', value: '999999' },
-            { key: 'voiceMode', value: 'poly' },
-            { key: 'unknownKey', value: '1' },
-          ],
-        }),
-      }],
-    }],
+    steps: [
+      { type: 'model_output', content: [{ type: 'text', text: 'Let me search.' }] },
+      { type: 'google_search_call' },
+      { type: 'google_search_result' },
+      {
+        type: 'model_output',
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            original: 'Example artist – Glass Pad',
+            synth: 'wt4',
+            name: '  Glass  Pad  ',
+            note: 'Warm morphing pad',
+            params: [
+              { key: 'waveA', value: 'organ' },
+              { key: 'waveB', value: 'bogus_wave' },
+              { key: 'cutoff', value: '999999' },
+              { key: 'voiceMode', value: 'poly' },
+              { key: 'unknownKey', value: '1' },
+            ],
+          }),
+        }],
+      },
+    ],
   }));
 };
 r = await w.fetch(sreq({ q: 'Airy  glass pad', synth: '' }), env, ctx);
 assert.equal(r.status, 200);
+assert.equal(sent.tools, undefined);
+assert.equal(sent.generation_config.thinking_level, 'medium');
+assert.deepEqual(sent.response_format.schema.required, ['original', 'synth', 'name', 'note', 'params']);
 assert.match(sent.input, /sl1 \(SL-1 Subtractive\)/);
 assert.match(sent.input, /vc6 \(VC-6 Vocoder\)/);
 assert.deepEqual(await r.json(), {

@@ -196,6 +196,7 @@ function shortSection(s) {
 }
 
 function showParam(name, value) {
+  lcd.param.title = '';
   lcd.param.innerHTML = '';
   const a = document.createElement('span');
   a.textContent = name.toUpperCase();
@@ -207,6 +208,7 @@ function showParam(name, value) {
 
 function flash(msg) {
   showParam(msg, '');
+  lcd.param.title = msg;
 }
 
 function renderPresetName() {

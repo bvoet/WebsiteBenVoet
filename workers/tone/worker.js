@@ -544,6 +544,7 @@ export const SYNTHS = {
 const SYNTH_SCHEMA = {
   type: 'object',
   properties: {
+    original: { type: 'string' },
     synth: { type: 'string', enum: Object.keys(SYNTHS) },
     name: { type: 'string' },
     note: { type: 'string' },
@@ -556,7 +557,7 @@ const SYNTH_SCHEMA = {
       },
     },
   },
-  required: ['synth', 'name', 'note', 'params'],
+  required: ['original', 'synth', 'name', 'note', 'params'],
 };
 
 function synthCatalog(locked) {
@@ -576,25 +577,49 @@ function synthPrompt(q, locked) {
   const pickRule = locked
     ? `You MUST use synth "${locked}" and translate the requested tone as closely as possible onto its parameters.`
     : 'Pick the single best-fitting synth id from the list below for the iconic sound of the request. Use dr5 only for drums/beats and vc6 only for vocoder/robot voice.';
-  return `You are an experienced synthesizer programmer. Create a playable patch that recreates this song's signature synth/keyboard/drum tone or described sound: "${q}".
+  return `You are an expert synthesizer programmer. Recreate the signature synth, keyboard, organ, or drum sound for: "${q}".
 
+STEP 1 — IDENTIFY THE REAL RECORDING FIRST:
+Identify the actual song, artist, album, release era, original synthesizers/keyboards used on the recording, and how its signature sound is programmed (oscillator waveforms, octave layering, pulse/square vs sawtooth, filter cutoff/envelope, LFO modulation/tremolo, envelope shape, dry vs wet effects).
+Handle non-English or romanized titles (e.g. Japanese city pop, French, German, Dutch) carefully by recognizing the real recording — do NOT invent a generic patch from the literal translation of words in the title.
+
+STEP 2 — PICK THE BEST SYNTH:
 ${pickRule}
 
 Available synth${locked ? '' : 's'} and exact parameter keys/bounds:
 ${synthCatalog(locked)}
 
-Rules:
-- "synth": the exact id string (${locked ? `"${locked}"` : 'sl1, fm2, ad3, wt4, dr5, or vc6'}).
-- "name": concise patch name, at most 24 characters, plain text (for example "Jump Brass" or "Doors Organ").
-- "note": one short plain-English line describing how the patch shapes the tone, at most 80 characters. No markdown.
-- "params": array of { "key", "value" } using ONLY the exact keys listed for the chosen synth.
-  - Numeric parameters: plain decimal string strictly inside [min, max] (for example "0.75" or "2400").
-  - Select parameters: exact listed option string (for example "sawtooth", "12", "fast").
-  - Wave parameters (waveA, waveB on wt4): one of ${SYNTH_SHAPES.join(', ')}.
-- Make sure the patch is clearly audible and well balanced: set volume between 0.7 and 0.85, keep oscillator/harmonic/level controls high enough to hear, and pick sensible ADSR envelope times (in seconds).
-- For SL-1: avoid setting cutoff below 150 Hz without filter envAmount.
-- For AD-3: classic Hammond tones use octave -1 and rich drawbar combinations across h1..h16.
-- For FM-2: use musical operator ratios (0.5, 1, 2, 3, 4, 7, etc.) and keep m1Index moderate so it sounds musical.`;
+STEP 3 — DIAL CALIBRATED PARAMETERS FOR THIS EXACT ENGINE:
+Output "original" FIRST: one plain line naming the real artist/track/year, original instrument, and exact synthesis recipe you found (at most 140 chars).
+Then fill "synth", "name" (<=24 chars, plain text), "note" (<=80 chars, plain-English summary of how this patch matches the song, no markdown), and "params" (array of { "key", "value" } using ONLY exact keys for the chosen synth: numeric values as plain decimal strings inside [min, max]; selects as exact option strings; waveA/waveB on wt4 as one of ${SYNTH_SHAPES.join(', ')}).
+
+CRITICAL DSP CALIBRATION (follow closely — this Web Audio engine reacts strongly):
+- SL-1 (subtractive):
+  - osc2Semi MUST be 0 unless the song genuinely uses a fifth/interval harmony lead (almost always mono). For polyphonic chords, brass, pads, or strings, NEVER set osc2Semi to 7 — use osc2Fine (4..14 cents) for unison detune and osc2Oct (-1, 0, 1) for octave layering.
+  - envAmount scales by 6000 cents (±5 octaves!). With envAmount=0.5, the peak cutoff is ~5.6× the base cutoff. So:
+    - Warm analog brass (OB-Xa, Prophet): cutoff 500..1100, envAmount 0.35..0.55, filterSlope "12", osc2Fine 8..12.
+    - Warm pads/strings: cutoff 700..1400, envAmount 0.1..0.25, aAttack 0.4..1.2.
+    - Square/pulse leads (ARP Odyssey, Minimoog, Korg mono): osc1Wave "square", osc2Wave "square" or "triangle", osc2Oct 1 or 0, osc2Semi 0, cutoff 1200..2800, envAmount 0.1..0.3, voiceMode "mono", glide 0.03..0.08.
+    - Bass: osc1Oct -1, cutoff 200..700, envAmount 0.4..0.75, voiceMode "mono", reverbMix 0, delayMix 0.
+  - lfoPitch is quadratic (up to 1200 cents): 0.07..0.13 = natural vibrato (6..20 cents). NEVER set lfoPitch > 0.2 unless making a siren/FX.
+  - When a sound has rhythmic pulsing or tremolo, set lfoWave ("triangle" or "sine"), lfoRate (2..8 Hz), and lfoAmp or lfoFilter (0.25..0.7).
+- FM-2 (3-op FM):
+  - m1Index/m2Index are FM index radians: 0.4..1.5 warm/woody, 2.0..4.5 DX7 e-piano/brass/bell/bass, >6 harsh metallic/gong.
+  - Harmonic ratios (0.5, 1, 2, 3, 4, 7, 14) stay in tune; 1.5 and 3.5 are bell-like.
+- AD-3 (additive/drawbar organ):
+  - With octave: -1, h1=16', h2=8', h3=5⅓', h4=4', h6=2⅔', h8=2', h10=1⅗', h12=1⅓', h16=1'.
+  - Combo organs (Vox Continental, Farfisa): bright tone 7000..13000, rotary "off", chorus 0.2..0.45, crisp aAttack 0.004, aRelease 0.05.
+  - Hammond B3: octave -1, percHarm "2nd" or "3rd", rotary "slow" or "fast".
+- Effects discipline (ALL synths):
+  - Default drive: 0 and delayMix: 0. Only raise drive if the recording is genuinely gritty/overdriven; only raise delayMix if there is audible echo/delay.
+  - Keep reverbMix restrained: 0 for dry bass/drums/funk, 0.1..0.25 for normal studio mixes, 0.3..0.45 only for lush/ambient spaces.
+  - Keep volume between 0.75 and 0.85, and ensure oscillator/harmonic levels and ADSR times produce a clear, audible patch.
+
+Calibrated reference patches (match this style and scale):
+- Analog brass (sl1): osc1Wave=sawtooth, osc2Wave=sawtooth, osc2Semi=0, osc2Fine=9, osc1Level=0.85, osc2Level=0.75, filterSlope=12, cutoff=650, resonance=0.15, envAmount=0.55, fAttack=0.04, fDecay=0.45, fSustain=0.35, aAttack=0.02, aSustain=0.8, aRelease=0.25, drive=0, delayMix=0, reverbMix=0.18
+- 70s square/pulse mono lead (sl1): osc1Wave=square, osc2Wave=triangle, osc2Oct=1, osc2Semi=0, osc2Fine=4, osc1Level=0.65, osc2Level=0.45, cutoff=1600, resonance=0.15, envAmount=0.2, keyTrack=0.6, aAttack=0.02, aDecay=0.6, aSustain=0.7, aRelease=0.4, lfoWave=sine, lfoRate=5.2, lfoPitch=0.1, voiceMode=mono, glide=0.06, drive=0, delayMix=0.22, delayTime=0.4, reverbMix=0.28
+- DX7 electric piano (fm2): algorithm=parallel, m1Ratio=1, m1Index=2.2, m2Ratio=14, m2Index=1.1, mAttack=0.001, mDecay=0.5, mSustain=0.08, aAttack=0.002, aDecay=2.5, aSustain=0.25, aRelease=0.45, velIndex=0.85, drive=0, delayMix=0, reverbMix=0.2
+- Hammond organ (ad3): octave=-1, h1=1, h2=1, h3=1, h4=0.7, percHarm=3rd, percDecay=0.2, percLevel=0.7, rotary=slow, rotaryDepth=0.5, drive=0, delayMix=0, reverbMix=0.15`;
 }
 
 function cleanSynth(raw, locked) {
@@ -619,11 +644,18 @@ function cleanSynth(raw, locked) {
       if (Number.isFinite(n)) patch[k] = Math.min(spec[1], Math.max(spec[0], n));
     }
   }
-  const cleanText = (val, max, fallback = '') => (typeof val === 'string' ? val.trim().replace(/\s+/g, ' ').slice(0, max) : fallback) || fallback;
+  const cleanText = (val, max, fallback = '') => {
+    const t = typeof val === 'string' ? val.trim().replace(/\s+/g, ' ') : '';
+    if (!t) return fallback;
+    if (t.length <= max) return t;
+    const cut = t.slice(0, max);
+    return cut.replace(/\s+\S*$/, '').trim() || cut;
+  };
+  const note = cleanText(raw?.note, 120, '') || cleanText(raw?.original, 120, '');
   return {
     synth: id,
     name: cleanText(raw?.name, 28, 'Matched patch'),
-    note: cleanText(raw?.note, 90, ''),
+    note,
     patch,
   };
 }
@@ -649,13 +681,13 @@ export default {
       const locked = typeof body.synth === 'string' ? body.synth.trim() : '';
       if (q.length < 2 || q.length > 200 || (locked && !(locked in SYNTHS))) return json({ error: 'input' }, 400, cors);
       const cache = caches.default;
-      const key = new Request(`https://tone.internal/synth/v1/${await hash(`${locked}|${q.toLowerCase()}`)}`);
+      const key = new Request(`https://tone.internal/synth/v3/${await hash(`${locked}|${q.toLowerCase()}`)}`);
       const hit = await cache.match(key);
       if (hit) return json(await hit.json(), 200, cors);
 
       let data;
       try {
-        data = cleanSynth(await ask(env, synthPrompt(q, locked), SYNTH_SCHEMA), locked);
+        data = cleanSynth(await ask(env, synthPrompt(q, locked), SYNTH_SCHEMA, { thinking: 'medium' }), locked);
       } catch (err) {
         const msg = String(err.message || err);
         const status = /\b429\b/.test(msg) ? 429 : 502;
@@ -716,7 +748,7 @@ export default {
   },
 };
 
-async function ask(env, input, schema = SCHEMA) {
+async function ask(env, input, schema = SCHEMA, { thinking = 'low' } = {}) {
   const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS;
   let res;
   for (const model of models) {
@@ -731,7 +763,7 @@ async function ask(env, input, schema = SCHEMA) {
         model,
         input,
         store: false,
-        generation_config: { thinking_level: 'low' },
+        generation_config: { thinking_level: thinking },
         response_format: { type: 'text', mime_type: 'application/json', schema },
       }),
     });
@@ -740,12 +772,11 @@ async function ask(env, input, schema = SCHEMA) {
   if (!res.ok) throw new Error(`Gemini ${res.status} ${(await res.text()).slice(0, 120)}`);
   const out = await res.json();
   if (out.status !== 'completed') throw new Error(`Gemini status ${out.status}`);
-  const text = (out.steps || [])
+  const outputs = (out.steps || [])
     .filter((s) => s && s.type === 'model_output')
-    .flatMap((s) => s.content || [])
-    .filter((c) => c && c.type === 'text')
-    .map((c) => c.text)
-    .join('');
+    .map((s) => (s.content || []).filter((c) => c && c.type === 'text').map((c) => c.text).join(''))
+    .filter((t) => t.trim());
+  const text = outputs[outputs.length - 1] || '';
   // Models sometimes wrap JSON in a code fence even in JSON mode.
   const data = JSON.parse(text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Gemini returned no object');
