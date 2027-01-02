@@ -444,11 +444,13 @@ input {
   min-height: 22px;
 }
 
-.match-lock {
+.match-lock,
+.match-mode {
   flex: none;
 }
 
-.match-lock.is-on {
+.match-lock.is-on,
+.match-mode.is-on {
   background: var(--thumb);
   color: #fff;
 }

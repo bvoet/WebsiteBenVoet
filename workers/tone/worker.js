@@ -36,6 +36,136 @@ const API = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 // even with thinking low. The second model is the fallback when the first is
 // overloaded (503).
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+// Synth Lab tries gemini-helium first for deeper music knowledge, then falls back to Flash-Lite.
+const SYNTH_MODELS = ['gemini-helium', ...MODELS];
+const LOOKUP_UA = { 'User-Agent': 'benvoet.be-synth-match/1.0 (https://benvoet.be)' };
+const TIMBRE_WORDS = new Set([
+  'warm', 'dark', 'bright', 'lush', 'analog', 'digital', 'vintage', 'retro', 'modern',
+  '80s', '70s', '90s', 'synth', 'lead', 'pad', 'bass', 'brass', 'strings', 'organ',
+  'piano', 'ep', 'bell', 'bells', 'pluck', 'mallet', 'keys', 'chord', 'chords', 'arp',
+  'acid', '303', '808', '909', 'dx7', 'hammond', 'vox', 'farfisa', 'moog', 'minimoog',
+  'prophet', 'juno', 'oberheim', 'saw', 'sawtooth', 'square', 'pulse', 'triangle', 'sine',
+  'fm', 'subtractive', 'additive', 'wavetable', 'vocoder', 'drum', 'drums', 'kit', 'beat',
+  'kick', 'snare', 'hat', 'reverb', 'delay', 'chorus', 'drive', 'distortion', 'filter',
+  'lfo', 'mono', 'poly', 'ambient', 'funky', 'soft', 'heavy', 'clean', 'dry', 'wet',
+  'deep', 'fat', 'thick', 'thin', 'glassy', 'airy', 'metallic', 'woody', 'punchy',
+  'snappy', 'dreamy', 'space', 'tone', 'sound', 'patch', 'with', 'and', 'for', 'the',
+  'a', 'an', 'of', 'in', 'on', 'like',
+]);
+const STOP_WORDS = new Set([
+  'the', 'a', 'an', 'of', 'in', 'on', 'by', 'from', 'synth', 'lead', 'pad', 'bass',
+  'organ', 'piano', 'keyboard', 'tone', 'sound', 'song', 'intro', 'solo', 'chorus',
+  'riff', 'part', 'drums', 'beat',
+]);
+
+function normalizeText(s) {
+  return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function isTimbreOnly(q) {
+  const toks = normalizeText(q).split(' ').filter(Boolean);
+  return toks.length > 0 && toks.every((t) => TIMBRE_WORDS.has(t) || /^\d+$/.test(t));
+}
+
+function matchesTrack(q, track) {
+  const toks = normalizeText(q).split(' ').filter((t) => t && !STOP_WORDS.has(t));
+  if (!toks.length) return false;
+  const hay = normalizeText(`${track.artist?.name || ''} ${track.title || ''} ${track.album?.title || ''}`);
+  const compact = hay.replace(/\s+/g, '');
+  const qCompact = toks.join('');
+  if (qCompact.length >= 5 && compact.includes(qCompact)) return true;
+  const matched = toks.filter((t) => hay.includes(t) || compact.includes(t)).length;
+  return matched / toks.length >= 0.6;
+}
+
+function toBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  const chunks = [];
+  for (let i = 0; i < bytes.length; i += 32768) {
+    chunks.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
+  }
+  return btoa(chunks.join(''));
+}
+
+async function lookupSong(q) {
+  if (isTimbreOnly(q)) return { track: null, audio: null, wiki: '' };
+  let track = null;
+  try {
+    const res = await fetch(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=3`, {
+      headers: LOOKUP_UA,
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      track = (Array.isArray(data?.data) ? data.data : []).find((t) => t && matchesTrack(q, t)) || null;
+    }
+  } catch {
+    track = null;
+  }
+
+  const wikiQ = track ? `${track.artist?.name || ''} ${track.title || ''} synthesizer` : `${q} song synthesizer`;
+  const [audio, wiki] = await Promise.all([
+    (async () => {
+      if (!track?.preview) return null;
+      try {
+        const res = await fetch(track.preview, { headers: LOOKUP_UA, signal: AbortSignal.timeout(3500) });
+        if (!res.ok) return null;
+        const buf = await res.arrayBuffer();
+        if (buf.byteLength < 10000 || buf.byteLength > 600000) return null;
+        return toBase64(buf);
+      } catch {
+        return null;
+      }
+    })(),
+    (async () => {
+      try {
+        const res = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(wikiQ)}&srlimit=2&format=json`, {
+          headers: LOOKUP_UA,
+          signal: AbortSignal.timeout(2000),
+        });
+        if (!res.ok) return '';
+        const data = await res.json();
+        const items = Array.isArray(data?.query?.search) ? data.query.search : [];
+        const text = items
+          .map((item) => `${String(item.title || '')}: ${String(item.snippet || '').replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#039;/g, "'")}`.trim())
+          .filter(Boolean)
+          .join(' | ');
+        return text.slice(0, 450);
+      } catch {
+        return '';
+      }
+    })(),
+  ]);
+
+  return {
+    track: track ? { artist: track.artist?.name || '', title: track.title || '', album: track.album?.title || '' } : null,
+    audio,
+    wiki,
+  };
+}
+
+function previousSynth(p) {
+  if (!p || typeof p !== 'object' || typeof p.synth !== 'string' || !(p.synth in SYNTHS)) return null;
+  const specs = SYNTHS[p.synth].params;
+  const patch = {};
+  if (p.patch && typeof p.patch === 'object') {
+    for (const [k, v] of Object.entries(p.patch)) {
+      if (!(k in specs)) continue;
+      const spec = specs[k];
+      if (spec === 'wave') {
+        if (typeof v === 'string' && SYNTH_SHAPES.includes(v.trim())) patch[k] = v.trim();
+      } else if (typeof spec[0] === 'string') {
+        const sv = typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
+        if (spec.includes(sv)) patch[k] = sv;
+      } else {
+        const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.trim()) : NaN;
+        if (Number.isFinite(n)) patch[k] = Math.min(spec[1], Math.max(spec[0], n));
+      }
+    }
+  }
+  const name = typeof p.name === 'string' ? p.name.trim().replace(/\s+/g, ' ').slice(0, 32) : 'Current patch';
+  return { synth: p.synth, name: name || 'Current patch', patch };
+}
 
 // The models the page can send to each unit, the same lists as js/tone-devices.js (check.mjs compares them).
 // CATALOG START
@@ -573,15 +703,21 @@ function synthCatalog(locked) {
   }).join('\n');
 }
 
-function synthPrompt(q, locked) {
+function synthPrompt(q, locked, { track = null, hasAudio = false, wiki = '', feedback = '', prev = null } = {}) {
   const pickRule = locked
     ? `You MUST use synth "${locked}" and translate the requested tone as closely as possible onto its parameters.`
     : 'Pick the single best-fitting synth id from the list below for the iconic sound of the request. Use dr5 only for drums/beats and vc6 only for vocoder/robot voice.';
-  return `You are an expert synthesizer programmer. Recreate the signature synth, keyboard, organ, or drum sound for: "${q}".
+  const intro = feedback && prev
+    ? `You are an expert synthesizer programmer adjusting an existing patch for: "${q}".
+Current patch on ${SYNTHS[prev.synth].model} ("${prev.name}"): ${JSON.stringify(prev.patch)}
+The player tried it and wants this adjustment: "${feedback}"
+Keep "synth" as "${prev.synth}". Return the FULL adjusted parameter list for "${prev.synth}", keeping parameters the adjustment does not touch and cleanly dialing the requested tweak.`
+    : `You are an expert synthesizer programmer. Recreate the signature synth, keyboard, organ, or drum sound for: "${q}".${hasAudio ? '\n\nAn audio clip of the actual recording is attached. LISTEN CAREFULLY to the synth/keyboard/organ/drum sound you actually hear in the clip — waveforms, octave layering, brightness/filter cutoff, attack/decay/sustain/release, vibrato/tremolo/LFO movement, and dry vs wet reverb/delay — and program Synth Lab to match what you hear rather than guessing.' : ''}${track ? `\nResolved track metadata: "${track.artist} — ${track.title}" (album: ${track.album}).` : ''}${wiki ? `\nReference notes (from Wikipedia — use only if relevant to this track): ${wiki}` : ''}
 
 STEP 1 — IDENTIFY THE REAL RECORDING FIRST:
 Identify the actual song, artist, album, release era, original synthesizers/keyboards used on the recording, and how its signature sound is programmed (oscillator waveforms, octave layering, pulse/square vs sawtooth, filter cutoff/envelope, LFO modulation/tremolo, envelope shape, dry vs wet effects).
-Handle non-English or romanized titles (e.g. Japanese city pop, French, German, Dutch) carefully by recognizing the real recording — do NOT invent a generic patch from the literal translation of words in the title.
+Handle non-English or romanized titles (e.g. Japanese city pop, French, German, Dutch) carefully by recognizing the real recording — do NOT invent a generic patch from the literal translation of words in the title.`;
+  return `${intro}
 
 STEP 2 — PICK THE BEST SYNTH:
 ${pickRule}
@@ -679,15 +815,34 @@ export default {
 
     if (new URL(request.url).pathname === '/synth') {
       const locked = typeof body.synth === 'string' ? body.synth.trim() : '';
+      const feedback = typeof body.feedback === 'string' ? body.feedback.trim().replace(/\s+/g, ' ') : '';
+      const prev = feedback ? previousSynth(body.prev) : null;
       if (q.length < 2 || q.length > 200 || (locked && !(locked in SYNTHS))) return json({ error: 'input' }, 400, cors);
+      if (feedback && (!prev || feedback.length < 2 || feedback.length > 200)) return json({ error: 'input' }, 400, cors);
+
+      const targetSynth = feedback ? prev.synth : locked;
       const cache = caches.default;
-      const key = new Request(`https://tone.internal/synth/v3/${await hash(`${locked}|${q.toLowerCase()}`)}`);
+      const key = feedback
+        ? new Request(`https://tone.internal/synth/v4/adj/${await hash(`${targetSynth}|${q.toLowerCase()}|${feedback.toLowerCase()}|${JSON.stringify(prev.patch)}`)}`)
+        : new Request(`https://tone.internal/synth/v4/${await hash(`${locked}|${q.toLowerCase()}`)}`);
       const hit = await cache.match(key);
       if (hit) return json(await hit.json(), 200, cors);
 
       let data;
       try {
-        data = cleanSynth(await ask(env, synthPrompt(q, locked), SYNTH_SCHEMA, { thinking: 'medium' }), locked);
+        let input;
+        let thinking = 'medium';
+        if (feedback) {
+          input = synthPrompt(q, targetSynth, { feedback, prev });
+          thinking = 'low';
+        } else {
+          const info = await lookupSong(q);
+          const promptText = synthPrompt(q, targetSynth, { track: info.track, hasAudio: Boolean(info.audio), wiki: info.wiki });
+          input = info.audio
+            ? [{ type: 'text', text: promptText }, { type: 'audio', data: info.audio, mime_type: 'audio/mp3' }]
+            : promptText;
+        }
+        data = cleanSynth(await ask(env, input, SYNTH_SCHEMA, { thinking, models: SYNTH_MODELS }), targetSynth);
       } catch (err) {
         const msg = String(err.message || err);
         const status = /\b429\b/.test(msg) ? 429 : 502;
@@ -748,10 +903,11 @@ export default {
   },
 };
 
-async function ask(env, input, schema = SCHEMA, { thinking = 'low' } = {}) {
-  const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...MODELS] : MODELS;
+async function ask(env, input, schema = SCHEMA, { thinking = 'low', models: modelList = MODELS } = {}) {
+  const candidates = [...new Set(env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...modelList] : modelList)];
   let res;
-  for (const model of models) {
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
     res = await fetch(API, {
       method: 'POST',
       headers: {
@@ -767,7 +923,8 @@ async function ask(env, input, schema = SCHEMA, { thinking = 'low' } = {}) {
         response_format: { type: 'text', mime_type: 'application/json', schema },
       }),
     });
-    if (res.status !== 503) break;
+    if ((res.status === 503 || res.status === 404 || res.status === 429) && i < candidates.length - 1) continue;
+    break;
   }
   if (!res.ok) throw new Error(`Gemini ${res.status} ${(await res.text()).slice(0, 120)}`);
   const out = await res.json();

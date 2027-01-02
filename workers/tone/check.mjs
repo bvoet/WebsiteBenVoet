@@ -93,14 +93,15 @@ r = await w.fetch(sreq({ q: 'x', synth: '' }), env, ctx); assert.equal(r.status,
 r = await w.fetch(sreq({ q: 'a'.repeat(201), synth: '' }), env, ctx); assert.equal(r.status, 400);
 r = await w.fetch(sreq({ q: 'Jump', synth: 'invalid' }), env, ctx); assert.equal(r.status, 400);
 
+// Timbre-only query skips Deezer/Wikipedia and sends plain text, trying gemini-helium first.
+const calls = [];
 globalThis.fetch = async (url, init) => {
+  calls.push(String(url));
   sent = JSON.parse(init.body);
   return new Response(JSON.stringify({
     status: 'completed',
     steps: [
-      { type: 'model_output', content: [{ type: 'text', text: 'Let me search.' }] },
-      { type: 'google_search_call' },
-      { type: 'google_search_result' },
+      { type: 'model_output', content: [{ type: 'text', text: 'Let me think.' }] },
       {
         type: 'model_output',
         content: [{
@@ -123,8 +124,10 @@ globalThis.fetch = async (url, init) => {
     ],
   }));
 };
-r = await w.fetch(sreq({ q: 'Airy  glass pad', synth: '' }), env, ctx);
+r = await w.fetch(sreq({ q: 'warm analog pad', synth: '' }), env, ctx);
 assert.equal(r.status, 200);
+assert.equal(calls.length, 1);
+assert.equal(sent.model, 'gemini-helium');
 assert.equal(sent.tools, undefined);
 assert.equal(sent.generation_config.thinking_level, 'medium');
 assert.deepEqual(sent.response_format.schema.required, ['original', 'synth', 'name', 'note', 'params']);
@@ -137,6 +140,78 @@ assert.deepEqual(await r.json(), {
   patch: { waveA: 'organ', cutoff: 18000, voiceMode: 'poly' },
 });
 
+// Song query resolves Deezer + MP3 preview + Wikipedia and sends multimodal [text, audio].
+const fakeMp3 = new Uint8Array(12000).fill(7);
+let lookupHits = [];
+globalThis.fetch = async (url, init) => {
+  const u = String(url);
+  lookupHits.push(u);
+  if (u.startsWith('https://api.deezer.com/search')) {
+    return new Response(JSON.stringify({
+      data: [{
+        title: 'Saigono Rakuen',
+        artist: { name: 'Haruomi Hosono' },
+        album: { title: 'PACIFIC' },
+        preview: 'https://cdnt-preview.dzcdn.net/test.mp3',
+      }],
+    }), { headers: { 'Content-Type': 'application/json' } });
+  }
+  if (u.startsWith('https://cdnt-preview.dzcdn.net/')) {
+    return new Response(fakeMp3, { headers: { 'Content-Type': 'audio/mpeg' } });
+  }
+  if (u.startsWith('https://en.wikipedia.org/')) {
+    return new Response(JSON.stringify({
+      query: { search: [{ title: 'Pacific (album)', snippet: '1978 <b>ARP Odyssey</b> album' }] },
+    }), { headers: { 'Content-Type': 'application/json' } });
+  }
+  sent = JSON.parse(init.body);
+  return new Response(JSON.stringify({
+    status: 'completed',
+    steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"original":"Haruomi Hosono - Saigono Rakuen","synth":"sl1","name":"Rakuen Lead","note":"Square pulse lead","params":[{"key":"osc1Wave","value":"square"}]}' }] }],
+  }));
+};
+r = await w.fetch(sreq({ q: 'saigo no rakuen', synth: '' }), env, ctx);
+assert.equal(r.status, 200);
+assert.ok(lookupHits.some((u) => u.startsWith('https://api.deezer.com/')));
+assert.ok(lookupHits.some((u) => u.startsWith('https://cdnt-preview.dzcdn.net/')));
+assert.ok(lookupHits.some((u) => u.startsWith('https://en.wikipedia.org/')));
+assert.equal(sent.model, 'gemini-helium');
+assert.ok(Array.isArray(sent.input));
+assert.equal(sent.input[0].type, 'text');
+assert.match(sent.input[0].text, /Haruomi Hosono — Saigono Rakuen/);
+assert.match(sent.input[0].text, /ARP Odyssey/);
+assert.equal(sent.input[1].type, 'audio');
+assert.equal(sent.input[1].mime_type, 'audio/mp3');
+assert.equal((await r.json()).synth, 'sl1');
+
+// Adjust request skips external lookup, validates prev/feedback, forces prev.synth, uses low thinking.
+r = await w.fetch(sreq({ q: 'saigo no rakuen', feedback: 'brighter', prev: null }), env, ctx);
+assert.equal(r.status, 400);
+r = await w.fetch(sreq({ q: 'saigo no rakuen', feedback: 'x'.repeat(201), prev: { synth: 'sl1', name: 'R', patch: {} } }), env, ctx);
+assert.equal(r.status, 400);
+lookupHits = [];
+globalThis.fetch = async (url, init) => {
+  lookupHits.push(String(url));
+  sent = JSON.parse(init.body);
+  return new Response(JSON.stringify({
+    status: 'completed',
+    steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"original":"X","synth":"ad3","name":"Rakuen Bright","note":"Brighter cutoff","params":[{"key":"cutoff","value":"2200"}]}' }] }],
+  }));
+};
+r = await w.fetch(sreq({
+  q: 'saigo no rakuen',
+  synth: 'sl1',
+  feedback: 'brighter, less reverb',
+  prev: { synth: 'sl1', name: 'Rakuen Lead', patch: { cutoff: 900, reverbMix: 0.3, bogus: 9 } },
+}), env, ctx);
+assert.equal(r.status, 200);
+assert.equal(lookupHits.length, 1);
+assert.equal(sent.generation_config.thinking_level, 'low');
+assert.match(sent.input, /"cutoff":900/);
+assert.doesNotMatch(sent.input, /bogus/);
+assert.match(sent.input, /brighter, less reverb/);
+assert.deepEqual(await r.json(), { synth: 'sl1', name: 'Rakuen Bright', note: 'Brighter cutoff', patch: { cutoff: 2200 } });
+
 // Locked mode targets only the requested synth and forces its id.
 globalThis.fetch = async (url, init) => {
   sent = JSON.parse(init.body);
@@ -145,23 +220,26 @@ globalThis.fetch = async (url, init) => {
     steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify({ synth: 'sl1', name: 'FM Jump', note: 'Bright FM brass', params: [{ key: 'm1Index', value: '4.5' }, { key: 'algorithm', value: 'parallel' }] }) }] }],
   }));
 };
-r = await w.fetch(sreq({ q: 'Van Halen Jump', synth: 'fm2' }), env, ctx);
+r = await w.fetch(sreq({ q: 'warm fm brass', synth: 'fm2' }), env, ctx);
 assert.equal(r.status, 200);
 assert.match(sent.input, /MUST use synth "fm2"/);
 assert.doesNotMatch(sent.input, /dr5 \(DR-5 Drums\)/);
 assert.deepEqual(await r.json(), { synth: 'fm2', name: 'FM Jump', note: 'Bright FM brass', patch: { m1Index: 4.5, algorithm: 'parallel' } });
 
 globalThis.fetch = async () => new Response('quota', { status: 429 });
-r = await w.fetch(sreq({ q: 'Synth quota', synth: '' }), env, ctx); assert.equal(r.status, 429); assert.equal((await r.json()).error, 'quota');
+r = await w.fetch(sreq({ q: 'warm quota test', synth: '' }), env, ctx); assert.equal(r.status, 429); assert.equal((await r.json()).error, 'quota');
 
+// Falls back across helium (429) -> 3.5-flash-lite (503) -> 3.1-flash-lite (200).
 const sTried = [];
 globalThis.fetch = async (url, init) => {
   sTried.push(JSON.parse(init.body).model);
-  return sTried.length === 1 ? new Response('busy', { status: 503 }) : new Response(JSON.stringify({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"synth":"ad3","name":"Doors","note":"Combo organ","params":[{"key":"octave","value":"-1"}]}' }] }] }));
+  if (sTried.length === 1) return new Response('quota', { status: 429 });
+  if (sTried.length === 2) return new Response('busy', { status: 503 });
+  return new Response(JSON.stringify({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"synth":"ad3","name":"Doors","note":"Combo organ","params":[{"key":"octave","value":"-1"}]}' }] }] }));
 };
-r = await w.fetch(sreq({ q: 'Light My Fire', synth: '' }), env, ctx);
-assert.equal(r.status, 200); assert.equal((await r.json()).synth, 'ad3'); assert.deepEqual(sTried, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
+r = await w.fetch(sreq({ q: 'bright organ tone', synth: '' }), env, ctx);
+assert.equal(r.status, 200); assert.equal((await r.json()).synth, 'ad3'); assert.deepEqual(sTried, ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
 
 globalThis.fetch = async () => new Response(JSON.stringify({ status: 'incomplete', steps: [] }));
-r = await w.fetch(sreq({ q: 'Synth incomplete', synth: '' }), env, ctx); assert.equal(r.status, 502);
+r = await w.fetch(sreq({ q: 'soft pad incomplete', synth: '' }), env, ctx); assert.equal(r.status, 502);
 console.log('worker checks passed');

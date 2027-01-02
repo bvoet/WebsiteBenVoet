@@ -782,6 +782,8 @@ function selectPreset(value) {
   const list = kind === 'u' ? cur.userPresets : cur.def.PRESETS;
   const entry = list[Number(idx)];
   if (!entry) return;
+  lastMatch = null;
+  matchAdjusting = false;
   cur.selected = value;
   applyPatch(entry.patch, entry.name);
   $('#preset-del').hidden = kind !== 'u';
@@ -813,8 +815,11 @@ const matchInput = $('#match-q');
 const matchGo = $('#match-go');
 const matchCancel = $('#match-cancel');
 const matchLockBtn = $('#match-lock');
+const matchAdjustBtn = $('#match-adjust');
 const matchHint = $('#match-hint');
 let matchLocked = false;
+let matchAdjusting = false;
+let lastMatch = null; // { q, synth, name }
 let matchCtrl = null;
 
 function renderMatchLock() {
@@ -822,6 +827,35 @@ function renderMatchLock() {
   matchLockBtn.textContent = matchLocked ? `${cur.def.model} only` : 'Any synth';
   matchLockBtn.classList.toggle('is-on', matchLocked);
   matchLockBtn.setAttribute('aria-pressed', String(matchLocked));
+  renderMatchMode();
+}
+
+function renderMatchMode() {
+  if (!matchAdjustBtn || !cur) return;
+  const canAdjust = Boolean(lastMatch && lastMatch.synth === cur.def.id);
+  if (!canAdjust) matchAdjusting = false;
+  matchAdjustBtn.hidden = !canAdjust;
+  matchAdjustBtn.classList.toggle('is-on', matchAdjusting);
+  matchAdjustBtn.setAttribute('aria-pressed', String(matchAdjusting));
+  matchLockBtn.hidden = matchAdjusting;
+  matchInput.placeholder = matchAdjusting ? 'Adjust sound… (e.g. brighter, less reverb)' : 'Song or synth tone…';
+  if (!matchGo.disabled) matchGo.textContent = matchAdjusting ? 'Tune' : 'Go';
+}
+
+function currentPatchForAdjust() {
+  const out = {};
+  for (const [k, d] of Object.entries(cur.def.PARAMS)) {
+    const v = cur.synth.params[k];
+    if (d.type === 'wave') {
+      if (Array.isArray(v)) {
+        const hit = Object.entries(SHAPES).find(([, arr]) => arr.length === v.length && arr[0] === v[0] && arr[16] === v[16] && arr[32] === v[32]);
+        if (hit) out[k] = hit[0];
+      }
+    } else if (v !== undefined) {
+      out[k] = v;
+    }
+  }
+  return out;
 }
 
 function setMatchHint(msg, isError = false) {
@@ -832,10 +866,12 @@ function setMatchHint(msg, isError = false) {
 function openMatch() {
   saveForm.hidden = true;
   releaseHeld();
+  matchAdjusting = false;
   matchForm.hidden = false;
   matchOpen.setAttribute('aria-expanded', 'true');
   setMatchHint('');
   renderMatchLock();
+  if (lastMatch && lastMatch.synth === cur.def.id) matchInput.value = lastMatch.q;
   matchInput.focus();
   matchInput.select();
 }
@@ -847,27 +883,29 @@ function closeMatch(abort = true) {
   }
   $('#rig').classList.remove('is-matching');
   matchGo.disabled = false;
-  matchGo.textContent = 'Go';
   matchForm.hidden = true;
   matchOpen.setAttribute('aria-expanded', 'false');
+  renderMatchMode();
   matchInput.blur();
 }
 
-function applyMatchResult(data) {
+function applyMatchResult(data, queryText = null) {
   if (!data || typeof data !== 'object' || !byId(data.synth)) return;
-  const target = matchLocked ? cur.def.id : data.synth;
+  const target = matchLocked && !matchAdjusting ? cur.def.id : data.synth;
   const switched = target !== cur.def.id;
   if (switched) switchInstrument(target);
   cur.selected = null;
   $('#preset-del').hidden = true;
   history.replaceState(null, '', location.pathname + location.search);
   const name = (typeof data.name === 'string' && data.name.trim().slice(0, 32)) || 'Matched patch';
-  const note = typeof data.note === 'string' ? data.note.trim().slice(0, 90) : '';
+  const note = typeof data.note === 'string' ? data.note.trim().slice(0, 120) : '';
+  lastMatch = { q: queryText || lastMatch?.q || name, synth: target, name };
   applyPatch(data.patch, name, {
     flashText: note || `MATCH ${name}`,
     stagger: true,
     baseDelay: switched ? 480 : 0,
   });
+  renderMatchMode();
 }
 
 matchOpen.addEventListener('click', () => (matchForm.hidden ? openMatch() : closeMatch(true)));
@@ -875,6 +913,13 @@ matchCancel.addEventListener('click', () => closeMatch(true));
 matchLockBtn.addEventListener('click', () => {
   matchLocked = !matchLocked;
   renderMatchLock();
+  matchInput.focus();
+});
+matchAdjustBtn.addEventListener('click', () => {
+  matchAdjusting = !matchAdjusting;
+  matchInput.value = matchAdjusting ? '' : (lastMatch?.q || '');
+  renderMatchMode();
+  setMatchHint(matchAdjusting ? `Adjusting ${cur.presetName}` : '');
   matchInput.focus();
 });
 matchForm.addEventListener('keydown', (e) => {
@@ -885,9 +930,10 @@ matchForm.addEventListener('keydown', (e) => {
 });
 matchForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const q = matchInput.value.trim().replace(/\s+/g, ' ');
-  if (q.length < 2) {
-    setMatchHint('Enter a song or tone', true);
+  const text = matchInput.value.trim().replace(/\s+/g, ' ');
+  const adjusting = Boolean(matchAdjusting && lastMatch && lastMatch.synth === cur.def.id);
+  if (text.length < 2) {
+    setMatchHint(adjusting ? 'Describe what to change' : 'Enter a song or tone', true);
     matchInput.focus();
     return;
   }
@@ -897,13 +943,21 @@ matchForm.addEventListener('submit', async (e) => {
   matchGo.disabled = true;
   matchGo.textContent = '…';
   $('#rig').classList.add('is-matching');
-  setMatchHint('Matching tone…');
-  flash('MATCHING…');
+  setMatchHint(adjusting ? 'Adjusting patch…' : 'Listening & matching…');
+  flash(adjusting ? 'ADJUSTING…' : 'MATCHING…');
+  const payload = adjusting
+    ? {
+      q: lastMatch.q,
+      synth: cur.def.id,
+      feedback: text,
+      prev: { synth: cur.def.id, name: cur.presetName, patch: currentPatchForAdjust() },
+    }
+    : { q: text, synth: matchLocked ? cur.def.id : '' };
   try {
     const res = await fetch(MATCH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q, synth: matchLocked ? cur.def.id : '' }),
+      body: JSON.stringify(payload),
       signal: ctrl.signal,
     });
     const data = await res.json().catch(() => null);
@@ -914,8 +968,9 @@ matchForm.addEventListener('submit', async (e) => {
       return;
     }
     matchCtrl = null;
+    const savedQ = adjusting ? lastMatch.q : text;
     closeMatch(false);
-    applyMatchResult(data);
+    applyMatchResult(data, savedQ);
   } catch (err) {
     if (err?.name === 'AbortError' || ctrl.signal.aborted) return;
     setMatchHint('Could not match tone — try again.', true);
@@ -925,7 +980,7 @@ matchForm.addEventListener('submit', async (e) => {
       matchCtrl = null;
       $('#rig').classList.remove('is-matching');
       matchGo.disabled = false;
-      matchGo.textContent = 'Go';
+      renderMatchMode();
     }
   }
 });

@@ -86,12 +86,18 @@ custom domain (Cloudflare skips the cache on `*.workers.dev`).
 
 `POST /synth` takes `{ "q": "Van Halen - Jump", "synth": "" }` (`q` is 2–200 characters;
 `synth` is `""` to auto-pick from `sl1 fm2 ad3 wt4 dr5 vc6`, or one of those ids to lock
-to it). It reuses `GEMINI_API_KEY`, the same models, CORS list, and error codes, and
-answers:
+to it). For song queries (not pure timbre descriptions), it looks up the track on Deezer
+(sending its short MP3 preview to Gemini when found, never stored or cached) and grabs
+a short Wikipedia snippet for recording context. It tries `gemini-helium` first, falling
+back to `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, reuses `GEMINI_API_KEY`,
+the same CORS list, and error codes, and answers:
 
 ```json
-{ "synth": "sl1", "name": "Jump Brass", "note": "...", "patch": { "cutoff": 4200 } }
+{ "synth": "sl1", "name": "Jump Brass", "note": "...", "patch": { "cutoff": 900 } }
 ```
+
+To adjust an existing matched patch without re-fetching audio, send `feedback` (2–200
+characters) and `prev` (`{ synth, name, patch }`).
 
 `SYNTHS` in `worker.js` mirrors `js/synths/*.js`; `node workers/tone/check.mjs` verifies
 every key, select option, wave shape, and numeric bound matches.
